@@ -18,6 +18,7 @@ import { useToast } from '../../hooks/useToast';
 import UserAvatar from '../UserAvatar';
 import ModalPortal from '../ModalPortal';
 import Spinner from '../Spinner';
+import CustomSelect from '../CustomSelect';
 import {
   ClientBodyEvolutionSection,
   ClientNutritionSection,
@@ -134,6 +135,14 @@ export default function AdminTrainersPanel() {
       { trainers: 0, activeClients: 0, alerts: 0, trainedToday: 0 }
     );
   }, [trainers]);
+
+  const trainerSelectOptions = useMemo(() => ([
+    { value: '', label: 'Sin entrenador (usuario independiente)' },
+    ...trainers.map((t) => ({
+      value: String(t.id),
+      label: `${t.name} (@${t.username})`,
+    })),
+  ]), [trainers]);
 
   const filteredPanelClients = useMemo(() => {
     const list = trainerPanel?.clients || [];
@@ -353,29 +362,32 @@ export default function AdminTrainersPanel() {
         {/* Modal reasignar alumno */}
         {reassignClient && (
           <ModalPortal>
-            <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-              <div className="bg-bg-primary max-w-md w-full rounded-3xl border border-glass-border p-6 shadow-2xl space-y-4">
+            <div
+              onClick={() => !reassigning && setReassignClient(null)}
+              className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+16px)] px-0 sm:p-4 pb-0 bg-black/60 backdrop-blur-sm animate-fade-in"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="bg-bg-primary w-full max-w-md rounded-t-[32px] rounded-b-none sm:rounded-3xl border border-b-0 sm:border-b border-glass-border p-5 sm:p-6 pb-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+20px)] sm:pb-6 shadow-2xl space-y-4 animate-[slide-up_0.3s_ease-out] sm:animate-none"
+              >
+                <div className="w-12 h-1.5 bg-black/15 dark:bg-white/20 rounded-full mx-auto -mt-1 sm:hidden" />
                 <h3 className="text-lg font-black text-text-primary">Reasignar alumno</h3>
                 <p className="text-sm text-text-secondary">
                   Elige el nuevo entrenador de <strong>{reassignClient.name}</strong> o desvincúlalo de cualquier entrenador.
                 </p>
-                <select
+                <CustomSelect
                   value={targetTrainerId}
-                  onChange={(e) => setTargetTrainerId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-bg-secondary border border-glass-border text-sm text-text-primary"
-                >
-                  <option value="">Sin entrenador (usuario independiente)</option>
-                  {trainers.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} (@{t.username})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setTargetTrainerId(val ?? '')}
+                  options={trainerSelectOptions}
+                  placeholder="Selecciona un entrenador"
+                  searchable={trainers.length > 5}
+                />
                 <div className="flex gap-2">
                   <button
                     type="button"
+                    disabled={reassigning}
                     onClick={() => setReassignClient(null)}
-                    className="flex-1 py-2.5 rounded-xl bg-bg-secondary border border-glass-border text-sm font-bold text-text-primary"
+                    className="flex-1 py-2.5 rounded-xl bg-bg-secondary border border-glass-border text-sm font-bold text-text-primary disabled:opacity-50"
                   >
                     Cancelar
                   </button>
@@ -383,7 +395,7 @@ export default function AdminTrainersPanel() {
                     type="button"
                     disabled={reassigning}
                     onClick={handleReassign}
-                    className="flex-1 py-2.5 rounded-xl bg-accent text-accent-contrast text-sm font-bold"
+                    className="flex-1 py-2.5 rounded-xl bg-accent text-accent-contrast text-sm font-bold disabled:opacity-60"
                   >
                     {reassigning ? 'Guardando...' : 'Confirmar'}
                   </button>
