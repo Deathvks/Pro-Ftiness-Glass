@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ChevronRight, Link, Pencil, RefreshCw, Trash2, Unlink, UserPlus } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AdminBadge, AdminIconButton, AdminSegments, AdminSelect } from '@/components/admin/AdminControls';
 import { AdminButton, AdminCard, AdminInput, AdminLoad, AdminRecords, AdminScreen, AdminText, adminSearch, confirmAdmin, styles, useAdminAction } from '@/components/admin/AdminUI';
+import { getThemeSurfaceMode } from '@/constants/theme';
 import AdminExercises from '@/components/admin/AdminExercises';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { TrainerChats } from '@/components/trainer/TrainerChats';
@@ -69,15 +70,23 @@ function matchesDate(value: string | undefined, filter: (typeof DATES)[number][0
   return difference >= 0 && difference <= { today: 0, week: 7, month: 30 }[filter];
 }
 
+const WEEK_ORDER = ['1', '2', '3', '4', '5', '6', '0'];
+const DAY_SHORT: Record<string, string> = { '1': 'L', '2': 'M', '3': 'X', '4': 'J', '5': 'V', '6': 'S', '0': 'D' };
+
 function ClientCard({ client, reload }: { client: TrainerClient; reload: () => void }) {
   const router = useRouter();
   const colors = useAppColors();
+  const theme = useAppStore(state => state.theme);
+  const isLight = getThemeSurfaceMode(theme) === 'light';
   const { busy, run } = useAdminAction();
   const path = '/trainerPanel/cliente/[id]' as const;
   const id = String(client.id);
   const days = Array.isArray(client.anamnesisData?.trainingDays) ? client.anamnesisData.trainingDays.map(String) : [];
   const today = String(new Date().getDay());
-  const status = client.trainedToday ? 'Entrenó hoy' : days.includes(today) ? 'Entrenamiento pendiente' : 'Sin entrenar hoy';
+  const trainedTodayUnplanned = client.trainedToday && !days.includes(today);
+  const daysToDisplay = [...new Set([...days, ...(trainedTodayUnplanned ? [today] : [])])]
+    .sort((a, b) => WEEK_ORDER.indexOf(a) - WEEK_ORDER.indexOf(b));
+  const status = client.trainedToday ? 'Entrenó hoy' : days.includes(today) ? 'Entrenamiento pendiente' : 'Sin entreno hoy';
   const actions = {
     unlink: { title: 'Dar de baja', message: 'pasará a Antiguos clientes', success: 'Cliente dado de baja.' },
     link: { title: 'Revincular', message: 'volverá a tus clientes activos', success: 'Cliente revinculado.' },
@@ -101,20 +110,42 @@ function ClientCard({ client, reload }: { client: TrainerClient; reload: () => v
     </Pressable>
     <View style={styles.actions}>
       {client.isActive && <AdminBadge tone={client.trainedToday ? 'positive' : 'neutral'}>{status}</AdminBadge>}
-      <AdminBadge tone={client.isAnamnesisComplete ? 'positive' : 'warning'}>{client.isAnamnesisComplete ? 'Cuestionario completo' : 'Cuestionario pendiente'}</AdminBadge>
+      <AdminBadge tone={client.isAnamnesisComplete ? 'positive' : 'warning'}>{client.isAnamnesisComplete ? 'Anamnesis OK' : 'Falta anamnesis'}</AdminBadge>
     </View>
-    {client.isActive && <View style={styles.actions}>{TRAINING_DAYS.map(([day, label]) => (
-      <View key={day} accessible accessibilityLabel={label + (days.includes(day) ? ', programado' : '')}>
-        <AdminBadge tone={day === today && client.trainedToday ? 'positive' : days.includes(day) ? 'accent' : 'neutral'}>
-          {label === 'Miércoles' ? 'X' : label[0]}
-        </AdminBadge>
-      </View>
-    ))}</View>}
+    {client.isActive && daysToDisplay.length > 0 && <View style={styles.actions}>{daysToDisplay.map((day) => {
+      const label = TRAINING_DAYS.find(([d]) => d === day)?.[1] ?? day;
+      const isExtra = trainedTodayUnplanned && day === today;
+      return (
+        <View key={day} accessible accessibilityLabel={label + (isExtra ? ', entrenamiento extra hoy' : ', día planificado')}>
+          <AdminBadge tone={isExtra || (day === today && client.trainedToday) ? 'positive' : 'accent'}>
+            {DAY_SHORT[day] ?? day}{isExtra ? ' 🔥' : ''}
+          </AdminBadge>
+        </View>
+      );
+    })}</View>}
     <View style={styles.toggle}>
       <View style={{ flex: 1 }}><AdminText secondary>{client.createdAt ? 'Alta · ' + new Date(client.createdAt).toLocaleDateString('es-ES') : 'Alta sin fecha'}</AdminText></View>
       {client.isActive ? <View style={styles.actions}>
-        <AdminIconButton icon={Pencil} label="Editar cuestionario" disabled={busy} onPress={() => router.push({ pathname: path, params: { id, mode: 'edit' } })} />
-        <AdminIconButton icon={Unlink} label="Dar de baja" disabled={busy} onPress={() => change('unlink')} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Editar Anamnesis"
+          disabled={busy}
+          onPress={() => router.push({ pathname: path, params: { id, mode: 'edit' } })}
+          style={({ pressed }) => [panelStyles.actionPill, { borderColor: colors.border, backgroundColor: colors.card, opacity: busy ? 0.45 : pressed ? 0.65 : 1 }]}
+        >
+          <Pencil size={13} color={colors.textSecondary} />
+          <Text style={[panelStyles.actionPillText, { color: colors.text }]}>Anamnesis</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Dar de baja"
+          disabled={busy}
+          onPress={() => change('unlink')}
+          style={({ pressed }) => [panelStyles.actionPill, { borderColor: colors.border, backgroundColor: colors.card, opacity: busy ? 0.45 : pressed ? 0.65 : 1 }]}
+        >
+          <Unlink size={13} color={isLight ? '#c2410c' : '#fb923c'} />
+          <Text style={[panelStyles.actionPillText, { color: isLight ? '#c2410c' : '#fb923c' }]}>Baja</Text>
+        </Pressable>
         {!client.isLinked && <AdminIconButton icon={Trash2} label="Eliminar cliente" danger disabled={busy} onPress={() => change('delete')} />}
       </View> : <AdminButton icon={Link} label="Revincular" disabled={busy} onPress={() => change('link')} />}
     </View>
@@ -123,4 +154,17 @@ function ClientCard({ client, reload }: { client: TrainerClient; reload: () => v
 
 const panelStyles = StyleSheet.create({
   identity: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  actionPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    minHeight: 36,
+    borderRadius: 11,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  actionPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
 });

@@ -8,6 +8,9 @@ import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { TrainerAnamnesis } from '@/components/trainer/TrainerAnamnesis';
 import { changeTrainerClient, createTrainerClient, searchTrainerUsers, type TrainerPerson } from '@/services/trainerService';
 
+const SAMPLE_NAMES = ['Carlos', 'María', 'Alejandro', 'Lucía', 'Javier', 'Carmen', 'Daniel', 'Laura'];
+const SAMPLE_SURNAMES = ['García', 'López', 'Martínez', 'Sánchez', 'Pérez', 'Gómez', 'Martín', 'Ruiz'];
+
 export default function AddTrainerClient() {
   const router = useRouter();
   const [mode, setMode] = useState<'create' | 'link'>('create');
@@ -20,6 +23,12 @@ export default function AddTrainerClient() {
   const { busy, run } = useAdminAction();
   const finish = () => router.canGoBack() ? router.back() : router.replace('/trainerPanel');
 
+  const fillSampleData = () => {
+    setName(SAMPLE_NAMES[Math.floor(Math.random() * SAMPLE_NAMES.length)]);
+    setSurname1(SAMPLE_SURNAMES[Math.floor(Math.random() * SAMPLE_SURNAMES.length)]);
+    setSurname2(SAMPLE_SURNAMES[Math.floor(Math.random() * SAMPLE_SURNAMES.length)]);
+  };
+
   useEffect(() => {
     const timer = setTimeout(() => setQuery(search.trim()), 280);
     return () => clearTimeout(timer);
@@ -29,6 +38,12 @@ export default function AddTrainerClient() {
     {client ? <TrainerAnamnesis client={client} editing={false} onFinish={finish} /> : <>
       <AdminSegments options={[[ 'create', 'Crear cliente'], ['link', 'Vincular usuario']]} value={mode} onChange={setMode} />
       {mode === 'create' ? <AdminCard title="Datos del cliente">
+        <View style={styles.toggle}>
+          <View style={{ flex: 1 }}>
+            <AdminText secondary>El usuario se generará automáticamente y la contraseña inicial será 123456.</AdminText>
+          </View>
+          <AdminButton label="Datos de prueba" disabled={busy} onPress={fillSampleData} />
+        </View>
         <AdminInput label="Nombre" value={name} onChangeText={setName} autoCapitalize="words" editable={!busy} />
         <AdminInput label="Primer apellido" value={surname1} onChangeText={setSurname1} autoCapitalize="words" editable={!busy} />
         <AdminInput label="Segundo apellido" value={surname2} onChangeText={setSurname2} autoCapitalize="words" editable={!busy} />

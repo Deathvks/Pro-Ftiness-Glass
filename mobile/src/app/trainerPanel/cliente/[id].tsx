@@ -6,9 +6,9 @@ import { AdminButton, AdminCard, AdminLoad, AdminMetrics, AdminScreen, AdminText
 import { CalendarProgressView } from '@/components/progress/CalendarProgressView';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { TrainerAnamnesis } from '@/components/trainer/TrainerAnamnesis';
+import { TrainerRoutineCover } from '@/components/trainer/TrainerRoutines';
 import { useAppColors } from '@/hooks/useAppColors';
 import { TRAINING_DAYS, saveTrainerAnamnesis, trainerClients, trainerRoutines, trainerWorkouts, type TrainerClient } from '@/services/trainerService';
-import { getContrastTextColor } from '@/utils/colorUtils';
 
 export default function TrainerClientScreen() {
   const { id, mode } = useLocalSearchParams<{ id: string; mode?: string }>();
@@ -55,17 +55,32 @@ function ClientDetail({ client, onEdit }: { client: TrainerClient; onEdit: () =>
         ['ml de agua', Math.round(weight * 35)], ['g de azúcar', Math.round(calories * 0.1 / 4)],
       ]} /> : <AdminText secondary>Faltan datos del perfil para calcular las metas.</AdminText>}
     </AdminCard>
-    <AdminCard title="Días de entrenamiento">
-      <View style={styles.actions}>{TRAINING_DAYS.map(([day, label]) => {
+    <AdminCard title="Días de entrenamiento (Plan)">
+      <View style={{ flexDirection: 'row', gap: 6 }}>{TRAINING_DAYS.map(([day, label]) => {
         const selected = days.includes(day);
+        const shortLetter = label === 'Miércoles' ? 'X' : label[0];
         return <Pressable key={day} accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: selected, disabled: busy }}
-          disabled={busy} style={[styles.choice, { borderColor: colors.border, backgroundColor: selected ? colors.tint : colors.card }]}
+          disabled={busy}
+          style={{
+            flex: 1,
+            height: 50,
+            borderRadius: 14,
+            borderWidth: 1.5,
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 4,
+            borderColor: selected ? colors.tint : colors.border,
+            backgroundColor: selected ? colors.tint + '1F' : colors.card,
+          }}
           onPress={() => void run(async () => {
             const next = selected ? days.filter(value => value !== day) : [...days, day];
             await saveTrainerAnamnesis(client.id, { trainingDays: next });
             setDays(next);
           })}>
-          <Text style={{ color: selected ? getContrastTextColor(colors.tint) : colors.text, fontWeight: '700' }}>{label}</Text>
+          <Text style={{ color: selected ? colors.tint : colors.textSecondary, fontWeight: selected ? '900' : '600', fontSize: 13 }}>
+            {shortLetter}
+          </Text>
+          <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: selected ? colors.tint : 'transparent' }} />
         </Pressable>;
       })}</View>
     </AdminCard>
@@ -74,12 +89,33 @@ function ClientDetail({ client, onEdit }: { client: TrainerClient; onEdit: () =>
         const assigned = routines.filter(routine => routine.AssignedClients?.some(person => person.id === client.id));
         return <>
           <AdminCard title="Rutinas asignadas">
-            {assigned.length ? assigned.map(routine => <View key={routine.id}>
-              <AdminText strong>{routine.name}</AdminText>
-              <AdminText secondary>{routine.RoutineExercises?.length ?? 0} ejercicios</AdminText>
-            </View>) : <AdminText secondary>Este cliente no tiene rutinas asignadas.</AdminText>}
+            {assigned.length ? (
+              <View style={{ gap: 10 }}>
+                {assigned.map(routine => (
+                  <View
+                    key={routine.id}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                      padding: 10,
+                      borderRadius: 16,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      backgroundColor: colors.card,
+                    }}
+                  >
+                    <TrainerRoutineCover imageUrl={routine.image_url} size={44} />
+                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                      <AdminText strong numberOfLines={1}>{routine.name}</AdminText>
+                      <AdminText secondary numberOfLines={1}>{routine.RoutineExercises?.length ?? 0} ejercicios</AdminText>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : <AdminText secondary>Este cliente no tiene rutinas asignadas.</AdminText>}
           </AdminCard>
-          <AdminText strong>Historial de entrenamientos</AdminText>
+          <AdminText strong>Historial realizado</AdminText>
           <CalendarProgressView clientHistory={{ workouts, routines }} />
         </>;
       }}

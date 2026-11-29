@@ -1,15 +1,70 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Dumbbell, Pencil, Plus, RefreshCw, Trash2, Users } from 'lucide-react-native';
-import { Image, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { AdminBadge, AdminIconButton } from '@/components/admin/AdminControls';
 import { AdminButton, AdminCard, AdminEditor, AdminInput, AdminLoad, AdminRecords, AdminText, AdminToggle, adminSearch, confirmAdmin, styles, useAdminAction } from '@/components/admin/AdminUI';
-import { BACKEND_BASE_URL } from '@/services/apiClient';
+import { getThemeBaseBackground, getThemeSurfaceMode } from '@/constants/theme';
+import { useAppColors } from '@/hooks/useAppColors';
 import { deleteRoutine } from '@/services/routineService';
 import { assignTrainerRoutine, trainerClients, trainerRoutines, type TrainerClient, type TrainerRoutine } from '@/services/trainerService';
+import useAppStore from '@/store/useAppStore';
+import { getDisplayImageUrl, resolveRoutineCoverPreset } from '@/utils/routineHelpers';
+
+export function TrainerRoutineCover({ imageUrl, size = 48 }: { imageUrl?: string | null; size?: number }) {
+  const colors = useAppColors();
+  const theme = useAppStore(state => state.theme) || 'oled';
+  const isDark = getThemeSurfaceMode(theme) !== 'light';
+  const [failed, setFailed] = useState(false);
+
+  const uri = getDisplayImageUrl(imageUrl);
+  const preset = resolveRoutineCoverPreset(imageUrl, {
+    tint: colors.tint,
+    baseBg: getThemeBaseBackground(theme),
+    secondaryBg: colors.card,
+    isDark,
+  });
+  const radius = Math.round(size * 0.28);
+
+  if (uri && !failed) {
+    return (
+      <View style={{ width: size, height: size, borderRadius: radius, overflow: 'hidden', backgroundColor: colors.card }}>
+        <ExpoImage
+          source={{ uri }}
+          contentFit="cover"
+          transition={120}
+          style={{ width: size, height: size }}
+          onError={() => setFailed(true)}
+        />
+      </View>
+    );
+  }
+
+  if (preset) {
+    return (
+      <LinearGradient
+        colors={preset.colors as [string, string]}
+        start={preset.start}
+        end={preset.end}
+        style={{ width: size, height: size, borderRadius: radius, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Dumbbell size={Math.round(size * 0.44)} color="#ffffff" />
+      </LinearGradient>
+    );
+  }
+
+  return (
+    <View style={{ width: size, height: size, borderRadius: radius, backgroundColor: colors.tint + '18', alignItems: 'center', justifyContent: 'center' }}>
+      <Dumbbell size={Math.round(size * 0.44)} color={colors.tint} />
+    </View>
+  );
+}
 
 export function TrainerRoutines({ focus }: { focus: number }) {
   const router = useRouter();
+  const colors = useAppColors();
   const [assigning, setAssigning] = useState<TrainerRoutine>();
   const { busy, run } = useAdminAction();
   const openEditor = (routine?: TrainerRoutine) => router.push({
@@ -20,34 +75,52 @@ export function TrainerRoutines({ focus }: { focus: number }) {
   return <>
     <AdminLoad query={String(focus)} load={() => Promise.all([trainerRoutines(), trainerClients()])}>{([routines, clients], reload) => <>
       <View style={styles.toggle}>
-        <AdminText strong>Mis rutinas</AdminText>
+        <AdminText strong>Mis rutinas para clientes</AdminText>
         <AdminIconButton icon={RefreshCw} label="Actualizar rutinas" onPress={reload} />
       </View>
-      <AdminButton icon={Plus} label="Nueva rutina" variant="primary" onPress={() => openEditor()} />
+      <AdminButton icon={Plus} label="Crear rutina" variant="primary" onPress={() => openEditor()} />
       <AdminRecords items={routines} keyFor={routine => String(routine.id)}
-        emptyLabel="Todavía no tienes rutinas para clientes." render={routine => {
-          const image = routine.image_url;
-          return <AdminCard>
-            {!!image && !/^(file|content|blob):/i.test(image) && <Image accessibilityIgnoresInvertColors source={{ uri: image.startsWith('/') ? BACKEND_BASE_URL + image : image }}
-              style={{ width: '100%', aspectRatio: 3, borderRadius: 14 }} />}
-            <View style={styles.toggle}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <AdminText strong>{routine.name}</AdminText>
+        emptyLabel="Todavía no tienes rutinas para clientes." render={routine => (
+          <AdminCard>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <TrainerRoutineCover imageUrl={routine.image_url} size={48} />
+              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                <AdminText strong numberOfLines={1}>{routine.name}</AdminText>
                 {!!routine.description && <AdminText secondary numberOfLines={2}>{routine.description}</AdminText>}
               </View>
-              <AdminIconButton icon={Pencil} label="Editar rutina" disabled={busy} onPress={() => openEditor(routine)} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Editar rutina"
+                disabled={busy}
+                onPress={() => openEditor(routine)}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  paddingHorizontal: 10,
+                  height: 36,
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: colors.card,
+                  opacity: busy ? 0.45 : pressed ? 0.65 : 1,
+                })}
+              >
+                <Pencil size={13} color={colors.textSecondary} />
+                <Text style={{ fontSize: 12, fontWeight: '700', color: colors.text }}>Editar</Text>
+              </Pressable>
               <AdminIconButton icon={Trash2} label="Eliminar rutina" danger disabled={busy} onPress={() =>
                 confirmAdmin('Eliminar rutina', 'Los clientes asignados perderán «' + routine.name + '».', () =>
                   void run(() => deleteRoutine(String(routine.id)), 'Rutina eliminada.', reload), 'Eliminar')} />
             </View>
             <View style={styles.actions}>
-              <Dumbbell size={16} />
+              <Dumbbell size={15} color={colors.textSecondary} />
               <AdminText secondary>{routine.RoutineExercises?.length ?? 0} ejercicios</AdminText>
-              <AdminBadge>{routine.AssignedClients?.length ?? 0} clientes</AdminBadge>
+              <AdminBadge tone="accent">{routine.AssignedClients?.length ?? 0} clientes</AdminBadge>
             </View>
             <AdminButton icon={Users} label="Asignar clientes" disabled={busy} onPress={() => setAssigning(routine)} />
-          </AdminCard>;
-        }} />
+          </AdminCard>
+        )} />
       {assigning && <RoutineAssignments key={assigning.id} routine={assigning} clients={clients} onClose={() => setAssigning(undefined)}
         onSave={() => { setAssigning(undefined); reload(); }} />}
     </>}</AdminLoad>

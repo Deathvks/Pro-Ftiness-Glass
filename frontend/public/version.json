@@ -1,13 +1,13 @@
 {
-  "version": "7.18.16",
-  "releaseNotes": "Actualización v7.18.16: todos los copos de nieve del tema navideño en la app nativa caen de forma continua y fluida desde el primer instante sin quedarse copos estáticos.",
+  "version": "7.18.17",
+  "releaseNotes": "Actualización v7.18.17: paridad completa del Panel de Entrenador nativo con la web manteniendo el diseño Liquid Glass y adaptado a Android/iOS.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.16)",
-    "subtitle": "Mejora visual del tema navideño en la app nativa.",
+    "title": "Novedades Pro Fitness Glass (v7.18.17)",
+    "subtitle": "Mejoras de paridad visual y funcional en el Panel de Entrenador nativo.",
     "features": [
       {
-        "title": "Nieve animada continua",
-        "description": "Eliminados los copos estáticos del fondo navideño en nativo; ahora todos los copos se deslizan y giran suavemente por toda la pantalla."
+        "title": "Panel de Entrenador equiparado a Web",
+        "description": "Miniaturas y presets en rutinas, acciones con etiqueta en clientes, indicador de entreno extra (🔥), selector compacto de 7 días y botón de datos de prueba en alta de cliente."
       }
     ]
   }
