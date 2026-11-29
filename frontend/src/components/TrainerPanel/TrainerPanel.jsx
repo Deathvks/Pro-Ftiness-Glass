@@ -14,12 +14,14 @@ import {
   ArrowPathIcon,
   ChatBubbleLeftRightIcon } from
 '@heroicons/react/24/outline';
+import { AlertTriangle, HelpCircle } from 'lucide-react';
 import apiClient from '../../services/apiClient';
 import AddClientFlow from './AddClientFlow';
 import AnamnesisForm from './AnamnesisForm';
 import ClientDetailPanel from './ClientDetailPanel';
 import TrainerChats from '../TrainerChats';
 import TrainerRoutines from './TrainerRoutines';
+import TrainerGuideModal from './TrainerGuideModal';
 import AdminExercises from '../../pages/AdminExercises';
 import CustomSelect from '../CustomSelect';
 import UserAvatar from '../UserAvatar';
@@ -30,7 +32,9 @@ let cachedTrainerClients = null;
 try {
   const saved = localStorage.getItem('pfg_trainer_clients');
   if (saved) cachedTrainerClients = JSON.parse(saved);
-} catch (_) {}
+} catch {
+  cachedTrainerClients = null;
+}
 
 export default function TrainerPanel({ setView }) {
   const [clients, setClients] = useState(() => cachedTrainerClients || []);
@@ -52,6 +56,9 @@ export default function TrainerPanel({ setView }) {
   const [clientToRelink, setClientToRelink] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFilter, setDateFilter] = useState('all');
+  const [adherenceFilter, setAdherenceFilter] = useState('all'); // 'all' | 'alerts' | 'critical' | 'warning' | 'on_track' | 'trained_today' | 'anamnesis_pending'
+  const [sortBy, setSortBy] = useState('priority'); // 'priority' | 'recent' | 'name'
+  const [showGuideModal, setShowGuideModal] = useState(false);
   const [activeTab, setActiveTab] = useState(() => sessionStorage.getItem('trainer_activeTab') || 'activos');
   const unreadChats = useAppStore(state => state.unreadChats);
   const { addToast } = useToast();
@@ -91,7 +98,9 @@ export default function TrainerPanel({ setView }) {
       setClients(clientList);
       try {
         localStorage.setItem('pfg_trainer_clients', JSON.stringify(clientList));
-      } catch (_) {}
+      } catch {
+        // Ignore storage quota errors
+      }
     } catch (error) {
       console.error(error);
     } finally {
@@ -147,31 +156,76 @@ export default function TrainerPanel({ setView }) {
     return str ? str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() : '';
   };
 
-  const filteredClients = clients.filter((client) => {
-    if (activeTab === 'activos' && !client.isActive) return false;
-    if (activeTab === 'antiguos' && client.isActive) return false;
+  const alertStats = React.useMemo(() => {
+    const active = clients.filter((c) => c.isActive);
+    const critical = active.filter((c) => c.adherenceStatus === 'critical').length;
+    const warning = active.filter((c) => c.adherenceStatus === 'warning').length;
+    const anamnesisPending = active.filter((c) => !c.isAnamnesisComplete).length;
+    const trainedToday = active.filter((c) => c.trainedToday).length;
+    const onTrack = active.filter((c) => (c.alerts?.length || 0) === 0).length;
+    const anyAlert = active.filter((c) => (c.alerts?.length || 0) > 0).length;
+    return { total: active.length, critical, warning, anamnesisPending, trainedToday, onTrack, anyAlert };
+  }, [clients]);
 
-    const searchMatch = !searchTerm ||
-    normalizeStr(client.name).includes(normalizeStr(searchTerm)) ||
-    normalizeStr(client.username).includes(normalizeStr(searchTerm));
+  const filteredClients = clients
+    .filter((client) => {
+      if (activeTab === 'activos' && !client.isActive) return false;
+      if (activeTab === 'antiguos' && client.isActive) return false;
 
-    let dateMatch = true;
-    if (dateFilter !== 'all' && client.createdAt) {
-      const clientDate = new Date(client.createdAt);
-      const now = new Date();
-      clientDate.setHours(0, 0, 0, 0);
-      now.setHours(0, 0, 0, 0);
+      const searchMatch =
+        !searchTerm ||
+        normalizeStr(client.name).includes(normalizeStr(searchTerm)) ||
+        normalizeStr(client.username).includes(normalizeStr(searchTerm));
 
-      const diffTime = Math.abs(now - clientDate);
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      let dateMatch = true;
+      if (dateFilter !== 'all' && client.createdAt) {
+        const clientDate = new Date(client.createdAt);
+        const now = new Date();
+        clientDate.setHours(0, 0, 0, 0);
+        now.setHours(0, 0, 0, 0);
 
-      if (dateFilter === 'today') dateMatch = diffDays <= 1;
-      if (dateFilter === 'week') dateMatch = diffDays <= 7;
-      if (dateFilter === 'month') dateMatch = diffDays <= 30;
-    }
+        const diffTime = Math.abs(now - clientDate);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-    return searchMatch && dateMatch;
-  });
+        if (dateFilter === 'today') dateMatch = diffDays <= 1;
+        if (dateFilter === 'week') dateMatch = diffDays <= 7;
+        if (dateFilter === 'month') dateMatch = diffDays <= 30;
+      }
+
+      let adherenceMatch = true;
+      if (activeTab === 'activos' && adherenceFilter !== 'all') {
+        if (adherenceFilter === 'alerts') adherenceMatch = (client.alerts?.length || 0) > 0;
+        else if (adherenceFilter === 'critical') adherenceMatch = client.adherenceStatus === 'critical';
+        else if (adherenceFilter === 'warning') adherenceMatch = client.adherenceStatus === 'warning';
+        else if (adherenceFilter === 'on_track') adherenceMatch = (client.alerts?.length || 0) === 0;
+        else if (adherenceFilter === 'trained_today') adherenceMatch = Boolean(client.trainedToday);
+        else if (adherenceFilter === 'anamnesis_pending') adherenceMatch = !client.isAnamnesisComplete;
+      }
+
+      return searchMatch && dateMatch && adherenceMatch;
+    })
+    .sort((a, b) => {
+      if (activeTab !== 'activos') return 0;
+      if (sortBy === 'priority') {
+        const rank = { critical: 2, warning: 1, on_track: 0 };
+        const diffRank = (rank[b.adherenceStatus] || 0) - (rank[a.adherenceStatus] || 0);
+        if (diffRank !== 0) return diffRank;
+        const diffDays = (b.daysSinceLastWorkout ?? 999) - (a.daysSinceLastWorkout ?? 999);
+        if (diffDays !== 0) return diffDays;
+      } else if (sortBy === 'name') {
+        return (a.name || '').localeCompare(b.name || '', 'es');
+      } else if (sortBy === 'recent') {
+        return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+      }
+      return 0;
+    });
+
+  const formatLastWorkoutLabel = (client) => {
+    if (client.trainedToday) return 'Entrenó hoy';
+    if (client.daysSinceLastWorkout == null) return 'Sin entrenos aún';
+    if (client.daysSinceLastWorkout === 1) return 'Último: ayer';
+    return `Hace ${client.daysSinceLastWorkout} días`;
+  };
 
   const formatDate = (isoString) => {
     if (!isoString) return 'Desconocida';
@@ -250,7 +304,16 @@ export default function TrainerPanel({ setView }) {
             <span className="text-sm md:text-base whitespace-nowrap">Añadir Nuevo Cliente</span>
           </button>
           
-          <div className="flex justify-end shrink-0">
+          <div className="flex items-center gap-2 justify-end shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowGuideModal(true)}
+              className="p-3 bg-bg-secondary text-text-primary rounded-xl ring-1 ring-black/5 dark:ring-white/10 border-none hover:bg-accent/15 hover:text-accent transition-colors active:scale-95"
+              title="Guía y tutorial del Panel de Entrenador"
+              aria-label="Abrir guía del Panel de Entrenador"
+            >
+              <HelpCircle className="w-6 h-6" />
+            </button>
             <button
               onClick={fetchClients}
               disabled={loading}
@@ -337,6 +400,95 @@ export default function TrainerPanel({ setView }) {
         <div className="h-[600px] md:h-[600px] mt-4 w-full">
             <TrainerChats onClose={() => setActiveTab('activos')} />
           </div> :
+        <>
+        {activeTab === 'activos' && alertStats.total > 0 && (
+          <div className="space-y-3">
+            {alertStats.anyAlert > 0 && (
+              <div className="flex flex-wrap items-center gap-2 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20">
+                <span className="inline-flex items-center gap-1.5 text-xs font-black text-amber-600 dark:text-amber-400 mr-1">
+                  <AlertTriangle size={15} />
+                  Resumen de alertas:
+                </span>
+                {alertStats.critical > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setAdherenceFilter((f) => (f === 'critical' ? 'all' : 'critical'))}
+                    className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${
+                      adherenceFilter === 'critical'
+                        ? 'bg-red-500 text-white'
+                        : 'bg-red-500/15 text-red-600 dark:text-red-400 hover:bg-red-500/25'
+                    }`}
+                  >
+                    {alertStats.critical} inactivos (+7d)
+                  </button>
+                )}
+                {alertStats.warning > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setAdherenceFilter((f) => (f === 'warning' ? 'all' : 'warning'))}
+                    className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${
+                      adherenceFilter === 'warning'
+                        ? 'bg-amber-500 text-white'
+                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25'
+                    }`}
+                  >
+                    {alertStats.warning} en aviso
+                  </button>
+                )}
+                {alertStats.anamnesisPending > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setAdherenceFilter((f) => (f === 'anamnesis_pending' ? 'all' : 'anamnesis_pending'))}
+                    className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${
+                      adherenceFilter === 'anamnesis_pending'
+                        ? 'bg-orange-500 text-white'
+                        : 'bg-orange-500/15 text-orange-600 dark:text-orange-400 hover:bg-orange-500/25'
+                    }`}
+                  >
+                    {alertStats.anamnesisPending} sin anamnesis
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1 sm:pb-0">
+                {[
+                  { id: 'all', label: `Todos (${alertStats.total})` },
+                  { id: 'alerts', label: `Con alertas (${alertStats.anyAlert})` },
+                  { id: 'critical', label: `+7d sin entrenar (${alertStats.critical})` },
+                  { id: 'warning', label: `Aviso (${alertStats.warning})` },
+                  { id: 'on_track', label: `Al día (${alertStats.onTrack})` },
+                  { id: 'trained_today', label: `Hoy (${alertStats.trainedToday})` },
+                ].map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => setAdherenceFilter(chip.id)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all border ${
+                      adherenceFilter === chip.id
+                        ? 'bg-accent text-accent-contrast border-accent shadow-sm'
+                        : 'bg-bg-secondary text-text-secondary border-glass-border hover:text-text-primary'
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                aria-label="Ordenar clientes"
+                className="px-3 py-1.5 rounded-xl bg-bg-secondary border border-glass-border text-xs font-bold text-text-primary shrink-0 focus:outline-none focus:ring-2 focus:ring-accent/40"
+              >
+                <option value="priority">Orden: Alertas primero</option>
+                <option value="recent">Orden: Más recientes</option>
+                <option value="name">Orden: Nombre A–Z</option>
+              </select>
+            </div>
+          </div>
+        )}
 
         <div>
           <h2 className="text-xl font-bold text-text-primary mb-4 flex items-center gap-2">
@@ -370,30 +522,47 @@ export default function TrainerPanel({ setView }) {
                         <p className="font-bold text-text-primary text-lg">{client.name}</p>
                         <p className="text-sm text-text-secondary mt-0.5 mb-2">@{client.username}</p>
                         
-                        <div className="flex flex-wrap items-center gap-2 mb-2">
-                          {client.trainedToday ?
-                      <div className="flex items-center justify-center gap-1 text-green-500 text-[10px] sm:text-xs font-bold bg-green-500/10 px-2 py-0.5 rounded-md ring-1 ring-green-500/20 border-none">
-                              <CheckCircleIcon className="w-3.5 h-3.5" />
-                              <span>Entrenó Hoy</span>
-                            </div> :
+                        <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                          <div
+                            className={`flex items-center justify-center gap-1 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md ring-1 border-none ${
+                              client.trainedToday
+                                ? 'text-green-500 bg-green-500/10 ring-green-500/20'
+                                : client.adherenceStatus === 'critical'
+                                ? 'text-red-500 bg-red-500/10 ring-red-500/20'
+                                : client.adherenceStatus === 'warning'
+                                ? 'text-amber-500 bg-amber-500/10 ring-amber-500/20'
+                                : 'text-text-secondary bg-bg-secondary ring-black/5 dark:ring-white/10'
+                            }`}
+                          >
+                            {client.trainedToday && <CheckCircleIcon className="w-3.5 h-3.5" />}
+                            <span>{formatLastWorkoutLabel(client)}</span>
+                          </div>
 
-                      <div className="flex items-center justify-center gap-1 text-text-secondary text-[10px] sm:text-xs font-bold bg-bg-secondary px-2 py-0.5 rounded-md ring-1 ring-black/5 dark:ring-white/10 border-none">
-                              <span>Sin entreno hoy</span>
+                          {client.isActive && client.plannedDaysPerWeek > 0 && (
+                            <div className="flex items-center text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md bg-accent/10 text-accent ring-1 ring-accent/20">
+                              {client.workoutsLast7d ?? 0}/{client.plannedDaysPerWeek} sem
                             </div>
-                      }
-                          
-                          {client.isAnamnesisComplete ?
-                      <div className="flex items-center justify-center gap-1 text-green-500 text-[10px] sm:text-xs font-bold bg-green-500/10 px-2 py-0.5 rounded-md ring-1 ring-green-500/20 border-none">
+                          )}
+
+                          {client.isAnamnesisComplete ? (
+                            <div className="flex items-center justify-center gap-1 text-green-500 text-[10px] sm:text-xs font-bold bg-green-500/10 px-2 py-0.5 rounded-md ring-1 ring-green-500/20 border-none">
                               <CheckCircleIcon className="w-3.5 h-3.5" />
                               <span>Anamnesis OK</span>
-                            </div> :
-
-                      <div className="flex items-center justify-center gap-1 text-orange-400 text-[10px] sm:text-xs font-bold bg-orange-400/10 px-2 py-0.5 rounded-md ring-1 ring-orange-400/20 border-none">
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-center gap-1 text-orange-400 text-[10px] sm:text-xs font-bold bg-orange-400/10 px-2 py-0.5 rounded-md ring-1 ring-orange-400/20 border-none">
                               <ExclamationCircleIcon className="w-3.5 h-3.5" />
                               <span>Falta Anamnesis</span>
                             </div>
-                      }
+                          )}
                         </div>
+
+                        {client.isActive && client.alerts?.length > 0 && (
+                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-600 dark:text-amber-400 mb-2">
+                            <AlertTriangle size={12} className="shrink-0" />
+                            <span className="truncate">{client.alerts[0]}</span>
+                          </div>
+                        )}
 
                         {/* Resumen Días Entreno */}
                         {(() => {
@@ -482,6 +651,7 @@ export default function TrainerPanel({ setView }) {
             </div>
           }
         </div>
+        </>
         }
       </div>
 
@@ -591,6 +761,16 @@ export default function TrainerPanel({ setView }) {
         </div></ModalPortal>
       }
 
+      <TrainerGuideModal
+        isOpen={showGuideModal}
+        onClose={() => setShowGuideModal(false)}
+        onNavigateTab={(nextTab) => setActiveTab(nextTab)}
+        onFilterAlerts={() => {
+          setActiveTab('activos');
+          setAdherenceFilter('alerts');
+        }}
+        onOpenAddClient={() => setShowAddFlow(true)}
+      />
     </div>);
 
 }

@@ -11,6 +11,12 @@ export type TrainerClient = TrainerPerson & {
   isLinked: boolean;
   isAnamnesisComplete: boolean;
   trainedToday: boolean;
+  lastWorkoutDate?: string | null;
+  daysSinceLastWorkout?: number | null;
+  workoutsLast7d?: number;
+  plannedDaysPerWeek?: number;
+  adherenceStatus?: 'critical' | 'warning' | 'on_track';
+  alerts?: string[];
   anamnesisData?: Anamnesis;
   weight?: number;
   height?: number;

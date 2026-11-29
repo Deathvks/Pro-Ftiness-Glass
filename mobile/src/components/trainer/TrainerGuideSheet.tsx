@@ -1,0 +1,270 @@
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
+import {
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  Compass,
+  Copy,
+  Lock,
+  Trophy,
+  UserPlus,
+  Utensils,
+} from 'lucide-react-native';
+import { AdminBadge, AdminSegments } from '@/components/admin/AdminControls';
+import { AdminButton, AdminCard, AdminEditor, AdminText } from '@/components/admin/AdminUI';
+import { useAppColors } from '@/hooks/useAppColors';
+
+const GUIDE_SECTIONS = [
+  {
+    id: 'clients',
+    icon: UserPlus,
+    tint: '#3b82f6',
+    title: '1. Altas, vinculación y credenciales',
+    subtitle: 'Crea alumnos desde cero o vincula cuentas existentes.',
+    bullets: [
+      'Pulsa "Añadir nuevo cliente" para registrar un alumno con nombre y dos apellidos.',
+      'Se genera usuario automático con contraseña inicial 123456 (se le pedirá cambiarla al entrar).',
+      'Tras crearlo verás un resumen copiable y compartible para enviarle el acceso al momento.',
+      'Si ya tiene cuenta, cambia a "Vincular usuario" y búscalo por nombre o usuario.',
+    ],
+    tip: 'Completa su anamnesis inicial para calcular automáticamente kcal, proteína, agua y días de entreno.',
+    actionLabel: 'Añadir nuevo cliente',
+    actionKey: 'add_client' as const,
+  },
+  {
+    id: 'adherence',
+    icon: AlertTriangle,
+    tint: '#f59e0b',
+    title: '2. Alertas y filtros de adherencia',
+    subtitle: 'Detecta rápido quién necesita seguimiento cuando llevas muchos alumnos.',
+    bullets: [
+      'El banner superior resume cuántos clientes llevan +7 días sin entrenar, en aviso (3–6d) o sin anamnesis.',
+      'Toca cualquier chip de filtro o usa "Alertas primero" para revisar arriba a quienes están perdiendo adherencia.',
+      'Cada tarjeta indica su última sesión y sesiones completadas esta semana frente al plan.',
+    ],
+    tip: 'Pulsa cualquier alerta del resumen superior para filtrar al instante a los clientes afectados.',
+    actionLabel: 'Filtrar clientes en alerta',
+    actionKey: 'filter_alerts' as const,
+  },
+  {
+    id: 'detail_summary',
+    icon: Lock,
+    tint: '#22c55e',
+    title: '3. Ficha del cliente y notas privadas',
+    subtitle: 'Toca sobre cualquier cliente activo para abrir su ficha completa.',
+    bullets: [
+      'Resumen: revisa metas nutricionales calculadas y marca sus días de entreno (L–D).',
+      'Notas privadas: guarda observaciones técnicas o ajustes pendientes. El cliente jamás las ve.',
+      'Rutinas asignadas: edítalas o pulsa "Personalizar" para clonarle una versión propia.',
+    ],
+    tip: 'Las notas privadas están excluidas de los endpoints de usuario para garantizar total privacidad.',
+  },
+  {
+    id: 'body_nutrition',
+    icon: Utensils,
+    tint: '#f97316',
+    title: '4. Peso, medidas y nutrición real',
+    subtitle: 'Compara el objetivo calculado frente a los registros reales.',
+    bullets: [
+      'Peso/Medidas: evolución del peso corporal y perímetros filtrables por zona (cintura, pecho, bíceps, etc.).',
+      'Nutrición: consumo real de hoy y media de 7 días vs meta, con diario desplegable de comidas y agua.',
+    ],
+    tip: 'La media de 7 días promedia únicamente los días que el cliente registró comidas o agua.',
+  },
+  {
+    id: 'prs',
+    icon: Trophy,
+    tint: '#a855f7',
+    title: '5. Marcas personales (PRs) y progresión',
+    subtitle: 'Controla el progreso real de cargas y asistencia.',
+    bullets: [
+      'Entrenos/PRs: consulta mejores marcas oficiales y peso máximo + 1RM estimado por ejercicio.',
+      'Elige cualquier ejercicio para ver su gráfica histórica y toca días del calendario para revisar series y repeticiones.',
+    ],
+    tip: 'Si ves estancamiento en un ejercicio clave, personaliza su rutina desde su ficha.',
+  },
+  {
+    id: 'routines_chat',
+    icon: Copy,
+    tint: '#0ea5e9',
+    title: '6. Rutinas, duplicación y asesorías',
+    subtitle: 'Reutiliza plantillas maestras sin repetir trabajo.',
+    bullets: [
+      'Mis rutinas: crea plantillas y asígnalas a varios clientes a la vez.',
+      'Pulsa "Duplicar" para clonar una plantilla o personalizarla para un cliente (con opción de sustituir la original).',
+      'Asesorías y Librería de ejercicios completan tu gestión diaria desde las pestañas superiores.',
+    ],
+    tip: '"Duplicar y editar" te lleva directo al editor con ejercicios y superseries ya copiados.',
+    actionLabel: 'Ir a Mis rutinas',
+    actionKey: 'go_routines' as const,
+  },
+];
+
+export function TrainerGuideSheet({
+  onClose,
+  onNavigateTab,
+  onFilterAlerts,
+  onOpenAddClient,
+}: {
+  onClose: () => void;
+  onNavigateTab: (tab: 'routines') => void;
+  onFilterAlerts: () => void;
+  onOpenAddClient: () => void;
+}) {
+  const colors = useAppColors();
+  const [mode, setMode] = useState<'tour' | 'manual'>('tour');
+  const [stepIdx, setStepIdx] = useState(0);
+
+  const step = GUIDE_SECTIONS[stepIdx];
+  const StepIcon = step.icon;
+
+  const triggerAction = (actionKey: 'add_client' | 'filter_alerts' | 'go_routines') => {
+    onClose();
+    if (actionKey === 'add_client') onOpenAddClient();
+    else if (actionKey === 'filter_alerts') onFilterAlerts();
+    else if (actionKey === 'go_routines') onNavigateTab('routines');
+  };
+
+  return (
+    <AdminEditor title="Guía del Panel de Entrenador" onClose={onClose} showCloseButton>
+      <AdminSegments
+        options={[
+          ['tour', 'Recorrido guiado'],
+          ['manual', 'Manual completo'],
+        ]}
+        value={mode}
+        onChange={setMode}
+      />
+
+      {mode === 'tour' ? (
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <AdminText secondary>
+              Paso {stepIdx + 1} de {GUIDE_SECTIONS.length}
+            </AdminText>
+            <View style={{ flexDirection: 'row', gap: 5 }}>
+              {GUIDE_SECTIONS.map((sec, idx) => (
+                <Pressable
+                  key={sec.id}
+                  onPress={() => setStepIdx(idx)}
+                  style={{
+                    height: 8,
+                    width: idx === stepIdx ? 22 : 8,
+                    borderRadius: 4,
+                    backgroundColor: idx === stepIdx ? colors.tint : colors.border,
+                  }}
+                />
+              ))}
+            </View>
+          </View>
+
+          <AdminCard>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 14,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: step.tint + '22',
+                }}
+              >
+                <StepIcon size={20} color={step.tint} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <AdminText strong>{step.title}</AdminText>
+                <AdminText secondary>{step.subtitle}</AdminText>
+              </View>
+            </View>
+
+            <View style={{ gap: 8 }}>
+              {step.bullets.map((line, i) => (
+                <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+                  <CheckCircle2 size={15} color={colors.tint} style={{ marginTop: 2 }} />
+                  <View style={{ flex: 1 }}>
+                    <AdminText>{line}</AdminText>
+                  </View>
+                </View>
+              ))}
+            </View>
+
+            <View style={{ padding: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.border, gap: 4 }}>
+              <AdminBadge tone="accent">Consejo práctico</AdminBadge>
+              <AdminText secondary>{step.tip}</AdminText>
+            </View>
+
+            {step.actionKey && (
+              <AdminButton
+                icon={Compass}
+                label={step.actionLabel}
+                onPress={() => triggerAction(step.actionKey)}
+              />
+            )}
+          </AdminCard>
+
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <AdminButton
+                label="Anterior"
+                disabled={stepIdx === 0}
+                onPress={() => setStepIdx(i => Math.max(0, i - 1))}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              {stepIdx < GUIDE_SECTIONS.length - 1 ? (
+                <AdminButton
+                  label="Siguiente"
+                  variant="primary"
+                  onPress={() => setStepIdx(i => Math.min(GUIDE_SECTIONS.length - 1, i + 1))}
+                />
+              ) : (
+                <AdminButton label="¡Entendido!" variant="primary" onPress={onClose} />
+              )}
+            </View>
+          </View>
+        </View>
+      ) : (
+        <View style={{ gap: 12 }}>
+          {GUIDE_SECTIONS.map(sec => {
+            const Icon = sec.icon;
+            return (
+              <AdminCard key={sec.id}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: 12,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: sec.tint + '22',
+                    }}
+                  >
+                    <Icon size={17} color={sec.tint} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <AdminText strong>{sec.title}</AdminText>
+                    <AdminText secondary>{sec.subtitle}</AdminText>
+                  </View>
+                </View>
+                <View style={{ gap: 6 }}>
+                  {sec.bullets.map((line, idx) => (
+                    <View key={idx} style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
+                      <BookOpen size={13} color={colors.textSecondary} style={{ marginTop: 3 }} />
+                      <View style={{ flex: 1 }}>
+                        <AdminText secondary>{line}</AdminText>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              </AdminCard>
+            );
+          })}
+          <AdminButton label="Cerrar guía" variant="primary" onPress={onClose} />
+        </View>
+      )}
+    </AdminEditor>
+  );
+}
