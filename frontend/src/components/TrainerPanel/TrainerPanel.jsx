@@ -13,7 +13,7 @@ import {
   ArrowPathIcon,
   ChatBubbleLeftRightIcon } from
 '@heroicons/react/24/outline';
-import { AlertTriangle, HelpCircle } from 'lucide-react';
+import { AlertTriangle, HelpCircle, UserCheck } from 'lucide-react';
 import apiClient from '../../services/apiClient';
 import AddClientFlow from './AddClientFlow';
 import AnamnesisForm from './AnamnesisForm';
@@ -59,6 +59,7 @@ export default function TrainerPanel({ setView }) {
   const [showGuideModal, setShowGuideModal] = useState(false);
   const [activeTab, setActiveTab] = useState(() => sessionStorage.getItem('trainer_activeTab') || 'activos');
   const unreadChats = useAppStore(state => state.unreadChats);
+  const userProfile = useAppStore(state => state.userProfile);
   const { addToast } = useToast();
 
   useEffect(() => {
@@ -215,6 +216,7 @@ export default function TrainerPanel({ setView }) {
   const formatDate = (isoString) => {
     if (!isoString) return 'Desconocida';
     const date = new Date(isoString);
+    if (Number.isNaN(date.getTime())) return 'Desconocida';
     return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
@@ -269,7 +271,7 @@ export default function TrainerPanel({ setView }) {
       <div className="px-4 pt-6 pb-28 md:pb-8 md:p-8 max-w-5xl w-full mx-auto flex flex-col flex-1 space-y-6">
         
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6 mb-2">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between md:justify-start gap-3 flex-wrap">
             <button 
               onClick={() => setView('hub')} 
               className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary font-bold hover:bg-black/10 dark:hover:bg-white/10 transition-colors w-fit shrink-0"
@@ -279,6 +281,19 @@ export default function TrainerPanel({ setView }) {
             </button>
             <h1 className="hidden md:block text-4xl font-extrabold tracking-tight text-text-primary">Personal Trainer</h1>
           </div>
+          {userProfile?.role === 'admin' && (
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.setItem('admin_active_tab', 'trainers');
+                setView('adminPanel');
+              }}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-accent/15 text-accent border border-accent/25 text-xs sm:text-sm font-bold hover:bg-accent/25 active:scale-95 transition-all w-full md:w-auto"
+            >
+              <UserCheck size={16} />
+              <span>Ver paneles de otros entrenadores (Admin)</span>
+            </button>
+          )}
         </div>
 
         <div className="flex flex-row items-center justify-between gap-3 md:gap-4">
@@ -461,16 +476,18 @@ export default function TrainerPanel({ setView }) {
                 ))}
               </div>
 
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                aria-label="Ordenar clientes"
-                className="px-3 py-1.5 rounded-xl bg-bg-secondary border border-glass-border text-xs font-bold text-text-primary shrink-0 focus:outline-none focus:ring-2 focus:ring-accent/40"
-              >
-                <option value="priority">Orden: Alertas primero</option>
-                <option value="recent">Orden: Más recientes</option>
-                <option value="name">Orden: Nombre A–Z</option>
-              </select>
+              <div className="w-full sm:w-52 shrink-0">
+                <CustomSelect
+                  value={sortBy}
+                  onChange={setSortBy}
+                  options={[
+                    { value: 'priority', label: 'Orden: Alertas primero' },
+                    { value: 'recent', label: 'Orden: Más recientes' },
+                    { value: 'name', label: 'Orden: Nombre A–Z' },
+                  ]}
+                  placeholder="Ordenar"
+                />
+              </div>
             </div>
           </div>
         )}
@@ -584,7 +601,7 @@ export default function TrainerPanel({ setView }) {
 
                     })()}
                         
-                        <p className="text-[10px] sm:text-xs text-text-muted">Alta: {formatDate(client.createdAt)}</p>
+                        <p className="text-[10px] sm:text-xs text-text-muted">Alta: {formatDate(client.createdAt || client.created_at)}</p>
                       </div>
                     </div>
                   </div>

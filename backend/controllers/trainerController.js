@@ -58,7 +58,7 @@ export const registerClient = async (req, res) => {
                 id: newClient.id,
                 name: newClient.name,
                 username: newClient.username,
-                createdAt: newClient.created_at || newClient.createdAt
+                createdAt: newClient.created_at || newClient.createdAt || newClient.getDataValue?.('created_at') || new Date().toISOString()
             }
         });
     } catch (error) {
@@ -77,7 +77,7 @@ export const buildTrainerClientsWithAdherence = async (trainerId) => {
         // El panel solo necesita estos campos; no cargar columnas de
         // credenciales, preferencias y datos de cuenta en cada visita.
         attributes: [
-            'id', 'name', 'username', 'lastSeen', ['created_at', 'createdAt'], 'profile_image_url',
+            'id', 'name', 'username', 'lastSeen', 'created_at', 'profile_image_url',
             'height', 'age', 'gender', 'goal', 'activity_level',
             'anamnesis_data', 'role', 'email'
         ],
@@ -148,14 +148,15 @@ export const buildTrainerClientsWithAdherence = async (trainerId) => {
     };
 
     return clients.map(client => {
-        const data = client.anamnesis_data || {};
+        const plain = client.get({ plain: true });
+        const data = plain.anamnesis_data || {};
         const isComplete = Object.keys(data).length > 5;
-        const isActive = client.role === 'trainee';
-        const lastWorkoutDt = lastWorkoutByUser.get(client.id) || null;
+        const isActive = plain.role === 'trainee';
+        const lastWorkoutDt = lastWorkoutByUser.get(plain.id) || null;
         const daysSinceLastWorkout = calcDayDiff(lastWorkoutDt);
-        const workoutsLast7d = weeklyDaysByUser.get(client.id)?.size || 0;
+        const workoutsLast7d = weeklyDaysByUser.get(plain.id)?.size || 0;
         const plannedDaysPerWeek = Array.isArray(data.trainingDays) ? data.trainingDays.length : 0;
-        const createdRaw = client.created_at || client.createdAt;
+        const createdRaw = plain.created_at || plain.createdAt || client.getDataValue?.('created_at') || null;
         const daysSinceSignup = createdRaw ? (calcDayDiff(new Date(createdRaw)) ?? 0) : 0;
 
         const alerts = [];
@@ -191,30 +192,30 @@ export const buildTrainerClientsWithAdherence = async (trainerId) => {
         }
 
         return {
-            id: client.id,
-            name: client.name,
-            username: client.username,
-            lastSeen: client.lastSeen,
+            id: plain.id,
+            name: plain.name,
+            username: plain.username,
+            lastSeen: plain.lastSeen,
             createdAt: createdRaw,
-            profile_image_url: client.profile_image_url,
-            role: client.role === 'admin' ? 'user' : client.role,
-            weight: client.BodyWeightLogs?.[0]?.weight_kg ?? null,
-            height: client.height,
-            age: client.age,
-            gender: client.gender,
-            goal: client.goal,
-            activity_level: client.activity_level,
+            profile_image_url: plain.profile_image_url,
+            role: plain.role === 'admin' ? 'user' : plain.role,
+            weight: plain.BodyWeightLogs?.[0]?.weight_kg ?? null,
+            height: plain.height,
+            age: plain.age,
+            gender: plain.gender,
+            goal: plain.goal,
+            activity_level: plain.activity_level,
             isAnamnesisComplete: isComplete,
             anamnesisData: data,
             isActive,
-            trainedToday: usersWhoTrainedToday.has(client.id),
+            trainedToday: usersWhoTrainedToday.has(plain.id),
             lastWorkoutDate: lastWorkoutDt ? lastWorkoutDt.toISOString() : null,
             daysSinceLastWorkout,
             workoutsLast7d,
             plannedDaysPerWeek,
             adherenceStatus,
             alerts,
-            isLinked: client.email && !client.email.endsWith('@profitnessglass.internal')
+            isLinked: plain.email && !plain.email.endsWith('@profitnessglass.internal')
         };
     });
 };
@@ -690,7 +691,7 @@ export const seedClientDemoData = async (req, res) => {
 
     const client = await User.findOne({
       where: { id: clientId, trainer_id: req.user.userId },
-      attributes: ['id', 'goal', 'name'],
+      attributes: ['id', 'goal', 'name', 'height', 'age', 'gender', 'activity_level'],
     });
 
     if (!client) {
@@ -712,14 +713,37 @@ export const seedClientDemoData = async (req, res) => {
       return `${y}-${m}-${day}`;
     };
 
+    let resolvedWeight = null;
+
     await models.sequelize.transaction(async (transaction) => {
+      // Asegurar datos físicos mínimos para poder calcular recomendaciones nutricionales en el acto
+      const needsPhysicalDefaults =
+        !client.height || !client.age || !client.gender || !client.goal || !client.activity_level;
+      if (needsPhysicalDefaults && (scope === 'body' || scope === 'nutrition' || scope === 'all')) {
+        if (!client.height) client.height = 176;
+        if (!client.age) client.age = 28;
+        if (!client.gender) client.gender = 'male';
+        if (!client.goal) client.goal = 'gain';
+        if (!client.activity_level) client.activity_level = 1.55;
+        await client.save({ transaction });
+      }
+
+      const existingLatestWeight = await BodyWeightLog.findOne({
+        where: { user_id: client.id },
+        order: [['log_date', 'DESC'], ['id', 'DESC']],
+        transaction,
+      });
+      resolvedWeight = existingLatestWeight ? parseFloat(existingLatestWeight.weight_kg) : 76.5;
+
+      if (scope === 'nutrition' && !existingLatestWeight) {
+        await BodyWeightLog.create(
+          { user_id: client.id, weight_kg: resolvedWeight, log_date: daysAgo(0) },
+          { transaction }
+        );
+      }
+
       if (scope === 'body' || scope === 'all') {
-        const latestW = await BodyWeightLog.findOne({
-          where: { user_id: client.id },
-          order: [['log_date', 'DESC']],
-          transaction,
-        });
-        const baseWeight = latestW ? parseFloat(latestW.weight_kg) : 76.5;
+        const baseWeight = resolvedWeight;
         const stepDelta = client.goal === 'lose' ? -0.35 : client.goal === 'gain' ? 0.25 : -0.1;
 
         const weightOffsets = [49, 42, 35, 28, 21, 14, 7, 3, 1, 0];
@@ -732,6 +756,7 @@ export const seedClientDemoData = async (req, res) => {
           };
         });
         await BodyWeightLog.bulkCreate(weightRows, { transaction });
+        resolvedWeight = weightRows[weightRows.length - 1].weight_kg;
 
         const measureZones = [
           { type: 'cintura', base: 84, delta: -0.6 },
@@ -880,7 +905,19 @@ export const seedClientDemoData = async (req, res) => {
       }
     });
 
-    return res.json({ success: true, scope, message: 'Datos de prueba generados correctamente.' });
+    return res.json({
+      success: true,
+      scope,
+      message: 'Datos de prueba generados correctamente.',
+      clientProfile: {
+        weight: resolvedWeight,
+        height: client.height,
+        age: client.age,
+        gender: client.gender,
+        goal: client.goal,
+        activity_level: client.activity_level,
+      },
+    });
   } catch (error) {
     console.error('Error seedClientDemoData:', error);
     return res.status(500).json({ error: 'Error al generar datos de prueba.' });

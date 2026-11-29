@@ -1199,11 +1199,11 @@ export const getAdminTrainers = async (req, res, next) => {
     const trainers = await User.findAll({
       where: {
         [Op.or]: [
-          { role: 'trainer' },
+          { role: { [Op.in]: ['trainer', 'admin'] } },
           ...(activeTrainerIdsFromClients.length > 0 ? [{ id: { [Op.in]: activeTrainerIdsFromClients } }] : []),
         ],
       },
-      attributes: ['id', 'name', 'username', 'email', 'role', 'profile_image_url', 'lastSeen', ['created_at', 'createdAt']],
+      attributes: ['id', 'name', 'username', 'email', 'role', 'profile_image_url', 'lastSeen', 'created_at'],
       order: [['role', 'DESC'], ['name', 'ASC']],
       raw: true,
     });

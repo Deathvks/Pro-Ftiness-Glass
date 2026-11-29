@@ -128,10 +128,24 @@ export const trainerClientProgress = (id: number): Promise<TrainerClientProgress
   apiClient(`/trainer/clients/${id}/progress`);
 export const saveTrainerClientNotes = (id: number, notes: string): Promise<{ success: boolean; trainerNotes: string }> =>
   apiClient(`/trainer/clients/${id}/notes`, { method: 'PUT', body: { notes }, queueWhenOffline: false });
+export type SeedDemoResult = {
+  success: boolean;
+  scope: string;
+  message: string;
+  clientProfile?: {
+    weight?: number | null;
+    height?: number | null;
+    age?: number | null;
+    gender?: string | null;
+    goal?: string | null;
+    activity_level?: number | null;
+  };
+};
+
 export const seedTrainerClientDemoData = (
   id: number,
   scope: 'body' | 'nutrition' | 'workouts' | 'all'
-): Promise<{ success: boolean; scope: string; message: string }> =>
+): Promise<SeedDemoResult> =>
   apiClient(`/trainer/clients/${id}/demo-data`, { method: 'POST', body: { scope }, queueWhenOffline: false });
 export const searchTrainerUsers = (query: string): Promise<TrainerPerson[]> => apiClient(`/trainer/users/search?q=${encodeURIComponent(query)}`);
 export const createTrainerClient = (body: { name: string; surname1: string; surname2: string }): Promise<{ client: TrainerPerson; tempPassword?: string }> =>

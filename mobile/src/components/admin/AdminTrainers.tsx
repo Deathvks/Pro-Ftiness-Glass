@@ -181,7 +181,7 @@ function TrainerSupervisionView({
         const visibleClients = panel.clients.filter(c => {
           if (clientFilter === 'active' && !c.isActive) return false;
           if (clientFilter === 'past' && c.isActive) return false;
-          if (clientFilter === 'alerts' && (!c.isActive || !(c.alerts?.length > 0))) return false;
+          if (clientFilter === 'alerts' && (!c.isActive || !(c.alerts && c.alerts.length > 0))) return false;
           return adminSearch(search, c.name, c.username);
         });
 

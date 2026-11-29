@@ -135,8 +135,8 @@ export default function TrainerGuideModal({
 
   return (
     <ModalPortal>
-      <div className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-5 bg-black/65 backdrop-blur-sm animate-fade-in">
-        <div className="bg-bg-primary border border-glass-border rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="fixed inset-0 z-[110] flex items-center justify-center pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] pb-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+14px)] px-3 sm:px-5 bg-black/65 backdrop-blur-sm animate-fade-in">
+        <div className="bg-bg-primary border border-glass-border rounded-3xl w-full max-w-2xl max-h-full flex flex-col shadow-2xl overflow-hidden">
           {/* Header */}
           <div className="px-5 py-4 border-b border-glass-border flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">

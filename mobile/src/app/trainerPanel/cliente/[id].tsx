@@ -75,11 +75,19 @@ function ClientDetail({ client, onEdit }: { client: TrainerClient; onEdit: () =>
   const [activeTab, setActiveTab] = useState<DetailTab>('summary');
   const [savedNotesOverride, setSavedNotesOverride] = useState<string | null>(null);
   const [cloneModalOpen, setCloneModalOpen] = useState(false);
+  const [physicalProfile, setPhysicalProfile] = useState(() => ({
+    weight: client.weight ?? null,
+    height: client.height ?? null,
+    age: client.age ?? null,
+    gender: client.gender ?? null,
+    goal: client.goal ?? null,
+    activity_level: client.activity_level ?? null,
+  }));
   const [days, setDays] = useState(() =>
     Array.isArray(client.anamnesisData?.trainingDays) ? client.anamnesisData.trainingDays.map(String) : []
   );
 
-  const { weight, height, age, gender, goal, activity_level: activity } = client;
+  const { weight, height, age, gender, goal, activity_level: activity } = physicalProfile;
   const calories =
     weight && height && age && gender && goal
       ? Math.round(
@@ -144,17 +152,51 @@ function ClientDetail({ client, onEdit }: { client: TrainerClient; onEdit: () =>
 
           const handleSeedDemo = (scope: 'body' | 'nutrition' | 'workouts') =>
             void run(
-              () => seedTrainerClientDemoData(client.id, scope),
+              async () => {
+                const res = await seedTrainerClientDemoData(client.id, scope);
+                if (res?.clientProfile) {
+                  setPhysicalProfile({
+                    weight: res.clientProfile.weight ?? physicalProfile.weight ?? null,
+                    height: res.clientProfile.height ?? physicalProfile.height ?? null,
+                    age: res.clientProfile.age ?? physicalProfile.age ?? null,
+                    gender: res.clientProfile.gender ?? physicalProfile.gender ?? null,
+                    goal: res.clientProfile.goal ?? physicalProfile.goal ?? null,
+                    activity_level: res.clientProfile.activity_level ?? physicalProfile.activity_level ?? null,
+                  });
+                }
+              },
               'Datos de prueba generados.',
               reload
             );
+
+          const latestLoggedWeight = progress.bodyWeight?.length
+            ? parseFloat(String(progress.bodyWeight[progress.bodyWeight.length - 1].weight_kg))
+            : null;
+          const resolvedWeight = latestLoggedWeight ?? physicalProfile.weight;
+          const resolvedCalories =
+            resolvedWeight && height && age && gender && goal
+              ? Math.round(
+                  (10 * resolvedWeight + 6.25 * height - 5 * age + (gender === 'male' ? 5 : -161)) *
+                    (activity || 1.2) +
+                    (goal === 'lose' ? -500 : goal === 'gain' ? 500 : 0)
+                )
+              : calories;
+          const effectiveNutritionTargets =
+            resolvedCalories && resolvedWeight
+              ? {
+                  calories: resolvedCalories,
+                  protein: Math.round(resolvedWeight * (goal === 'lose' ? 2 : goal === 'gain' ? 1.8 : 1.6)),
+                  water: Math.round(resolvedWeight * 35),
+                  sugar: Math.round((resolvedCalories * 0.1) / 4),
+                }
+              : nutritionTargets;
 
           if (activeTab === 'progress') {
             return (
               <ClientBodyEvolutionSection
                 bodyWeight={progress.bodyWeight}
                 bodyMeasurements={progress.bodyMeasurements}
-                fallbackWeight={client.weight}
+                fallbackWeight={resolvedWeight ?? undefined}
                 onSeedDemo={() => handleSeedDemo('body')}
                 seedingDemo={busy}
               />
@@ -166,7 +208,7 @@ function ClientDetail({ client, onEdit }: { client: TrainerClient; onEdit: () =>
               <ClientNutritionSection
                 nutritionLogs={progress.nutritionLogs}
                 waterLogs={progress.waterLogs}
-                targets={nutritionTargets}
+                targets={effectiveNutritionTargets}
                 onSeedDemo={() => handleSeedDemo('nutrition')}
                 seedingDemo={busy}
               />
@@ -197,13 +239,13 @@ function ClientDetail({ client, onEdit }: { client: TrainerClient; onEdit: () =>
               />
 
               <AdminCard title="Metas nutricionales">
-                {nutritionTargets ? (
+                {effectiveNutritionTargets ? (
                   <AdminMetrics
                     entries={[
-                      ['kcal', nutritionTargets.calories],
-                      ['g de proteína', nutritionTargets.protein],
-                      ['ml de agua', nutritionTargets.water],
-                      ['g de azúcar', nutritionTargets.sugar],
+                      ['kcal', effectiveNutritionTargets.calories],
+                      ['g de proteína', effectiveNutritionTargets.protein],
+                      ['ml de agua', effectiveNutritionTargets.water],
+                      ['g de azúcar', effectiveNutritionTargets.sugar],
                     ]}
                   />
                 ) : (

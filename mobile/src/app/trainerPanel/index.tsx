@@ -8,6 +8,7 @@ import {
   Pencil,
   RefreshCw,
   Unlink,
+  UserCheck,
   UserPlus,
 } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -64,6 +65,7 @@ export default function TrainerPanel() {
   const [showGuide, setShowGuide] = useState(false);
   const [focus, setFocus] = useState(0);
   const unread = Number(useAppStore(state => state.unreadChats) || 0);
+  const isAdmin = useAppStore(state => state.userProfile?.role === 'admin');
   const clientTab = tab === 'active' || tab === 'past';
 
   useFocusEffect(
@@ -90,6 +92,14 @@ export default function TrainerPanel() {
             onPress={() => setShowGuide(true)}
           />
         </View>
+
+        {isAdmin && (
+          <AdminButton
+            icon={UserCheck}
+            label="Ver paneles de otros entrenadores (Admin)"
+            onPress={() => router.push({ pathname: '/admin/[section]', params: { section: 'trainers' } })}
+          />
+        )}
 
         <AdminSegments<TrainerTab>
           value={tab}
@@ -401,7 +411,12 @@ function ClientCard({ client, reload }: { client: TrainerClient; reload: () => v
       <View style={styles.toggle}>
         <View style={{ flex: 1 }}>
           <AdminText secondary>
-            {client.createdAt ? 'Alta · ' + new Date(client.createdAt).toLocaleDateString('es-ES') : 'Alta sin fecha'}
+            {(() => {
+              const raw = client.createdAt || (client as { created_at?: string }).created_at;
+              if (!raw) return 'Alta · Desconocida';
+              const dt = new Date(raw);
+              return Number.isNaN(dt.getTime()) ? 'Alta · Desconocida' : 'Alta · ' + dt.toLocaleDateString('es-ES');
+            })()}
           </AdminText>
         </View>
         {client.isActive ? (

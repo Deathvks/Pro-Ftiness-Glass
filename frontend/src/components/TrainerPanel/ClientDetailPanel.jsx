@@ -52,6 +52,14 @@ export default function ClientDetailPanel({ client, onBack }) {
   const [cloneModalOpen, setCloneModalOpen] = useState(false);
   const [cloningId, setCloningId] = useState(null);
   const [seedingDemo, setSeedingDemo] = useState(false);
+  const [physicalProfile, setPhysicalProfile] = useState(() => ({
+    weight: client?.weight ?? null,
+    height: client?.height ?? null,
+    age: client?.age ?? null,
+    gender: client?.gender ?? null,
+    goal: client?.goal ?? null,
+    activity_level: client?.activity_level ?? null,
+  }));
   const [progress, setProgress] = useState(
     () =>
       cached?.progress || {
@@ -180,10 +188,14 @@ export default function ClientDetailPanel({ client, onBack }) {
     if (seedingDemo) return;
     setSeedingDemo(true);
     try {
-      await apiClient(`/trainer/clients/${client.id}/demo-data`, {
+      const res = await apiClient(`/trainer/clients/${client.id}/demo-data`, {
         method: 'POST',
         body: { scope },
       });
+      if (res?.clientProfile) {
+        setPhysicalProfile(res.clientProfile);
+        Object.assign(client, res.clientProfile);
+      }
       const [workoutsData, progressData] = await Promise.all([
         apiClient(`/trainer/clients/${client.id}/workouts`),
         apiClient(`/trainer/clients/${client.id}/progress`),
@@ -258,8 +270,17 @@ export default function ClientDetailPanel({ client, onBack }) {
     }
   };
 
+  const latestWeight = useMemo(() => {
+    if (progress.bodyWeight?.length) {
+      const last = progress.bodyWeight[progress.bodyWeight.length - 1];
+      return parseFloat(last.weight_kg);
+    }
+    return physicalProfile.weight ? parseFloat(physicalProfile.weight) : null;
+  }, [progress.bodyWeight, physicalProfile.weight]);
+
   const targets = useMemo(() => {
-    const { weight, height, age, gender, goal, activity_level } = client;
+    const weight = latestWeight ?? (physicalProfile.weight ? parseFloat(physicalProfile.weight) : null);
+    const { height, age, gender, goal, activity_level } = physicalProfile;
     if (!weight || !height || !age || !gender || !goal) {
       return null;
     }
@@ -280,15 +301,7 @@ export default function ClientDetailPanel({ client, onBack }) {
       water: Math.round(weight * 35),
       sugar: Math.round((cal * 0.1) / 4),
     };
-  }, [client]);
-
-  const latestWeight = useMemo(() => {
-    if (progress.bodyWeight?.length) {
-      const last = progress.bodyWeight[progress.bodyWeight.length - 1];
-      return parseFloat(last.weight_kg);
-    }
-    return client.weight ? parseFloat(client.weight) : null;
-  }, [progress.bodyWeight, client.weight]);
+  }, [latestWeight, physicalProfile]);
 
   return (
     <div className="w-full h-full pb-[calc(var(--safe-bottom)+20px)] pt-[var(--safe-top)] overflow-y-auto">
