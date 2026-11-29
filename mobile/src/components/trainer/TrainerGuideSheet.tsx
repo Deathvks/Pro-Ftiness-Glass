@@ -114,9 +114,11 @@ const GUIDE_SECTIONS = [
       'Si acabas de incorporarte como entrenador, recibirás los siguientes interesados hasta nivelarte con el resto antes de continuar la rotación normal.',
       'Privacidad 1-a-1: solo tú ves tus consultas y los chats con tus alumnos, sin mezclar hilos antiguos entre entrenadores.',
       'Usa "Añadir a Asesoría" dentro del chat para pasar una consulta a asesorado activo conservando su historial (sin gastar doble turno); si una consulta se cierra por inactividad del usuario, deja de contarte para no perder futuros turnos.',
-      'Incidencias, dudas o quejas: si tienes cualquier consulta técnica, incidencia con una asignación o queja, envíala desde "Reportar un problema" (dentro de Soporte).',
+      'Incidencias, dudas o quejas: si tienes cualquier consulta técnica, incidencia con una asignación o queja, abre directamente el formulario de "Reportar un problema" desde el botón de abajo (o dentro de Soporte).',
     ],
     tip: 'Tus alumnos traídos de forma manual no restan turnos en el reparto automático de consultas nuevas.',
+    actionLabel: 'Abrir Reportar un problema',
+    actionKey: 'open_bug_report' as const,
   },
 ];
 
@@ -125,11 +127,13 @@ export function TrainerGuideSheet({
   onNavigateTab,
   onFilterAlerts,
   onOpenAddClient,
+  onOpenBugReport,
 }: {
   onClose: () => void;
   onNavigateTab: (tab: 'routines') => void;
   onFilterAlerts: () => void;
   onOpenAddClient: () => void;
+  onOpenBugReport: () => void;
 }) {
   const colors = useAppColors();
   const [mode, setMode] = useState<'tour' | 'manual'>('tour');
@@ -138,11 +142,12 @@ export function TrainerGuideSheet({
   const step = GUIDE_SECTIONS[stepIdx];
   const StepIcon = step.icon;
 
-  const triggerAction = (actionKey: 'add_client' | 'filter_alerts' | 'go_routines') => {
+  const triggerAction = (actionKey: 'add_client' | 'filter_alerts' | 'go_routines' | 'open_bug_report') => {
     onClose();
     if (actionKey === 'add_client') onOpenAddClient();
     else if (actionKey === 'filter_alerts') onFilterAlerts();
     else if (actionKey === 'go_routines') onNavigateTab('routines');
+    else if (actionKey === 'open_bug_report') onOpenBugReport();
   };
 
   return (
@@ -278,6 +283,18 @@ export function TrainerGuideSheet({
                     </View>
                   ))}
                 </View>
+                {(() => {
+                  const actionKey = sec.actionKey;
+                  const actionLabel = sec.actionLabel;
+                  if (!actionKey || !actionLabel) return null;
+                  return (
+                    <AdminButton
+                      icon={Compass}
+                      label={actionLabel}
+                      onPress={() => triggerAction(actionKey)}
+                    />
+                  );
+                })()}
               </AdminCard>
             );
           })}

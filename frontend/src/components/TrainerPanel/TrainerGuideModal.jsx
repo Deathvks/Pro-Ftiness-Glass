@@ -120,9 +120,11 @@ const GUIDE_SECTIONS = [
       'Incorporaciones nuevas equilibradas: si acabas de entrar como entrenador, irás recibiendo los siguientes interesados hasta alcanzar el mismo volumen que tus compañeros y luego alternáis por turno.',
       'Privacidad total del chat: desde el primer mensaje, la conversación es 1-a-1 entre el usuario y tú; ningún otro entrenador puede verla ni interferir, y al pasar un alumno a contigo empieza su hilo limpio sin mezclar chats previos.',
       'De consulta a asesorado (o cierre automático): pulsa "Añadir a Asesoría" dentro del chat para convertir esa consulta en cliente activo (sin gastar doble turno y conservando el historial). Si el usuario no responde y se cierra por inactividad, esa consulta deja de contarte en el reparto.',
-      'Incidencias, dudas o quejas: ante cualquier incidencia con una asignación, consulta técnica o queja, utiliza el formulario de "Reportar un problema" (dentro de Soporte) para revisarlo al momento.',
+      'Incidencias, dudas o quejas: ante cualquier incidencia con una asignación, consulta técnica o queja, abre directamente el formulario de "Reportar un problema" desde el botón de abajo (o desde Soporte).',
     ],
     tip: 'Los clientes que traes y registras manualmente desde tu panel nunca te penalizan en la rueda automática de consultas nuevas.',
+    actionLabel: 'Abrir Reportar un problema',
+    actionKey: 'open_bug_report',
   },
 ];
 
@@ -132,6 +134,7 @@ export default function TrainerGuideModal({
   onNavigateTab,
   onFilterAlerts,
   onOpenAddClient,
+  onOpenBugReport,
 }) {
   const [viewMode, setViewMode] = useState('tour'); // 'tour' | 'manual'
   const [stepIdx, setStepIdx] = useState(0);
@@ -146,6 +149,7 @@ export default function TrainerGuideModal({
     if (actionKey === 'add_client') onOpenAddClient?.();
     else if (actionKey === 'filter_alerts') onFilterAlerts?.();
     else if (actionKey === 'go_routines') onNavigateTab?.('rutinas');
+    else if (actionKey === 'open_bug_report') onOpenBugReport?.();
   };
 
   return (
@@ -299,6 +303,15 @@ export default function TrainerGuideModal({
                           </li>
                         ))}
                       </ul>
+                      {sec.actionKey && (
+                        <button
+                          type="button"
+                          onClick={() => triggerAction(sec.actionKey)}
+                          className="w-full py-2 px-3.5 rounded-xl bg-black/5 dark:bg-white/5 border border-glass-border text-xs font-bold text-accent hover:border-accent/40 transition-colors"
+                        >
+                          {sec.actionLabel}
+                        </button>
+                      )}
                     </div>
                   );
                 })}

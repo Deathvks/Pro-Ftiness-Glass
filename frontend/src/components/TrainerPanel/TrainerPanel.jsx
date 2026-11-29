@@ -21,6 +21,7 @@ import ClientDetailPanel from './ClientDetailPanel';
 import TrainerChats from '../TrainerChats';
 import TrainerRoutines from './TrainerRoutines';
 import TrainerGuideModal from './TrainerGuideModal';
+import BugReportModal from '../BugReportModal';
 import AdminExercises from '../../pages/AdminExercises';
 import CustomSelect from '../CustomSelect';
 import UserAvatar from '../UserAvatar';
@@ -57,6 +58,7 @@ export default function TrainerPanel({ setView }) {
   const [adherenceFilter, setAdherenceFilter] = useState('all'); // 'all' | 'alerts' | 'critical' | 'warning' | 'on_track' | 'trained_today' | 'anamnesis_pending'
   const [sortBy, setSortBy] = useState('priority'); // 'priority' | 'recent' | 'name'
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const [showBugModal, setShowBugModal] = useState(false);
   const [activeTab, setActiveTab] = useState(() => sessionStorage.getItem('trainer_activeTab') || 'activos');
   const unreadChats = useAppStore(state => state.unreadChats);
   const userProfile = useAppStore(state => state.userProfile);
@@ -729,7 +731,9 @@ export default function TrainerPanel({ setView }) {
           setAdherenceFilter('alerts');
         }}
         onOpenAddClient={() => setShowAddFlow(true)}
+        onOpenBugReport={() => setShowBugModal(true)}
       />
+      {showBugModal && <BugReportModal onClose={() => setShowBugModal(false)} />}
     </div>);
 
 }

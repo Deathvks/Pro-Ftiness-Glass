@@ -32,6 +32,7 @@ import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { TrainerChats } from '@/components/trainer/TrainerChats';
 import { TrainerGuideSheet } from '@/components/trainer/TrainerGuideSheet';
 import { TrainerRoutines } from '@/components/trainer/TrainerRoutines';
+import { BugReportModal } from '@/components/modals/BugReportModal';
 import { useAppColors } from '@/hooks/useAppColors';
 import { TRAINING_DAYS, changeTrainerClient, trainerClients, type TrainerClient } from '@/services/trainerService';
 import useAppStore from '@/store/useAppStore';
@@ -63,6 +64,7 @@ export default function TrainerPanel() {
   const [adherenceFilter, setAdherenceFilter] = useState<AdherenceFilter>('all');
   const [sortBy, setSortBy] = useState<SortOption>('priority');
   const [showGuide, setShowGuide] = useState(false);
+  const [showBugModal, setShowBugModal] = useState(false);
   const [focus, setFocus] = useState(0);
   const unread = Number(useAppStore(state => state.unreadChats) || 0);
   const isAdmin = useAppStore(state => state.userProfile?.role === 'admin');
@@ -282,8 +284,10 @@ export default function TrainerPanel() {
               setAdherenceFilter('alerts');
             }}
             onOpenAddClient={() => router.push('/trainerPanel/alta')}
+            onOpenBugReport={() => setTimeout(() => setShowBugModal(true), 180)}
           />
         )}
+        <BugReportModal visible={showBugModal} onClose={() => setShowBugModal(false)} />
       </TourTarget>
     </AdminScreen>
   );
