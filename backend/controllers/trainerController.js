@@ -496,3 +496,94 @@ export const unassignTrainerRoutine = async (req, res) => {
     res.status(500).json({ error: 'Error al desasignar rutina' });
   }
 };
+
+export const getClientProgress = async (req, res) => {
+  try {
+    const { clientId } = req.params;
+    const {
+      BodyWeightLog,
+      BodyMeasurementLog,
+      NutritionLog,
+      WaterLog,
+      PersonalRecord,
+    } = models;
+
+    const client = await User.findOne({
+      where: { id: clientId, trainer_id: req.user.userId },
+      attributes: ['id', 'trainer_notes'],
+    });
+
+    if (!client) {
+      return res.status(404).json({ error: 'Cliente no encontrado o no autorizado.' });
+    }
+
+    const cutoff30 = new Date();
+    cutoff30.setDate(cutoff30.getDate() - 30);
+    const cutoff30Str = cutoff30.toISOString().slice(0, 10);
+
+    const [bodyWeight, bodyMeasurements, nutritionLogs, waterLogs, personalRecords] = await Promise.all([
+      BodyWeightLog.findAll({
+        where: { user_id: clientId },
+        order: [['log_date', 'ASC'], ['id', 'ASC']],
+        raw: true,
+      }),
+      BodyMeasurementLog.findAll({
+        where: { user_id: clientId },
+        order: [['log_date', 'ASC'], ['id', 'ASC']],
+        raw: true,
+      }),
+      NutritionLog.findAll({
+        where: { user_id: clientId, log_date: { [Op.gte]: cutoff30Str } },
+        order: [['log_date', 'DESC'], ['id', 'DESC']],
+        raw: true,
+      }),
+      WaterLog.findAll({
+        where: { user_id: clientId, log_date: { [Op.gte]: cutoff30Str } },
+        order: [['log_date', 'DESC']],
+        raw: true,
+      }),
+      PersonalRecord.findAll({
+        where: { user_id: clientId },
+        order: [['date', 'DESC'], ['id', 'DESC']],
+        raw: true,
+      }),
+    ]);
+
+    return res.json({
+      trainerNotes: client.trainer_notes || '',
+      bodyWeight,
+      bodyMeasurements,
+      nutritionLogs,
+      waterLogs,
+      personalRecords,
+    });
+  } catch (error) {
+    console.error('Error getClientProgress:', error);
+    return res.status(500).json({ error: 'Error al obtener la evolución del cliente.' });
+  }
+};
+
+export const saveClientNotes = async (req, res) => {
+  try {
+    const { clientId } = req.params;
+    const rawNotes = req.body?.notes;
+    const notes = typeof rawNotes === 'string' ? rawNotes.slice(0, 20000) : '';
+
+    const client = await User.findOne({
+      where: { id: clientId, trainer_id: req.user.userId },
+      attributes: ['id', 'trainer_notes'],
+    });
+
+    if (!client) {
+      return res.status(404).json({ error: 'Cliente no encontrado o no autorizado.' });
+    }
+
+    client.trainer_notes = notes;
+    await client.save();
+
+    return res.json({ success: true, trainerNotes: client.trainer_notes || '' });
+  } catch (error) {
+    console.error('Error saveClientNotes:', error);
+    return res.status(500).json({ error: 'Error al guardar las notas privadas.' });
+  }
+};

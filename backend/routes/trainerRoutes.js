@@ -1,7 +1,7 @@
 import express from 'express';
 import authenticateToken from '../middleware/authenticateToken.js';
 import { authorizeTrainer } from '../middleware/authorizeAdmin.js';
-import { registerClient, getClients, saveAnamnesis, updateClient, deleteClient, searchUsers, linkClient, unlinkClient, getClientWorkouts, getTrainerRoutines, assignTrainerRoutine, unassignTrainerRoutine } from '../controllers/trainerController.js';
+import { registerClient, getClients, saveAnamnesis, updateClient, deleteClient, searchUsers, linkClient, unlinkClient, getClientWorkouts, getClientProgress, saveClientNotes, getTrainerRoutines, assignTrainerRoutine, unassignTrainerRoutine } from '../controllers/trainerController.js';
 
 const router = express.Router();
 
@@ -15,6 +15,8 @@ router.put('/clients/:clientId/link', linkClient);
 router.put('/clients/:clientId/unlink', unlinkClient);
 router.post('/clients/:clientId/anamnesis', saveAnamnesis);
 router.get('/clients/:clientId/workouts', getClientWorkouts);
+router.get('/clients/:clientId/progress', getClientProgress);
+router.put('/clients/:clientId/notes', saveClientNotes);
 router.get('/routines', getTrainerRoutines);
 router.put('/routines/:routineId/assign', assignTrainerRoutine);
 router.delete('/routines/:routineId/assign/:clientId', unassignTrainerRoutine);

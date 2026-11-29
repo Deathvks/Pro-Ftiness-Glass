@@ -286,6 +286,11 @@ User.init({
     allowNull: true,
     comment: 'Datos del cuestionario inicial del cliente'
   },
+  trainer_notes: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+    comment: 'Notas privadas del entrenador asignado (ocultas para el usuario)'
+  },
 
   // --- SISTEMA DE REFERIDOS ---
   referred_by: {

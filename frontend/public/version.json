@@ -1,17 +1,17 @@
 {
-  "version": "7.18.18",
-  "releaseNotes": "Actualización v7.18.18: mejoras visuales en Comunidad e Historias, fotos de ejercicios en el feed, animación continua del tema navideño y optimizaciones generales.",
+  "version": "7.18.19",
+  "releaseNotes": "Actualización v7.18.19: optimizaciones internas de rendimiento, estabilidad de gráficos y sincronización de datos de entrenamiento.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.18)",
-    "subtitle": "Mejoras visuales y de fluidez en Web, PWA, Capacitor y Nativo.",
+    "title": "Novedades Pro Fitness Glass (v7.18.19)",
+    "subtitle": "Mejoras de rendimiento, privacidad y sincronización de tu progreso.",
     "features": [
       {
-        "title": "Historias más fluidas y visibles",
-        "description": "Desliza horizontalmente entre historias de distintos atletas, accede cómodamente desde Inicio y Comunidad y recibe aviso visual cuando haya novedades."
+        "title": "Sincronización más rápida de tu evolución",
+        "description": "Mayor fluidez al consultar tus marcas personales, historial de entrenamiento y registros diarios en Web, Capacitor y Android."
       },
       {
-        "title": "Comunidad y tema navideño mejorados",
-        "description": "Miniaturas de ejercicios en el feed nativo, perfiles uniformes y nieve continua sin copos estáticos en la edición Navidad."
+        "title": "Mayor estabilidad general",
+        "description": "Pequeños ajustes internos de seguridad, privacidad y rendimiento en toda la aplicación."
       }
     ]
   }

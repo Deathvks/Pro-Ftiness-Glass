@@ -529,7 +529,7 @@ export const BodyWeightChart = ({ data, axisColor, compactHeading = false }) => 
 // ============================================================
 // 2. GRÁFICA DE EJERCICIOS CON PR Y 1RM (APPLE FITNESS STYLE)
 // ============================================================
-export const ExerciseChart = ({ data, axisColor, exerciseName, rawExerciseName }) => {
+export const ExerciseChart = ({ data, axisColor, exerciseName, rawExerciseName, isTrainerView = false }) => {
     const [period, setPeriod] = useState('3M');
     const [showSmartCoachModal, setShowSmartCoachModal] = useState(false);
 
@@ -542,9 +542,9 @@ export const ExerciseChart = ({ data, axisColor, exerciseName, rawExerciseName }
     const effectiveRawName = rawExerciseName || exerciseName;
 
     const sessions = useMemo(() => {
-        if (!effectiveRawName || !workoutLog) return [];
+        if (isTrainerView || !effectiveRawName || !workoutLog) return [];
         return getExerciseHistorySessions(effectiveRawName, workoutLog);
-    }, [effectiveRawName, workoutLog]);
+    }, [isTrainerView, effectiveRawName, workoutLog]);
 
     const trend = useMemo(() => {
         if (!sessions || sessions.length === 0) return null;
@@ -603,6 +603,7 @@ export const ExerciseChart = ({ data, axisColor, exerciseName, rawExerciseName }
     }, [filteredData, allTimePR, allTime1RM]);
 
     const alerts = useMemo(() => {
+        if (isTrainerView) return [];
         if (!trend && (!sessions || sessions.length === 0)) return [];
         const list = [];
 
@@ -670,7 +671,7 @@ export const ExerciseChart = ({ data, axisColor, exerciseName, rawExerciseName }
         }
 
         return list;
-    }, [trend, stats, sessions]);
+    }, [isTrainerView, trend, stats, sessions]);
 
     const ax = axisConfig(axisColor);
 
@@ -729,8 +730,8 @@ export const ExerciseChart = ({ data, axisColor, exerciseName, rawExerciseName }
                                           : '1 sesión',
                                   isPositive: stats.gain >= 0,
                                   icon: TrendingUp,
-                                  onClick: () => setShowSmartCoachModal(true),
-                                  title: 'Toca para ver recomendaciones inteligentes para este ejercicio'
+                                  onClick: isTrainerView ? undefined : () => setShowSmartCoachModal(true),
+                                  title: isTrainerView ? undefined : 'Toca para ver recomendaciones inteligentes para este ejercicio'
                               },
                               {
                                   label: 'Récord Personal (PR)',
@@ -844,7 +845,7 @@ export const ExerciseChart = ({ data, axisColor, exerciseName, rawExerciseName }
                 </LineChart>
             </ChartBase>
 
-            {showSmartCoachModal && (
+            {!isTrainerView && showSmartCoachModal && (
                 <SmartExerciseCoachModal
                     exercise={coachExerciseObject}
                     userProfile={userProfile}
