@@ -21,7 +21,7 @@
       }
     },
     "android": {
-      "versionCode": 815,
+      "versionCode": 816,
       "package": "com.profitnessglass.app",
       "googleServicesFile": "./google-services.json",
       "blockedPermissions": [
