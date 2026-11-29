@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { getThemeBaseBackground } from '@/constants/theme';
 import { getThemedModalCardColor } from '@/components/ui/ModalThemeBackground';
+import { isExerciseIncludedInVolume } from '@/components/routines/WeeklyMuscleVolumeCard';
 import {
   getContrastTextColor,
   calculateRoutineEstimatedTime,
@@ -32,6 +33,7 @@ interface RoutineCardProps {
   onPressPrivacy: () => void;
   onPressVolumeFilter?: () => void;
   volumeInclusionStats?: { included: number; total: number; status: 'all' | 'partial' | 'none' };
+  volumeExclusions?: any;
   isCompletedToday: boolean;
   isActive: boolean;
   isBlockedByOtherWorkout: boolean;
@@ -48,6 +50,7 @@ export function RoutineCard({
   onPressPrivacy,
   onPressVolumeFilter,
   volumeInclusionStats,
+  volumeExclusions,
   isCompletedToday,
   isActive,
   isBlockedByOtherWorkout,
@@ -386,18 +389,37 @@ export function RoutineCard({
                   )}
 
                   <View style={[styles.groupContainer, isSuperset && { borderLeftWidth: 2, borderLeftColor: colors.tint, paddingLeft: 8 }]}>
-                    {group.map((ex, eIdx) => (
-                      <View key={ex.id || ex.tempId || eIdx} style={styles.exerciseRow}>
-                        <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={1}>
-                          {ex.name || ex.exercise?.name || 'Ejercicio'}
-                        </Text>
-                        <View style={[styles.repsPill, { backgroundColor: iconBadgeBg }]}>
-                          <Text style={[styles.repsPillText, { color: colors.textSecondary }]}>
-                            {ex.sets}×{ex.reps}
+                    {group.map((ex, eIdx) => {
+                      const originalIdx = exercises.indexOf(ex);
+                      const fallbackIdx = originalIdx >= 0 ? originalIdx : eIdx;
+                      const isIncluded = volumeExclusions
+                        ? isExerciseIncludedInVolume(volumeExclusions, routine, ex, fallbackIdx)
+                        : true;
+                      return (
+                        <View
+                          key={ex.id || ex.tempId || eIdx}
+                          style={[styles.exerciseRow, !isIncluded && { opacity: 0.45 }]}
+                        >
+                          <Text
+                            style={[
+                              styles.exerciseName,
+                              {
+                                color: isIncluded ? colors.text : colors.textSecondary,
+                                textDecorationLine: isIncluded ? 'none' : 'line-through',
+                              },
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {ex.name || ex.exercise?.name || 'Ejercicio'}
                           </Text>
+                          <View style={[styles.repsPill, { backgroundColor: iconBadgeBg }]}>
+                            <Text style={[styles.repsPillText, { color: colors.textSecondary }]}>
+                              {ex.sets}×{ex.reps}
+                            </Text>
+                          </View>
                         </View>
-                      </View>
-                    ))}
+                      );
+                    })}
                   </View>
                 </View>
               );

@@ -652,11 +652,6 @@ export default function RoutinesScreen() {
           <WeeklyMuscleVolumeCard
             routines={routines}
             goal={userProfile?.goal || 'gain'}
-            onOpenSettings={() => {
-              if (routines.length > 0) {
-                setVolumeFilterRoutine(routines[0]);
-              }
-            }}
           />
 
           {/* BLOQUE DE BÚSQUEDA Y CARPETAS */}
@@ -719,6 +714,7 @@ export default function RoutinesScreen() {
                     onPressPrivacy={() => setSharingRoutine(routine)}
                     onPressVolumeFilter={() => setVolumeFilterRoutine(routine)}
                     volumeInclusionStats={inclusionStats}
+                    volumeExclusions={exclusions}
                     isCompletedToday={isCompleted}
                     isActive={false}
                     isBlockedByOtherWorkout={isBlocked}

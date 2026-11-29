@@ -177,6 +177,41 @@ export const classifyExerciseMuscles = (exercise: any) => {
 
 const EXCLUSIONS_STORAGE_KEY = 'weekly_volume_exclusions_v1';
 
+type VolumeExclusionsState = {
+  excludedRoutines: Record<string, boolean>;
+  excludedExercises: Record<string, boolean>;
+};
+
+const EMPTY_EXCLUSIONS: VolumeExclusionsState = {
+  excludedRoutines: {},
+  excludedExercises: {},
+};
+
+let sharedExclusions: VolumeExclusionsState = EMPTY_EXCLUSIONS;
+let hasHydratedExclusions = false;
+let hasUserMutatedExclusions = false;
+const exclusionListeners = new Set<() => void>();
+
+const subscribeExclusions = (listener: () => void) => {
+  exclusionListeners.add(listener);
+  return () => {
+    exclusionListeners.delete(listener);
+  };
+};
+
+const getExclusionsSnapshot = () => sharedExclusions;
+
+const broadcastExclusions = (next: VolumeExclusionsState) => {
+  sharedExclusions = next;
+  exclusionListeners.forEach(listener => listener());
+};
+
+const persistExclusions = async (next: VolumeExclusionsState) => {
+  try {
+    await AsyncStorage.setItem(EXCLUSIONS_STORAGE_KEY, JSON.stringify(next));
+  } catch {}
+};
+
 export const isExerciseIncludedInVolume = (
   exclusions: any,
   routine: any,
@@ -216,67 +251,117 @@ export const getRoutineInclusionStats = (exclusions: any, routine: any) => {
 };
 
 export const useWeeklyVolumeExclusions = () => {
-  const [exclusions, setExclusions] = useState<{
-    excludedRoutines: Record<string, boolean>;
-    excludedExercises: Record<string, boolean>;
-  }>({ excludedRoutines: {}, excludedExercises: {} });
+  const exclusions = React.useSyncExternalStore(
+    subscribeExclusions,
+    getExclusionsSnapshot,
+    getExclusionsSnapshot
+  );
 
   useEffect(() => {
-    AsyncStorage.getItem(EXCLUSIONS_STORAGE_KEY)
-      .then(raw => {
-        if (raw) {
-          try {
-            setExclusions(JSON.parse(raw));
-          } catch {}
-        }
-      })
-      .catch(() => {});
+    if (!hasHydratedExclusions) {
+      hasHydratedExclusions = true;
+      AsyncStorage.getItem(EXCLUSIONS_STORAGE_KEY)
+        .then(raw => {
+          if (raw && !hasUserMutatedExclusions) {
+            try {
+              const parsed = JSON.parse(raw);
+              const normalized: VolumeExclusionsState = {
+                excludedRoutines:
+                  parsed?.excludedRoutines && typeof parsed.excludedRoutines === 'object'
+                    ? parsed.excludedRoutines
+                    : {},
+                excludedExercises:
+                  parsed?.excludedExercises && typeof parsed.excludedExercises === 'object'
+                    ? parsed.excludedExercises
+                    : {},
+              };
+              broadcastExclusions(normalized);
+            } catch {}
+          }
+        })
+        .catch(() => {});
+    }
   }, []);
 
-  const saveExclusions = async (updated: typeof exclusions) => {
-    setExclusions(updated);
-    try {
-      await AsyncStorage.setItem(EXCLUSIONS_STORAGE_KEY, JSON.stringify(updated));
-    } catch {}
-  };
+  const updateExclusions = React.useCallback(
+    (updater: VolumeExclusionsState | ((prev: VolumeExclusionsState) => VolumeExclusionsState)) => {
+      hasUserMutatedExclusions = true;
+      const next = typeof updater === 'function' ? updater(sharedExclusions) : updater;
+      broadcastExclusions(next);
+      void persistExclusions(next);
+    },
+    []
+  );
 
-  const toggleExercise = (routine: any, exercise: any, exIdx: number) => {
-    const routineKey = getRoutineVolumeKey(routine);
-    const exKey = getExerciseVolumeKey(exercise, exIdx);
-    const pairKey = `${routineKey}__${exKey}`;
-
-    const isCurrentExcluded = !isExerciseIncludedInVolume(exclusions, routine, exercise, exIdx);
-    const updated = {
-      ...exclusions,
-      excludedExercises: {
-        ...exclusions.excludedExercises,
-        [pairKey]: !isCurrentExcluded,
-      },
-    };
-    saveExclusions(updated);
-  };
-
-  const setRoutineAll = (routine: any, includeAll: boolean) => {
-    const routineKey = getRoutineVolumeKey(routine);
-    const exercises = routine?.RoutineExercises || routine?.exercises || [];
-    const newExcludedExercises = { ...exclusions.excludedExercises };
-
-    exercises.forEach((ex: any, idx: number) => {
-      const exKey = getExerciseVolumeKey(ex, idx);
+  const toggleExercise = React.useCallback(
+    (routine: any, exercise: any, exIdx: number) => {
+      const routineKey = getRoutineVolumeKey(routine);
+      const exKey = getExerciseVolumeKey(exercise, exIdx);
       const pairKey = `${routineKey}__${exKey}`;
-      newExcludedExercises[pairKey] = !includeAll;
-    });
+      const exercises = routine?.RoutineExercises || routine?.exercises || [];
 
-    const updated = {
-      ...exclusions,
-      excludedRoutines: {
-        ...exclusions.excludedRoutines,
-        [routineKey]: !includeAll,
-      },
-      excludedExercises: newExcludedExercises,
-    };
-    saveExclusions(updated);
-  };
+      updateExclusions(prev => {
+        const nextRoutines = { ...(prev.excludedRoutines || {}) };
+        const nextExercises = { ...(prev.excludedExercises || {}) };
+        const wasRoutineExcluded = Boolean(nextRoutines[routineKey]);
+
+        if (wasRoutineExcluded) {
+          delete nextRoutines[routineKey];
+          exercises.forEach((item: any, idx: number) => {
+            const itemKey = `${routineKey}__${getExerciseVolumeKey(item, idx)}`;
+            if (itemKey === pairKey) {
+              delete nextExercises[itemKey];
+            } else {
+              nextExercises[itemKey] = true;
+            }
+          });
+        } else {
+          const isCurrentlyExcluded = Boolean(nextExercises[pairKey]);
+          if (isCurrentlyExcluded) {
+            delete nextExercises[pairKey];
+          } else {
+            nextExercises[pairKey] = true;
+          }
+        }
+
+        return {
+          excludedRoutines: nextRoutines,
+          excludedExercises: nextExercises,
+        };
+      });
+    },
+    [updateExclusions]
+  );
+
+  const setRoutineAll = React.useCallback(
+    (routine: any, includeAll: boolean) => {
+      const routineKey = getRoutineVolumeKey(routine);
+      const exercises = routine?.RoutineExercises || routine?.exercises || [];
+
+      updateExclusions(prev => {
+        const nextRoutines = { ...(prev.excludedRoutines || {}) };
+        const nextExercises = { ...(prev.excludedExercises || {}) };
+
+        if (includeAll) {
+          delete nextRoutines[routineKey];
+          exercises.forEach((ex: any, idx: number) => {
+            delete nextExercises[`${routineKey}__${getExerciseVolumeKey(ex, idx)}`];
+          });
+        } else {
+          nextRoutines[routineKey] = true;
+          exercises.forEach((ex: any, idx: number) => {
+            nextExercises[`${routineKey}__${getExerciseVolumeKey(ex, idx)}`] = true;
+          });
+        }
+
+        return {
+          excludedRoutines: nextRoutines,
+          excludedExercises: nextExercises,
+        };
+      });
+    },
+    [updateExclusions]
+  );
 
   return { exclusions, toggleExercise, setRoutineAll };
 };
@@ -503,7 +588,7 @@ export function WeeklyMuscleVolumeCard({
   const controlBackground = getUnselectedControlColors(theme).backgroundColor;
 
   const [isExpanded, setIsExpanded] = useState(false);
-  const [selectedMuscle, setSelectedMuscle] = useState<any | null>(null);
+  const [selectedMuscleKey, setSelectedMuscleKey] = useState<string | null>(null);
   const [showFilterModal, setShowFilterModal] = useState(false);
 
   const { exclusions } = useWeeklyVolumeExclusions();
@@ -623,6 +708,11 @@ export function WeeklyMuscleVolumeCard({
       reviewCount,
     };
   }, [routines, exclusions, goalRange]);
+
+  const selectedMuscle = useMemo(
+    () => (selectedMuscleKey ? volumeData.rows.find(r => r.key === selectedMuscleKey) || null : null),
+    [volumeData.rows, selectedMuscleKey]
+  );
 
   if (volumeData.totalRoutines === 0) return null;
 
@@ -797,7 +887,7 @@ export function WeeklyMuscleVolumeCard({
               return (
                 <TouchableOpacity
                   key={row.key}
-                  onPress={() => setSelectedMuscle(row)}
+                  onPress={() => setSelectedMuscleKey(row.key)}
                   activeOpacity={0.75}
                   style={[
                     styles.muscleCard,
@@ -869,7 +959,7 @@ export function WeeklyMuscleVolumeCard({
         <SwipeableBottomSheet
           scrollable
           visible={!!selectedMuscle}
-          onClose={() => setSelectedMuscle(null)}
+          onClose={() => setSelectedMuscleKey(null)}
           isDark={isDark}
           backgroundColor={isDark ? '#141418' : '#FAFAFC'}
         >
@@ -907,7 +997,7 @@ export function WeeklyMuscleVolumeCard({
                   </Text>
                 </View>
                 <LiquidCloseButton
-                  onPress={() => setSelectedMuscle(null)}
+                  onPress={() => setSelectedMuscleKey(null)}
                   iconColor={colors.textSecondary}
                   style={styles.closeBtn}
                 />
