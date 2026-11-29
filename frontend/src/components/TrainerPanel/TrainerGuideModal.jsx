@@ -135,8 +135,17 @@ export default function TrainerGuideModal({
 
   return (
     <ModalPortal>
-      <div className="fixed inset-0 z-[110] flex items-center justify-center pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+14px)] pb-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+14px)] px-3 sm:px-5 bg-black/65 backdrop-blur-sm animate-fade-in">
-        <div className="bg-bg-primary border border-glass-border rounded-3xl w-full max-w-2xl max-h-full flex flex-col shadow-2xl overflow-hidden">
+      <div
+        onClick={onClose}
+        className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+16px)] px-0 sm:px-5 pb-0 sm:pb-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+14px)] bg-black/65 backdrop-blur-sm animate-fade-in"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="bg-bg-primary border border-b-0 sm:border-b border-glass-border rounded-t-[32px] rounded-b-none sm:rounded-[32px] w-full max-w-2xl max-h-full sm:max-h-[88dvh] flex flex-col shadow-2xl overflow-hidden animate-[slide-up_0.3s_ease-out] sm:animate-none"
+        >
+          {/* Handle móvil */}
+          <div className="w-12 h-1.5 bg-black/15 dark:bg-white/20 rounded-full mx-auto mt-3 shrink-0 sm:hidden" />
+
           {/* Header */}
           <div className="px-5 py-4 border-b border-glass-border flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -283,7 +292,7 @@ export default function TrainerGuideModal({
           </div>
 
           {/* Footer */}
-          <div className="px-5 py-3.5 border-t border-glass-border flex items-center justify-between gap-3 bg-bg-secondary/40">
+          <div className="px-5 pt-3.5 pb-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+14px)] sm:pb-3.5 border-t border-glass-border flex items-center justify-between gap-3 bg-bg-secondary/40">
             {viewMode === 'tour' ? (
               <>
                 <button

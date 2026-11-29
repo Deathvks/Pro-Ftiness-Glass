@@ -392,6 +392,10 @@ export default function SettingsScreen() {
     try {
       Haptics.selectionAsync();
     } catch {}
+    if (sectionId === 'profile') {
+      router.push('/physical-profile-editor');
+      return;
+    }
     router.push({ pathname: '/settings', params: { section: sectionId } } as any);
   };
 

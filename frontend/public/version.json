@@ -1,17 +1,17 @@
 {
-  "version": "7.18.24",
-  "releaseNotes": "Actualización v7.18.24: mejoras visuales en modales con notch, ajuste de fechas de registro y cálculo de objetivos nutricionales.",
+  "version": "7.18.25",
+  "releaseNotes": "Actualización v7.18.25: acceso directo a datos físicos desde Ajustes y mejoras visuales en navegación y paneles móviles.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.24)",
-    "subtitle": "Mejor adaptación visual y cálculo de objetivos en Web, Capacitor y Android.",
+    "title": "Novedades Pro Fitness Glass (v7.18.25)",
+    "subtitle": "Navegación más ágil y adaptación móvil mejorada en Web, Capacitor y Android.",
     "features": [
       {
-        "title": "Cálculo nutricional siempre al día",
-        "description": "Tus metas diarias recomendadas se recalculan automáticamente al actualizar tu peso o datos físicos."
+        "title": "Acceso directo a tus Datos Físicos",
+        "description": "Al pulsar en Perfil dentro de Ajustes entras directamente al editor de tus datos físicos y objetivos sin pasos extra."
       },
       {
-        "title": "Ajustes visuales y márgenes seguros",
-        "description": "Mayor compatibilidad de modales y selectores con pantallas con notch en móvil."
+        "title": "Modales móviles optimizados",
+        "description": "Mejor adaptación visual de los paneles deslizantes desde abajo con soporte para gestos y notch."
       }
     ]
   }

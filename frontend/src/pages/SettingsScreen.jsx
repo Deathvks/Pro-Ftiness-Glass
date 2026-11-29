@@ -208,7 +208,14 @@ export default function SettingsScreen({
     addToast(`Pestaña inicial del Muro: ${scopeNames[newScope] || newScope}`, 'success');
   };
 
-  const { activeTab, isMobile, highlight, setActiveTab } = useSectionNavigation(SETTINGS_SECTIONS, 'profile', scrollRef);
+  const { activeTab, isMobile, highlight, setActiveTab } = useSectionNavigation(SETTINGS_SECTIONS, 'workout', scrollRef);
+  const handleSelectSection = (sectionId) => {
+    if (sectionId === 'profile') {
+      setView('physicalProfileEditor');
+      return;
+    }
+    setActiveTab(sectionId);
+  };
   const [pushPreferences, setPushPreferences] = useState(null);
   const [pushPreferencesError, setPushPreferencesError] = useState(false);
   const [updatingPushPurpose, setUpdatingPushPurpose] = useState(null);
@@ -539,7 +546,7 @@ export default function SettingsScreen({
       </div>
 
       <div className="flex flex-col md:flex-row gap-6 lg:gap-8 items-start">
-        {isMobile && !activeTab && <MobileSectionList id="tutorial-settings-tabs" label="Apartados de Ajustes" sections={SETTINGS_SECTIONS} onSelect={setActiveTab} />}
+        {isMobile && !activeTab && <MobileSectionList id="tutorial-settings-tabs" label="Apartados de Ajustes" sections={SETTINGS_SECTIONS} onSelect={handleSelectSection} />}
         {!isMobile && <div id="tutorial-settings-tabs" className="hidden w-64 shrink-0 flex-col gap-2 py-1 px-1 md:sticky md:top-4 md:z-20 md:flex">
           {SETTINGS_SECTIONS.map(tab => (
             <button
@@ -547,7 +554,7 @@ export default function SettingsScreen({
               type="button"
               aria-current={activeTab === tab.id ? 'page' : undefined}
               data-tutorial={`settings-tab-${tab.id}`}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleSelectSection(tab.id)}
               className={`flex items-center gap-2.5 px-5 py-3 md:p-4 rounded-[20px] transition-all duration-300 font-bold whitespace-nowrap outline-none shrink-0
                 ${activeTab === tab.id
                   ? 'bg-accent text-accent-contrast shadow-lg shadow-accent/20'
