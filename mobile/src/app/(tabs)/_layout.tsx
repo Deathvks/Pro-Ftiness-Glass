@@ -30,12 +30,12 @@ export default function AppTabs() {
           headerShown: false,
           tabBarShowLabel: false,
           lazy: true,
-          freezeOnBlur: true,
-          animation: 'shift',
+          freezeOnBlur: false,
+          animation: 'fade',
           transitionSpec: {
             animation: 'timing',
             config: {
-              duration: 210,
+              duration: 110,
               easing: Easing.out(Easing.cubic),
             },
           },
