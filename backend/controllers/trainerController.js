@@ -285,37 +285,6 @@ export const updateClient = async (req, res) => {
     }
 };
 
-export const deleteClient = async (req, res) => {
-    try {
-        const { clientId } = req.params;
-
-        const client = await User.findOne({
-            where: {
-                id: clientId,
-                trainer_id: req.user.userId
-            }
-        });
-
-        if (!client) {
-            return res.status(404).json({ error: 'Cliente no encontrado o no autorizado.' });
-        }
-
-        if (client.email && !client.email.endsWith('@profitnessglass.internal')) {
-            client.trainer_id = null;
-            client.role = 'user';
-        client.trainer_id = null;
-        await client.save();
-            return res.json({ message: 'El usuario ya existía en la app. Se ha desvinculado de tu asesoría correctamente.' });
-        }
-
-        await client.destroy();
-        return res.json({ message: 'Cliente eliminado correctamente.' });
-    } catch (error) {
-        console.error('Error deleteClient:', error);
-        return res.status(500).json({ error: 'Error al eliminar cliente.' });
-    }
-};
-
 export const searchUsers = async (req, res) => {
     try {
         const { q } = req.query;
@@ -668,6 +637,220 @@ export const saveClientNotes = async (req, res) => {
   } catch (error) {
     console.error('Error saveClientNotes:', error);
     return res.status(500).json({ error: 'Error al guardar las notas privadas.' });
+  }
+};
+
+export const seedClientDemoData = async (req, res) => {
+  try {
+    const { clientId } = req.params;
+    const scope = req.body?.scope || 'all';
+    const {
+      BodyWeightLog,
+      BodyMeasurementLog,
+      NutritionLog,
+      WaterLog,
+      WorkoutLog,
+      WorkoutLogDetail,
+      WorkoutLogSet,
+      PersonalRecord,
+    } = models;
+
+    const client = await User.findOne({
+      where: { id: clientId, trainer_id: req.user.userId },
+      attributes: ['id', 'goal', 'name'],
+    });
+
+    if (!client) {
+      return res.status(404).json({ error: 'Cliente no encontrado o no autorizado.' });
+    }
+
+    const daysAgo = (days) => {
+      const d = new Date();
+      d.setDate(d.getDate() - days);
+      d.setHours(18, 0, 0, 0);
+      return d;
+    };
+
+    const dateOnlyAgo = (days) => {
+      const d = daysAgo(days);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+
+    await models.sequelize.transaction(async (transaction) => {
+      if (scope === 'body' || scope === 'all') {
+        const latestW = await BodyWeightLog.findOne({
+          where: { user_id: client.id },
+          order: [['log_date', 'DESC']],
+          transaction,
+        });
+        const baseWeight = latestW ? parseFloat(latestW.weight_kg) : 76.5;
+        const stepDelta = client.goal === 'lose' ? -0.35 : client.goal === 'gain' ? 0.25 : -0.1;
+
+        const weightOffsets = [49, 42, 35, 28, 21, 14, 7, 3, 1, 0];
+        const weightRows = weightOffsets.map((days, idx) => {
+          const val = Math.round((baseWeight - stepDelta * (weightOffsets.length - 1 - idx) + (idx % 2 === 0 ? 0.1 : -0.1)) * 10) / 10;
+          return {
+            user_id: client.id,
+            weight_kg: Math.max(40, val),
+            log_date: daysAgo(days),
+          };
+        });
+        await BodyWeightLog.bulkCreate(weightRows, { transaction });
+
+        const measureZones = [
+          { type: 'cintura', base: 84, delta: -0.6 },
+          { type: 'pecho', base: 101, delta: 0.4 },
+          { type: 'biceps', base: 36.2, delta: 0.2 },
+          { type: 'muslos', base: 57.5, delta: 0.3 },
+          { type: 'caderas', base: 96.5, delta: -0.2 },
+          { type: 'hombros', base: 117, delta: 0.4 },
+        ];
+        const measureDays = [42, 28, 14, 7, 0];
+        const measurementRows = [];
+        for (const z of measureZones) {
+          measureDays.forEach((days, idx) => {
+            measurementRows.push({
+              user_id: client.id,
+              measure_type: z.type,
+              value: Math.round((z.base + z.delta * idx) * 10) / 10,
+              unit: 'cm',
+              log_date: daysAgo(days),
+            });
+          });
+        }
+        await BodyMeasurementLog.bulkCreate(measurementRows, { transaction });
+      }
+
+      if (scope === 'nutrition' || scope === 'all') {
+        const sampleMeals = [
+          { meal_type: 'breakfast', description: 'Porridge de avena con proteína whey y plátano', calories: 480, protein_g: 34, carbs_g: 62, fats_g: 9, sugars_g: 14, weight_g: 320 },
+          { meal_type: 'lunch', description: 'Pechuga de pollo a la plancha con arroz basmati y brócoli', calories: 690, protein_g: 52, carbs_g: 76, fats_g: 16, sugars_g: 4, weight_g: 450 },
+          { meal_type: 'snack', description: 'Yogur griego natural con nueces y arándanos', calories: 270, protein_g: 18, carbs_g: 16, fats_g: 14, sugars_g: 9, weight_g: 210 },
+          { meal_type: 'dinner', description: 'Salmón al horno con boniato asado y espárragos', calories: 640, protein_g: 44, carbs_g: 48, fats_g: 28, sugars_g: 7, weight_g: 390 },
+        ];
+
+        const mealRows = [];
+        const waterRows = [];
+        for (let d = 0; d < 10; d++) {
+          const dateKey = dateOnlyAgo(d);
+          const factor = d % 3 === 0 ? 1.05 : d % 2 === 0 ? 0.95 : 1.0;
+          for (const meal of sampleMeals) {
+            mealRows.push({
+              user_id: client.id,
+              log_date: dateKey,
+              meal_type: meal.meal_type,
+              description: meal.description,
+              calories: Math.round(meal.calories * factor),
+              protein_g: Math.round(meal.protein_g * factor),
+              carbs_g: Math.round(meal.carbs_g * factor),
+              fats_g: Math.round(meal.fats_g * factor),
+              sugars_g: Math.round(meal.sugars_g * factor),
+              weight_g: meal.weight_g,
+            });
+          }
+          waterRows.push({
+            user_id: client.id,
+            log_date: dateKey,
+            quantity_ml: 2000 + ((d * 250) % 900),
+          });
+        }
+        await NutritionLog.bulkCreate(mealRows, { transaction });
+        await WaterLog.bulkCreate(waterRows, { transaction });
+      }
+
+      if (scope === 'workouts' || scope === 'all') {
+        const sessionPlan = [
+          {
+            routine_name: 'Empuje (Pecho, Hombro, Tríceps)',
+            exercises: [
+              { name: 'Press de Banca', baseWeight: 70, reps: 8 },
+              { name: 'Press Militar', baseWeight: 42.5, reps: 8 },
+            ],
+          },
+          {
+            routine_name: 'Tirón (Espalda y Bíceps)',
+            exercises: [
+              { name: 'Remo con Barra', baseWeight: 67.5, reps: 8 },
+              { name: 'Jalón al Pecho', baseWeight: 60, reps: 10 },
+            ],
+          },
+          {
+            routine_name: 'Pierna Completa',
+            exercises: [
+              { name: 'Sentadilla', baseWeight: 90, reps: 6 },
+              { name: 'Peso Muerto Rumano', baseWeight: 95, reps: 8 },
+            ],
+          },
+        ];
+
+        const workoutOffsets = [26, 22, 19, 15, 12, 8, 4, 1];
+        const maxRecordMap = {};
+
+        for (let i = 0; i < workoutOffsets.length; i++) {
+          const tpl = sessionPlan[i % sessionPlan.length];
+          const wDate = daysAgo(workoutOffsets[i]);
+          const progressStep = Math.floor(i / sessionPlan.length) * 2.5;
+
+          const log = await WorkoutLog.create(
+            {
+              user_id: client.id,
+              routine_name: tpl.routine_name,
+              workout_date: wDate,
+              duration_seconds: 3100 + (i % 3) * 350,
+              calories_burned: 380 + (i % 3) * 45,
+              visibility: 'private',
+            },
+            { transaction }
+          );
+
+          for (const ex of tpl.exercises) {
+            const topWeight = ex.baseWeight + progressStep;
+            const totalVol = Math.round((topWeight * ex.reps * 3) * 100) / 100;
+
+            const detail = await WorkoutLogDetail.create(
+              {
+                workout_log_id: log.id,
+                exercise_name: ex.name,
+                total_volume: totalVol,
+                best_set_weight: topWeight,
+              },
+              { transaction }
+            );
+
+            await WorkoutLogSet.bulkCreate(
+              [
+                { log_detail_id: detail.id, set_number: 1, reps: ex.reps + 1, weight_kg: topWeight - 5 },
+                { log_detail_id: detail.id, set_number: 2, reps: ex.reps, weight_kg: topWeight },
+                { log_detail_id: detail.id, set_number: 3, reps: Math.max(5, ex.reps - 1), weight_kg: topWeight },
+              ],
+              { transaction }
+            );
+
+            if (!maxRecordMap[ex.name] || topWeight >= maxRecordMap[ex.name].weight) {
+              maxRecordMap[ex.name] = { weight: topWeight, date: wDate };
+            }
+          }
+        }
+
+        const prRows = Object.entries(maxRecordMap).map(([exercise_name, info]) => ({
+          user_id: client.id,
+          exercise_name,
+          weight_kg: info.weight,
+          date: info.date,
+        }));
+        if (prRows.length > 0) {
+          await PersonalRecord.bulkCreate(prRows, { transaction });
+        }
+      }
+    });
+
+    return res.json({ success: true, scope, message: 'Datos de prueba generados correctamente.' });
+  } catch (error) {
+    console.error('Error seedClientDemoData:', error);
+    return res.status(500).json({ error: 'Error al generar datos de prueba.' });
   }
 };
 

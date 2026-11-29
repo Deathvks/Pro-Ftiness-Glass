@@ -90,13 +90,13 @@ export function TrainerPrivateNotesCard({ notes, savedNotes, onChange, onSave, s
           value={notes}
           onChange={(e) => onChange(e.target.value)}
           rows={4}
-          maxLength={20000}
+          maxLength={5000}
           placeholder="Observaciones técnicas, molestias, ajustes pendientes de carga o dieta, feedback de la última revisión..."
-          className="w-full rounded-2xl bg-bg-primary border border-glass-border px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent/40 resize-y min-h-[108px]"
+          className="w-full rounded-2xl bg-bg-primary border border-glass-border px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent/40 resize-none h-32 sm:h-36 overflow-y-auto"
         />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs font-medium text-text-secondary">
-            {hasChanges ? 'Tienes cambios sin guardar' : savedNotes ? 'Notas guardadas y privadas' : 'Sin notas registradas'}
+            {hasChanges ? 'Tienes cambios sin guardar' : savedNotes ? 'Notas guardadas y privadas' : 'Sin notas registradas'} · {notes.length}/5000
           </span>
           <button
             type="button"
@@ -117,7 +117,14 @@ export function TrainerPrivateNotesCard({ notes, savedNotes, onChange, onSave, s
   );
 }
 
-export function ClientBodyEvolutionSection({ bodyWeight = [], bodyMeasurements = [], fallbackWeight, loading }) {
+export function ClientBodyEvolutionSection({
+  bodyWeight = [],
+  bodyMeasurements = [],
+  fallbackWeight,
+  loading,
+  onSeedDemo,
+  seedingDemo,
+}) {
   const [showAllWeights, setShowAllWeights] = useState(false);
   const [userSelectedZone, setUserSelectedZone] = useState(null);
 
@@ -212,10 +219,23 @@ export function ClientBodyEvolutionSection({ bodyWeight = [], bodyMeasurements =
     <div className="space-y-6">
       {/* Peso Corporal */}
       <section className="space-y-3">
-        <h2 className="text-lg font-bold flex items-center gap-2 px-1 text-text-primary">
-          <Activity size={18} className="text-accent" />
-          Evolución de Peso Corporal
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <h2 className="text-lg font-bold flex items-center gap-2 text-text-primary">
+            <Activity size={18} className="text-accent" />
+            Evolución de Peso Corporal
+          </h2>
+          {onSeedDemo && (
+            <button
+              type="button"
+              disabled={seedingDemo}
+              onClick={onSeedDemo}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent/10 text-accent border border-accent/25 text-xs font-bold hover:bg-accent/20 active:scale-95 transition-all disabled:opacity-50"
+            >
+              <Sparkles size={13} />
+              <span>{seedingDemo ? 'Generando...' : 'Datos de prueba'}</span>
+            </button>
+          )}
+        </div>
 
         {weightStats && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -371,7 +391,7 @@ export function ClientBodyEvolutionSection({ bodyWeight = [], bodyMeasurements =
   );
 }
 
-export function ClientNutritionSection({ nutritionLogs = [], waterLogs = [], targets, loading }) {
+export function ClientNutritionSection({ nutritionLogs = [], waterLogs = [], targets, loading, onSeedDemo, seedingDemo }) {
   const [expandedDay, setExpandedDay] = useState(null);
   const todayKey = useMemo(() => getTodayKey(), []);
 
@@ -523,9 +543,22 @@ export function ClientNutritionSection({ nutritionLogs = [], waterLogs = [], tar
             <Utensils size={18} className="text-orange-500" />
             Consumo Real vs Objetivos
           </h2>
-          <span className="text-xs font-semibold text-text-secondary">
-            Últimos 30 días ({dailyList.length} días con registro)
-          </span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-semibold text-text-secondary">
+              Últimos 30 días ({dailyList.length} días)
+            </span>
+            {onSeedDemo && (
+              <button
+                type="button"
+                disabled={seedingDemo}
+                onClick={onSeedDemo}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent/10 text-accent border border-accent/25 text-xs font-bold hover:bg-accent/20 active:scale-95 transition-all disabled:opacity-50"
+              >
+                <Sparkles size={13} />
+                <span>{seedingDemo ? 'Generando...' : 'Datos de prueba'}</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -653,7 +686,14 @@ export function ClientNutritionSection({ nutritionLogs = [], waterLogs = [], tar
   );
 }
 
-export function ClientWorkoutsAndPRsSection({ workouts = [], personalRecords = [], loading, setDetailedLog }) {
+export function ClientWorkoutsAndPRsSection({
+  workouts = [],
+  personalRecords = [],
+  loading,
+  setDetailedLog,
+  onSeedDemo,
+  seedingDemo,
+}) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedExerciseUser, setSelectedExerciseUser] = useState(null);
 
@@ -777,7 +817,20 @@ export function ClientWorkoutsAndPRsSection({ workouts = [], personalRecords = [
             <Trophy size={18} className="text-amber-500" />
             Marcas Personales (PRs)
           </h2>
-          <span className="text-xs font-semibold text-text-secondary">{prSummaryList.length} ejercicios</span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-semibold text-text-secondary">{prSummaryList.length} ejercicios</span>
+            {onSeedDemo && (
+              <button
+                type="button"
+                disabled={seedingDemo}
+                onClick={onSeedDemo}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent/10 text-accent border border-accent/25 text-xs font-bold hover:bg-accent/20 active:scale-95 transition-all disabled:opacity-50"
+              >
+                <Sparkles size={13} />
+                <span>{seedingDemo ? 'Generando...' : 'Datos de prueba'}</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {prSummaryList.length > 0 ? (

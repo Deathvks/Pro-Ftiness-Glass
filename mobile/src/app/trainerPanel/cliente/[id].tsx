@@ -18,6 +18,7 @@ import {
   TRAINING_DAYS,
   duplicateTrainerRoutine,
   saveTrainerAnamnesis,
+  seedTrainerClientDemoData,
   trainerClientProgress,
   trainerClients,
   trainerRoutines,
@@ -141,12 +142,21 @@ function ClientDetail({ client, onEdit }: { client: TrainerClient; onEdit: () =>
               }
             );
 
+          const handleSeedDemo = (scope: 'body' | 'nutrition' | 'workouts') =>
+            void run(
+              () => seedTrainerClientDemoData(client.id, scope),
+              'Datos de prueba generados.',
+              reload
+            );
+
           if (activeTab === 'progress') {
             return (
               <ClientBodyEvolutionSection
                 bodyWeight={progress.bodyWeight}
                 bodyMeasurements={progress.bodyMeasurements}
                 fallbackWeight={client.weight}
+                onSeedDemo={() => handleSeedDemo('body')}
+                seedingDemo={busy}
               />
             );
           }
@@ -157,6 +167,8 @@ function ClientDetail({ client, onEdit }: { client: TrainerClient; onEdit: () =>
                 nutritionLogs={progress.nutritionLogs}
                 waterLogs={progress.waterLogs}
                 targets={nutritionTargets}
+                onSeedDemo={() => handleSeedDemo('nutrition')}
+                seedingDemo={busy}
               />
             );
           }
@@ -167,6 +179,8 @@ function ClientDetail({ client, onEdit }: { client: TrainerClient; onEdit: () =>
                 workouts={workouts}
                 routines={routines}
                 personalRecords={progress.personalRecords}
+                onSeedDemo={() => handleSeedDemo('workouts')}
+                seedingDemo={busy}
               />
             );
           }

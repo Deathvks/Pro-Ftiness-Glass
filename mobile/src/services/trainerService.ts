@@ -128,6 +128,11 @@ export const trainerClientProgress = (id: number): Promise<TrainerClientProgress
   apiClient(`/trainer/clients/${id}/progress`);
 export const saveTrainerClientNotes = (id: number, notes: string): Promise<{ success: boolean; trainerNotes: string }> =>
   apiClient(`/trainer/clients/${id}/notes`, { method: 'PUT', body: { notes }, queueWhenOffline: false });
+export const seedTrainerClientDemoData = (
+  id: number,
+  scope: 'body' | 'nutrition' | 'workouts' | 'all'
+): Promise<{ success: boolean; scope: string; message: string }> =>
+  apiClient(`/trainer/clients/${id}/demo-data`, { method: 'POST', body: { scope }, queueWhenOffline: false });
 export const searchTrainerUsers = (query: string): Promise<TrainerPerson[]> => apiClient(`/trainer/users/search?q=${encodeURIComponent(query)}`);
 export const createTrainerClient = (body: { name: string; surname1: string; surname2: string }): Promise<{ client: TrainerPerson; tempPassword?: string }> =>
   apiClient('/trainer/clients', { method: 'POST', body, queueWhenOffline: false });
@@ -136,9 +141,8 @@ export const duplicateTrainerRoutine = (
   body: { name?: string; clientId?: number | null; replaceAssignment?: boolean } = {}
 ): Promise<{ routine: TrainerRoutine }> =>
   apiClient(`/trainer/routines/${id}/duplicate`, { method: 'POST', body, queueWhenOffline: false });
-export const changeTrainerClient = (id: number, action: 'link' | 'unlink' | 'delete') => action === 'delete'
-  ? apiClient(`/trainer/clients/${id}`, { method: 'DELETE', queueWhenOffline: false })
-  : apiClient(`/trainer/clients/${id}/${action}`, { method: 'PUT', queueWhenOffline: false });
+export const changeTrainerClient = (id: number, action: 'link' | 'unlink') =>
+  apiClient(`/trainer/clients/${id}/${action}`, { method: 'PUT', queueWhenOffline: false });
 export const updateTrainerClient = (id: number, name: string, anamnesisData: Anamnesis) =>
   apiClient(`/trainer/clients/${id}`, { method: 'PUT', body: { name, anamnesisData }, queueWhenOffline: false });
 export const saveTrainerAnamnesis = (id: number, anamnesisData: Anamnesis) =>

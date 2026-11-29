@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Award, ChevronDown, ChevronUp, Lock, Save, Trophy } from 'lucide-react-native';
+import { Award, ChevronDown, ChevronUp, Lock, Save, Sparkles, Trophy } from 'lucide-react-native';
 import { AdminBadge, AdminMeter, AdminSelect } from '@/components/admin/AdminControls';
 import { AdminButton, AdminCard, AdminInput, AdminMetrics, AdminText, useAdminAction } from '@/components/admin/AdminUI';
 import { CalendarProgressView } from '@/components/progress/CalendarProgressView';
@@ -93,7 +93,7 @@ export function TrainerPrivateNotesCard({
           <AdminBadge tone="warning">Solo visible para ti</AdminBadge>
         </View>
         <AdminText secondary>
-          {hasChanges ? 'Sin guardar' : savedNotes ? 'Guardado' : 'Vacío'}
+          {hasChanges ? 'Sin guardar' : savedNotes ? 'Guardado' : 'Vacío'} · {notes.length}/5000
         </AdminText>
       </View>
 
@@ -101,9 +101,11 @@ export function TrainerPrivateNotesCard({
         label="Notas privadas"
         search
         multiline
+        scrollEnabled
         value={notes}
         onChangeText={setNotes}
-        maxLength={20000}
+        maxLength={5000}
+        style={{ minHeight: 108, maxHeight: 170 }}
         placeholder="Observaciones técnicas, molestias, ajustes pendientes de carga o dieta..."
       />
 
@@ -133,10 +135,14 @@ export function ClientBodyEvolutionSection({
   bodyWeight,
   bodyMeasurements,
   fallbackWeight,
+  onSeedDemo,
+  seedingDemo,
 }: {
   bodyWeight: ClientBodyWeightEntry[];
   bodyMeasurements: ClientMeasurementEntry[];
   fallbackWeight?: number;
+  onSeedDemo?: () => void;
+  seedingDemo?: boolean;
 }) {
   const colors = useAppColors();
   const [showAllWeights, setShowAllWeights] = useState(false);
@@ -230,6 +236,14 @@ export function ClientBodyEvolutionSection({
 
   return (
     <View style={{ gap: 14 }}>
+      {onSeedDemo && (
+        <AdminButton
+          icon={Sparkles}
+          label={seedingDemo ? 'Generando...' : 'Rellenar peso y medidas de prueba'}
+          disabled={seedingDemo}
+          onPress={onSeedDemo}
+        />
+      )}
       <AdminCard title="Peso corporal">
         {weightMetrics ? (
           <AdminMetrics entries={weightMetrics} />
@@ -359,10 +373,14 @@ export function ClientNutritionSection({
   nutritionLogs,
   waterLogs,
   targets,
+  onSeedDemo,
+  seedingDemo,
 }: {
   nutritionLogs: ClientNutritionEntry[];
   waterLogs: ClientWaterEntry[];
   targets: { calories: number; protein: number; water: number; sugar: number } | null;
+  onSeedDemo?: () => void;
+  seedingDemo?: boolean;
 }) {
   const colors = useAppColors();
   const [todayKey] = useState(() => buildLocalDateKey(new Date()));
@@ -485,6 +503,14 @@ export function ClientNutritionSection({
 
   return (
     <View style={{ gap: 14 }}>
+      {onSeedDemo && (
+        <AdminButton
+          icon={Sparkles}
+          label={seedingDemo ? 'Generando...' : 'Rellenar nutrición de prueba'}
+          disabled={seedingDemo}
+          onPress={onSeedDemo}
+        />
+      )}
       <AdminCard title="Consumo real vs objetivos (30d)">
         <View style={{ gap: 12 }}>
           {rows.map(item => {
@@ -592,10 +618,14 @@ export function ClientWorkoutsAndPRsSection({
   workouts,
   routines,
   personalRecords,
+  onSeedDemo,
+  seedingDemo,
 }: {
   workouts: TrainerWorkout[];
   routines: TrainerRoutine[];
   personalRecords: ClientPersonalRecord[];
+  onSeedDemo?: () => void;
+  seedingDemo?: boolean;
 }) {
   const colors = useAppColors();
   const [searchTerm, setSearchTerm] = useState('');
@@ -729,6 +759,14 @@ export function ClientWorkoutsAndPRsSection({
 
   return (
     <View style={{ gap: 14 }}>
+      {onSeedDemo && (
+        <AdminButton
+          icon={Sparkles}
+          label={seedingDemo ? 'Generando...' : 'Rellenar entrenos y PRs de prueba'}
+          disabled={seedingDemo}
+          onPress={onSeedDemo}
+        />
+      )}
       <AdminCard title="Marcas personales (PRs)">
         {prSummaryList.length > 0 ? (
           <View style={{ gap: 10 }}>

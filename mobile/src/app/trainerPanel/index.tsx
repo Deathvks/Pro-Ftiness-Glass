@@ -7,7 +7,6 @@ import {
   Link,
   Pencil,
   RefreshCw,
-  Trash2,
   Unlink,
   UserPlus,
 } from 'lucide-react-native';
@@ -326,7 +325,6 @@ function ClientCard({ client, reload }: { client: TrainerClient; reload: () => v
   const actions = {
     unlink: { title: 'Dar de baja', message: 'pasará a Antiguos clientes', success: 'Cliente dado de baja.' },
     link: { title: 'Revincular', message: 'volverá a tus clientes activos', success: 'Cliente revinculado.' },
-    delete: { title: 'Eliminar', message: 'se eliminará junto con sus datos', success: 'Cliente eliminado.' },
   };
   function change(action: keyof typeof actions) {
     const { title, message, success } = actions[action];
@@ -434,9 +432,6 @@ function ClientCard({ client, reload }: { client: TrainerClient; reload: () => v
               <Unlink size={13} color={isLight ? '#c2410c' : '#fb923c'} />
               <Text style={[panelStyles.actionPillText, { color: isLight ? '#c2410c' : '#fb923c' }]}>Baja</Text>
             </Pressable>
-            {!client.isLinked && (
-              <AdminIconButton icon={Trash2} label="Eliminar cliente" danger disabled={busy} onPress={() => change('delete')} />
-            )}
           </View>
         ) : (
           <AdminButton icon={Link} label="Revincular" disabled={busy} onPress={() => change('link')} />

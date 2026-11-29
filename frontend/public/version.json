@@ -1,17 +1,17 @@
 {
-  "version": "7.18.21",
-  "releaseNotes": "Actualización v7.18.21: optimizaciones de rendimiento, carga más rápida del historial semanal y mejoras visuales.",
+  "version": "7.18.22",
+  "releaseNotes": "Actualización v7.18.22: mejoras visuales de estabilidad, scroll optimizado y ajustes generales de seguridad.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.21)",
-    "subtitle": "Mejor fluidez en Web, Capacitor y Android.",
+    "title": "Novedades Pro Fitness Glass (v7.18.22)",
+    "subtitle": "Ajustes de fluidez y seguridad en Web, Capacitor y Android.",
     "features": [
       {
-        "title": "Seguimiento semanal más ágil",
-        "description": "Mayor rapidez al actualizar el resumen de actividad y sincronizar tus registros diarios."
+        "title": "Interfaz más cómoda y estable",
+        "description": "Campos de texto mejor ajustados y desplazamiento interno más fluido en pantallas pequeñas."
       },
       {
-        "title": "Estabilidad y rendimiento",
-        "description": "Pequeños ajustes internos de seguridad y fluidez en toda la aplicación."
+        "title": "Protección de cuenta y datos",
+        "description": "Mayor resguardo de tu historial y ajustes internos generales de rendimiento."
       }
     ]
   }

@@ -51,6 +51,7 @@ export default function ClientDetailPanel({ client, onBack }) {
   const [editingRoutineId, setEditingRoutineId] = useState(null);
   const [cloneModalOpen, setCloneModalOpen] = useState(false);
   const [cloningId, setCloningId] = useState(null);
+  const [seedingDemo, setSeedingDemo] = useState(false);
   const [progress, setProgress] = useState(
     () =>
       cached?.progress || {
@@ -172,6 +173,41 @@ export default function ClientDetailPanel({ client, onBack }) {
       addToast(err?.response?.data?.error || 'Error al personalizar la rutina', 'error');
     } finally {
       setCloningId(null);
+    }
+  };
+
+  const handleSeedDemo = async (scope) => {
+    if (seedingDemo) return;
+    setSeedingDemo(true);
+    try {
+      await apiClient(`/trainer/clients/${client.id}/demo-data`, {
+        method: 'POST',
+        body: { scope },
+      });
+      const [workoutsData, progressData] = await Promise.all([
+        apiClient(`/trainer/clients/${client.id}/workouts`),
+        apiClient(`/trainer/clients/${client.id}/progress`),
+      ]);
+      const wData = workoutsData || [];
+      const normalizedProgress = {
+        trainerNotes: progressData?.trainerNotes || '',
+        bodyWeight: progressData?.bodyWeight || [],
+        bodyMeasurements: progressData?.bodyMeasurements || [],
+        nutritionLogs: progressData?.nutritionLogs || [],
+        waterLogs: progressData?.waterLogs || [],
+        personalRecords: progressData?.personalRecords || [],
+      };
+      setWorkouts(wData);
+      setProgress(normalizedProgress);
+      const existing = clientDetailCache.get(client.id);
+      if (existing) {
+        clientDetailCache.set(client.id, { ...existing, workouts: wData, progress: normalizedProgress });
+      }
+      addToast('Datos de prueba generados', 'success');
+    } catch (err) {
+      addToast(err?.response?.data?.error || 'Error al generar datos de prueba', 'error');
+    } finally {
+      setSeedingDemo(false);
     }
   };
 
@@ -480,6 +516,8 @@ export default function ClientDetailPanel({ client, onBack }) {
             bodyMeasurements={progress.bodyMeasurements}
             fallbackWeight={client.weight}
             loading={loading}
+            onSeedDemo={() => handleSeedDemo('body')}
+            seedingDemo={seedingDemo}
           />
         )}
 
@@ -489,6 +527,8 @@ export default function ClientDetailPanel({ client, onBack }) {
             waterLogs={progress.waterLogs}
             targets={targets}
             loading={loading}
+            onSeedDemo={() => handleSeedDemo('nutrition')}
+            seedingDemo={seedingDemo}
           />
         )}
 
@@ -498,6 +538,8 @@ export default function ClientDetailPanel({ client, onBack }) {
             personalRecords={progress.personalRecords}
             loading={loading}
             setDetailedLog={setDetailedLog}
+            onSeedDemo={() => handleSeedDemo('workouts')}
+            seedingDemo={seedingDemo}
           />
         )}
       </div>

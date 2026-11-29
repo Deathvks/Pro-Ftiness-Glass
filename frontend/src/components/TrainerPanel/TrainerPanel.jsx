@@ -7,7 +7,6 @@ import {
   ExclamationCircleIcon,
   CheckCircleIcon,
   PencilIcon,
-  TrashIcon,
   XMarkIcon,
   MagnifyingGlassIcon,
   LinkIcon,
@@ -51,7 +50,6 @@ export default function TrainerPanel({ setView }) {
     return saved ? JSON.parse(saved) : null;
   });
 
-  const [clientToDelete, setClientToDelete] = useState(null);
   const [clientToUnlink, setClientToUnlink] = useState(null);
   const [clientToRelink, setClientToRelink] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -105,19 +103,6 @@ export default function TrainerPanel({ setView }) {
       console.error(error);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const confirmDelete = async () => {
-    if (!clientToDelete) return;
-    try {
-      await apiClient(`/trainer/clients/${clientToDelete.id}`, { method: 'DELETE' });
-      addToast('Cliente eliminado correctamente', 'success');
-      setClientToDelete(null);
-      fetchClients();
-    } catch (err) {
-      console.error(err);
-      addToast('Error al eliminar cliente', 'error');
     }
   };
 
@@ -624,15 +609,6 @@ export default function TrainerPanel({ setView }) {
                           <XMarkIcon className="w-4 h-4" />
                           <span>Baja</span>
                         </button>
-                        {!client.isLinked &&
-                  <button
-                    title="Eliminar permanentemente"
-                    onClick={() => setClientToDelete(client)}
-                    className="p-1.5 text-text-secondary hover:text-red-500 bg-bg-secondary rounded-lg ring-1 ring-black/5 dark:ring-white/10 border-none hover:border-red-500/30 transition-all">
-                    
-                            <TrashIcon className="w-4 h-4" />
-                          </button>
-                  }
                       </> :
 
                 <div className="flex items-center justify-between w-full">
@@ -654,40 +630,6 @@ export default function TrainerPanel({ setView }) {
         </>
         }
       </div>
-
-      {clientToDelete && <ModalPortal>
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-bg-primary max-w-sm w-full rounded-3xl ring-1 ring-black/5 dark:ring-white/10 border-none p-6 shadow-2xl relative">
-            <button
-              onClick={() => setClientToDelete(null)}
-              className="absolute top-4 right-4 p-2 text-text-secondary hover:text-red-500 bg-bg-secondary rounded-full transition-colors">
-              
-              <XMarkIcon className="w-5 h-5" />
-            </button>
-            <div className="flex flex-col items-center text-center space-y-4">
-              <div className="w-16 h-16 bg-red-500/10 text-red-500 rounded-full flex items-center justify-center mb-2 border border-red-500/20">
-                <ExclamationCircleIcon className="w-10 h-10" />
-              </div>
-              <h3 className="text-2xl font-black text-text-primary">¿Eliminar cliente?</h3>
-              <p className="text-text-secondary text-sm">
-                Estás a punto de eliminar a <strong className="text-text-primary">{clientToDelete.name}</strong> por completo. Esto destruirá sus datos. ¿Estás completamente seguro?
-              </p>
-              <div className="flex gap-3 w-full mt-4">
-                <button
-                  onClick={() => setClientToDelete(null)}
-                  className="flex-1 py-3 bg-bg-secondary text-text-primary font-bold rounded-xl ring-1 ring-black/5 dark:ring-white/10 border-none hover:bg-glass-border/50 transition-colors">
-                  Cancelar
-                </button>
-                <button
-                  onClick={confirmDelete}
-                  className="flex-1 py-3 bg-red-500/10 text-red-500 font-bold rounded-xl border border-red-500/20 hover:bg-red-500 hover:text-white transition-all">
-                  Sí, eliminar
-                </button>
-              </div>
-            </div>
-          </div>
-        </div></ModalPortal>
-      }
 
       {clientToUnlink && <ModalPortal>
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
