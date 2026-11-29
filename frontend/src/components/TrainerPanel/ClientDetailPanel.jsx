@@ -559,8 +559,8 @@ export default function ClientDetailPanel({ client, onBack }) {
 
       {/* Modal / Vista de Detalle Diario */}
       {detailedLog && detailedLog.length > 0 && (
-        <ModalPortal>
-          <div className="fixed inset-0 z-[100] bg-bg-primary overflow-y-auto animate-fade-in-up">
+        <ModalPortal disableSwipeToClose>
+          <div className="fixed inset-0 z-[100] bg-bg-primary overflow-y-auto overscroll-y-contain animate-fade-in-up" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
             <div className="sticky top-0 z-10 bg-bg-primary/80 backdrop-blur-xl border-b border-glass-border px-4 py-4 flex items-center gap-3">
               <button
                 type="button"
@@ -628,8 +628,8 @@ export default function ClientDetailPanel({ client, onBack }) {
 
       {/* Editor inline de rutina personalizada */}
       {editingRoutineId && (
-        <ModalPortal>
-          <div className="fixed inset-0 z-[105] bg-bg-primary overflow-y-auto">
+        <ModalPortal disableSwipeToClose>
+          <div className="fixed inset-0 z-[105] bg-bg-primary overflow-y-auto overscroll-y-contain" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
             <div className="sticky top-0 z-20 bg-bg-primary/85 backdrop-blur-xl border-b border-glass-border px-4 py-3 flex items-center gap-3">
               <button
                 type="button"

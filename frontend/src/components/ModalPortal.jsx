@@ -43,7 +43,7 @@ const ModalPortal = ({ children, onClose, disableSwipeToClose = false }) => {
     
     if (canSwipe) {
       let el = e.target;
-      while (el && el !== document.body && el !== e.currentTarget) {
+      while (el && el !== document.body) {
         const isScrollableClass = el.classList && (
                                   el.classList.contains('overflow-y-auto') || 
                                   el.classList.contains('overflow-auto') ||
@@ -62,6 +62,7 @@ const ModalPortal = ({ children, onClose, disableSwipeToClose = false }) => {
               break;
             }
           }
+        if (el === e.currentTarget) break;
         el = el.parentElement;
       }
     }

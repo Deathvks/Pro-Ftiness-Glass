@@ -248,7 +248,7 @@ export default function TrainerPanel({ setView }) {
 
   if (clientToDetail) {
     return (
-      <ModalPortal>
+      <ModalPortal disableSwipeToClose>
         <div className="fixed inset-0 z-[45] bg-bg-primary animate-fade-in-up">
           <ClientDetailPanel
             client={clientToDetail}

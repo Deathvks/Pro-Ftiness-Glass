@@ -1,17 +1,17 @@
 {
-  "version": "7.18.30",
-  "releaseNotes": "Actualización v7.18.30: mejoras en la privacidad de chats de asesoría y márgenes seguros en pantalla completa.",
+  "version": "7.18.31",
+  "releaseNotes": "Actualización v7.18.31: scroll fluido en modales y vistas a pantalla completa en móvil.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.30)",
-    "subtitle": "Mayor privacidad en las conversaciones de asesoría y mejor ajuste al notch en Web y Capacitor.",
+    "title": "Novedades Pro Fitness Glass (v7.18.31)",
+    "subtitle": "Mayor fluidez al desplazarte por vistas detalladas y mejoras de privacidad.",
     "features": [
+      {
+        "title": "Scroll fluido en móvil",
+        "description": "Corregido el desplazamiento vertical en vistas y fichas a pantalla completa para subir y bajar sin bloqueos."
+      },
       {
         "title": "Asesoría privada e independiente",
         "description": "Tus chats de asesoría se muestran de forma estricta con tu entrenador asignado actual y sin mezclar conversaciones previas."
-      },
-      {
-        "title": "Vistas adaptadas al notch",
-        "description": "Márgenes seguros superior e inferior reforzados en vistas detalladas en móvil."
       }
     ]
   }
