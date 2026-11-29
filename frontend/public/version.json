@@ -1,13 +1,17 @@
 {
-  "version": "7.18.17",
-  "releaseNotes": "Actualización v7.18.17: paridad completa del Panel de Entrenador nativo con la web manteniendo el diseño Liquid Glass y adaptado a Android/iOS.",
+  "version": "7.18.18",
+  "releaseNotes": "Actualización v7.18.18: mejoras visuales en Comunidad e Historias, fotos de ejercicios en el feed, animación continua del tema navideño y optimizaciones generales.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.17)",
-    "subtitle": "Mejoras de paridad visual y funcional en el Panel de Entrenador nativo.",
+    "title": "Novedades Pro Fitness Glass (v7.18.18)",
+    "subtitle": "Mejoras visuales y de fluidez en Web, PWA, Capacitor y Nativo.",
     "features": [
       {
-        "title": "Panel de Entrenador equiparado a Web",
-        "description": "Miniaturas y presets en rutinas, acciones con etiqueta en clientes, indicador de entreno extra (🔥), selector compacto de 7 días y botón de datos de prueba en alta de cliente."
+        "title": "Historias más fluidas y visibles",
+        "description": "Desliza horizontalmente entre historias de distintos atletas, accede cómodamente desde Inicio y Comunidad y recibe aviso visual cuando haya novedades."
+      },
+      {
+        "title": "Comunidad y tema navideño mejorados",
+        "description": "Miniaturas de ejercicios en el feed nativo, perfiles uniformes y nieve continua sin copos estáticos en la edición Navidad."
       }
     ]
   }
