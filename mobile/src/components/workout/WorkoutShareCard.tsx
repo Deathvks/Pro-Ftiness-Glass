@@ -11,12 +11,13 @@ interface WorkoutShareCardProps {
   userName?: string;
   userAvatar?: string | null;
   accentColor?: string;
+  customBgPhoto?: string | null;
   musclesTrained?: string[];
-  newPRs?: string[];
+  newPRs?: any[];
 }
 
 export const WorkoutShareCard = forwardRef<React.ComponentRef<typeof View>, WorkoutShareCardProps>(
-  ({ workoutData, userName, userAvatar, accentColor = '#22c55e', musclesTrained = [], newPRs = [] }, ref) => {
+  ({ workoutData, userName, userAvatar, accentColor = '#22c55e', customBgPhoto = null, musclesTrained = [], newPRs = [] }, ref) => {
     const safeName = workoutData?.routineName || 'Entrenamiento Libre';
     const details: any[] = workoutData?.details || [];
 
@@ -49,6 +50,18 @@ export const WorkoutShareCard = forwardRef<React.ComponentRef<typeof View>, Work
             .map(m => m.trim())
             .filter(Boolean)
             .forEach(m => set.add(m));
+        } else {
+          const name = String(ex.exerciseName || ex.name || '').toLowerCase();
+          if (name.includes('banca') || name.includes('bench') || name.includes('pecho') || name.includes('aperturas')) set.add('Pecho');
+          else if (name.includes('dominada') || name.includes('pull up') || name.includes('remo') || name.includes('row') || name.includes('jalon') || name.includes('espalda')) set.add('Espalda');
+          else if (name.includes('sentadilla') || name.includes('squat') || name.includes('prensa') || name.includes('zancada') || name.includes('femoral') || name.includes('isquios')) set.add('Piernas');
+          else if (name.includes('militar') || name.includes('shoulder') || name.includes('deltoides') || name.includes('elevacion lateral') || name.includes('hombro')) set.add('Hombros');
+          else if (name.includes('biceps') || name.includes('bíceps') || name.includes('curl')) set.add('Bíceps');
+          else if (name.includes('triceps') || name.includes('tríceps') || name.includes('fondos') || name.includes('pushdown')) set.add('Tríceps');
+          else if (name.includes('peso muerto') || name.includes('deadlift')) {
+            set.add('Espalda');
+            set.add('Piernas');
+          }
         }
       });
       return Array.from(set).slice(0, 4);
@@ -62,7 +75,17 @@ export const WorkoutShareCard = forwardRef<React.ComponentRef<typeof View>, Work
 
     return (
       <View ref={ref} collapsable={false} style={styles.card}>
-        <LinearGradient colors={['#09090b', '#111827', '#050507']} style={StyleSheet.absoluteFill} />
+        {customBgPhoto ? (
+          <>
+            <Image source={{ uri: customBgPhoto }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+            <LinearGradient
+              colors={['rgba(9,9,11,0.58)', 'rgba(17,24,39,0.72)', 'rgba(5,5,7,0.88)']}
+              style={StyleSheet.absoluteFill}
+            />
+          </>
+        ) : (
+          <LinearGradient colors={['#09090b', '#111827', '#050507']} style={StyleSheet.absoluteFill} />
+        )}
         <View style={[styles.glowOrb, { top: -50, left: -50, backgroundColor: accentColor + '33' }]} />
         <View style={[styles.glowOrb, { bottom: -50, right: -50, backgroundColor: '#3b82f633' }]} />
 

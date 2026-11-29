@@ -715,7 +715,7 @@ export default function RoutinesScreen() {
                     onPressEdit={() => handleEditRoutine(routine)}
                     onPressDuplicate={() => setRoutineToDuplicate(routine)}
                     onPressDelete={() => handleDeleteRoutine(routine.id)}
-                    onPressShare={() => handleStoriesShare(routine)}
+                    onPressShare={isCompleted || Boolean(lastUsed) ? () => handleStoriesShare(routine) : undefined}
                     onPressPrivacy={() => setSharingRoutine(routine)}
                     onPressVolumeFilter={() => setVolumeFilterRoutine(routine)}
                     volumeInclusionStats={inclusionStats}
@@ -827,6 +827,7 @@ export default function RoutinesScreen() {
       <WorkoutSummaryModal
         visible={!!shareData}
         workoutData={shareData}
+        isShareMode
         onClose={() => setShareData(null)}
       />
 

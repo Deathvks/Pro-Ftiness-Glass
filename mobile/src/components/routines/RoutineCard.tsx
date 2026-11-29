@@ -244,12 +244,15 @@ export function RoutineCard({
           {/* Compartir entreno */}
           {onPressShare && (
             <TouchableOpacity
-              style={[styles.actionBtn, { backgroundColor: iconBadgeBg }]}
+              style={[
+                styles.actionBtn,
+                { backgroundColor: isCompletedToday ? colors.tint + '22' : iconBadgeBg },
+              ]}
               onPress={onPressShare}
               activeOpacity={0.7}
               accessibilityLabel="Compartir entreno"
             >
-              <Share2 size={16} color={colors.textSecondary} />
+              <Share2 size={16} color={isCompletedToday ? colors.tint : colors.textSecondary} />
             </TouchableOpacity>
           )}
 
