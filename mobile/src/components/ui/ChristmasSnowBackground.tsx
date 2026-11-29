@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
-import { useIsFocused } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo, Animated, AppState, Dimensions, Easing, StyleSheet, View } from 'react-native';
 import { Snowflake } from 'lucide-react-native';
 import useAppStore from '@/store/useAppStore';
 
@@ -56,42 +55,71 @@ interface FallingLayerConfig {
   startX: number;
   size: number;
   duration: number;
-  delay: number;
+  initialPhase: number;
   sway: number;
   opacity: number;
   spinDeg: number;
   isFrost: boolean;
 }
 
-function FallingFlakeLayer({ config, focused }: { config: FallingLayerConfig; focused: boolean }) {
-  const progress = useRef(new Animated.Value(0)).current;
+function FallingFlakeLayer({ config, animating }: { config: FallingLayerConfig; animating: boolean }) {
+  const [progress] = useState(() => new Animated.Value(config.initialPhase));
 
   useEffect(() => {
-    if (!focused) {
+    if (!animating) {
       progress.stopAnimation();
       return;
     }
 
-    progress.setValue(0);
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(config.delay),
-        Animated.timing(progress, {
-          toValue: 1,
-          duration: config.duration,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        }),
-        Animated.timing(progress, {
-          toValue: 0,
-          duration: 0,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [config.delay, config.duration, focused, progress]);
+    let cancelled = false;
+    let activeLoop: Animated.CompositeAnimation | null = null;
+    const remainingDuration = Math.max(100, Math.round(config.duration * (1 - config.initialPhase)));
+
+    progress.setValue(config.initialPhase);
+
+    const startContinuousLoop = () => {
+      if (cancelled) return;
+      progress.setValue(0);
+      activeLoop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(progress, {
+            toValue: 1,
+            duration: config.duration,
+            easing: Easing.linear,
+            isInteraction: false,
+            useNativeDriver: true,
+          }),
+          Animated.timing(progress, {
+            toValue: 0,
+            duration: 0,
+            isInteraction: false,
+            useNativeDriver: true,
+          }),
+        ])
+      );
+      activeLoop.start();
+    };
+
+    const initialRun = Animated.timing(progress, {
+      toValue: 1,
+      duration: remainingDuration,
+      easing: Easing.linear,
+      isInteraction: false,
+      useNativeDriver: true,
+    });
+
+    initialRun.start(({ finished }) => {
+      if (finished && !cancelled) {
+        startContinuousLoop();
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      initialRun.stop();
+      activeLoop?.stop();
+    };
+  }, [config.duration, config.initialPhase, animating, progress]);
 
   const translateY = progress.interpolate({
     inputRange: [0, 1],
@@ -128,29 +156,35 @@ function FallingFlakeLayer({ config, focused }: { config: FallingLayerConfig; fo
 }
 
 export function ChristmasSnowBackground() {
-  const isFocused = useIsFocused();
   const theme = useAppStore(state => state.theme);
   const christmasEffectsEnabled = useAppStore(state => (state as any).christmasEffectsEnabled !== false);
   const [reduceMotion, setReduceMotion] = useState(false);
+  const [isAppActive, setIsAppActive] = useState(() => AppState.currentState === 'active');
 
   const isChristmas = theme === 'christmas';
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion).catch(() => {});
     const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setReduceMotion);
-    return () => sub?.remove?.();
+    const appSub = AppState.addEventListener('change', (nextState) => {
+      setIsAppActive(nextState === 'active');
+    });
+    return () => {
+      sub?.remove?.();
+      appSub.remove();
+    };
   }, []);
 
   const animatedFlakes = useMemo<FallingLayerConfig[]>(
     () =>
-      Array.from({ length: 16 }).map((_, i) => ({
+      Array.from({ length: 22 }).map((_, i) => ({
         id: i,
-        startX: ((i * 59 + 13) % 94) * (width / 100),
-        size: 11 + (i % 4) * 3,
-        duration: 8500 + (i % 5) * 1800,
-        delay: (i % 6) * 1200,
+        startX: ((i * 53 + 11) % 94) * (width / 100),
+        size: 10 + (i % 4) * 3,
+        duration: 9000 + (i % 5) * 2000,
+        initialPhase: ((i * 37) % 100) / 100,
         sway: i % 2 === 0 ? 22 : -20,
-        opacity: 0.24 + (i % 4) * 0.08,
+        opacity: 0.22 + (i % 4) * 0.07,
         spinDeg: i % 2 === 0 ? 180 : -180,
         isFrost: i % 3 === 0,
       })),
@@ -159,15 +193,17 @@ export function ChristmasSnowBackground() {
 
   if (!isChristmas) return null;
 
-  const shouldAnimate = isFocused && christmasEffectsEnabled && !reduceMotion;
+  const shouldAnimate = christmasEffectsEnabled && !reduceMotion && isAppActive;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <StaticSnowGlints />
-      {shouldAnimate &&
+      {shouldAnimate ? (
         animatedFlakes.map((flake) => (
-          <FallingFlakeLayer key={flake.id} config={flake} focused={shouldAnimate} />
-        ))}
+          <FallingFlakeLayer key={flake.id} config={flake} animating={shouldAnimate} />
+        ))
+      ) : (
+        <StaticSnowGlints />
+      )}
     </View>
   );
 }
