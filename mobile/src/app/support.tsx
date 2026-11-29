@@ -475,109 +475,113 @@ export default function SupportScreen() {
             </View>
           )}
 
-          {/* App Info Tile */}
-          <View
-            style={[
-              styles.infoCardRow,
-              isIOS
-                ? {
-                    backgroundColor: 'transparent',
-                    borderWidth: 0,
-                    borderRadius: 0,
-                    paddingVertical: 14,
-                    paddingHorizontal: 16,
-                  }
-                : {
-                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.03)',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
-                  },
-            ]}
-          >
+          {/* App Info Items */}
+          <View style={[styles.itemsList, isIOS && { gap: 0 }]}>
             <View
               style={[
-                styles.itemIconBox,
+                styles.infoCardRow,
                 isIOS
                   ? {
-                      width: 34,
-                      height: 34,
-                      borderRadius: 9,
-                      borderCurve: 'continuous',
-                      backgroundColor: '#5E5CE6',
+                      backgroundColor: 'transparent',
+                      borderWidth: 0,
+                      borderRadius: 0,
+                      paddingVertical: 14,
+                      paddingHorizontal: 16,
                     }
                   : {
-                      backgroundColor: colors.tint + '18',
+                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.03)',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
                     },
               ]}
             >
-              <Binary size={isIOS ? 18 : 20} color={isIOS ? '#FFFFFF' : colors.tint} strokeWidth={2.2} />
-            </View>
-
-            <View style={styles.itemTextCol}>
-              <Text
+              <View
                 style={[
-                  styles.itemTitle,
-                  {
-                    color: colors.text,
-                    fontSize: isIOS ? 16 : 14,
-                    fontWeight: isIOS ? '600' : '700',
-                    letterSpacing: isIOS ? -0.3 : 0,
-                  },
+                  styles.itemIconBox,
+                  isIOS
+                    ? {
+                        width: 34,
+                        height: 34,
+                        borderRadius: 9,
+                        borderCurve: 'continuous',
+                        backgroundColor: '#5E5CE6',
+                      }
+                    : {
+                        backgroundColor: colors.tint + '18',
+                      },
                 ]}
               >
-                Versión de App
-              </Text>
-              <Text
+                <Binary size={isIOS ? 18 : 20} color={isIOS ? '#FFFFFF' : colors.tint} strokeWidth={2.2} />
+              </View>
+
+              <View style={styles.itemTextCol}>
+                <Text
+                  style={[
+                    styles.itemTitle,
+                    {
+                      color: colors.text,
+                      fontSize: isIOS ? 16 : 14,
+                      fontWeight: isIOS ? '600' : '700',
+                      letterSpacing: isIOS ? -0.3 : 0,
+                    },
+                  ]}
+                >
+                  Versión de App
+                </Text>
+                <Text
+                  style={[
+                    styles.itemSubtitle,
+                    {
+                      color: colors.textSecondary,
+                      fontSize: isIOS ? 13 : 11,
+                      fontWeight: isIOS ? '400' : '500',
+                    },
+                  ]}
+                >
+                  v{appVersion} · Native {Platform.OS.toUpperCase()}
+                </Text>
+              </View>
+
+              <View
                 style={[
-                  styles.itemSubtitle,
-                  {
-                    color: colors.textSecondary,
-                    fontSize: isIOS ? 13 : 11,
-                    fontWeight: isIOS ? '400' : '500',
-                  },
+                  styles.statusBadge,
+                  isUpToDate
+                    ? { backgroundColor: '#10b98120', borderColor: '#10b98140' }
+                    : { backgroundColor: '#f59e0b20', borderColor: '#f59e0b40' },
                 ]}
               >
-                v{appVersion} · Native {Platform.OS.toUpperCase()}
-              </Text>
+                <CheckCircle2 size={12} color={isUpToDate ? '#10b981' : '#f59e0b'} />
+                <Text style={[styles.statusBadgeText, { color: isUpToDate ? '#10b981' : '#f59e0b' }]}>
+                  {isUpToDate ? 'Actualizada' : `v${remoteVersion || 'Nueva'} disp.`}
+                </Text>
+              </View>
             </View>
 
-            <View
-              style={[
-                styles.statusBadge,
-                isUpToDate
-                  ? { backgroundColor: '#10b98120', borderColor: '#10b98140' }
-                  : { backgroundColor: '#f59e0b20', borderColor: '#f59e0b40' },
-              ]}
-            >
-              <CheckCircle2 size={12} color={isUpToDate ? '#10b981' : '#f59e0b'} />
-              <Text style={[styles.statusBadgeText, { color: isUpToDate ? '#10b981' : '#f59e0b' }]}>
-                {isUpToDate ? 'Actualizada' : `v${remoteVersion || 'Nueva'} disp.`}
-              </Text>
-            </View>
+            {isIOS && (
+              <View
+                style={{
+                  height: StyleSheet.hairlineWidth,
+                  marginLeft: 62,
+                  backgroundColor: isDark ? 'rgba(84, 84, 88, 0.45)' : 'rgba(60, 60, 67, 0.16)',
+                }}
+              />
+            )}
+
+            <SupportItem
+              icon={Sparkles}
+              title="Novedades de la versión"
+              subtitle={`Ver qué incluye la versión v${appVersion}`}
+              onPress={() => {
+                try {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                } catch {}
+                useAppStore.setState({ showWelcomeModal: true } as any);
+              }}
+              isDark={isDark}
+              colors={colors}
+              iconColor={colors.tint}
+              isLast
+            />
           </View>
-
-          <View
-            style={{
-              height: StyleSheet.hairlineWidth,
-              marginLeft: 62,
-              backgroundColor: isDark ? 'rgba(84, 84, 88, 0.45)' : 'rgba(60, 60, 67, 0.16)',
-            }}
-          />
-
-          <SupportItem
-            icon={Sparkles}
-            title="Novedades de la versión"
-            subtitle={`Ver qué incluye la versión v${appVersion}`}
-            onPress={() => {
-              try {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              } catch {}
-              useAppStore.setState({ showWelcomeModal: true } as any);
-            }}
-            isDark={isDark}
-            colors={colors}
-            iconColor={colors.tint}
-            isLast
-          />
         </GlassSurface>
 
         {/* ================= 3. CALCULADORAS, FAQ Y GUÍAS PÚBLICAS ================= */}

@@ -1,8 +1,8 @@
 {
-  "version": "7.18.36",
-  "releaseNotes": "Actualización v7.18.36: vista Story Studio en Android nativo para compartir tu último entrenamiento desde Rutinas igual que en web.",
+  "version": "7.18.37",
+  "releaseNotes": "Actualización v7.18.37: mejoras visuales en Soporte y vista Story Studio en Android nativo para compartir entrenamientos desde Rutinas.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.36)",
+    "title": "Novedades Pro Fitness Glass (v7.18.37)",
     "subtitle": "Comparte tus entrenamientos desde Rutinas con Story Studio y mejoras visuales en Android nativo y Web.",
     "features": [
       {
@@ -10,8 +10,8 @@
         "description": "Al pulsar compartir en cualquier rutina entrenada se abre directamente Story Studio con la tarjeta de tu última sesión, foto de fondo opcional y desglose de ejercicios."
       },
       {
-        "title": "Acceso directo a Soporte",
-        "description": "Enlace directo al formulario para reportar incidencias, dudas técnicas o sugerencias al instante."
+        "title": "Ajustes visuales en Soporte",
+        "description": "Espaciado uniforme entre el estado de la versión y el acceso a Novedades en Android nativo."
       }
     ]
   }
