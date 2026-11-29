@@ -1,17 +1,17 @@
 {
-  "version": "7.18.29",
-  "releaseNotes": "Actualización v7.18.29: mejoras en la privacidad de chats de asesoría y sincronización en tiempo real.",
+  "version": "7.18.30",
+  "releaseNotes": "Actualización v7.18.30: mejoras en la privacidad de chats de asesoría y márgenes seguros en pantalla completa.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.29)",
-    "subtitle": "Mayor privacidad en las conversaciones de asesoría en Web, Capacitor y Android.",
+    "title": "Novedades Pro Fitness Glass (v7.18.30)",
+    "subtitle": "Mayor privacidad en las conversaciones de asesoría y mejor ajuste al notch en Web y Capacitor.",
     "features": [
       {
         "title": "Asesoría privada e independiente",
         "description": "Tus chats de asesoría se muestran de forma estricta con tu entrenador asignado actual y sin mezclar conversaciones previas."
       },
       {
-        "title": "Portadas de Noticias proporcionadas",
-        "description": "Corregido el tamaño y visibilidad de la noticia destacada tanto en móvil como en escritorio."
+        "title": "Vistas adaptadas al notch",
+        "description": "Márgenes seguros superior e inferior reforzados en vistas detalladas en móvil."
       }
     ]
   }

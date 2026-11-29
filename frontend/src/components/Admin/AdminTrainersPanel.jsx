@@ -408,8 +408,8 @@ export default function AdminTrainersPanel() {
         {/* Modal detalle supervisión alumno */}
         {inspectedClient && (
           <ModalPortal>
-            <div className="fixed inset-0 z-[115] bg-bg-primary overflow-y-auto">
-              <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-5">
+            <div className="fixed inset-0 z-[115] bg-bg-primary overflow-y-auto pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+12px)] pb-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+24px)]">
+              <div className="max-w-4xl mx-auto px-4 pb-6 pt-2 sm:p-6 space-y-5">
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
