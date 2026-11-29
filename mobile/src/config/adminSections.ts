@@ -1,7 +1,8 @@
-import { Bell, Bug, ClipboardCheck, Clock, Cloud, Mail, Monitor, Newspaper, Server, ShieldAlert, Star, Users } from 'lucide-react-native';
+import { Bell, Bug, ClipboardCheck, Clock, Cloud, Mail, Monitor, Newspaper, Server, ShieldAlert, Star, UserCheck, Users } from 'lucide-react-native';
 
 export const ADMIN_SECTIONS = [
   { id: 'users', label: 'Usuarios', description: 'Cuentas, roles y actividad', icon: Users },
+  { id: 'trainers', label: 'Entrenadores', description: 'Supervisión multi-entrenador y alumnos', icon: UserCheck },
   { id: 'server', label: 'Servidor', description: 'Recursos y estado de la base de datos', icon: Server },
   { id: 'retention', label: 'Retención 72h', description: 'Usuarios inactivos e historial de rescates', icon: Clock },
   { id: 'reports', label: 'Reportes', description: 'Incidencias enviadas por los usuarios', icon: Bug },

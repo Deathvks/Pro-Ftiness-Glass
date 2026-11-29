@@ -15,6 +15,7 @@ import {
   getRetentionRescueOverview,
   runRetentionRescueBatch,
 } from '../services/retentionRescueService.js';
+import { buildTrainerClientsWithAdherence } from './trainerController.js';
 
 const User = db.User;
 const SystemSettings = db.SystemSettings;
@@ -1180,6 +1181,193 @@ export const triggerRetentionRescue = async (req, res, next) => {
     });
   } catch (error) {
     console.error('Error en triggerRetentionRescue:', error);
+    next(error);
+  }
+};
+
+// --- GESTIÓN MULTI-ENTRENADOR (ADMIN) ---
+export const getAdminTrainers = async (req, res, next) => {
+  try {
+    const clientAssignedRows = await User.findAll({
+      where: { trainer_id: { [Op.ne]: null } },
+      attributes: ['trainer_id'],
+      group: ['trainer_id'],
+      raw: true,
+    });
+    const activeTrainerIdsFromClients = clientAssignedRows.map(r => r.trainer_id).filter(Boolean);
+
+    const trainers = await User.findAll({
+      where: {
+        [Op.or]: [
+          { role: 'trainer' },
+          ...(activeTrainerIdsFromClients.length > 0 ? [{ id: { [Op.in]: activeTrainerIdsFromClients } }] : []),
+        ],
+      },
+      attributes: ['id', 'name', 'username', 'email', 'role', 'profile_image_url', 'lastSeen', ['created_at', 'createdAt']],
+      order: [['role', 'DESC'], ['name', 'ASC']],
+      raw: true,
+    });
+
+    const enriched = await Promise.all(
+      trainers.map(async (trainer) => {
+        const [clients, routinesCount] = await Promise.all([
+          buildTrainerClientsWithAdherence(trainer.id),
+          db.Routine.count({ where: { user_id: trainer.id, is_trainer_template: true } }),
+        ]);
+        const activeClients = clients.filter(c => c.isActive);
+        return {
+          ...trainer,
+          totalClientsCount: clients.length,
+          activeClientsCount: activeClients.length,
+          alertsCount: activeClients.filter(c => (c.alerts?.length || 0) > 0).length,
+          criticalCount: activeClients.filter(c => c.adherenceStatus === 'critical').length,
+          trainedTodayCount: activeClients.filter(c => c.trainedToday).length,
+          routinesCount,
+        };
+      })
+    );
+
+    res.json(enriched);
+  } catch (error) {
+    console.error('Error en getAdminTrainers:', error);
+    next(error);
+  }
+};
+
+export const getAdminTrainerPanel = async (req, res, next) => {
+  try {
+    const { trainerId } = req.params;
+    const trainer = await User.findByPk(trainerId, {
+      attributes: ['id', 'name', 'username', 'email', 'role', 'profile_image_url', 'lastSeen', ['created_at', 'createdAt']],
+      raw: true,
+    });
+
+    if (!trainer) {
+      return res.status(404).json({ error: 'Entrenador no encontrado.' });
+    }
+
+    const [clients, routines] = await Promise.all([
+      buildTrainerClientsWithAdherence(trainer.id),
+      db.Routine.findAll({
+        where: { user_id: trainer.id, is_trainer_template: true },
+        include: [
+          { model: db.RoutineExercise, as: 'RoutineExercises', required: false },
+          {
+            model: User,
+            as: 'AssignedClients',
+            attributes: ['id', 'name', 'username', 'profile_image_url'],
+            through: { attributes: ['assigned_at'] },
+          },
+        ],
+        order: [['id', 'ASC'], ['RoutineExercises', 'exercise_order', 'ASC']],
+      }),
+    ]);
+
+    res.json({
+      trainer,
+      clients,
+      routines: routines.map(r => r.toJSON()),
+    });
+  } catch (error) {
+    console.error('Error en getAdminTrainerPanel:', error);
+    next(error);
+  }
+};
+
+export const getAdminTrainerClientDetail = async (req, res, next) => {
+  try {
+    const { trainerId, clientId } = req.params;
+    const client = await User.findOne({
+      where: { id: clientId, trainer_id: trainerId },
+      attributes: ['id', 'name', 'username', 'email', 'role', 'profile_image_url', 'height', 'age', 'gender', 'goal', 'activity_level', 'anamnesis_data', 'trainer_notes'],
+    });
+
+    if (!client) {
+      return res.status(404).json({ error: 'Cliente no encontrado para este entrenador.' });
+    }
+
+    const cutoff30 = new Date();
+    cutoff30.setDate(cutoff30.getDate() - 30);
+    const cutoff30Str = cutoff30.toISOString().slice(0, 10);
+
+    const [workouts, bodyWeight, bodyMeasurements, nutritionLogs, waterLogs, personalRecords] = await Promise.all([
+      db.WorkoutLog.findAll({
+        where: { user_id: client.id },
+        include: [{
+          model: db.WorkoutLogDetail,
+          as: 'WorkoutLogDetails',
+          include: [{ model: db.WorkoutLogSet, as: 'WorkoutLogSets', order: [['set_number', 'ASC']] }],
+          order: [['id', 'ASC']],
+        }],
+        order: [['workout_date', 'DESC']],
+      }),
+      db.BodyWeightLog.findAll({ where: { user_id: client.id }, order: [['log_date', 'ASC'], ['id', 'ASC']], raw: true }),
+      db.BodyMeasurementLog.findAll({ where: { user_id: client.id }, order: [['log_date', 'ASC'], ['id', 'ASC']], raw: true }),
+      db.NutritionLog.findAll({ where: { user_id: client.id, log_date: { [Op.gte]: cutoff30Str } }, order: [['log_date', 'DESC'], ['id', 'DESC']], raw: true }),
+      db.WaterLog.findAll({ where: { user_id: client.id, log_date: { [Op.gte]: cutoff30Str } }, order: [['log_date', 'DESC']], raw: true }),
+      db.PersonalRecord.findAll({ where: { user_id: client.id }, order: [['date', 'DESC'], ['id', 'DESC']], raw: true }),
+    ]);
+
+    const plainWorkouts = workouts.map(log => {
+      const p = log.get({ plain: true });
+      for (const detail of p.WorkoutLogDetails || []) {
+        for (const set of detail.WorkoutLogSets || []) {
+          const w = parseFloat(set.weight_kg);
+          const r = parseInt(set.reps, 10);
+          set.estimated1RM = !Number.isNaN(w) && !Number.isNaN(r) && w > 0 && r > 0
+            ? Math.round(w * (1 + r / 30) * 100) / 100
+            : 0;
+        }
+      }
+      return p;
+    });
+
+    res.json({
+      client: client.get({ plain: true }),
+      workouts: plainWorkouts,
+      progress: {
+        trainerNotes: client.trainer_notes || '',
+        bodyWeight,
+        bodyMeasurements,
+        nutritionLogs,
+        waterLogs,
+        personalRecords,
+      },
+    });
+  } catch (error) {
+    console.error('Error en getAdminTrainerClientDetail:', error);
+    next(error);
+  }
+};
+
+export const reassignAdminClient = async (req, res, next) => {
+  try {
+    const { clientId } = req.params;
+    const { trainerId } = req.body || {};
+
+    const client = await User.findByPk(clientId);
+    if (!client) return res.status(404).json({ error: 'Cliente no encontrado.' });
+
+    if (trainerId === null || trainerId === '' || trainerId === undefined) {
+      client.trainer_id = null;
+      if (client.role === 'trainee') client.role = 'user';
+      await client.save();
+      return res.json({ success: true, message: 'Cliente desvinculado completamente.' });
+    }
+
+    const newTrainer = await User.findOne({
+      where: { id: trainerId, role: { [Op.in]: ['trainer', 'admin'] } },
+      attributes: ['id', 'name'],
+    });
+    if (!newTrainer) return res.status(404).json({ error: 'El entrenador destino no existe.' });
+
+    client.trainer_id = newTrainer.id;
+    client.role = 'trainee';
+    await client.save();
+
+    return res.json({ success: true, message: `Cliente reasignado a ${newTrainer.name}.` });
+  } catch (error) {
+    console.error('Error en reassignAdminClient:', error);
     next(error);
   }
 };

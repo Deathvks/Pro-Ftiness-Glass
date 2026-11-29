@@ -67,163 +67,176 @@ export const registerClient = async (req, res) => {
     }
 };
 
+export const buildTrainerClientsWithAdherence = async (trainerId) => {
+    const { WorkoutLog } = models;
+
+    const clients = await User.findAll({
+        where: {
+            trainer_id: trainerId
+        },
+        // El panel solo necesita estos campos; no cargar columnas de
+        // credenciales, preferencias y datos de cuenta en cada visita.
+        attributes: [
+            'id', 'name', 'username', 'lastSeen', ['created_at', 'createdAt'], 'profile_image_url',
+            'height', 'age', 'gender', 'goal', 'activity_level',
+            'anamnesis_data', 'role', 'email'
+        ],
+        include: [{
+            association: 'BodyWeightLogs',
+            attributes: ['weight_kg'],
+            separate: true,
+            limit: 1,
+            order: [['log_date', 'DESC'], ['id', 'DESC']]
+        }]
+    });
+
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const startOf7d = new Date(startOfDay);
+    startOf7d.setDate(startOf7d.getDate() - 6);
+    const endOfDay = new Date();
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const clientIds = clients.map(c => c.id);
+    const [lastWorkoutRows, recent7dRows] = clientIds.length > 0
+        ? await Promise.all([
+            WorkoutLog.findAll({
+                where: { user_id: clientIds },
+                attributes: [
+                    'user_id',
+                    [models.sequelize.fn('MAX', models.sequelize.col('workout_date')), 'lastWorkoutDate'],
+                ],
+                group: ['user_id'],
+                raw: true,
+            }),
+            WorkoutLog.findAll({
+                where: {
+                    user_id: clientIds,
+                    workout_date: { [Op.between]: [startOf7d, endOfDay] },
+                },
+                attributes: ['user_id', 'workout_date'],
+                raw: true,
+            }),
+        ])
+        : [[], []];
+
+    const lastWorkoutByUser = new Map();
+    for (const row of lastWorkoutRows) {
+        if (row.lastWorkoutDate) {
+            lastWorkoutByUser.set(row.user_id, new Date(row.lastWorkoutDate));
+        }
+    }
+
+    const usersWhoTrainedToday = new Set();
+    const weeklyDaysByUser = new Map();
+    for (const row of recent7dRows) {
+        const dt = new Date(row.workout_date);
+        if (Number.isNaN(dt.getTime())) continue;
+        if (dt >= startOfDay) {
+            usersWhoTrainedToday.add(row.user_id);
+        }
+        const dayKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        if (!weeklyDaysByUser.has(row.user_id)) weeklyDaysByUser.set(row.user_id, new Set());
+        weeklyDaysByUser.get(row.user_id).add(dayKey);
+    }
+
+    const calcDayDiff = (fromDate) => {
+        if (!fromDate || Number.isNaN(fromDate.getTime())) return null;
+        const target = new Date(fromDate);
+        target.setHours(0, 0, 0, 0);
+        return Math.max(0, Math.round((startOfDay.getTime() - target.getTime()) / 86400000));
+    };
+
+    return clients.map(client => {
+        const data = client.anamnesis_data || {};
+        const isComplete = Object.keys(data).length > 5;
+        const isActive = client.role === 'trainee';
+        const lastWorkoutDt = lastWorkoutByUser.get(client.id) || null;
+        const daysSinceLastWorkout = calcDayDiff(lastWorkoutDt);
+        const workoutsLast7d = weeklyDaysByUser.get(client.id)?.size || 0;
+        const plannedDaysPerWeek = Array.isArray(data.trainingDays) ? data.trainingDays.length : 0;
+        const createdRaw = client.created_at || client.createdAt;
+        const daysSinceSignup = createdRaw ? (calcDayDiff(new Date(createdRaw)) ?? 0) : 0;
+
+        const alerts = [];
+        let adherenceStatus = 'on_track';
+
+        if (isActive) {
+            if (daysSinceLastWorkout !== null && daysSinceLastWorkout >= 7) {
+                adherenceStatus = 'critical';
+                alerts.push(`Sin entrenar hace ${daysSinceLastWorkout} días`);
+            } else if (daysSinceLastWorkout === null && daysSinceSignup >= 3) {
+                adherenceStatus = 'critical';
+                alerts.push('Sin entrenamientos registrados');
+            } else if (daysSinceLastWorkout !== null && daysSinceLastWorkout >= 3) {
+                adherenceStatus = 'warning';
+                alerts.push(`Lleva ${daysSinceLastWorkout} días sin entrenar`);
+            }
+
+            if (!isComplete) {
+                if (adherenceStatus === 'on_track') adherenceStatus = 'warning';
+                alerts.push('Cuestionario pendiente');
+            }
+
+            if (
+                plannedDaysPerWeek > 0 &&
+                workoutsLast7d < Math.max(1, plannedDaysPerWeek - 1) &&
+                daysSinceSignup >= 7 &&
+                daysSinceLastWorkout !== null &&
+                daysSinceLastWorkout < 7
+            ) {
+                if (adherenceStatus === 'on_track') adherenceStatus = 'warning';
+                alerts.push(`Adherencia ${workoutsLast7d}/${plannedDaysPerWeek} esta semana`);
+            }
+        }
+
+        return {
+            id: client.id,
+            name: client.name,
+            username: client.username,
+            lastSeen: client.lastSeen,
+            createdAt: createdRaw,
+            profile_image_url: client.profile_image_url,
+            role: client.role === 'admin' ? 'user' : client.role,
+            weight: client.BodyWeightLogs?.[0]?.weight_kg ?? null,
+            height: client.height,
+            age: client.age,
+            gender: client.gender,
+            goal: client.goal,
+            activity_level: client.activity_level,
+            isAnamnesisComplete: isComplete,
+            anamnesisData: data,
+            isActive,
+            trainedToday: usersWhoTrainedToday.has(client.id),
+            lastWorkoutDate: lastWorkoutDt ? lastWorkoutDt.toISOString() : null,
+            daysSinceLastWorkout,
+            workoutsLast7d,
+            plannedDaysPerWeek,
+            adherenceStatus,
+            alerts,
+            isLinked: client.email && !client.email.endsWith('@profitnessglass.internal')
+        };
+    });
+};
+
 export const getClients = async (req, res) => {
     try {
-        const { WorkoutLog } = models;
-
-        const clients = await User.findAll({
-            where: {
-                trainer_id: req.user.userId
-            },
-            // El panel solo necesita estos campos; no cargar columnas de
-            // credenciales, preferencias y datos de cuenta en cada visita.
-            attributes: [
-                'id', 'name', 'username', 'lastSeen', ['created_at', 'createdAt'], 'profile_image_url',
-                'height', 'age', 'gender', 'goal', 'activity_level',
-                'anamnesis_data', 'role', 'email'
-            ],
-            include: [{
-                association: 'BodyWeightLogs',
-                attributes: ['weight_kg'],
-                separate: true,
-                limit: 1,
-                order: [['log_date', 'DESC'], ['id', 'DESC']]
-            }]
-        });
-
-        const startOfDay = new Date();
-        startOfDay.setHours(0, 0, 0, 0);
-        const startOf7d = new Date(startOfDay);
-        startOf7d.setDate(startOf7d.getDate() - 6);
-        const endOfDay = new Date();
-        endOfDay.setHours(23, 59, 59, 999);
-
-        const clientIds = clients.map(c => c.id);
-        const [lastWorkoutRows, recent7dRows] = clientIds.length > 0
-            ? await Promise.all([
-                WorkoutLog.findAll({
-                    where: { user_id: clientIds },
-                    attributes: [
-                        'user_id',
-                        [models.sequelize.fn('MAX', models.sequelize.col('workout_date')), 'lastWorkoutDate'],
-                    ],
-                    group: ['user_id'],
-                    raw: true,
-                }),
-                WorkoutLog.findAll({
-                    where: {
-                        user_id: clientIds,
-                        workout_date: { [Op.between]: [startOf7d, endOfDay] },
-                    },
-                    attributes: ['user_id', 'workout_date'],
-                    raw: true,
-                }),
-            ])
-            : [[], []];
-
-        const lastWorkoutByUser = new Map();
-        for (const row of lastWorkoutRows) {
-            if (row.lastWorkoutDate) {
-                lastWorkoutByUser.set(row.user_id, new Date(row.lastWorkoutDate));
-            }
-        }
-
-        const usersWhoTrainedToday = new Set();
-        const weeklyDaysByUser = new Map();
-        for (const row of recent7dRows) {
-            const dt = new Date(row.workout_date);
-            if (Number.isNaN(dt.getTime())) continue;
-            if (dt >= startOfDay) {
-                usersWhoTrainedToday.add(row.user_id);
-            }
-            const dayKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-            if (!weeklyDaysByUser.has(row.user_id)) weeklyDaysByUser.set(row.user_id, new Set());
-            weeklyDaysByUser.get(row.user_id).add(dayKey);
-        }
-
-        const calcDayDiff = (fromDate) => {
-            if (!fromDate || Number.isNaN(fromDate.getTime())) return null;
-            const target = new Date(fromDate);
-            target.setHours(0, 0, 0, 0);
-            return Math.max(0, Math.round((startOfDay.getTime() - target.getTime()) / 86400000));
-        };
-
-        const formattedClients = clients.map(client => {
-            const data = client.anamnesis_data || {};
-            const isComplete = Object.keys(data).length > 5;
-            const isActive = client.role === 'trainee';
-            const lastWorkoutDt = lastWorkoutByUser.get(client.id) || null;
-            const daysSinceLastWorkout = calcDayDiff(lastWorkoutDt);
-            const workoutsLast7d = weeklyDaysByUser.get(client.id)?.size || 0;
-            const plannedDaysPerWeek = Array.isArray(data.trainingDays) ? data.trainingDays.length : 0;
-            const createdRaw = client.created_at || client.createdAt;
-            const daysSinceSignup = createdRaw ? (calcDayDiff(new Date(createdRaw)) ?? 0) : 0;
-
-            const alerts = [];
-            let adherenceStatus = 'on_track';
-
-            if (isActive) {
-                if (daysSinceLastWorkout !== null && daysSinceLastWorkout >= 7) {
-                    adherenceStatus = 'critical';
-                    alerts.push(`Sin entrenar hace ${daysSinceLastWorkout} días`);
-                } else if (daysSinceLastWorkout === null && daysSinceSignup >= 3) {
-                    adherenceStatus = 'critical';
-                    alerts.push('Sin entrenamientos registrados');
-                } else if (daysSinceLastWorkout !== null && daysSinceLastWorkout >= 3) {
-                    adherenceStatus = 'warning';
-                    alerts.push(`Lleva ${daysSinceLastWorkout} días sin entrenar`);
-                }
-
-                if (!isComplete) {
-                    if (adherenceStatus === 'on_track') adherenceStatus = 'warning';
-                    alerts.push('Cuestionario pendiente');
-                }
-
-                if (
-                    plannedDaysPerWeek > 0 &&
-                    workoutsLast7d < Math.max(1, plannedDaysPerWeek - 1) &&
-                    daysSinceSignup >= 7 &&
-                    daysSinceLastWorkout !== null &&
-                    daysSinceLastWorkout < 7
-                ) {
-                    if (adherenceStatus === 'on_track') adherenceStatus = 'warning';
-                    alerts.push(`Adherencia ${workoutsLast7d}/${plannedDaysPerWeek} esta semana`);
-                }
-            }
-
-            return {
-                id: client.id,
-                name: client.name,
-                username: client.username,
-                lastSeen: client.lastSeen,
-                createdAt: createdRaw,
-                profile_image_url: client.profile_image_url,
-                role: client.role === 'admin' ? 'user' : client.role,
-                weight: client.BodyWeightLogs?.[0]?.weight_kg ?? null,
-                height: client.height,
-                age: client.age,
-                gender: client.gender,
-                goal: client.goal,
-                activity_level: client.activity_level,
-                isAnamnesisComplete: isComplete,
-                anamnesisData: data,
-                isActive,
-                trainedToday: usersWhoTrainedToday.has(client.id),
-                lastWorkoutDate: lastWorkoutDt ? lastWorkoutDt.toISOString() : null,
-                daysSinceLastWorkout,
-                workoutsLast7d,
-                plannedDaysPerWeek,
-                adherenceStatus,
-                alerts,
-                isLinked: client.email && !client.email.endsWith('@profitnessglass.internal')
-            };
-        });
-
+        const formattedClients = await buildTrainerClientsWithAdherence(req.user.userId);
         return res.json(formattedClients);
     } catch (error) {
         console.error('Error getClients:', error);
         return res.status(500).json({ error: 'Error al obtener clientes.' });
     }
+};
+
+const WEEKDAY_NAMES_ES = {
+    '1': 'Lunes',
+    '2': 'Martes',
+    '3': 'Miércoles',
+    '4': 'Jueves',
+    '5': 'Viernes',
+    '6': 'Sábado',
+    '0': 'Domingo',
 };
 
 export const saveAnamnesis = async (req, res) => {
@@ -243,10 +256,28 @@ export const saveAnamnesis = async (req, res) => {
         }
 
         const currentData = client.anamnesis_data || {};
+        const prevDays = Array.isArray(currentData.trainingDays) ? [...currentData.trainingDays].map(String).sort() : [];
         const mergedData = { ...currentData, ...anamnesisData };
+        const nextDays = Array.isArray(mergedData.trainingDays) ? [...mergedData.trainingDays].map(String).sort() : [];
 
         client.anamnesis_data = mergedData;
         await client.save();
+
+        if (
+            Array.isArray(anamnesisData?.trainingDays) &&
+            nextDays.length > 0 &&
+            JSON.stringify(prevDays) !== JSON.stringify(nextDays)
+        ) {
+            const ordered = ['1', '2', '3', '4', '5', '6', '0'].filter(d => nextDays.includes(d));
+            const dayLabels = ordered.map(d => WEEKDAY_NAMES_ES[d] || d).join(', ');
+            createNotification(client.id, {
+                type: 'training_plan_updated',
+                title: 'Plan de entrenamiento actualizado',
+                message: `Tu entrenador ha programado tus días de entreno: ${dayLabels}.`,
+                data: { url: '/routines', days: ordered },
+                pushPurpose: 'service',
+            }).catch(err => console.error('Error notificando plan semanal:', err.message));
+        }
 
         return res.json({ message: 'Datos guardados correctamente.', data: mergedData });
     } catch (error) {
@@ -319,14 +350,16 @@ export const searchUsers = async (req, res) => {
 export const linkClient = async (req, res) => {
     try {
         const { clientId } = req.params;
-        const user = await User.findOne({ 
-            where: { 
-                id: clientId, role: 'user'
-            } 
+        const user = await User.findOne({
+            where: {
+                id: clientId,
+                role: 'user',
+                [Op.or]: [{ trainer_id: null }, { trainer_id: req.user.userId }],
+            }
         });
-        
+
         if (!user) {
-            return res.status(404).json({ error: 'Usuario no encontrado o ya vinculado.' });
+            return res.status(404).json({ error: 'Usuario no encontrado o ya asignado a otro entrenador.' });
         }
 
         user.trainer_id = req.user.userId;

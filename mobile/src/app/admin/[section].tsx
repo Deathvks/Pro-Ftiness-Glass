@@ -7,9 +7,11 @@ import { AdminEmails, AdminNotifications, AdminNotificationTests } from '@/compo
 import AdminExercises from '@/components/admin/AdminExercises';
 import AdminNews from '@/components/admin/AdminNews';
 import AdminSecurity from '@/components/admin/AdminSecurity';
+import AdminTrainers from '@/components/admin/AdminTrainers';
 
 const screens = {
   users: AdminUsers,
+  trainers: AdminTrainers,
   server: AdminServer,
   retention: AdminRetention,
   reports: AdminReports,

@@ -1,17 +1,17 @@
 {
-  "version": "7.18.22",
-  "releaseNotes": "Actualización v7.18.22: mejoras visuales de estabilidad, scroll optimizado y ajustes generales de seguridad.",
+  "version": "7.18.23",
+  "releaseNotes": "Actualización v7.18.23: visualización de tu plan semanal de entrenamiento y recordatorios automáticos los días que te toca entrenar.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.22)",
-    "subtitle": "Ajustes de fluidez y seguridad en Web, Capacitor y Android.",
+    "title": "Novedades Pro Fitness Glass (v7.18.23)",
+    "subtitle": "Tu planificación semanal más clara y avisos en tus días de entreno.",
     "features": [
       {
-        "title": "Interfaz más cómoda y estable",
-        "description": "Campos de texto mejor ajustados y desplazamiento interno más fluido en pantallas pequeñas."
+        "title": "Plan semanal visible en Inicio y Rutinas",
+        "description": "Si trabajas con un entrenador personal, ahora ves directamente tus días programados de la semana y cuándo toca descanso o entrenamiento."
       },
       {
-        "title": "Protección de cuenta y datos",
-        "description": "Mayor resguardo de tu historial y ajustes internos generales de rendimiento."
+        "title": "Recordatorios en tus días de entreno",
+        "description": "Recibe avisos automáticos por notificación push, correo y dentro de la app los días asignados en tu plan."
       }
     ]
   }

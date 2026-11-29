@@ -51,6 +51,7 @@ import { PrivacyModal } from '@/components/modals/PrivacyModal';
 import { RoutineShareSettingsModal } from '@/components/modals/RoutineShareSettingsModal';
 import { RoutineAIGeneratorModal } from '@/components/modals/RoutineAIGeneratorModal';
 import { WorkoutSummaryModal } from '@/components/workout/WorkoutSummaryModal';
+import { TrainerPlanBanner } from '@/components/trainer/TrainerPlanBanner';
 import { getContrastTextColor } from '@/utils/routineHelpers';
 
 export default function RoutinesScreen() {
@@ -643,6 +644,9 @@ export default function RoutinesScreen() {
               <ChevronRight size={18} color={colors.textSecondary} />
             </View>
           </TouchableOpacity>
+
+          {/* PLAN SEMANAL DEL ENTRENADOR */}
+          <TrainerPlanBanner />
 
           {/* VOLUMEN SEMANAL POR GRUPO MUSCULAR */}
           <WeeklyMuscleVolumeCard

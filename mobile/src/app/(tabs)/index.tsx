@@ -93,6 +93,7 @@ import { WaterLogModal } from '@/components/nutrition/WaterLogModal';
 import { CreatineTrackerModal } from '@/components/nutrition/CreatineTrackerModal';
 import { SugarTargetModal } from '@/components/nutrition/SugarTargetModal';
 import { RewardsModal } from '@/components/modals/RewardsModal';
+import { TrainerPlanBanner } from '@/components/trainer/TrainerPlanBanner';
 
 const getXpRequiredForLevel = (level: number) =>
   level <= 1 ? 0 : 50 * Math.pow(level, 2) + 350 * level - 400;
@@ -1241,6 +1242,8 @@ export default function Dashboard() {
           </View>
         </View>
       )}
+
+      <TrainerPlanBanner onOpenRoutines={() => router.push('/(tabs)/routines' as any)} />
 
       {/* 4B. DESCUBRIMIENTO DE TEMAS EXCLUSIVOS Y +1.000 XP */}
       {!hideThemeDiscovery && referralCount < 7 && (

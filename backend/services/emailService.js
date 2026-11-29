@@ -609,3 +609,41 @@ export const sendChristmasThemePromoEmail = async ({ userId, email, userName }) 
     html,
   }, 'training', recipient.id);
 };
+
+export const sendTrainerTrainingDayEmail = async ({ userId, email, userName, trainerName, dayLabel, routineNames = [] }) => {
+  if (!email || email.endsWith('@profitnessglass.internal')) return { success: true, skipped: true };
+  const baseUrl = (process.env.FRONTEND_URL || 'https://profitnessglass.es').replace(/\/+$/, '');
+  const routinesUrl = `${baseUrl}/routines`;
+  const safeName = userName || 'Atleta';
+  const safeTrainer = trainerName || 'tu entrenador';
+  const routinesListHtml = routineNames.length
+    ? `<p style="margin: 12px 0 0; color: #374151; font-size: 14px;"><strong>Rutinas asignadas:</strong> ${routineNames.join(', ')}</p>`
+    : '';
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1f2937;">
+      <h2 style="color: #4F46E5; margin-bottom: 8px;">Hoy toca entrenar (${dayLabel})</h2>
+      <p>Hola <strong>${safeName}</strong>,</p>
+      <p>Según el plan semanal configurado por <strong>${safeTrainer}</strong>, hoy <strong>${dayLabel}</strong> es día de entrenamiento.</p>
+      ${routinesListHtml}
+      <div style="text-align: center; margin: 28px 0;">
+        <a href="${routinesUrl}" style="background: #4F46E5; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: bold; display: inline-block;">
+          Ver mis rutinas
+        </a>
+      </div>
+    </div>
+  `;
+
+  try {
+    const res = await sendOptionalMailAndLog({
+      to: email,
+      subject: `Hoy toca entrenar (${dayLabel}) · Plan de ${safeTrainer}`,
+      html,
+      text: `Hola ${safeName}, hoy ${dayLabel} tienes entrenamiento programado con ${safeTrainer}.${routineNames.length ? ` Rutinas: ${routineNames.join(', ')}.` : ''} Entra en ${routinesUrl}`,
+    }, null, userId);
+    return res;
+  } catch (error) {
+    console.error('Error enviando correo de día de entreno:', error.message);
+    return { success: false, error: error.message };
+  }
+};

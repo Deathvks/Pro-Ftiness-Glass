@@ -50,6 +50,7 @@ import WeeklyMuscleVolumeCard, {
   getExerciseVolumeKey,
   isExerciseIncludedInVolume
 } from '../components/Routines/WeeklyMuscleVolumeCard';
+import TrainerPlanBanner from '../components/TrainerPlanBanner';
 const WorkoutSummaryModal = lazy(() => import('../components/WorkoutSummaryModal'));
 const preloadRoutineAIGenerator = () => import('../components/RoutineAIGeneratorModal');
 const RoutineAIGeneratorModal = lazy(preloadRoutineAIGenerator);
@@ -1067,6 +1068,7 @@ const Routines = ({ setView, mainContentRef, navParams }) => {
               <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
             </div>
           </button>
+          <TrainerPlanBanner compact />
           <WeeklyMuscleVolumeCard routines={routines || []} goal={userProfile?.goal} />
           <div className="mb-8 flex flex-col gap-5">
             <div className="max-w-md relative" id="routines-search">

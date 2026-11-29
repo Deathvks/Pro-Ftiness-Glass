@@ -129,6 +129,14 @@ export const getMyProfile = async (req, res, next) => {
     userData.christmasXpBonusAmount = CHRISTMAS_CLAIM_XP;
     userData.xpBoost = getActiveXpBoostFromUser(user);
 
+    if (user.trainer_id) {
+      const trainer = await User.findByPk(user.trainer_id, {
+        attributes: ['id', 'name', 'username', 'profile_image_url'],
+        raw: true,
+      });
+      userData.trainer = trainer || null;
+    }
+
     res.json(userData);
   } catch (error) {
     next(error);

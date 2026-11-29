@@ -62,6 +62,7 @@ import SEOHead from '../components/SEOHead';
 import WeeklyRecapCard from '../components/WeeklyRecapCard';
 import PRShareCard from '../components/PRShareCard';
 import DashboardInsights from '../components/Dashboard/DashboardInsights';
+import TrainerPlanBanner from '../components/TrainerPlanBanner';
 import RewardsModal from '../components/RewardsModal';
 import { useAppTheme } from '../hooks/useAppTheme'; 
 import { FaGift, FaShareNodes, FaSun, FaUmbrellaBeach, FaBolt, FaXmark } from 'react-icons/fa6';
@@ -1148,6 +1149,8 @@ const Dashboard = ({ setView }) => {
       </div>
       )}
 
+
+      <TrainerPlanBanner onOpenRoutines={() => setView('routines', { forceTab: 'myRoutines' })} />
 
       {activeMicroChallenge && (
         <GlassCard className="glass p-4 sm:p-5 rounded-[26px] mb-6 border-none ring-1 ring-accent/25 bg-accent/5">

@@ -5,7 +5,7 @@ import axios from 'axios';
 import db from '../models/index.js';
 import { createNotification } from './notificationService.js';
 import { cleanOrphanedImages, deleteFile } from './imageService.js';
-import { sendBotReminderEmail, sendWeeklyRecapEmail } from './emailService.js';
+import { sendBotReminderEmail, sendTrainerTrainingDayEmail, sendWeeklyRecapEmail } from './emailService.js';
 import { getUnprotectedWeekdays } from './gamificationService.js';
 import { getWeeklyTrainingTarget } from '../utils/weeklyTraining.js';
 import { newsAutomationService } from './newsAutomationService.js';
@@ -219,39 +219,80 @@ const checkCreatineReminder = () => {
  * TAREA 2: Recordatorio de Entrenamiento (hora personalizada por usuario, defecto 10:00)
  * (Minuto 5)
  */
+const WEEKDAY_NAMES_ES = {
+  0: 'Domingo',
+  1: 'Lunes',
+  2: 'Martes',
+  3: 'Miércoles',
+  4: 'Jueves',
+  5: 'Viernes',
+  6: 'Sábado',
+};
+
 const checkTrainingReminder = () => {
   cron.schedule('5 * * * *', async () => {
     try {
-      const users = await db.User.findAll({
-        attributes: ['id', 'timezone', 'training_reminder_hour'],
-        include: [{
-          model: db.PushSubscription,
-          as: 'PushSubscriptions',
-          required: true,
-          attributes: []
-        }]
-      });
+      const [pushUsers, plannedTrainees] = await Promise.all([
+        db.User.findAll({
+          attributes: ['id', 'name', 'email', 'role', 'trainer_id', 'anamnesis_data', 'timezone', 'training_reminder_hour'],
+          include: [{
+            model: db.PushSubscription,
+            as: 'PushSubscriptions',
+            required: true,
+            attributes: []
+          }]
+        }),
+        db.User.findAll({
+          where: {
+            role: 'trainee',
+            trainer_id: { [Op.ne]: null }
+          },
+          attributes: ['id', 'name', 'email', 'role', 'trainer_id', 'anamnesis_data', 'timezone', 'training_reminder_hour'],
+        }),
+      ]);
+
+      const mergedById = new Map();
+      for (const u of [...pushUsers, ...plannedTrainees]) {
+        if (!mergedById.has(u.id)) mergedById.set(u.id, u);
+      }
 
       const targetUsers = [];
-      const seenUserIds = new Set();
-
-      for (const user of users) {
-        if (seenUserIds.has(user.id)) continue;
-        const preferredHour = Number.isInteger(user.training_reminder_hour) ? user.training_reminder_hour : 10;
+      for (const user of mergedById.values()) {
+        const plannedDays = Array.isArray(user.anamnesis_data?.trainingDays)
+          ? user.anamnesis_data.trainingDays.map(String)
+          : [];
+        const hasTrainerPlan = user.role === 'trainee' && user.trainer_id && plannedDays.length > 0;
+        const preferredHour = Number.isInteger(user.training_reminder_hour)
+          ? user.training_reminder_hour
+          : (hasTrainerPlan ? 9 : 10);
         const local = getLocalTime(user.timezone);
-        if (local.hour === preferredHour) {
-          seenUserIds.add(user.id);
-          targetUsers.push({ user, localDate: local.date, preferredHour });
+
+        if (local.hour !== preferredHour) continue;
+        if (hasTrainerPlan && !plannedDays.includes(String(local.dayOfWeek))) {
+          // Es día de descanso según el plan del entrenador
+          continue;
         }
+        targetUsers.push({ user, localDate: local.date, dayOfWeek: local.dayOfWeek, hasTrainerPlan });
       }
 
       if (targetUsers.length === 0) return;
 
+      const trainerIdsNeeded = [...new Set(targetUsers.filter(t => t.hasTrainerPlan).map(t => t.user.trainer_id))];
+      const trainersMap = new Map();
+      if (trainerIdsNeeded.length > 0) {
+        const trainers = await db.User.findAll({
+          where: { id: trainerIdsNeeded },
+          attributes: ['id', 'name'],
+          raw: true,
+        });
+        for (const tr of trainers) trainersMap.set(tr.id, tr.name);
+      }
+
       const twentyHoursAgo = new Date(Date.now() - 20 * 60 * 60 * 1000);
       let sentCount = 0;
 
-      await Promise.all(targetUsers.map(async ({ user, localDate }) => {
-        const [latestWorkout, alreadyNotifiedToday, latestRoutine] = await Promise.all([
+      await Promise.all(targetUsers.map(async ({ user, localDate, dayOfWeek, hasTrainerPlan }) => {
+        const [latestWorkout, alreadyNotifiedToday, latestRoutine, assignedRoutines] = await Promise.all([
           db.WorkoutLog.findOne({
             where: { user_id: user.id, workout_date: { [Op.gte]: twentyHoursAgo } },
             attributes: ['workout_date'],
@@ -261,7 +302,7 @@ const checkTrainingReminder = () => {
           db.Notification.findOne({
             where: {
               user_id: user.id,
-              type: 'training_reminder',
+              type: { [Op.in]: ['training_reminder', 'trainer_training_day'] },
               created_at: { [Op.gte]: twentyHoursAgo }
             },
             attributes: ['id'],
@@ -272,7 +313,13 @@ const checkTrainingReminder = () => {
             attributes: ['name'],
             order: [['updated_at', 'DESC'], ['id', 'DESC']],
             raw: true
-          })
+          }),
+          hasTrainerPlan && db.RoutineAssignment
+            ? db.RoutineAssignment.findAll({
+                where: { client_id: user.id },
+                include: [{ model: db.Routine, attributes: ['name'], required: true }],
+              })
+            : Promise.resolve([])
         ]);
 
         if (alreadyNotifiedToday) return;
@@ -287,8 +334,39 @@ const checkTrainingReminder = () => {
           if (workoutLocalDate === localDate) return;
         }
 
-        const routineName = latestRoutine?.name;
         sentCount += 1;
+
+        if (hasTrainerPlan) {
+          const dayLabel = WEEKDAY_NAMES_ES[dayOfWeek] || 'Hoy';
+          const trainerName = trainersMap.get(user.trainer_id) || 'tu entrenador';
+          const routineNames = (assignedRoutines || [])
+            .map(a => a.Routine?.name)
+            .filter(Boolean);
+
+          await notifyUser(user.id, {
+            type: 'trainer_training_day',
+            title: `Hoy toca entrenar (${dayLabel})`,
+            message: routineNames.length
+              ? `Plan de ${trainerName} · Rutina: ${routineNames[0]}.`
+              : `Tu entrenador ${trainerName} marcó el ${dayLabel.toLowerCase()} como día de entreno.`,
+            url: '/routines',
+            pushPurpose: 'service',
+          });
+
+          if (user.email && !user.email.endsWith('@profitnessglass.internal')) {
+            await sendTrainerTrainingDayEmail({
+              userId: user.id,
+              email: user.email,
+              userName: user.name,
+              trainerName,
+              dayLabel,
+              routineNames,
+            });
+          }
+          return;
+        }
+
+        const routineName = latestRoutine?.name;
         await notifyUser(user.id, {
           type: 'training_reminder',
           title: routineName ? `Hoy toca: ${routineName}` : '¡Es hora de moverse!',

@@ -41,6 +41,7 @@ const SecurityDashboard = lazyWithRetry(() => import('./SecurityDashboard'), 'ad
 const AdminNewsManager = lazyWithRetry(() => import('../components/Admin/AdminNewsManager'), 'adminNews');
 const AdminRetentionRescue = lazyWithRetry(() => import('../components/Admin/AdminRetentionRescue'), 'adminRetention');
 const AdminServerResources = lazyWithRetry(() => import('./AdminServerResources'), 'adminServerResources');
+const AdminTrainersPanel = lazyWithRetry(() => import('../components/Admin/AdminTrainersPanel'), 'adminTrainers');
 
 const getProtectedReportImageUrl = (rawPath) => {
   const filename = String(rawPath || '').split('/').pop().split('?')[0];
@@ -2136,7 +2137,9 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         ) : (
           <AdminTabErrorBoundary activeTab={activeTab}>
             <React.Suspense fallback={<div className="flex justify-center p-8"><Spinner size={32} /></div>}>
-            {activeTab === 'server' ? (
+            {activeTab === 'trainers' ? (
+              <AdminTrainersPanel />
+            ) : activeTab === 'server' ? (
               <AdminServerResources onFreeMemorySuccess={fetchSystemStats} isMobile={isMobile} onBack={() => isMobile ? closeSection() : setActiveTab('users')} />
             ) : activeTab === 'retention' ? (
               <AdminRetentionRescue />

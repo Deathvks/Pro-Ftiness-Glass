@@ -91,5 +91,11 @@ router.get('/upload-logs', adminController.getUploadLogs);
 router.get('/retention-rescue', adminController.getRetentionRescueDashboard);
 router.post('/retention-rescue/send', adminController.triggerRetentionRescue);
 
+// Rutas multi-entrenador (Admin ve todos los entrenadores y sus alumnos)
+router.get('/trainers', adminController.getAdminTrainers);
+router.get('/trainers/:trainerId', adminController.getAdminTrainerPanel);
+router.get('/trainers/:trainerId/clients/:clientId', adminController.getAdminTrainerClientDetail);
+router.put('/clients/:clientId/reassign', adminController.reassignAdminClient);
+
 export default router;
 
