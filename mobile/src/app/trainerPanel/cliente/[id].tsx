@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Pencil } from 'lucide-react-native';
+import { Copy, Pencil, Plus } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 import { AdminSegments } from '@/components/admin/AdminControls';
-import { AdminButton, AdminCard, AdminLoad, AdminMetrics, AdminScreen, AdminText, styles, useAdminAction } from '@/components/admin/AdminUI';
+import { AdminButton, AdminCard, AdminEditor, AdminLoad, AdminMetrics, AdminScreen, AdminText, styles, useAdminAction } from '@/components/admin/AdminUI';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import {
   ClientBodyEvolutionSection,
@@ -16,12 +16,14 @@ import { TrainerRoutineCover } from '@/components/trainer/TrainerRoutines';
 import { useAppColors } from '@/hooks/useAppColors';
 import {
   TRAINING_DAYS,
+  duplicateTrainerRoutine,
   saveTrainerAnamnesis,
   trainerClientProgress,
   trainerClients,
   trainerRoutines,
   trainerWorkouts,
   type TrainerClient,
+  type TrainerRoutine,
 } from '@/services/trainerService';
 
 type DetailTab = 'summary' | 'progress' | 'nutrition' | 'training';
@@ -66,10 +68,12 @@ export default function TrainerClientScreen() {
 }
 
 function ClientDetail({ client, onEdit }: { client: TrainerClient; onEdit: () => void }) {
+  const router = useRouter();
   const colors = useAppColors();
   const { busy, run } = useAdminAction();
   const [activeTab, setActiveTab] = useState<DetailTab>('summary');
   const [savedNotesOverride, setSavedNotesOverride] = useState<string | null>(null);
+  const [cloneModalOpen, setCloneModalOpen] = useState(false);
   const [days, setDays] = useState(() =>
     Array.isArray(client.anamnesisData?.trainingDays) ? client.anamnesisData.trainingDays.map(String) : []
   );
@@ -112,10 +116,30 @@ function ClientDetail({ client, onEdit }: { client: TrainerClient; onEdit: () =>
         query={String(client.id)}
         load={() => Promise.all([trainerWorkouts(client.id), trainerRoutines(), trainerClientProgress(client.id)])}
       >
-        {([workouts, routines, progress]) => {
+        {([workouts, routines, progress], reload) => {
           const assigned = routines.filter(routine =>
             routine.AssignedClients?.some(person => person.id === client.id)
           );
+
+          const openRoutineEditor = (routineId: number) =>
+            router.push({ pathname: '/routine-editor', params: { trainer: '1', id: String(routineId) } });
+
+          const handlePersonalize = (routine: TrainerRoutine, replaceAssignment = true) =>
+            void run(
+              async () => {
+                const res = await duplicateTrainerRoutine(routine.id, {
+                  clientId: client.id,
+                  replaceAssignment,
+                });
+                return res.routine;
+              },
+              'Copia personalizada creada.',
+              created => {
+                setCloneModalOpen(false);
+                reload();
+                if (created?.id) openRoutineEditor(created.id);
+              }
+            );
 
           if (activeTab === 'progress') {
             return (
@@ -228,30 +252,58 @@ function ClientDetail({ client, onEdit }: { client: TrainerClient; onEdit: () =>
               </AdminCard>
 
               <AdminCard title="Rutinas asignadas">
+                {routines.length > 0 && (
+                  <AdminButton
+                    icon={Plus}
+                    label="Clonar plantilla para este cliente"
+                    disabled={busy}
+                    onPress={() => setCloneModalOpen(true)}
+                  />
+                )}
                 {assigned.length ? (
                   <View style={{ gap: 10 }}>
                     {assigned.map(routine => (
                       <View
                         key={routine.id}
                         style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: 12,
-                          padding: 10,
+                          gap: 10,
+                          padding: 12,
                           borderRadius: 16,
                           borderWidth: 1,
                           borderColor: colors.border,
                           backgroundColor: colors.card,
                         }}
                       >
-                        <TrainerRoutineCover imageUrl={routine.image_url} size={44} />
-                        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                          <AdminText strong numberOfLines={1}>
-                            {routine.name}
-                          </AdminText>
-                          <AdminText secondary numberOfLines={1}>
-                            {routine.RoutineExercises?.length ?? 0} ejercicios
-                          </AdminText>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                          <TrainerRoutineCover imageUrl={routine.image_url} size={44} />
+                          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                            <AdminText strong numberOfLines={1}>
+                              {routine.name}
+                            </AdminText>
+                            <AdminText secondary numberOfLines={1}>
+                              {routine.RoutineExercises?.length ?? 0} ejercicios ·{' '}
+                              {routine.AssignedClients?.length ?? 1} asignados
+                            </AdminText>
+                          </View>
+                        </View>
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <View style={{ flex: 1 }}>
+                            <AdminButton
+                              icon={Pencil}
+                              label="Editar"
+                              disabled={busy}
+                              onPress={() => openRoutineEditor(routine.id)}
+                            />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <AdminButton
+                              icon={Copy}
+                              label="Personalizar"
+                              variant="primary"
+                              disabled={busy}
+                              onPress={() => handlePersonalize(routine, true)}
+                            />
+                          </View>
                         </View>
                       </View>
                     ))}
@@ -260,6 +312,52 @@ function ClientDetail({ client, onEdit }: { client: TrainerClient; onEdit: () =>
                   <AdminText secondary>Este cliente no tiene rutinas asignadas.</AdminText>
                 )}
               </AdminCard>
+              {cloneModalOpen && (
+                <AdminEditor
+                  title={`Clonar plantilla (${client.name.split(' ')[0]})`}
+                  onClose={() => setCloneModalOpen(false)}
+                  busy={busy}
+                  showCloseButton
+                >
+                  <AdminText secondary>
+                    Selecciona una plantilla para crearle una copia personalizada y abrir el editor.
+                  </AdminText>
+                  <View style={{ gap: 8 }}>
+                    {routines.map(r => {
+                      const alreadyAssigned = assigned.some(a => a.id === r.id);
+                      return (
+                        <Pressable
+                          key={r.id}
+                          disabled={busy}
+                          onPress={() => handlePersonalize(r, alreadyAssigned)}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 10,
+                            padding: 12,
+                            borderRadius: 16,
+                            borderWidth: 1,
+                            borderColor: colors.border,
+                            backgroundColor: colors.card,
+                          }}
+                        >
+                          <TrainerRoutineCover imageUrl={r.image_url} size={38} />
+                          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                            <AdminText strong numberOfLines={1}>
+                              {r.name}
+                            </AdminText>
+                            <AdminText secondary numberOfLines={1}>
+                              {r.RoutineExercises?.length ?? 0} ejercicios
+                              {alreadyAssigned ? ' · Ya asignada' : ''}
+                            </AdminText>
+                          </View>
+                          <Copy size={16} color={colors.tint} />
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </AdminEditor>
+              )}
             </>
           );
         }}

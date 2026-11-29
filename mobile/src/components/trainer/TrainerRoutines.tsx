@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Dumbbell, Pencil, Plus, RefreshCw, Trash2, Users } from 'lucide-react-native';
+import { Copy, Dumbbell, Pencil, Plus, RefreshCw, Trash2, Users } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { AdminBadge, AdminIconButton } from '@/components/admin/AdminControls';
+import { AdminBadge, AdminIconButton, AdminSelect } from '@/components/admin/AdminControls';
 import { AdminButton, AdminCard, AdminEditor, AdminInput, AdminLoad, AdminRecords, AdminText, AdminToggle, adminSearch, confirmAdmin, styles, useAdminAction } from '@/components/admin/AdminUI';
 import { getThemeBaseBackground, getThemeSurfaceMode } from '@/constants/theme';
 import { useAppColors } from '@/hooks/useAppColors';
 import { deleteRoutine } from '@/services/routineService';
-import { assignTrainerRoutine, trainerClients, trainerRoutines, type TrainerClient, type TrainerRoutine } from '@/services/trainerService';
+import { assignTrainerRoutine, duplicateTrainerRoutine, trainerClients, trainerRoutines, type TrainerClient, type TrainerRoutine } from '@/services/trainerService';
 import useAppStore from '@/store/useAppStore';
 import { getDisplayImageUrl, resolveRoutineCoverPreset } from '@/utils/routineHelpers';
 
@@ -66,6 +66,7 @@ export function TrainerRoutines({ focus }: { focus: number }) {
   const router = useRouter();
   const colors = useAppColors();
   const [assigning, setAssigning] = useState<TrainerRoutine>();
+  const [duplicating, setDuplicating] = useState<TrainerRoutine>();
   const { busy, run } = useAdminAction();
   const openEditor = (routine?: TrainerRoutine) => router.push({
     pathname: '/routine-editor',
@@ -118,13 +119,117 @@ export function TrainerRoutines({ focus }: { focus: number }) {
               <AdminText secondary>{routine.RoutineExercises?.length ?? 0} ejercicios</AdminText>
               <AdminBadge tone="accent">{routine.AssignedClients?.length ?? 0} clientes</AdminBadge>
             </View>
-            <AdminButton icon={Users} label="Asignar clientes" disabled={busy} onPress={() => setAssigning(routine)} />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <AdminButton icon={Users} label="Asignar" disabled={busy} onPress={() => setAssigning(routine)} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <AdminButton icon={Copy} label="Duplicar" disabled={busy} onPress={() => setDuplicating(routine)} />
+              </View>
+            </View>
           </AdminCard>
         )} />
       {assigning && <RoutineAssignments key={assigning.id} routine={assigning} clients={clients} onClose={() => setAssigning(undefined)}
         onSave={() => { setAssigning(undefined); reload(); }} />}
+      {duplicating && <RoutineDuplicateSheet key={duplicating.id} routine={duplicating} clients={clients} onClose={() => setDuplicating(undefined)}
+        onDone={(created, shouldEdit) => {
+          setDuplicating(undefined);
+          reload();
+          if (shouldEdit && created) openEditor(created);
+        }} />}
     </>}</AdminLoad>
   </>;
+}
+
+function RoutineDuplicateSheet({
+  routine,
+  clients,
+  onClose,
+  onDone,
+}: {
+  routine: TrainerRoutine;
+  clients: TrainerClient[];
+  onClose: () => void;
+  onDone: (created?: TrainerRoutine, shouldEdit?: boolean) => void;
+}) {
+  const [name, setName] = useState(`${routine.name} (Copia)`);
+  const [nameTouched, setNameTouched] = useState(false);
+  const [clientId, setClientId] = useState<string>('');
+  const [replaceAssignment, setReplaceAssignment] = useState(true);
+  const { busy, run } = useAdminAction();
+
+  const activeClients = clients.filter(c => c.isActive);
+  const clientOptions = [
+    ['', 'Solo plantilla general (sin asignar)'] as const,
+    ...activeClients.map(c => [String(c.id), `${c.name} · @${c.username}`] as const),
+  ];
+
+  const clientHasSource = Boolean(
+    clientId && routine.AssignedClients?.some(person => String(person.id) === clientId)
+  );
+
+  const handleClientChange = (nextId: string) => {
+    setClientId(nextId);
+    if (!nameTouched) {
+      if (!nextId) {
+        setName(`${routine.name} (Copia)`);
+      } else {
+        const picked = activeClients.find(c => String(c.id) === nextId);
+        const firstName = picked?.name ? picked.name.split(' ')[0] : '';
+        setName(firstName ? `${routine.name} (${firstName})` : `${routine.name} (Copia)`);
+      }
+    }
+  };
+
+  const submitDuplicate = (shouldEdit: boolean) =>
+    void run(
+      async () => {
+        const res = await duplicateTrainerRoutine(routine.id, {
+          name: name.trim() || undefined,
+          clientId: clientId ? Number(clientId) : null,
+          replaceAssignment: Boolean(clientHasSource && replaceAssignment),
+        });
+        return res.routine;
+      },
+      clientId ? 'Copia personalizada creada.' : 'Rutina duplicada.',
+      created => onDone(created, shouldEdit)
+    );
+
+  return (
+    <AdminEditor title="Duplicar o personalizar" onClose={onClose} busy={busy} showCloseButton>
+      <AdminText secondary>
+        Crea una copia independiente de «{routine.name}» para reutilizarla o adaptarla a un cliente.
+      </AdminText>
+      <AdminInput
+        label="Nombre de la copia"
+        value={name}
+        onChangeText={val => {
+          setName(val);
+          setNameTouched(true);
+        }}
+        editable={!busy}
+      />
+      <AdminSelect label="Personalizar para cliente (opcional)" options={clientOptions} value={clientId} onChange={handleClientChange} />
+      {clientHasSource && (
+        <AdminToggle
+          label="Sustituir la plantilla original en este cliente"
+          value={replaceAssignment}
+          onChange={setReplaceAssignment}
+        />
+      )}
+      <AdminButton
+        label={busy ? 'Creando…' : 'Solo duplicar'}
+        disabled={busy}
+        onPress={() => submitDuplicate(false)}
+      />
+      <AdminButton
+        label={busy ? 'Creando…' : 'Duplicar y editar'}
+        variant="primary"
+        disabled={busy}
+        onPress={() => submitDuplicate(true)}
+      />
+    </AdminEditor>
+  );
 }
 
 function RoutineAssignments({ routine, clients, onClose, onSave }: {

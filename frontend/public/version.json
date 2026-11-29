@@ -1,17 +1,17 @@
 {
-  "version": "7.18.19",
-  "releaseNotes": "Actualización v7.18.19: optimizaciones internas de rendimiento, estabilidad de gráficos y sincronización de datos de entrenamiento.",
+  "version": "7.18.20",
+  "releaseNotes": "Actualización v7.18.20: optimizaciones de estabilidad, sincronización de rutinas y mejoras generales de rendimiento.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.19)",
-    "subtitle": "Mejoras de rendimiento, privacidad y sincronización de tu progreso.",
+    "title": "Novedades Pro Fitness Glass (v7.18.20)",
+    "subtitle": "Seguimiento más ágil y mejor rendimiento en Web, Capacitor y Android.",
     "features": [
       {
-        "title": "Sincronización más rápida de tu evolución",
-        "description": "Mayor fluidez al consultar tus marcas personales, historial de entrenamiento y registros diarios en Web, Capacitor y Android."
+        "title": "Rutinas más flexibles y rápidas",
+        "description": "Mayor agilidad al recibir y visualizar rutinas personalizadas adaptadas a tus objetivos."
       },
       {
-        "title": "Mayor estabilidad general",
-        "description": "Pequeños ajustes internos de seguridad, privacidad y rendimiento en toda la aplicación."
+        "title": "Estabilidad y fluidez general",
+        "description": "Ajustes internos de rendimiento, portapapeles y sincronización en toda la aplicación."
       }
     ]
   }

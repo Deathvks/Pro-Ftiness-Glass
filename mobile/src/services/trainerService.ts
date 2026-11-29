@@ -123,8 +123,13 @@ export const trainerClientProgress = (id: number): Promise<TrainerClientProgress
 export const saveTrainerClientNotes = (id: number, notes: string): Promise<{ success: boolean; trainerNotes: string }> =>
   apiClient(`/trainer/clients/${id}/notes`, { method: 'PUT', body: { notes }, queueWhenOffline: false });
 export const searchTrainerUsers = (query: string): Promise<TrainerPerson[]> => apiClient(`/trainer/users/search?q=${encodeURIComponent(query)}`);
-export const createTrainerClient = (body: { name: string; surname1: string; surname2: string }): Promise<{ client: TrainerPerson }> =>
+export const createTrainerClient = (body: { name: string; surname1: string; surname2: string }): Promise<{ client: TrainerPerson; tempPassword?: string }> =>
   apiClient('/trainer/clients', { method: 'POST', body, queueWhenOffline: false });
+export const duplicateTrainerRoutine = (
+  id: number,
+  body: { name?: string; clientId?: number | null; replaceAssignment?: boolean } = {}
+): Promise<{ routine: TrainerRoutine }> =>
+  apiClient(`/trainer/routines/${id}/duplicate`, { method: 'POST', body, queueWhenOffline: false });
 export const changeTrainerClient = (id: number, action: 'link' | 'unlink' | 'delete') => action === 'delete'
   ? apiClient(`/trainer/clients/${id}`, { method: 'DELETE', queueWhenOffline: false })
   : apiClient(`/trainer/clients/${id}/${action}`, { method: 'PUT', queueWhenOffline: false });

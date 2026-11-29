@@ -1,7 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import apiClient from '../../services/apiClient';
 import { useToast } from '../../hooks/useToast';
-import { PlusIcon, UserGroupIcon, TrashIcon, EllipsisVerticalIcon, UserIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import {
+  DocumentDuplicateIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+  TrashIcon,
+  UserGroupIcon,
+  UserIcon,
+} from '@heroicons/react/24/outline';
 import ModalPortal from '../ModalPortal';
 import RoutineEditor from '../../pages/RoutineEditor';
 import UserAvatar from '../UserAvatar'; // Reutilizamos el editor existente
@@ -20,7 +27,9 @@ let cachedTrainerRoutines = null;
 try {
   const saved = localStorage.getItem('pfg_trainer_routines');
   if (saved) cachedTrainerRoutines = JSON.parse(saved);
-} catch (e) {}
+} catch {
+  cachedTrainerRoutines = null;
+}
 
 export default function TrainerRoutines({ activeClients }) {
   const [routines, setRoutines] = useState(() => cachedTrainerRoutines || []);
@@ -36,6 +45,14 @@ export default function TrainerRoutines({ activeClients }) {
   const [selectedClientIds, setSelectedClientIds] = useState([]);
   const [assignSearchQuery, setAssignSearchQuery] = useState('');
 
+  // Modal para duplicar / personalizar rutina
+  const [duplicateTarget, setDuplicateTarget] = useState(null);
+  const [dupName, setDupName] = useState('');
+  const [dupNameTouched, setDupNameTouched] = useState(false);
+  const [dupClientId, setDupClientId] = useState('');
+  const [dupReplace, setDupReplace] = useState(true);
+  const [duplicating, setDuplicating] = useState(false);
+
   useEffect(() => {
     fetchRoutines();
   }, []);
@@ -50,8 +67,10 @@ export default function TrainerRoutines({ activeClients }) {
       cachedTrainerRoutines = res;
       try {
         localStorage.setItem('pfg_trainer_routines', JSON.stringify(res));
-      } catch (e) {}
-    } catch (err) {
+      } catch {
+        // Ignore storage quota errors
+      }
+    } catch {
       if (!cachedTrainerRoutines || cachedTrainerRoutines.length === 0) {
         addToast('Error al cargar rutinas', 'error');
       }
@@ -76,7 +95,7 @@ export default function TrainerRoutines({ activeClients }) {
       await apiClient(`/routines/${id}`, { method: 'DELETE' });
       addToast('Rutina eliminada', 'success');
       fetchRoutines();
-    } catch (err) {
+    } catch {
       addToast('Error al eliminar', 'error');
     }
   };
@@ -98,7 +117,7 @@ export default function TrainerRoutines({ activeClients }) {
       addToast('Asignaciones guardadas', 'success');
       setAssignModalOpen(false);
       fetchRoutines();
-    } catch (err) {
+    } catch {
       addToast('Error al guardar asignaciones', 'error');
     }
   };
@@ -108,6 +127,60 @@ export default function TrainerRoutines({ activeClients }) {
       setSelectedClientIds(selectedClientIds.filter(id => id !== clientId));
     } else {
       setSelectedClientIds([...selectedClientIds, clientId]);
+    }
+  };
+
+  const openDuplicateModal = (routine) => {
+    setDuplicateTarget(routine);
+    setDupName(`${routine.name} (Copia)`);
+    setDupNameTouched(false);
+    setDupClientId('');
+    setDupReplace(true);
+  };
+
+  const handleDupClientChange = (nextClientId) => {
+    setDupClientId(nextClientId);
+    if (!dupNameTouched && duplicateTarget) {
+      if (!nextClientId) {
+        setDupName(`${duplicateTarget.name} (Copia)`);
+      } else {
+        const picked = activeClients.find(c => String(c.id) === String(nextClientId));
+        const firstName = picked?.name ? picked.name.split(' ')[0] : '';
+        setDupName(firstName ? `${duplicateTarget.name} (${firstName})` : `${duplicateTarget.name} (Copia)`);
+      }
+    }
+  };
+
+  const handleConfirmDuplicate = async (openEditorAfter) => {
+    if (!duplicateTarget || duplicating) return;
+    setDuplicating(true);
+    try {
+      const clientHasSource =
+        dupClientId &&
+        (duplicateTarget.AssignedClients || []).some(c => String(c.id) === String(dupClientId));
+      const res = await apiClient(`/trainer/routines/${duplicateTarget.id}/duplicate`, {
+        method: 'POST',
+        body: {
+          name: dupName.trim() || undefined,
+          clientId: dupClientId ? Number(dupClientId) : null,
+          replaceAssignment: Boolean(clientHasSource && dupReplace),
+        },
+      });
+      const created = res?.routine;
+      addToast(
+        dupClientId ? 'Copia personalizada creada y asignada' : 'Rutina duplicada correctamente',
+        'success'
+      );
+      setDuplicateTarget(null);
+      await fetchRoutines();
+      if (openEditorAfter && created?.id) {
+        setEditingRoutineId(created.id);
+        setIsEditing(true);
+      }
+    } catch (err) {
+      addToast(err?.response?.data?.error || 'Error al duplicar la rutina', 'error');
+    } finally {
+      setDuplicating(false);
     }
   };
 
@@ -174,14 +247,25 @@ export default function TrainerRoutines({ activeClients }) {
                       </div>
                     )}
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 flex-wrap justify-end">
                     <button 
+                      type="button"
+                      onClick={() => openDuplicateModal(routine)}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-text-secondary hover:text-accent bg-black/5 dark:bg-white/5 px-2.5 py-1.5 rounded-lg ring-1 ring-black/5 dark:ring-white/10 transition-colors"
+                      title="Duplicar o personalizar para un cliente"
+                    >
+                      <DocumentDuplicateIcon className="w-3.5 h-3.5" />
+                      <span>Duplicar</span>
+                    </button>
+                    <button 
+                      type="button"
                       onClick={() => handleEdit(routine.id)}
                       className="text-xs font-bold text-text-secondary hover:text-accent bg-black/5 dark:bg-white/5 px-3 py-1.5 rounded-lg ring-1 ring-black/5 dark:ring-white/10 transition-colors"
                     >
                       Editar
                     </button>
                     <button 
+                      type="button"
                       onClick={() => handleDelete(routine.id)}
                       className="p-1.5 text-white bg-[#ef4444] hover:bg-[#dc2626] rounded-lg shadow-sm shadow-[#ef4444]/20 transition-colors"
                       title="Eliminar rutina"
@@ -308,6 +392,98 @@ export default function TrainerRoutines({ activeClients }) {
             </div>
           </div>
         </div>
+        </ModalPortal>
+      )}
+
+      {duplicateTarget && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+            <div className="bg-bg-primary max-w-md w-full rounded-3xl ring-1 ring-black/5 dark:ring-white/10 p-6 shadow-2xl space-y-4">
+              <div>
+                <h3 className="text-xl font-black text-text-primary">Duplicar o Personalizar</h3>
+                <p className="text-sm text-text-secondary mt-1">
+                  Crea una copia independiente de <strong>{duplicateTarget.name}</strong> para reutilizarla o adaptarla a un cliente.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary mb-1.5">
+                    Nombre de la copia
+                  </label>
+                  <input
+                    type="text"
+                    value={dupName}
+                    onChange={(e) => {
+                      setDupName(e.target.value);
+                      setDupNameTouched(true);
+                    }}
+                    className="w-full px-3.5 py-2.5 bg-bg-secondary border border-glass-border rounded-xl text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/50"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary mb-1.5">
+                    Personalizar para un cliente (opcional)
+                  </label>
+                  <select
+                    value={dupClientId}
+                    onChange={(e) => handleDupClientChange(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-bg-secondary border border-glass-border rounded-xl text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/50"
+                  >
+                    <option value="">Solo plantilla general (sin asignar)</option>
+                    {activeClients.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} (@{c.username})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {dupClientId &&
+                  (duplicateTarget.AssignedClients || []).some((c) => String(c.id) === String(dupClientId)) && (
+                    <label className="flex items-start gap-2.5 p-3 rounded-xl bg-accent/10 border border-accent/25 cursor-pointer text-xs text-text-primary">
+                      <input
+                        type="checkbox"
+                        checked={dupReplace}
+                        onChange={(e) => setDupReplace(e.target.checked)}
+                        className="mt-0.5 rounded accent-accent"
+                      />
+                      <span>
+                        Sustituir la plantilla original en este cliente para evitar que vea dos rutinas repetidas.
+                      </span>
+                    </label>
+                  )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={duplicating}
+                  onClick={() => setDuplicateTarget(null)}
+                  className="py-2.5 px-4 bg-black/5 dark:bg-white/5 text-text-primary font-bold text-sm rounded-xl ring-1 ring-black/5 dark:ring-white/10 hover:bg-black/10 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={duplicating}
+                  onClick={() => handleConfirmDuplicate(false)}
+                  className="flex-1 py-2.5 px-4 bg-bg-secondary border border-glass-border text-text-primary font-bold text-sm rounded-xl hover:border-accent/40 transition-colors"
+                >
+                  {duplicating ? 'Creando...' : 'Solo duplicar'}
+                </button>
+                <button
+                  type="button"
+                  disabled={duplicating}
+                  onClick={() => handleConfirmDuplicate(true)}
+                  className="flex-1 py-2.5 px-4 bg-accent text-accent-contrast font-bold text-sm rounded-xl shadow-lg hover:brightness-110 transition-all"
+                >
+                  Duplicar y editar
+                </button>
+              </div>
+            </div>
+          </div>
         </ModalPortal>
       )}
     </div>

@@ -8,7 +8,7 @@ import {
   FireIcon,
   InformationCircleIcon,
 } from '@heroicons/react/24/outline';
-import { Activity, Dumbbell, LayoutGrid, Trophy, Utensils } from 'lucide-react';
+import { Activity, Copy, Dumbbell, LayoutGrid, Pencil, Plus, Trophy, Utensils } from 'lucide-react';
 import apiClient from '../../services/apiClient';
 import { useToast } from '../../hooks/useToast';
 import UserAvatar from '../UserAvatar';
@@ -20,6 +20,7 @@ import {
 } from './ClientProgressSections';
 
 const DailyDetailView = React.lazy(() => import('../progress/DailyDetailView'));
+const RoutineEditor = React.lazy(() => import('../../pages/RoutineEditor'));
 
 const WEEKDAYS = [
   { id: '1', label: 'Lunes', short: 'L' },
@@ -46,6 +47,10 @@ export default function ClientDetailPanel({ client, onBack }) {
   const [activeTab, setActiveTab] = useState('summary');
   const [workouts, setWorkouts] = useState(() => cached?.workouts || []);
   const [assignedRoutines, setAssignedRoutines] = useState(() => cached?.assignedRoutines || []);
+  const [allRoutines, setAllRoutines] = useState(() => cached?.allRoutines || []);
+  const [editingRoutineId, setEditingRoutineId] = useState(null);
+  const [cloneModalOpen, setCloneModalOpen] = useState(false);
+  const [cloningId, setCloningId] = useState(null);
   const [progress, setProgress] = useState(
     () =>
       cached?.progress || {
@@ -91,7 +96,8 @@ export default function ClientDetailPanel({ client, onBack }) {
         if (!active) return;
 
         const wData = workoutsData || [];
-        const assigned = (routinesData || []).filter((r) => r.AssignedClients?.some((c) => c.id === client.id));
+        const allList = routinesData || [];
+        const assigned = allList.filter((r) => r.AssignedClients?.some((c) => c.id === client.id));
         const normalizedProgress = {
           trainerNotes: progressData?.trainerNotes || '',
           bodyWeight: progressData?.bodyWeight || [],
@@ -102,6 +108,7 @@ export default function ClientDetailPanel({ client, onBack }) {
         };
 
         setWorkouts(wData);
+        setAllRoutines(allList);
         setAssignedRoutines(assigned);
         setProgress(normalizedProgress);
         setNotesState((prev) => ({
@@ -110,6 +117,7 @@ export default function ClientDetailPanel({ client, onBack }) {
         }));
         clientDetailCache.set(client.id, {
           workouts: wData,
+          allRoutines: allList,
           assignedRoutines: assigned,
           progress: normalizedProgress,
         });
@@ -126,6 +134,46 @@ export default function ClientDetailPanel({ client, onBack }) {
       active = false;
     };
   }, [client.id, addToast]);
+
+  const reloadRoutines = async () => {
+    try {
+      const allList = (await apiClient('/trainer/routines')) || [];
+      const assigned = allList.filter((r) => r.AssignedClients?.some((c) => c.id === client.id));
+      setAllRoutines(allList);
+      setAssignedRoutines(assigned);
+      const existing = clientDetailCache.get(client.id);
+      if (existing) {
+        clientDetailCache.set(client.id, { ...existing, allRoutines: allList, assignedRoutines: assigned });
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handlePersonalizeRoutine = async (routine, replaceAssignment = true) => {
+    if (cloningId) return;
+    setCloningId(routine.id);
+    try {
+      const res = await apiClient(`/trainer/routines/${routine.id}/duplicate`, {
+        method: 'POST',
+        body: {
+          clientId: client.id,
+          replaceAssignment,
+        },
+      });
+      const created = res?.routine;
+      addToast(`Copia creada para ${client.name.split(' ')[0]}`, 'success');
+      setCloneModalOpen(false);
+      await reloadRoutines();
+      if (created?.id) {
+        setEditingRoutineId(created.id);
+      }
+    } catch (err) {
+      addToast(err?.response?.data?.error || 'Error al personalizar la rutina', 'error');
+    } finally {
+      setCloningId(null);
+    }
+  };
 
   const handleSaveNotes = async () => {
     setSavingNotes(true);
@@ -348,10 +396,22 @@ export default function ClientDetailPanel({ client, onBack }) {
 
             {/* Rutinas Asignadas */}
             <section className="space-y-3">
-              <h2 className="text-lg font-bold flex items-center gap-2 px-1 text-text-primary">
-                <Dumbbell size={20} className="text-accent" />
-                Rutinas Asignadas
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <h2 className="text-lg font-bold flex items-center gap-2 text-text-primary">
+                  <Dumbbell size={20} className="text-accent" />
+                  Rutinas Asignadas
+                </h2>
+                {allRoutines.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setCloneModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent/10 text-accent border border-accent/25 text-xs font-bold hover:bg-accent/20 active:scale-95 transition-all"
+                  >
+                    <Plus size={14} />
+                    <span>Clonar plantilla</span>
+                  </button>
+                )}
+              </div>
               <div className="bg-bg-secondary border border-glass-border rounded-3xl p-5 sm:p-6 shadow-sm">
                 {loading && !assignedRoutines.length ? (
                   <div className="flex justify-center p-4">
@@ -362,20 +422,44 @@ export default function ClientDetailPanel({ client, onBack }) {
                     {assignedRoutines.map((routine) => (
                       <div
                         key={routine.id}
-                        className="flex items-center gap-3 p-4 bg-bg-primary border border-glass-border rounded-2xl"
+                        className="flex flex-col gap-3 p-4 bg-bg-primary border border-glass-border rounded-2xl"
                       >
-                        {routine.image_url ? (
-                          <img src={routine.image_url} alt={routine.name} className="w-12 h-12 rounded-xl object-cover shrink-0" />
-                        ) : (
-                          <div className="w-12 h-12 bg-black/5 dark:bg-white/5 rounded-xl flex items-center justify-center shrink-0">
-                            <Dumbbell size={20} className="text-text-muted" />
+                        <div className="flex items-center gap-3 min-w-0">
+                          {routine.image_url ? (
+                            <img src={routine.image_url} alt={routine.name} className="w-12 h-12 rounded-xl object-cover shrink-0" />
+                          ) : (
+                            <div className="w-12 h-12 bg-black/5 dark:bg-white/5 rounded-xl flex items-center justify-center shrink-0">
+                              <Dumbbell size={20} className="text-text-muted" />
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <p className="font-bold text-text-primary truncate">{routine.name}</p>
+                            <p className="text-xs text-text-secondary truncate">
+                              {routine.RoutineExercises?.length || 0} ejercicios · {routine.AssignedClients?.length || 1} asignados
+                            </p>
                           </div>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <p className="font-bold text-text-primary truncate">{routine.name}</p>
-                          <p className="text-xs text-text-secondary truncate">
-                            {routine.RoutineExercises?.length || 0} ejercicios
-                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-2 border-t border-glass-border">
+                          <button
+                            type="button"
+                            disabled={Boolean(cloningId)}
+                            onClick={() => setEditingRoutineId(routine.id)}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-glass-border text-xs font-bold text-text-primary hover:border-accent/40 transition-colors"
+                          >
+                            <Pencil size={13} />
+                            <span>Editar</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={Boolean(cloningId)}
+                            onClick={() => handlePersonalizeRoutine(routine, true)}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-accent/10 text-accent border border-accent/25 text-xs font-bold hover:bg-accent/20 transition-colors disabled:opacity-50"
+                            title="Crear una copia independiente solo para este cliente"
+                          >
+                            <Copy size={13} />
+                            <span>{cloningId === routine.id ? 'Clonando...' : 'Personalizar'}</span>
+                          </button>
                         </div>
                       </div>
                     ))}
@@ -437,6 +521,87 @@ export default function ClientDetailPanel({ client, onBack }) {
             <div className="p-4 max-w-3xl mx-auto pb-safe">
               <React.Suspense fallback={null}>
                 <DailyDetailView logs={detailedLog} onClose={() => setDetailedLog(null)} isTrainerMode={true} />
+              </React.Suspense>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+      {/* Modal Clonar Plantilla para este Cliente */}
+      {cloneModalOpen && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+            <div className="bg-bg-primary max-w-md w-full rounded-3xl border border-glass-border p-6 shadow-2xl space-y-4">
+              <div>
+                <h3 className="text-xl font-black text-text-primary">Clonar plantilla para {client.name.split(' ')[0]}</h3>
+                <p className="text-sm text-text-secondary mt-1">
+                  Elige una plantilla de tu biblioteca para crearle una copia personalizada y abrir el editor.
+                </p>
+              </div>
+              <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+                {allRoutines.map((r) => {
+                  const alreadyAssigned = assignedRoutines.some((a) => a.id === r.id);
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      disabled={Boolean(cloningId)}
+                      onClick={() => handlePersonalizeRoutine(r, alreadyAssigned)}
+                      className="w-full text-left flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-bg-secondary border border-glass-border hover:border-accent/40 transition-colors"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-text-primary truncate">{r.name}</p>
+                        <p className="text-xs text-text-secondary">
+                          {r.RoutineExercises?.length || 0} ejercicios{alreadyAssigned ? ' · Ya asignada' : ''}
+                        </p>
+                      </div>
+                      <Copy size={16} className="text-accent shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => setCloneModalOpen(false)}
+                className="w-full py-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-glass-border text-sm font-bold text-text-primary"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* Editor inline de rutina personalizada */}
+      {editingRoutineId && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[105] bg-bg-primary overflow-y-auto">
+            <div className="sticky top-0 z-20 bg-bg-primary/85 backdrop-blur-xl border-b border-glass-border px-4 py-3 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingRoutineId(null);
+                  reloadRoutines();
+                }}
+                className="p-2 -ml-1 text-text-primary hover:bg-black/5 dark:hover:bg-white/10 rounded-full transition-colors"
+              >
+                <ChevronLeftIcon className="w-6 h-6" />
+              </button>
+              <h2 className="text-lg font-black text-text-primary">Personalizar rutina</h2>
+            </div>
+            <div className="max-w-4xl mx-auto p-4 pb-safe">
+              <React.Suspense fallback={null}>
+                <RoutineEditor
+                  routine={{ id: editingRoutineId }}
+                  isTrainerTemplate={true}
+                  onSave={() => {
+                    setEditingRoutineId(null);
+                    reloadRoutines();
+                  }}
+                  onCancel={() => {
+                    setEditingRoutineId(null);
+                    reloadRoutines();
+                  }}
+                />
               </React.Suspense>
             </div>
           </div>

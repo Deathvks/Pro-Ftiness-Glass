@@ -53,6 +53,7 @@ export const registerClient = async (req, res) => {
 
         return res.status(201).json({
             message: 'Cliente creado correctamente.',
+            tempPassword: defaultPassword,
             client: {
                 id: newClient.id,
                 name: newClient.name,
@@ -585,5 +586,138 @@ export const saveClientNotes = async (req, res) => {
   } catch (error) {
     console.error('Error saveClientNotes:', error);
     return res.status(500).json({ error: 'Error al guardar las notas privadas.' });
+  }
+};
+
+export const duplicateTrainerRoutine = async (req, res) => {
+  try {
+    const { routineId } = req.params;
+    const { name, clientId, replaceAssignment = false } = req.body || {};
+
+    const source = await models.Routine.findOne({
+      where: { id: routineId, user_id: req.user.userId, is_trainer_template: true },
+      include: [
+        {
+          model: models.RoutineExercise,
+          as: 'RoutineExercises',
+          required: false,
+        },
+      ],
+    });
+
+    if (!source) {
+      return res.status(404).json({ error: 'Rutina no encontrada.' });
+    }
+
+    let targetClient = null;
+    if (clientId != null && clientId !== '') {
+      targetClient = await User.findOne({
+        where: { id: clientId, trainer_id: req.user.userId },
+        attributes: ['id', 'name', 'username', 'profile_image_url'],
+      });
+      if (!targetClient) {
+        return res.status(404).json({ error: 'Cliente no encontrado o no autorizado.' });
+      }
+    }
+
+    const customName = typeof name === 'string' ? name.trim().slice(0, 255) : '';
+    const clientFirstName = targetClient?.name ? targetClient.name.split(' ')[0] : '';
+    const newName = customName || (clientFirstName ? `${source.name} (${clientFirstName})` : `${source.name} (Copia)`);
+
+    const createdId = await models.sequelize.transaction(async (transaction) => {
+      const duplicated = await models.Routine.create(
+        {
+          user_id: req.user.userId,
+          name: newName,
+          description: source.description,
+          image_url: source.image_url,
+          folder: source.folder,
+          is_public: false,
+          visibility: 'private',
+          downloads_count: 0,
+          is_trainer_template: true,
+        },
+        { transaction }
+      );
+
+      const sortedExercises = [...(source.RoutineExercises || [])].sort(
+        (a, b) => (a.exercise_order || 0) - (b.exercise_order || 0)
+      );
+
+      if (sortedExercises.length > 0) {
+        await models.RoutineExercise.bulkCreate(
+          sortedExercises.map((ex, idx) => ({
+            routine_id: duplicated.id,
+            exercise_list_id: ex.exercise_list_id || null,
+            name: ex.name,
+            muscle_group: ex.muscle_group || null,
+            sets: ex.sets,
+            reps: ex.reps,
+            superset_group_id: ex.superset_group_id || null,
+            exercise_order: ex.exercise_order ?? idx,
+            rest_seconds: ex.rest_seconds ?? 60,
+            image_url_start: ex.image_url_start || null,
+            video_url: ex.video_url || null,
+            reminder: ex.reminder || null,
+          })),
+          { transaction }
+        );
+      }
+
+      if (targetClient) {
+        await duplicated.setAssignedClients([targetClient.id], { transaction });
+        if (replaceAssignment) {
+          await source.removeAssignedClient(targetClient.id, { transaction });
+        }
+      }
+
+      return duplicated.id;
+    });
+
+    const hydrated = await models.Routine.findByPk(createdId, {
+      include: [
+        {
+          model: models.RoutineExercise,
+          as: 'RoutineExercises',
+          required: false,
+          include: [
+            {
+              model: models.ExerciseList,
+              as: 'ExerciseList',
+              required: false,
+              attributes: ['image_url_start', 'image_url_end', 'images'],
+            },
+          ],
+        },
+        {
+          model: models.User,
+          as: 'AssignedClients',
+          attributes: ['id', 'name', 'username', 'profile_image_url'],
+          through: { attributes: ['assigned_at'] },
+        },
+      ],
+      order: [['RoutineExercises', 'exercise_order', 'ASC']],
+    });
+
+    const routineJson = hydrated.toJSON();
+    if (routineJson.RoutineExercises) {
+      routineJson.RoutineExercises = routineJson.RoutineExercises.map((ex) => {
+        if (ex.ExerciseList) {
+          if (!ex.image_url_start) ex.image_url_start = ex.ExerciseList.image_url_start;
+          ex.image_url_end = ex.ExerciseList.image_url_end;
+          ex.images = ex.ExerciseList.images;
+          delete ex.ExerciseList;
+        }
+        return ex;
+      });
+    }
+
+    return res.status(201).json({
+      message: 'Rutina duplicada correctamente.',
+      routine: routineJson,
+    });
+  } catch (error) {
+    console.error('Error duplicateTrainerRoutine:', error);
+    return res.status(500).json({ error: 'Error al duplicar la rutina.' });
   }
 };
