@@ -1,17 +1,17 @@
 {
-  "version": "7.18.31",
-  "releaseNotes": "Actualización v7.18.31: scroll fluido en modales y vistas a pantalla completa en móvil.",
+  "version": "7.18.32",
+  "releaseNotes": "Actualización v7.18.32: asignación automática de entrenador al iniciar una consulta en Asesoría y mejoras de fluidez.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.31)",
-    "subtitle": "Mayor fluidez al desplazarte por vistas detalladas y mejoras de privacidad.",
+    "title": "Novedades Pro Fitness Glass (v7.18.32)",
+    "subtitle": "Atención más ágil al iniciar tu consulta de asesoría en Web, Capacitor y Android.",
     "features": [
+      {
+        "title": "Asignación automática en Asesoría",
+        "description": "Al enviar tu primer mensaje en Asesoría se te asigna automáticamente un entrenador disponible para iniciar tu conversación privada."
+      },
       {
         "title": "Scroll fluido en móvil",
         "description": "Corregido el desplazamiento vertical en vistas y fichas a pantalla completa para subir y bajar sin bloqueos."
-      },
-      {
-        "title": "Asesoría privada e independiente",
-        "description": "Tus chats de asesoría se muestran de forma estricta con tu entrenador asignado actual y sin mezclar conversaciones previas."
       }
     ]
   }

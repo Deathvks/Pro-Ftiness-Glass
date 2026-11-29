@@ -35,6 +35,7 @@ import UploadLog from './uploadLogModel.js';
 import News from './newsModel.js';
 import NewsVisitLog from './newsVisitLogModel.js';
 import RetentionRescueLog from './retentionRescueLogModel.js';
+import LeadAssignmentLog from './leadAssignmentLogModel.js';
 
 // Nuevos modelos de Squads
 import Squad from './squadModel.js';
@@ -206,6 +207,13 @@ NewsVisitLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 User.hasMany(RetentionRescueLog, { foreignKey: 'user_id', as: 'RetentionRescueLogs', onDelete: 'CASCADE' });
 RetentionRescueLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 
+// --- REGISTRO DE REPARTO AUTOMÁTICO DE LEADS ---
+User.hasMany(LeadAssignmentLog, { foreignKey: 'client_id', as: 'LeadAssignmentLogs', onDelete: 'CASCADE' });
+LeadAssignmentLog.belongsTo(User, { foreignKey: 'client_id', as: 'Client' });
+LeadAssignmentLog.belongsTo(User, { foreignKey: 'trainer_id', as: 'Trainer' });
+LeadAssignmentLog.belongsTo(User, { foreignKey: 'previous_trainer_id', as: 'PreviousTrainer' });
+LeadAssignmentLog.belongsTo(User, { foreignKey: 'assigned_by_id', as: 'AssignedBy' });
+
 const models = {
   sequelize,
   User,
@@ -249,7 +257,8 @@ const models = {
   UploadLog,
   News,
   NewsVisitLog,
-  RetentionRescueLog
+  RetentionRescueLog,
+  LeadAssignmentLog
 };
 
 export default models;

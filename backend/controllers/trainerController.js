@@ -3,6 +3,7 @@ import models from '../models/index.js';
 import { Op } from 'sequelize';
 import { createNotification } from '../services/notificationService.js';
 import { sendCoachingLinkedEmail } from '../services/emailService.js';
+import { recordLeadAssignmentEvent } from '../services/leadRouterService.js';
 
 const { User } = models;
 
@@ -47,6 +48,8 @@ export const registerClient = async (req, res) => {
             password_hash: defaultPassword, 
             role: 'trainee',
             trainer_id: req.user.userId,
+            lead_trainer_id: null,
+            assignment_source: 'manual',
             force_password_reset: true,
             is_verified: true
         });
@@ -323,15 +326,21 @@ export const searchUsers = async (req, res) => {
 
         let whereClause = {
             trainer_id: null,
-            role: 'user'
+            role: 'user',
+            [Op.or]: [
+                { lead_trainer_id: null },
+                { lead_trainer_id: req.user.userId },
+            ],
         };
 
         if (q && q.trim().length >= 3) {
-            whereClause[Op.or] = [
-                { username: { [Op.like]: `%${q}%` } },
-                { name: { [Op.like]: `%${q}%` } },
-                { email: { [Op.like]: `%${q}%` } }
-            ];
+            whereClause[Op.and] = [{
+                [Op.or]: [
+                    { username: { [Op.like]: `%${q}%` } },
+                    { name: { [Op.like]: `%${q}%` } },
+                    { email: { [Op.like]: `%${q}%` } }
+                ]
+            }];
         }
 
         const users = await User.findAll({
@@ -355,7 +364,10 @@ export const linkClient = async (req, res) => {
             where: {
                 id: clientId,
                 role: 'user',
-                [Op.or]: [{ trainer_id: null }, { trainer_id: req.user.userId }],
+                [Op.and]: [
+                    { [Op.or]: [{ trainer_id: null }, { trainer_id: req.user.userId }] },
+                    { [Op.or]: [{ lead_trainer_id: null }, { lead_trainer_id: req.user.userId }] },
+                ],
             }
         });
 
@@ -363,9 +375,24 @@ export const linkClient = async (req, res) => {
             return res.status(404).json({ error: 'Usuario no encontrado o ya asignado a otro entrenador.' });
         }
 
+        const wasAutoLead =
+            Boolean(user.lead_trainer_id && String(user.lead_trainer_id) === String(req.user.userId)) ||
+            user.assignment_source === 'auto_lead';
+
         user.trainer_id = req.user.userId;
+        user.lead_trainer_id = null;
+        user.assignment_source = wasAutoLead ? 'auto_lead' : 'manual';
         user.role = 'trainee';
         await user.save();
+
+        if (wasAutoLead) {
+            await recordLeadAssignmentEvent({
+                clientId: user.id,
+                trainerId: req.user.userId,
+                eventType: 'converted_trainee',
+                reason: 'Consulta asignada automáticamente convertida en asesorado activo',
+            });
+        }
 
         // Obtener el nombre del entrenador
         const trainer = await User.findByPk(req.user.userId);

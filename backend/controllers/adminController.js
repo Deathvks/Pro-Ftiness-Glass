@@ -17,6 +17,7 @@ import {
   runRetentionRescueBatch,
 } from '../services/retentionRescueService.js';
 import { buildTrainerClientsWithAdherence } from './trainerController.js';
+import { buildAutoLeadQueueState, recordLeadAssignmentEvent } from '../services/leadRouterService.js';
 
 const User = db.User;
 const SystemSettings = db.SystemSettings;
@@ -1344,12 +1345,15 @@ export const getAdminTrainerClientDetail = async (req, res, next) => {
 export const reassignAdminClient = async (req, res, next) => {
   try {
     const { clientId } = req.params;
-    const { trainerId } = req.body || {};
+    const { trainerId, mode } = req.body || {};
 
     const client = await User.findByPk(clientId);
     if (!client) return res.status(404).json({ error: 'Cliente no encontrado.' });
 
-    const prevTrainerId = client.trainer_id ? Number(client.trainer_id) : null;
+    const isLeadReassign = mode === 'lead' || (!client.trainer_id && client.role === 'user');
+    const prevCoachId = isLeadReassign
+      ? (client.lead_trainer_id ? Number(client.lead_trainer_id) : null)
+      : (client.trainer_id ? Number(client.trainer_id) : null);
     const hasNewTrainer = trainerId !== null && trainerId !== '' && trainerId !== undefined;
     const nextTrainerId = hasNewTrainer ? Number(trainerId) : null;
 
@@ -1357,50 +1361,142 @@ export const reassignAdminClient = async (req, res, next) => {
     if (nextTrainerId) {
       newTrainer = await User.findOne({
         where: { id: nextTrainerId, role: { [Op.in]: ['trainer', 'admin'] } },
-        attributes: ['id', 'name'],
+        attributes: ['id', 'name', 'username'],
       });
       if (!newTrainer) return res.status(404).json({ error: 'El entrenador destino no existe.' });
     }
 
-    if (prevTrainerId && prevTrainerId !== nextTrainerId && db.Routine && db.RoutineAssignment) {
-      const prevTrainerRoutines = await db.Routine.findAll({
-        where: { user_id: prevTrainerId, is_trainer_template: true },
-        attributes: ['id'],
-        raw: true,
-      });
-      const prevRoutineIds = prevTrainerRoutines.map((r) => r.id);
-      if (prevRoutineIds.length > 0) {
-        await db.RoutineAssignment.destroy({
-          where: {
-            client_id: client.id,
-            routine_id: { [Op.in]: prevRoutineIds },
-          },
+    if (isLeadReassign) {
+      client.lead_trainer_id = nextTrainerId || null;
+      client.assignment_source = nextTrainerId ? 'auto_lead' : null;
+      await client.save();
+
+      if (newTrainer) {
+        await User.update({ last_auto_lead_at: new Date() }, { where: { id: newTrainer.id } });
+      }
+    } else {
+      if (prevCoachId && prevCoachId !== nextTrainerId && db.Routine && db.RoutineAssignment) {
+        const prevTrainerRoutines = await db.Routine.findAll({
+          where: { user_id: prevCoachId, is_trainer_template: true },
+          attributes: ['id'],
+          raw: true,
         });
+        const prevRoutineIds = prevTrainerRoutines.map((r) => r.id);
+        if (prevRoutineIds.length > 0) {
+          await db.RoutineAssignment.destroy({
+            where: {
+              client_id: client.id,
+              routine_id: { [Op.in]: prevRoutineIds },
+            },
+          });
+        }
+      }
+
+      if (!nextTrainerId) {
+        client.trainer_id = null;
+        client.lead_trainer_id = null;
+        if (client.role === 'trainee') client.role = 'user';
+        await client.save();
+      } else {
+        client.trainer_id = newTrainer.id;
+        client.lead_trainer_id = null;
+        client.role = 'trainee';
+        if (!client.assignment_source) {
+          client.assignment_source = 'admin';
+        }
+        await client.save();
       }
     }
 
-    if (!nextTrainerId) {
-      client.trainer_id = null;
-      if (client.role === 'trainee') client.role = 'user';
-      await client.save();
-    } else {
-      client.trainer_id = newTrainer.id;
-      client.role = 'trainee';
-      await client.save();
+    if (prevCoachId !== nextTrainerId) {
+      await recordLeadAssignmentEvent({
+        clientId: client.id,
+        trainerId: nextTrainerId || null,
+        previousTrainerId: prevCoachId,
+        assignedById: req.user?.userId || null,
+        eventType: 'admin_reassigned',
+        reason: isLeadReassign
+          ? newTrainer
+            ? `Consulta reasignada manualmente a ${newTrainer.name || newTrainer.username}`
+            : 'Consulta desvinculada manualmente por Admin'
+          : newTrainer
+            ? `Alumno reasignado manualmente a ${newTrainer.name || newTrainer.username}`
+            : 'Alumno desvinculado completamente por Admin',
+      });
     }
 
-    if (io && prevTrainerId !== nextTrainerId) {
+    if (io && prevCoachId !== nextTrainerId) {
       io.to(String(client.id)).emit('chat_message', { type: 'refresh' });
-      if (prevTrainerId) io.to(String(prevTrainerId)).emit('chat_message', { type: 'refresh' });
+      if (prevCoachId) io.to(String(prevCoachId)).emit('chat_message', { type: 'refresh' });
       if (nextTrainerId) io.to(String(nextTrainerId)).emit('chat_message', { type: 'refresh' });
     }
 
     return res.json({
       success: true,
-      message: newTrainer ? `Cliente reasignado a ${newTrainer.name}.` : 'Cliente desvinculado completamente.',
+      message: newTrainer
+        ? isLeadReassign
+          ? `Consulta reasignada a ${newTrainer.name || newTrainer.username}.`
+          : `Cliente reasignado a ${newTrainer.name || newTrainer.username}.`
+        : isLeadReassign
+          ? 'Consulta desvinculada correctamente.'
+          : 'Cliente desvinculado completamente.',
     });
   } catch (error) {
     console.error('Error en reassignAdminClient:', error);
+    next(error);
+  }
+};
+
+export const getAdminLeadRouter = async (req, res, next) => {
+  try {
+    const state = await buildAutoLeadQueueState();
+    const logs = db.LeadAssignmentLog
+      ? await db.LeadAssignmentLog.findAll({
+          limit: 60,
+          order: [['created_at', 'DESC'], ['id', 'DESC']],
+          include: [
+            { model: User, as: 'Client', attributes: ['id', 'name', 'username', 'role', 'trainer_id', 'lead_trainer_id', 'profile_image_url'] },
+            { model: User, as: 'Trainer', attributes: ['id', 'name', 'username', 'role'] },
+            { model: User, as: 'PreviousTrainer', attributes: ['id', 'name', 'username', 'role'] },
+            { model: User, as: 'AssignedBy', attributes: ['id', 'name', 'username'] },
+          ],
+        })
+      : [];
+
+    res.json({
+      queue: state.queue,
+      nextTrainer: state.nextTrainer,
+      logs,
+    });
+  } catch (error) {
+    console.error('Error en getAdminLeadRouter:', error);
+    next(error);
+  }
+};
+
+export const toggleAdminTrainerAutoLeads = async (req, res, next) => {
+  try {
+    const { trainerId } = req.params;
+    const { acceptsAutoLeads } = req.body || {};
+    const target = await User.findOne({
+      where: { id: trainerId, role: { [Op.in]: ['trainer', 'admin'] } },
+    });
+    if (!target) {
+      return res.status(404).json({ error: 'Entrenador no encontrado.' });
+    }
+    target.accepts_auto_leads = Boolean(acceptsAutoLeads);
+    await target.save();
+
+    res.json({
+      success: true,
+      trainerId: target.id,
+      acceptsAutoLeads: target.accepts_auto_leads,
+      message: target.accepts_auto_leads
+        ? `${target.name || target.username} activado en el reparto automático.`
+        : `${target.name || target.username} pausado del reparto automático.`,
+    });
+  } catch (error) {
+    console.error('Error en toggleAdminTrainerAutoLeads:', error);
     next(error);
   }
 };

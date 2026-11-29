@@ -150,7 +150,7 @@ export default function AsesoriaScreen({ onBack, onOpenNotificationSettings }) {
     setUploading(true);
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('receiverId', trainer.id);
+    formData.append('receiverId', trainer.id ? String(trainer.id) : 'auto');
 
     try {
       const response = await fetch(`${API_URL}/chat/upload`, {
@@ -213,7 +213,7 @@ export default function AsesoriaScreen({ onBack, onOpenNotificationSettings }) {
         try { localStorage.setItem('pfg_asesoria_trainer', JSON.stringify(trainerRes)); } catch (_) {}
       }
 
-      const activeTrainerId = trainerRes?.id || knownTrainerId;
+      const activeTrainerId = trainerRes?.id || (!trainerRes?.isUnassignedLead ? knownTrainerId : null);
       if (activeTrainerId) {
         let historyData = !trainerChanged ? historyFastRes : null;
         if (!historyData) {
@@ -224,6 +224,10 @@ export default function AsesoriaScreen({ onBack, onOpenNotificationSettings }) {
         setMessages(msgs);
         try { localStorage.setItem('pfg_asesoria_messages', JSON.stringify(msgs)); } catch (_) {}
         markAsRead(activeTrainerId);
+      } else {
+        cachedChatMessages = [];
+        setMessages([]);
+        try { localStorage.removeItem('pfg_asesoria_messages'); } catch (_) {}
       }
     } catch (error) {
       console.error('Error fetching chat data:', error);
@@ -260,9 +264,16 @@ export default function AsesoriaScreen({ onBack, onOpenNotificationSettings }) {
     try {
       const res = await apiClient('/chat/send', {
         method: 'POST',
-        body: { receiverId: trainer.id, content }
+        body: { receiverId: trainer.id || null, content }
       });
-      
+
+      if (res?.assignedTrainer) {
+        cachedTrainerInfo = res.assignedTrainer;
+        trainerRef.current = res.assignedTrainer;
+        setTrainer(res.assignedTrainer);
+        try { localStorage.setItem('pfg_asesoria_trainer', JSON.stringify(res.assignedTrainer)); } catch (_) {}
+      }
+
       // Replace temp message, preserving read_at if updated by socket
       setMessages(prev => {
         const updated = prev.map(msg => 
@@ -275,8 +286,9 @@ export default function AsesoriaScreen({ onBack, onOpenNotificationSettings }) {
         }
         return updated;
       });
-      if (res?.botReply && trainer?.id) {
-        markAsRead(trainer.id);
+      const resolvedCoachId = res?.assignedTrainer?.id || trainer?.id;
+      if (res?.botReply && resolvedCoachId) {
+        markAsRead(resolvedCoachId);
       }
     } catch (error) {
       console.error('Error sending message:', error);
@@ -353,8 +365,14 @@ export default function AsesoriaScreen({ onBack, onOpenNotificationSettings }) {
     try {
       const res = await apiClient('/chat/send', {
         method: 'POST',
-        body: { receiverId: trainer.id, content }
+        body: { receiverId: trainer.id || null, content }
       });
+      if (res?.assignedTrainer) {
+        cachedTrainerInfo = res.assignedTrainer;
+        trainerRef.current = res.assignedTrainer;
+        setTrainer(res.assignedTrainer);
+        try { localStorage.setItem('pfg_asesoria_trainer', JSON.stringify(res.assignedTrainer)); } catch (_) {}
+      }
       setMessages(prev => {
         const updated = prev.map(msg => msg.id === tempId ? { ...res, read_at: msg.read_at || res.read_at } : msg);
         if (res?.botReply && !updated.some(m => m.id === res.botReply.id)) {
@@ -362,8 +380,9 @@ export default function AsesoriaScreen({ onBack, onOpenNotificationSettings }) {
         }
         return updated;
       });
-      if (res?.botReply && trainer?.id) {
-        markAsRead(trainer.id);
+      const resolvedCoachId = res?.assignedTrainer?.id || trainer?.id;
+      if (res?.botReply && resolvedCoachId) {
+        markAsRead(resolvedCoachId);
       }
       scrollToBottom();
     } catch (error) {
@@ -433,7 +452,12 @@ export default function AsesoriaScreen({ onBack, onOpenNotificationSettings }) {
             </div>
           </div>
         ) : trainer ? (
-          <div className="flex items-center gap-3 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 p-1.5 -ml-1.5 rounded-2xl transition-all active:scale-95" onClick={() => setShowTrainerProfile(true)}>
+          <div
+            className={`flex items-center gap-3 p-1.5 -ml-1.5 rounded-2xl transition-all ${!trainer.isUnassignedLead ? 'cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 active:scale-95' : ''}`}
+            onClick={() => {
+              if (!trainer.isUnassignedLead) setShowTrainerProfile(true);
+            }}
+          >
               {trainer.profile_image_url ? (
               <img src={getFullImageUrl(trainer.profile_image_url)} alt={trainer.name} className="w-10 h-10 rounded-full object-cover border border-accent/30" referrerPolicy="no-referrer" />
             ) : (
@@ -474,9 +498,13 @@ export default function AsesoriaScreen({ onBack, onOpenNotificationSettings }) {
           <div className={`${showPromo ? 'pt-4 pb-2' : 'h-full justify-center'} flex flex-col items-center text-center px-4 space-y-3 opacity-60`}>
             <UserCircleIcon className="w-16 h-16 text-text-muted" />
             <p className="text-sm text-text-secondary font-medium max-w-[250px]">
-              Comienza tu asesoría personal con tu Entrenador.
+              {trainer?.isUnassignedLead
+                ? 'Envía tu consulta y nuestro equipo te asignará automáticamente a tu entrenador personal.'
+                : 'Comienza tu asesoría personal con tu Entrenador.'}
             </p>
-            <button onClick={() => setShowTrainerProfile(true)} className="mt-2 text-accent text-sm font-bold underline underline-offset-4 hover:brightness-110 active:scale-95 transition-all">Ver perfil</button>
+            {trainer && !trainer.isUnassignedLead && (
+              <button onClick={() => setShowTrainerProfile(true)} className="mt-2 text-accent text-sm font-bold underline underline-offset-4 hover:brightness-110 active:scale-95 transition-all">Ver perfil</button>
+            )}
           </div>
         ) : (
           messages.map((msg, index) => {

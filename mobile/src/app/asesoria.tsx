@@ -206,13 +206,16 @@ export default function AsesoriaScreen() {
         AsyncStorage.setItem('pfg_asesoria_trainer', JSON.stringify(trainerRes));
       }
 
-      const activeTrainerId = trainerRes?.id || cachedTrainerId;
+      const activeTrainerId = trainerRes?.id || (!trainerRes?.isUnassignedLead ? cachedTrainerId : null);
       if (activeTrainerId) {
         const historyData = await apiClient(`/chat/history/${activeTrainerId}`);
         const msgs = Array.isArray(historyData) ? historyData : [];
         setMessages(msgs);
         AsyncStorage.setItem('pfg_asesoria_messages', JSON.stringify(msgs));
         markAsRead(activeTrainerId);
+      } else {
+        setMessages([]);
+        await AsyncStorage.removeItem('pfg_asesoria_messages');
       }
     } catch (error) {
       console.error('Error fetching chat data:', error);
@@ -324,8 +327,14 @@ export default function AsesoriaScreen() {
     try {
       const res = await apiClient('/chat/send', {
         method: 'POST',
-        body: { receiverId: trainer.id, content },
+        body: { receiverId: trainer.id || null, content },
       });
+
+      if (res?.assignedTrainer) {
+        trainerRef.current = res.assignedTrainer;
+        setTrainer(res.assignedTrainer);
+        AsyncStorage.setItem('pfg_asesoria_trainer', JSON.stringify(res.assignedTrainer));
+      }
 
       setMessages(prev => {
         const updated = prev.map(msg =>
@@ -337,8 +346,9 @@ export default function AsesoriaScreen() {
         return updated;
       });
 
-      if (res?.botReply && trainer?.id) {
-        markAsRead(trainer.id);
+      const resolvedCoachId = res?.assignedTrainer?.id || trainer?.id;
+      if (res?.botReply && resolvedCoachId) {
+        markAsRead(resolvedCoachId);
       }
       scrollToBottom();
     } catch (error) {
@@ -429,8 +439,14 @@ export default function AsesoriaScreen() {
     try {
       const res = await apiClient('/chat/send', {
         method: 'POST',
-        body: { receiverId: trainer.id, content },
+        body: { receiverId: trainer.id || null, content },
       });
+
+      if (res?.assignedTrainer) {
+        trainerRef.current = res.assignedTrainer;
+        setTrainer(res.assignedTrainer);
+        AsyncStorage.setItem('pfg_asesoria_trainer', JSON.stringify(res.assignedTrainer));
+      }
 
       setMessages(prev => {
         const updated = prev.map(msg =>
@@ -442,8 +458,9 @@ export default function AsesoriaScreen() {
         return updated;
       });
 
-      if (res?.botReply && trainer?.id) {
-        markAsRead(trainer.id);
+      const resolvedCoachId = res?.assignedTrainer?.id || trainer?.id;
+      if (res?.botReply && resolvedCoachId) {
+        markAsRead(resolvedCoachId);
       }
       scrollToBottom();
     } catch (error) {
@@ -618,8 +635,10 @@ export default function AsesoriaScreen() {
         ) : trainer ? (
           <TouchableOpacity
             style={styles.headerProfileBtn}
-            onPress={() => setShowTrainerProfile(true)}
-            activeOpacity={0.7}
+            onPress={() => {
+              if (!(trainer as any).isUnassignedLead) setShowTrainerProfile(true);
+            }}
+            activeOpacity={(trainer as any).isUnassignedLead ? 1 : 0.7}
           >
             <View style={{ flexShrink: 0 }}>
               <SocialUserAvatar user={trainer} size={38} fallbackSource={require('@/assets/images/trainer-profile.jpg')} />
@@ -637,7 +656,7 @@ export default function AsesoriaScreen() {
           <Text style={[styles.headerName, { color: colors.text, flex: 1 }]} numberOfLines={1}>Asesoría</Text>
         )}
 
-        {trainer && (
+        {trainer && !(trainer as any).isUnassignedLead && (
           <TouchableOpacity
             style={[
               styles.infoButton,

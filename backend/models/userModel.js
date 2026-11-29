@@ -281,6 +281,27 @@ User.init({
     allowNull: true,
     comment: 'ID del entrenador que gestiona a este usuario (si aplica)'
   },
+  lead_trainer_id: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+    comment: 'ID del entrenador asignado temporalmente mientras es consulta/prospecto antes de pasar a trainee'
+  },
+  assignment_source: {
+    type: DataTypes.STRING(32),
+    allowNull: true,
+    comment: "'auto_lead' | 'manual' | 'admin'"
+  },
+  accepts_auto_leads: {
+    type: DataTypes.BOOLEAN,
+    allowNull: true,
+    defaultValue: null,
+    comment: 'Null usa el valor por defecto del rol (true en trainer, false en admin); booleano explícito lo fuerza'
+  },
+  last_auto_lead_at: {
+    type: DataTypes.DATE,
+    allowNull: true,
+    comment: 'Última vez que este entrenador recibió un usuario por el selector automático'
+  },
   anamnesis_data: {
     type: DataTypes.JSON,
     allowNull: true,

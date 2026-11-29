@@ -11,6 +11,7 @@ import {
   AdminMetrics,
   AdminRecords,
   AdminText,
+  AdminToggle,
   adminSearch,
   styles,
   useAdminAction,
@@ -68,8 +69,52 @@ type AdminClientDetailData = {
   };
 };
 
+type AdminLeadRouterCoach = {
+  id: number;
+  name: string;
+  username: string;
+  role: string;
+  profile_image_url?: string | null;
+  acceptsAutoLeads: boolean;
+  isEligibleNow: boolean;
+  openLeadsCount: number;
+  autoTraineesCount: number;
+  manualClientsCount: number;
+  activeAutoCount: number;
+  isNextInQueue: boolean;
+};
+
+type AdminLeadLogItem = {
+  id: number;
+  client_id: number;
+  trainer_id: number | null;
+  previous_trainer_id: number | null;
+  event_type: 'auto_assigned' | 'admin_reassigned' | 'converted_trainee' | 'closed_inactivity';
+  reason?: string | null;
+  counts_snapshot?: Array<{ trainerId: number; name: string; activeAutoCount: number }> | null;
+  created_at: string;
+  Client?: {
+    id: number;
+    name?: string | null;
+    username: string;
+    role: string;
+    trainer_id?: number | null;
+    lead_trainer_id?: number | null;
+  } | null;
+  Trainer?: { id: number; name?: string | null; username: string } | null;
+  PreviousTrainer?: { id: number; name?: string | null; username: string } | null;
+  AssignedBy?: { id: number; name?: string | null; username: string } | null;
+};
+
+type AdminLeadRouterData = {
+  queue: AdminLeadRouterCoach[];
+  nextTrainer: AdminLeadRouterCoach | null;
+  logs: AdminLeadLogItem[];
+};
+
 export default function AdminTrainers() {
   const colors = useAppColors();
+  const [mainTab, setMainTab] = useState<'trainers' | 'router'>('trainers');
   const [search, setSearch] = useState('');
   const [selectedTrainerId, setSelectedTrainerId] = useState<number | null>(null);
 
@@ -94,61 +139,252 @@ export default function AdminTrainers() {
 
         return (
           <>
-            <AdminCard title="Resumen multi-entrenador">
-              <AdminMetrics
-                entries={[
-                  ['entrenadores', trainers.length],
-                  ['alumnos activos', totalActiveClients],
-                  ['con alertas', totalAlerts],
-                  ['entrenaron hoy', totalTrainedToday],
-                ]}
-              />
-            </AdminCard>
-
-            <View style={styles.toggle}>
-              <View style={{ flex: 1 }}>
-                <AdminInput search label="Buscar entrenador" value={search} onChangeText={setSearch} />
-              </View>
-              <AdminIconButton icon={RefreshCw} label="Actualizar entrenadores" onPress={reloadTrainers} />
-            </View>
-
-            <AdminRecords
-              key={search}
-              items={filtered}
-              keyFor={t => String(t.id)}
-              emptyLabel="No hay entrenadores registrados. Asigna rol trainer desde Usuarios."
-              render={trainer => (
-                <AdminCard>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setSelectedTrainerId(trainer.id)}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
-                  >
-                    <SocialUserAvatar user={trainer} size={44} />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <AdminText strong numberOfLines={1}>
-                          {trainer.name}
-                        </AdminText>
-                        <AdminBadge tone="accent">{trainer.role === 'admin' ? 'Admin' : 'Trainer'}</AdminBadge>
-                      </View>
-                      <AdminText secondary numberOfLines={1}>
-                        @{trainer.username} · {trainer.email}
-                      </AdminText>
-                    </View>
-                    <ChevronRight size={18} color={colors.textSecondary} />
-                  </Pressable>
-                  <View style={styles.actions}>
-                    <AdminBadge tone="accent">{trainer.activeClientsCount} activos</AdminBadge>
-                    <AdminBadge tone="neutral">{trainer.routinesCount} rutinas</AdminBadge>
-                    {trainer.alertsCount > 0 && <AdminBadge tone="warning">{trainer.alertsCount} en alerta</AdminBadge>}
-                  </View>
-                </AdminCard>
-              )}
+            <AdminSegments
+              options={[
+                ['trainers', `Entrenadores (${trainers.length})`],
+                ['router', 'Reparto automático'],
+              ]}
+              value={mainTab}
+              onChange={setMainTab}
             />
+
+            {mainTab === 'router' ? (
+              <AdminLeadRouterSection allTrainers={trainers} onTrainersChanged={reloadTrainers} />
+            ) : (
+              <>
+                <AdminCard title="Resumen multi-entrenador">
+                  <AdminMetrics
+                    entries={[
+                      ['entrenadores', trainers.length],
+                      ['alumnos activos', totalActiveClients],
+                      ['con alertas', totalAlerts],
+                      ['entrenaron hoy', totalTrainedToday],
+                    ]}
+                  />
+                </AdminCard>
+
+                <View style={styles.toggle}>
+                  <View style={{ flex: 1 }}>
+                    <AdminInput search label="Buscar entrenador" value={search} onChangeText={setSearch} />
+                  </View>
+                  <AdminIconButton icon={RefreshCw} label="Actualizar entrenadores" onPress={reloadTrainers} />
+                </View>
+
+                <AdminRecords
+                  key={search}
+                  items={filtered}
+                  keyFor={t => String(t.id)}
+                  emptyLabel="No hay entrenadores registrados. Asigna rol trainer desde Usuarios."
+                  render={trainer => (
+                    <AdminCard>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => setSelectedTrainerId(trainer.id)}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
+                      >
+                        <SocialUserAvatar user={trainer} size={44} />
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <AdminText strong numberOfLines={1}>
+                              {trainer.name}
+                            </AdminText>
+                            <AdminBadge tone="accent">{trainer.role === 'admin' ? 'Admin' : 'Trainer'}</AdminBadge>
+                          </View>
+                          <AdminText secondary numberOfLines={1}>
+                            @{trainer.username} · {trainer.email}
+                          </AdminText>
+                        </View>
+                        <ChevronRight size={18} color={colors.textSecondary} />
+                      </Pressable>
+                      <View style={styles.actions}>
+                        <AdminBadge tone="accent">{trainer.activeClientsCount} activos</AdminBadge>
+                        <AdminBadge tone="neutral">{trainer.routinesCount} rutinas</AdminBadge>
+                        {trainer.alertsCount > 0 && <AdminBadge tone="warning">{trainer.alertsCount} en alerta</AdminBadge>}
+                      </View>
+                    </AdminCard>
+                  )}
+                />
+              </>
+            )}
           </>
         );
       }}
+    </AdminLoad>
+  );
+}
+
+function AdminLeadRouterSection({
+  allTrainers,
+  onTrainersChanged,
+}: {
+  allTrainers: AdminTrainerSummary[];
+  onTrainersChanged: () => void;
+}) {
+  const { busy, run } = useAdminAction();
+  const [reassignTarget, setReassignTarget] = useState<{
+    id: number;
+    name: string;
+    mode: 'lead' | 'trainee';
+  } | null>(null);
+  const [targetTrainerId, setTargetTrainerId] = useState<string>('');
+
+  const trainerOptions = [
+    ['', 'Sin entrenador (independiente)'] as const,
+    ...allTrainers.map(t => [String(t.id), `${t.name} · @${t.username}`] as const),
+  ];
+
+  const eventLabelMap: Record<AdminLeadLogItem['event_type'], { label: string; tone: 'accent' | 'warning' | 'positive' | 'neutral' }> = {
+    auto_assigned: { label: 'Reparto auto', tone: 'accent' },
+    admin_reassigned: { label: 'Reasignado', tone: 'warning' },
+    converted_trainee: { label: 'Asesorado', tone: 'positive' },
+    closed_inactivity: { label: 'Cerrado bot', tone: 'neutral' },
+  };
+
+  return (
+    <AdminLoad<AdminLeadRouterData> load={() => apiClient('/admin/lead-router')}>
+      {(data, reload) => (
+        <>
+          <AdminCard title="Selector equitativo automático (1, 1, 1…)">
+            <AdminText secondary>
+              Cada usuario nuevo que consulta sin entrenador va al coach con menos asignaciones activas de la app. Si entra un coach nuevo, recibe primero hasta igualar al resto y luego rotan uno a uno. Los clientes externos manuales no consumen turnos.
+            </AdminText>
+            <AdminButton icon={RefreshCw} label="Actualizar registro" onPress={reload} />
+          </AdminCard>
+
+          {data.queue.map(coach => (
+            <AdminCard key={`queue-${coach.id}`}>
+              <View style={styles.toggle}>
+                <SocialUserAvatar user={coach} size={40} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <AdminText strong numberOfLines={1}>
+                      {coach.name}
+                    </AdminText>
+                    <AdminBadge tone="neutral">{coach.role === 'admin' ? 'Admin' : 'Trainer'}</AdminBadge>
+                    {coach.isNextInQueue && <AdminBadge tone="accent">Siguiente en turno</AdminBadge>}
+                  </View>
+                  <AdminText secondary numberOfLines={1}>
+                    @{coach.username}
+                  </AdminText>
+                </View>
+              </View>
+              <View style={styles.actions}>
+                <AdminBadge tone="accent">
+                  App activos: {coach.activeAutoCount} ({coach.openLeadsCount} cons. · {coach.autoTraineesCount} ases.)
+                </AdminBadge>
+                <AdminBadge tone="neutral">Externos manuales: {coach.manualClientsCount}</AdminBadge>
+              </View>
+              <AdminToggle
+                label="Incluido en reparto automático"
+                value={coach.acceptsAutoLeads}
+                onChange={nextVal =>
+                  void run(
+                    () =>
+                      apiClient(`/admin/trainers/${coach.id}/auto-leads`, {
+                        method: 'PUT',
+                        body: { acceptsAutoLeads: nextVal },
+                      }),
+                    nextVal ? 'Activado en reparto automático.' : 'Pausado del reparto automático.',
+                    () => reload()
+                  )
+                }
+              />
+            </AdminCard>
+          ))}
+
+          <AdminCard title={`Registro del selector (${data.logs.length})`}>
+            {data.logs.length === 0 ? (
+              <AdminText secondary>Aún no se han producido asignaciones automáticas.</AdminText>
+            ) : (
+              <View style={{ gap: 10 }}>
+                {data.logs.map(log => {
+                  const ev = eventLabelMap[log.event_type] || eventLabelMap.auto_assigned;
+                  const clientObj = log.Client;
+                  const isTrainee = clientObj?.role === 'trainee' || Boolean(clientObj?.trainer_id);
+                  const currentCoachId = clientObj?.trainer_id || clientObj?.lead_trainer_id || log.trainer_id || '';
+
+                  return (
+                    <AdminCard key={`log-${log.id}`}>
+                      <View style={styles.actions}>
+                        <AdminBadge tone={ev.tone}>{ev.label}</AdminBadge>
+                        {log.Trainer && (
+                          <AdminBadge tone="accent">→ {log.Trainer.name || log.Trainer.username}</AdminBadge>
+                        )}
+                      </View>
+                      <AdminText strong>
+                        {clientObj?.name || clientObj?.username || `Usuario #${log.client_id}`}
+                      </AdminText>
+                      {!!log.reason && <AdminText secondary>{log.reason}</AdminText>}
+                      {Array.isArray(log.counts_snapshot) && log.counts_snapshot.length > 0 && (
+                        <View style={styles.actions}>
+                          {log.counts_snapshot.map(snap => (
+                            <AdminBadge key={`${log.id}-${snap.trainerId}`} tone="neutral">
+                              {snap.name}: {snap.activeAutoCount}
+                            </AdminBadge>
+                          ))}
+                        </View>
+                      )}
+                      {clientObj?.id && (
+                        <AdminButton
+                          icon={ArrowRightLeft}
+                          label="Reasignar"
+                          onPress={() => {
+                            setTargetTrainerId(currentCoachId ? String(currentCoachId) : '');
+                            setReassignTarget({
+                              id: clientObj.id,
+                              name: clientObj.name || clientObj.username,
+                              mode: isTrainee ? 'trainee' : 'lead',
+                            });
+                          }}
+                        />
+                      )}
+                    </AdminCard>
+                  );
+                })}
+              </View>
+            )}
+          </AdminCard>
+
+          {reassignTarget && (
+            <AdminEditor
+              title={`Reasignar a ${reassignTarget.name}`}
+              onClose={() => setReassignTarget(null)}
+              busy={busy}
+              showCloseButton
+            >
+              <AdminSelect
+                label="Entrenador destino"
+                options={trainerOptions}
+                value={targetTrainerId}
+                onChange={setTargetTrainerId}
+              />
+              <AdminButton
+                label={busy ? 'Guardando…' : 'Confirmar reasignación'}
+                variant="primary"
+                disabled={busy}
+                onPress={() =>
+                  void run(
+                    () =>
+                      apiClient(`/admin/clients/${reassignTarget.id}/reassign`, {
+                        method: 'PUT',
+                        body: {
+                          trainerId: targetTrainerId ? Number(targetTrainerId) : null,
+                          mode: reassignTarget.mode,
+                        },
+                      }),
+                    'Asignación actualizada.',
+                    () => {
+                      setReassignTarget(null);
+                      reload();
+                      onTrainersChanged();
+                    }
+                  )
+                }
+              />
+            </AdminEditor>
+          )}
+        </>
+      )}
     </AdminLoad>
   );
 }

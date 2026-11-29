@@ -359,6 +359,22 @@ const isProductionDB = process.env.NODE_ENV === 'production' || !!process.env.MY
         await db.sequelize.query('ALTER TABLE users ADD COLUMN gym_data TEXT NULL').catch(() => {});
         console.log('Columna gym_data añadida a users.');
       }
+      if (colNames.length > 0 && !colNames.includes('lead_trainer_id')) {
+        await db.sequelize.query('ALTER TABLE users ADD COLUMN lead_trainer_id INT NULL').catch(() => {});
+        console.log('Columna lead_trainer_id añadida a users.');
+      }
+      if (colNames.length > 0 && !colNames.includes('assignment_source')) {
+        await db.sequelize.query('ALTER TABLE users ADD COLUMN assignment_source VARCHAR(32) NULL').catch(() => {});
+        console.log('Columna assignment_source añadida a users.');
+      }
+      if (colNames.length > 0 && !colNames.includes('accepts_auto_leads')) {
+        await db.sequelize.query('ALTER TABLE users ADD COLUMN accepts_auto_leads TINYINT(1) NULL DEFAULT NULL').catch(() => {});
+        console.log('Columna accepts_auto_leads añadida a users.');
+      }
+      if (colNames.length > 0 && !colNames.includes('last_auto_lead_at')) {
+        await db.sequelize.query('ALTER TABLE users ADD COLUMN last_auto_lead_at DATETIME NULL').catch(() => {});
+        console.log('Columna last_auto_lead_at añadida a users.');
+      }
 
       const [likeCols] = await db.sequelize.query('DESCRIBE workout_likes').catch(() => [[]]);
       const likeColNames = Array.isArray(likeCols) ? likeCols.map(c => c.Field) : [];
@@ -377,6 +393,9 @@ const isProductionDB = process.env.NODE_ENV === 'production' || !!process.env.MY
       }
       if (db.RetentionRescueLog) {
         await db.RetentionRescueLog.sync();
+      }
+      if (db.LeadAssignmentLog) {
+        await db.LeadAssignmentLog.sync();
       }
     } catch (newsErr) {
       console.warn('Verificación defensiva de tablas auxiliares:', newsErr.message);

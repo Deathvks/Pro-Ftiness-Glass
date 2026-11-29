@@ -10,6 +10,7 @@ import { getUnprotectedWeekdays } from './gamificationService.js';
 import { getWeeklyTrainingTarget } from '../utils/weeklyTraining.js';
 import { newsAutomationService } from './newsAutomationService.js';
 import { runRetentionRescueBatch } from './retentionRescueService.js';
+import { recordLeadAssignmentEvent } from './leadRouterService.js';
 import { supportContact } from '../config/mailContacts.js';
 
 /**
@@ -627,14 +628,20 @@ const checkChatBotReminders = () => {
       const primaryTrainer = trainers.find(t => t.role === 'trainer') || trainers[0];
 
       for (const prospect of prospects) {
-        // Unificamos el hilo de asesoría del prospecto con todo el staff (admin/trainer)
-        // para evitar que se ejecuten ciclos paralelos por cada ID de staff.
-        const threadWhere = {
-          [Op.or]: [
-            { sender_id: prospect.id, receiver_id: { [Op.in]: trainerIds } },
-            { sender_id: { [Op.in]: trainerIds }, receiver_id: prospect.id }
-          ]
-        };
+        const assignedLeadCoachId = prospect.lead_trainer_id || prospect.trainer_id || null;
+        const threadWhere = assignedLeadCoachId
+          ? {
+              [Op.or]: [
+                { sender_id: prospect.id, receiver_id: assignedLeadCoachId },
+                { sender_id: assignedLeadCoachId, receiver_id: prospect.id }
+              ]
+            }
+          : {
+              [Op.or]: [
+                { sender_id: prospect.id, receiver_id: { [Op.in]: trainerIds } },
+                { sender_id: { [Op.in]: trainerIds }, receiver_id: prospect.id }
+              ]
+            };
 
         const lastMsg = await Message.findOne({
           where: threadWhere,
@@ -691,11 +698,13 @@ const checkChatBotReminders = () => {
         const diffHours = (now.getTime() - referenceDate.getTime()) / (1000 * 60 * 60);
 
         // Determinar el entrenador remitente del hilo
-        const targetTrainerId = (prospect.trainer_id && trainerIds.includes(prospect.trainer_id))
-          ? prospect.trainer_id
-          : (trainerIds.includes(lastMsg.sender_id)
-              ? lastMsg.sender_id
-              : (trainerIds.includes(lastMsg.receiver_id) ? lastMsg.receiver_id : primaryTrainer.id));
+        const targetTrainerId = (prospect.lead_trainer_id && trainerIds.includes(prospect.lead_trainer_id))
+          ? prospect.lead_trainer_id
+          : (prospect.trainer_id && trainerIds.includes(prospect.trainer_id))
+            ? prospect.trainer_id
+            : (trainerIds.includes(lastMsg.sender_id)
+                ? lastMsg.sender_id
+                : (trainerIds.includes(lastMsg.receiver_id) ? lastMsg.receiver_id : primaryTrainer.id));
 
         let nextLevel = null;
         let title = '';
@@ -725,9 +734,21 @@ const checkChatBotReminders = () => {
             { where: threadWhere }
           );
 
-          // Ensure trainer_id is null
+          // Liberar turno y limpiar asignación temporal de consulta al cerrar por inactividad
+          const prevCoachId = prospect.lead_trainer_id || prospect.trainer_id || null;
           prospect.trainer_id = null;
+          prospect.lead_trainer_id = null;
           await prospect.save();
+
+          if (prevCoachId) {
+            await recordLeadAssignmentEvent({
+              clientId: prospect.id,
+              trainerId: null,
+              previousTrainerId: prevCoachId,
+              eventType: 'closed_inactivity',
+              reason: 'Consulta cerrada por inactividad tras los avisos automáticos',
+            });
+          }
 
           createNotification(prospect.id, {
             type: 'chat_closed',
