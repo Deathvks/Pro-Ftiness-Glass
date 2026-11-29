@@ -109,15 +109,28 @@ export const getChatHistory = async (req, res, next) => {
     const { userId } = req.user;
     const { otherUserId } = req.params;
 
-    const requestor = await User.findByPk(userId);
+    const [requestor, targetUser] = await Promise.all([
+      User.findByPk(userId, { attributes: ['id', 'role', 'trainer_id'] }),
+      User.findByPk(otherUserId, { attributes: ['id', 'role', 'trainer_id'] }),
+    ]);
+
     const isAdmin = requestor && requestor.role === 'admin';
+    const isTrainer = requestor && requestor.role === 'trainer';
+
+    if (
+      isTrainer &&
+      targetUser &&
+      targetUser.role === 'trainee' &&
+      targetUser.trainer_id &&
+      String(targetUser.trainer_id) !== String(userId)
+    ) {
+      return res.status(403).json({ message: 'No tienes permiso para ver la conversación de este alumno.' });
+    }
 
     let whereCondition;
+    let shouldAutoHealProspect = false;
 
     if (isAdmin) {
-      // If admin, we want to see all messages this user has sent/received to/from ANY trainer or admin
-      // But typically, just fetching all messages where otherUserId is involved, excluding themselves.
-      // Or to be safe, fetch messages between otherUserId and ANY user who is admin or trainer.
       const trainersAndAdmins = await User.findAll({
         where: { role: { [Op.in]: ['admin', 'trainer'] } },
         attributes: ['id']
@@ -130,24 +143,56 @@ export const getChatHistory = async (req, res, next) => {
           { sender_id: { [Op.in]: trainerAdminIds }, receiver_id: otherUserId }
         ]
       };
+      shouldAutoHealProspect = Boolean(targetUser && targetUser.role === 'user' && !targetUser.trainer_id);
+    } else if (isTrainer) {
+      if (targetUser && targetUser.role === 'user' && !targetUser.trainer_id) {
+        // Prospecto sin asignar: conserva el hilo compartido pendiente de asignación (Paso 3)
+        const trainersAndAdmins = await User.findAll({
+          where: { role: { [Op.in]: ['admin', 'trainer'] } },
+          attributes: ['id']
+        });
+        const trainerAdminIds = trainersAndAdmins.map(u => u.id);
+        whereCondition = {
+          [Op.or]: [
+            { sender_id: otherUserId, receiver_id: { [Op.in]: trainerAdminIds } },
+            { sender_id: { [Op.in]: trainerAdminIds }, receiver_id: otherUserId }
+          ]
+        };
+        shouldAutoHealProspect = true;
+      } else {
+        // Cliente asignado (trainee) u otro usuario: hilo estricto 1-a-1 con este entrenador
+        whereCondition = {
+          [Op.or]: [
+            { sender_id: userId, receiver_id: otherUserId },
+            { sender_id: otherUserId, receiver_id: userId }
+          ]
+        };
+      }
+    } else if (requestor && requestor.trainer_id) {
+      // Cliente ya asignado a un entrenador: hilo estricto 1-a-1 sin mezclar mensajes de entrenadores/admins anteriores
+      const assignedTrainerId = requestor.trainer_id;
+      whereCondition = {
+        [Op.or]: [
+          { sender_id: userId, receiver_id: assignedTrainerId },
+          { sender_id: assignedTrainerId, receiver_id: userId }
+        ]
+      };
     } else {
-      // If user is fetching their chat with a trainer, we show them messages 
-      // they sent to ANY trainer/admin, and messages ANY trainer/admin sent to them,
-      // so that admin replies appear in the same thread.
+      // Prospecto sin trainer_id asignado: sigue el hilo compartido con el staff (Paso 3)
       const trainersAndAdmins = await User.findAll({
         where: { role: { [Op.in]: ['admin', 'trainer'] } },
         attributes: ['id']
       });
       const trainerAdminIds = trainersAndAdmins.map(u => u.id);
 
-      // Check if otherUserId is a trainer/admin. If so, it's the support thread.
-      if (trainerAdminIds.includes(parseInt(otherUserId))) {
+      if (trainerAdminIds.includes(parseInt(otherUserId, 10))) {
         whereCondition = {
           [Op.or]: [
             { sender_id: userId, receiver_id: { [Op.in]: trainerAdminIds } },
             { sender_id: { [Op.in]: trainerAdminIds }, receiver_id: userId }
           ]
         };
+        shouldAutoHealProspect = Boolean(requestor && requestor.role === 'user');
       } else {
         whereCondition = {
           [Op.or]: [
@@ -158,68 +203,69 @@ export const getChatHistory = async (req, res, next) => {
       }
     }
 
-    // Auto-curación para prospectos que solicitaron información y no han recibido respuesta
-    // Funciona tanto si consulta el propio usuario como si el entrenador/admin abre la conversación
-    try {
-      const trainersAndAdmins = await User.findAll({
-        where: { role: { [Op.in]: ['admin', 'trainer'] } },
-        attributes: ['id']
-      });
-      const trainerAdminIds = trainersAndAdmins.map(u => u.id);
-
-      const isCallerStaff = requestor && (requestor.role === 'admin' || requestor.role === 'trainer');
-      const prospectUserId = isCallerStaff ? parseInt(otherUserId) : userId;
-      const targetTrainerId = isCallerStaff
-        ? userId
-        : (trainerAdminIds.includes(parseInt(otherUserId)) ? parseInt(otherUserId) : (trainerAdminIds[0] || parseInt(otherUserId)));
-
-      if (prospectUserId && targetTrainerId && prospectUserId !== targetTrainerId) {
-        const lastProspectMsg = await Message.findOne({
-          where: {
-            sender_id: prospectUserId,
-            receiver_id: { [Op.in]: trainerAdminIds }
-          },
-          order: [['created_at', 'DESC']]
+    // Auto-curación solo para prospectos sin entrenador asignado
+    if (shouldAutoHealProspect) {
+      try {
+        const trainersAndAdmins = await User.findAll({
+          where: { role: { [Op.in]: ['admin', 'trainer'] } },
+          attributes: ['id']
         });
+        const trainerAdminIds = trainersAndAdmins.map(u => u.id);
 
-        if (lastProspectMsg && !lastProspectMsg.is_closed) {
-          const hasReplyAfter = await Message.count({
+        const isCallerStaff = Boolean(isAdmin || isTrainer);
+        const prospectUserId = isCallerStaff ? parseInt(otherUserId, 10) : userId;
+        const targetTrainerId = isCallerStaff
+          ? userId
+          : (trainerAdminIds.includes(parseInt(otherUserId, 10)) ? parseInt(otherUserId, 10) : (trainerAdminIds[0] || parseInt(otherUserId, 10)));
+
+        if (prospectUserId && targetTrainerId && prospectUserId !== targetTrainerId) {
+          const lastProspectMsg = await Message.findOne({
             where: {
-              receiver_id: prospectUserId,
-              created_at: { [Op.gt]: lastProspectMsg.created_at },
-              [Op.or]: [
-                { attachment_type: 'bot_reply' },
-                { sender_id: { [Op.in]: trainerAdminIds } }
-              ]
-            }
+              sender_id: prospectUserId,
+              receiver_id: { [Op.in]: trainerAdminIds }
+            },
+            order: [['created_at', 'DESC']]
           });
 
-          if (hasReplyAfter === 0) {
-            const replySenderId = trainerAdminIds.includes(lastProspectMsg.receiver_id)
-              ? lastProspectMsg.receiver_id
-              : targetTrainerId;
-            console.log('[BOT] Auto-generating missing bot reply in getChatHistory for user:', prospectUserId);
-            const botContent = "Hola, tus mensajes son totalmente privados. Recibirás respuesta de tu entrenador en un máximo de 2 horas por lo general. Se te avisará por correo o [notificaciones push] cuando esto suceda.";
-            const botMsg = await Message.create({
-              sender_id: replySenderId,
-              receiver_id: prospectUserId,
-              content: botContent,
-              attachment_type: 'bot_reply',
-              created_at: new Date(new Date(lastProspectMsg.created_at).getTime() + 1000)
+          if (lastProspectMsg && !lastProspectMsg.is_closed) {
+            const hasReplyAfter = await Message.count({
+              where: {
+                receiver_id: prospectUserId,
+                created_at: { [Op.gt]: lastProspectMsg.created_at },
+                [Op.or]: [
+                  { attachment_type: 'bot_reply' },
+                  { sender_id: { [Op.in]: trainerAdminIds } }
+                ]
+              }
             });
 
-            if (io) {
-              const populated = await Message.findByPk(botMsg.id, {
-                include: [{ model: User, as: 'Sender', attributes: ['id', 'username', 'profile_image_url', 'role'] }]
+            if (hasReplyAfter === 0) {
+              const replySenderId = trainerAdminIds.includes(lastProspectMsg.receiver_id)
+                ? lastProspectMsg.receiver_id
+                : targetTrainerId;
+              console.log('[BOT] Auto-generating missing bot reply in getChatHistory for user:', prospectUserId);
+              const botContent = "Hola, tus mensajes son totalmente privados. Recibirás respuesta de tu entrenador en un máximo de 2 horas por lo general. Se te avisará por correo o [notificaciones push] cuando esto suceda.";
+              const botMsg = await Message.create({
+                sender_id: replySenderId,
+                receiver_id: prospectUserId,
+                content: botContent,
+                attachment_type: 'bot_reply',
+                created_at: new Date(new Date(lastProspectMsg.created_at).getTime() + 1000)
               });
-              io.to(prospectUserId.toString()).emit('chat_message', populated);
-              io.to(replySenderId.toString()).emit('chat_message', populated);
+
+              if (io) {
+                const populated = await Message.findByPk(botMsg.id, {
+                  include: [{ model: User, as: 'Sender', attributes: ['id', 'name', 'username', 'profile_image_url', 'role'] }]
+                });
+                io.to(prospectUserId.toString()).emit('chat_message', populated);
+                io.to(replySenderId.toString()).emit('chat_message', populated);
+              }
             }
           }
         }
+      } catch (e) {
+        console.error('[BOT] Error in getChatHistory auto-heal:', e);
       }
-    } catch (e) {
-      console.error('[BOT] Error in getChatHistory auto-heal:', e);
     }
 
     if (requestor && requestor.role === 'user') {
@@ -235,7 +281,7 @@ export const getChatHistory = async (req, res, next) => {
       where: whereCondition,
       order: [['created_at', 'ASC']],
       include: [
-        { model: User, as: 'Sender', attributes: ['id', 'username', 'profile_image_url', 'role'] }
+        { model: User, as: 'Sender', attributes: ['id', 'name', 'username', 'profile_image_url', 'role'] }
       ]
     });
 
@@ -264,7 +310,7 @@ export const sendMessage = async (req, res, next) => {
 
     const populatedMessage = await Message.findByPk(newMessage.id, {
       include: [
-        { model: User, as: 'Sender', attributes: ['id', 'username', 'profile_image_url'] }
+        { model: User, as: 'Sender', attributes: ['id', 'name', 'username', 'profile_image_url', 'role'] }
       ]
     });
 
@@ -281,31 +327,53 @@ export const sendMessage = async (req, res, next) => {
 
     notifyUserIfNeeded(userId, receiverId, cleanContent);
 
-    // Si un cliente escribe, sus mensajes previos recibidos de entrenadores/bot quedan automáticamente leídos
+    // Si un cliente escribe, sus mensajes previos recibidos quedan automáticamente leídos
     const requestor = await User.findByPk(userId);
     if (requestor && requestor.role !== 'trainer' && requestor.role !== 'admin') {
       try {
-        const trainersAndAdmins = await User.findAll({
-          where: { role: { [Op.in]: ['admin', 'trainer'] } },
-          attributes: ['id']
-        });
-        const trainerAdminIds = trainersAndAdmins.map(u => u.id);
-
-        const [readCount] = await Message.update(
-          { read_at: new Date() },
-          {
-            where: {
-              receiver_id: userId,
-              sender_id: { [Op.in]: trainerAdminIds },
-              read_at: null
+        if (requestor.trainer_id) {
+          const [readCount] = await Message.update(
+            { read_at: new Date() },
+            {
+              where: {
+                receiver_id: userId,
+                sender_id: requestor.trainer_id,
+                read_at: null
+              }
             }
-          }
-        );
+          );
 
-        if (readCount > 0 && io) {
-          trainerAdminIds.forEach(tId => {
-            io.to(tId.toString()).emit('messages_read', { byUserId: userId });
+          if (readCount > 0 && io) {
+            io.to(String(requestor.trainer_id)).emit('messages_read', { byUserId: userId });
+            admins.forEach(a => {
+              if (String(a.id) !== String(requestor.trainer_id)) {
+                io.to(String(a.id)).emit('messages_read', { byUserId: userId });
+              }
+            });
+          }
+        } else {
+          const trainersAndAdmins = await User.findAll({
+            where: { role: { [Op.in]: ['admin', 'trainer'] } },
+            attributes: ['id']
           });
+          const trainerAdminIds = trainersAndAdmins.map(u => u.id);
+
+          const [readCount] = await Message.update(
+            { read_at: new Date() },
+            {
+              where: {
+                receiver_id: userId,
+                sender_id: { [Op.in]: trainerAdminIds },
+                read_at: null
+              }
+            }
+          );
+
+          if (readCount > 0 && io) {
+            trainerAdminIds.forEach(tId => {
+              io.to(tId.toString()).emit('messages_read', { byUserId: userId });
+            });
+          }
         }
       } catch (errRead) {
         console.error('Error auto-marcando mensajes como leídos en sendMessage:', errRead);
@@ -317,10 +385,13 @@ export const sendMessage = async (req, res, next) => {
     let populatedBotMessage = null;
 
     const lowerContent = content.trim().toLowerCase();
-    const isRequestInfoMessage = 
-      lowerContent.includes('sin compromiso') ||
-      (lowerContent.includes('asesor') && lowerContent.includes('informaci')) ||
-      (requestor && requestor.role === 'user');
+    const isRequestInfoMessage =
+      Boolean(requestor && requestor.role === 'user' && !requestor.trainer_id) &&
+      (
+        lowerContent.includes('sin compromiso') ||
+        (lowerContent.includes('asesor') && lowerContent.includes('informaci')) ||
+        requestor.role === 'user'
+      );
 
     if (isRequestInfoMessage) {
       // Asegurar que no se envíe spam si ya recibió una respuesta del bot en las últimas 24 horas
@@ -492,14 +563,14 @@ export const getTrainerClientsChats = async (req, res, next) => {
       });
     }
 
-    // Load trainers to attach trainer name
+    // Load trainers to attach trainer metadata
     const trainerIds = [...new Set(clients.map(c => c.trainer_id).filter(Boolean))];
     const trainers = await User.findAll({
       where: { id: trainerIds },
-      attributes: ['id', 'name']
+      attributes: ['id', 'name', 'username', 'role']
     });
     const trainerMap = {};
-    trainers.forEach(t => { trainerMap[t.id] = t.name; });
+    trainers.forEach(t => { trainerMap[t.id] = t; });
 
     // 2. Para cada cliente, obtener el último mensaje y el conteo de no leídos
     const trainersAndAdmins = await User.findAll({
@@ -600,9 +671,12 @@ export const getTrainerClientsChats = async (req, res, next) => {
           }
         });
       }
+      const assignedTrainer = client.trainer_id ? trainerMap[client.trainer_id] : null;
       return {
         ...client.toJSON(),
-        trainer_name: trainerMap[client.trainer_id] || null,
+        trainer_name: assignedTrainer ? (assignedTrainer.name || assignedTrainer.username) : null,
+        trainer_username: assignedTrainer ? assignedTrainer.username : null,
+        trainer_role: assignedTrainer ? assignedTrainer.role : null,
         lastMessage: lastMessage ? lastMessage.toJSON() : null,
         botReminders: botReminders.map(m => m.toJSON()),
         unreadCount
@@ -631,38 +705,68 @@ export const markMessagesAsRead = async (req, res, next) => {
     const { userId } = req.user;
     const { otherUserId } = req.params;
 
-    const requestor = await User.findByPk(userId);
+    const [requestor, targetUser] = await Promise.all([
+      User.findByPk(userId, { attributes: ['id', 'role', 'trainer_id'] }),
+      User.findByPk(otherUserId, { attributes: ['id', 'role', 'trainer_id'] }),
+    ]);
     const isAdmin = requestor && requestor.role === 'admin';
     const isTrainer = requestor && requestor.role === 'trainer';
 
     const trainersAndAdmins = await User.findAll({
       where: { role: { [Op.in]: ['admin', 'trainer'] } },
-      attributes: ['id']
+      attributes: ['id', 'role']
     });
     const trainerAdminIds = trainersAndAdmins.map(u => u.id);
+    const adminIds = trainersAndAdmins.filter(u => u.role === 'admin').map(u => u.id);
 
     let whereCondition;
+    let socketTargets = [];
 
-    if (isAdmin || isTrainer) {
+    if (isAdmin) {
       whereCondition = {
         sender_id: otherUserId,
         receiver_id: { [Op.in]: trainerAdminIds },
         read_at: null
       };
-    } else {
-      // Si el cliente está en el hilo de soporte/asesoría, marcar todos los mensajes recibidos del staff o bot
-      if (trainerAdminIds.includes(parseInt(otherUserId))) {
+      socketTargets = [otherUserId, ...trainerAdminIds];
+    } else if (isTrainer) {
+      if (targetUser && targetUser.role === 'user' && !targetUser.trainer_id) {
         whereCondition = {
-          sender_id: { [Op.in]: trainerAdminIds },
-          receiver_id: userId,
+          sender_id: otherUserId,
+          receiver_id: { [Op.in]: trainerAdminIds },
           read_at: null
         };
+        socketTargets = [otherUserId, ...trainerAdminIds];
       } else {
         whereCondition = {
           sender_id: otherUserId,
           receiver_id: userId,
           read_at: null
         };
+        socketTargets = [otherUserId, ...adminIds];
+      }
+    } else if (requestor && requestor.trainer_id) {
+      whereCondition = {
+        sender_id: requestor.trainer_id,
+        receiver_id: userId,
+        read_at: null
+      };
+      socketTargets = [requestor.trainer_id, ...adminIds];
+    } else {
+      if (trainerAdminIds.includes(parseInt(otherUserId, 10))) {
+        whereCondition = {
+          sender_id: { [Op.in]: trainerAdminIds },
+          receiver_id: userId,
+          read_at: null
+        };
+        socketTargets = [otherUserId, ...trainerAdminIds];
+      } else {
+        whereCondition = {
+          sender_id: otherUserId,
+          receiver_id: userId,
+          read_at: null
+        };
+        socketTargets = [otherUserId, ...adminIds];
       }
     }
 
@@ -673,11 +777,10 @@ export const markMessagesAsRead = async (req, res, next) => {
     console.log(`markMessagesAsRead: sender=${otherUserId}, receiver=${userId}, affectedRows=${affectedRows}`);
 
     if (io) {
-      io.to(otherUserId.toString()).emit('messages_read', { byUserId: userId });
-      // Sincronizar en tiempo real con todos los entrenadores y administradores
-      trainerAdminIds.forEach(tId => {
-        if (tId.toString() !== otherUserId.toString() && tId.toString() !== userId.toString()) {
-          io.to(tId.toString()).emit('messages_read', { byUserId: userId });
+      const uniqueTargets = [...new Set(socketTargets.map(id => String(id)))];
+      uniqueTargets.forEach(targetId => {
+        if (targetId !== String(userId)) {
+          io.to(targetId).emit('messages_read', { byUserId: userId });
         }
       });
     }
@@ -743,7 +846,7 @@ export const uploadAttachment = async (req, res, next) => {
 
     const populatedMessage = await Message.findByPk(newMessage.id, {
       include: [
-        { model: User, as: 'Sender', attributes: ['id', 'username', 'profile_image_url'] }
+        { model: User, as: 'Sender', attributes: ['id', 'name', 'username', 'profile_image_url', 'role'] }
       ]
     });
 

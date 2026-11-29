@@ -1,17 +1,17 @@
 {
-  "version": "7.18.28",
-  "releaseNotes": "Actualización v7.18.28: corrección visual de portadas en Noticias destacadas para móvil y escritorio.",
+  "version": "7.18.29",
+  "releaseNotes": "Actualización v7.18.29: mejoras en la privacidad de chats de asesoría y sincronización en tiempo real.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.28)",
-    "subtitle": "Mejor proporción visual en Guías y Noticias en todos los dispositivos.",
+    "title": "Novedades Pro Fitness Glass (v7.18.29)",
+    "subtitle": "Mayor privacidad en las conversaciones de asesoría en Web, Capacitor y Android.",
     "features": [
+      {
+        "title": "Asesoría privada e independiente",
+        "description": "Tus chats de asesoría se muestran de forma estricta con tu entrenador asignado actual y sin mezclar conversaciones previas."
+      },
       {
         "title": "Portadas de Noticias proporcionadas",
         "description": "Corregido el tamaño y visibilidad de la noticia destacada tanto en móvil como en escritorio."
-      },
-      {
-        "title": "Acceso directo a tus Datos Físicos",
-        "description": "Al pulsar en Perfil dentro de Ajustes entras directamente al editor de tus datos físicos y objetivos sin pasos extra."
       }
     ]
   }

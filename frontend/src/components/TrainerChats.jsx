@@ -1,10 +1,11 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { UserCircleIcon, ChatBubbleLeftRightIcon, ChevronLeftIcon, PaperAirplaneIcon, PaperClipIcon, CheckCircleIcon, ClockIcon, XMarkIcon, BellAlertIcon, EnvelopeIcon, FireIcon, ArchiveBoxXMarkIcon } from '@heroicons/react/24/outline';
 import apiClient from '../services/apiClient';
 import { initSocket } from '../services/socket';
 import { useToast } from '../hooks/useToast';
 import useAppStore from '../store/useAppStore';
+import CustomSelect from './CustomSelect';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 const SERVER_URL = API_URL.replace('/api', '');
@@ -52,6 +53,7 @@ const setCachedMessages = (clientId, msgs) => {
 
 export default function TrainerChats({ onClose }) {
   const [clients, setClients] = useState(() => cachedTrainerChatsList || []);
+  const [trainerFilter, setTrainerFilter] = useState('all');
   const [loading, setLoading] = useState(() => !cachedTrainerChatsList || cachedTrainerChatsList.length === 0);
   const [clientToLink, setClientToLink] = useState(null);
   const [showClosedChats, setShowClosedChats] = useState(false);
@@ -156,6 +158,14 @@ export default function TrainerChats({ onClose }) {
   };
 
   const handleIncomingMessage = (msg) => {
+    if (!msg) return;
+    if (msg.type === 'refresh') {
+      fetchClients();
+      if (selectedClientRef.current) {
+        openChat(selectedClientRef.current);
+      }
+      return;
+    }
     const isForCurrentChat = selectedClientRef.current && (
       String(selectedClientRef.current.id) === String(msg.sender_id) ||
       String(selectedClientRef.current.id) === String(msg.receiver_id)
@@ -599,6 +609,27 @@ export default function TrainerChats({ onClose }) {
       return date.toLocaleDateString([], { day: 'numeric', month: 'long', year: date.getFullYear() !== today.getFullYear() ? 'numeric' : undefined });
     }
   };
+  const trainerFilterOptions = useMemo(() => {
+    const map = new Map();
+    clients.forEach((c) => {
+      if (c.trainer_id && c.trainer_name) {
+        map.set(String(c.trainer_id), c.trainer_name);
+      }
+    });
+    const trainerEntries = Array.from(map.entries())
+      .sort((a, b) => a[1].localeCompare(b[1], 'es'))
+      .map(([id, name]) => ({
+        value: id,
+        label: `Coach: ${name}`,
+      }));
+
+    return [
+      { value: 'all', label: 'Todos los chats' },
+      { value: 'unassigned', label: 'Sin entrenador (Leads)' },
+      ...trainerEntries,
+    ];
+  }, [clients]);
+
   const totalUnread = clients.reduce((sum, client) => sum + (client.unreadCount || 0), 0);
 
   return (
@@ -629,14 +660,34 @@ export default function TrainerChats({ onClose }) {
           </h2>
         </div>
 
+        {isAdmin && clients.length > 0 && (
+          <div className="px-3 py-2.5 border-b border-glass-border bg-black/[0.02] dark:bg-white/[0.02] shrink-0">
+            <CustomSelect
+              value={trainerFilter}
+              onChange={(val) => setTrainerFilter(val || 'all')}
+              options={trainerFilterOptions}
+              placeholder="Filtrar por entrenador"
+              searchable={trainerFilterOptions.length > 6}
+              triggerClassName="!py-2 !rounded-xl !text-xs"
+            />
+          </div>
+        )}
+
         <div className="flex-1 overflow-y-auto custom-scrollbar p-3 flex flex-col gap-2">
           {loading && (!clients || clients.length === 0) ?
           <div className="flex justify-center p-8">
               <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin"></div>
             </div> :
                     (() => {
-            const activeClients = clients.filter(c => !c.lastMessage?.is_closed);
-            const closedClients = clients.filter(c => c.lastMessage?.is_closed);
+            const visibleClients = isAdmin
+              ? clients.filter((c) => {
+                  if (trainerFilter === 'unassigned') return !c.trainer_id;
+                  if (trainerFilter !== 'all') return String(c.trainer_id) === String(trainerFilter);
+                  return true;
+                })
+              : clients;
+            const activeClients = visibleClients.filter(c => !c.lastMessage?.is_closed);
+            const closedClients = visibleClients.filter(c => c.lastMessage?.is_closed);
 
             let botClients = [];
             if (isAdmin) {
@@ -716,8 +767,13 @@ export default function TrainerChats({ onClose }) {
                               </div>
                               <div className="flex-1 min-w-0">
                                 <h3 className="font-bold text-text-primary truncate text-sm mb-0.5">{client.name || client.username}</h3>
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-1.5">
                                   <span className={`px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full ring-1 ${client.bot_color}`}>{client.bot_label}</span>
+                                  {isAdmin && (
+                                    <span className={`px-1.5 py-0.5 text-[9px] font-bold rounded-full ring-1 ${client.trainer_name ? 'bg-indigo-500/10 text-indigo-400 ring-indigo-500/30' : 'bg-amber-500/10 text-amber-500 ring-amber-500/30'}`}>
+                                      {client.trainer_name ? `Coach: ${client.trainer_name}` : 'Sin asignar'}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -753,9 +809,14 @@ export default function TrainerChats({ onClose }) {
                           {client.lastSeen && (new Date() - new Date(client.lastSeen) < 2 * 60 * 1000) && <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-bg-primary rounded-full"></div>}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1 min-w-0">
-                            <h3 className="font-bold text-text-primary truncate text-sm">{client.name || client.username}</h3>
+                          <div className="flex flex-wrap items-center gap-1.5 mb-1 min-w-0">
+                            <h3 className="font-bold text-text-primary truncate text-sm max-w-full">{client.name || client.username}</h3>
                             {client.role === 'trainee' && <span className="shrink-0 px-1.5 py-0.5 bg-accent/20 text-accent text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded-full ring-1 ring-accent/30">Asesorado</span>}
+                            {isAdmin && (
+                              <span className={`shrink-0 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold rounded-full ring-1 ${client.trainer_name ? 'bg-indigo-500/15 text-indigo-400 ring-indigo-500/30' : 'bg-amber-500/15 text-amber-500 ring-amber-500/30'}`}>
+                                {client.trainer_name ? `Coach: ${client.trainer_name}` : 'Sin asignar'}
+                              </span>
+                            )}
                           </div>
                           {client.lastMessage && (
                             <p className="text-xs text-text-secondary truncate pr-4 opacity-80 font-medium">
@@ -804,8 +865,15 @@ export default function TrainerChats({ onClose }) {
                                   <UserCircleIcon className="w-10 h-10 text-text-secondary opacity-50" />
                                 )}
                               </div>
-                              <div className="flex-1 min-w-0 opacity-70">
-                                <h3 className="font-bold text-text-primary truncate pr-2 text-sm">{client.name || client.username}</h3>
+                              <div className="flex-1 min-w-0 opacity-75">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <h3 className="font-bold text-text-primary truncate text-sm">{client.name || client.username}</h3>
+                                  {isAdmin && (
+                                    <span className={`shrink-0 px-1.5 py-0.5 text-[9px] font-bold rounded-full ring-1 ${client.trainer_name ? 'bg-indigo-500/10 text-indigo-400 ring-indigo-500/30' : 'bg-amber-500/10 text-amber-500 ring-amber-500/30'}`}>
+                                      {client.trainer_name ? `Coach: ${client.trainer_name}` : 'Sin asignar'}
+                                    </span>
+                                  )}
+                                </div>
                                 {client.lastMessage && (
                                   <p className="text-xs text-text-secondary truncate pr-4">Cerrado por inactividad</p>
                                 )}
@@ -849,10 +917,11 @@ export default function TrainerChats({ onClose }) {
 
             <UserCircleIcon className="w-10 h-10 text-text-secondary" />
               }
-                <div className="flex-1">
-                  <h2 className="font-bold text-text-primary text-sm leading-tight">{selectedClient.name}</h2>
-                  <p className={`text-[11px] ${selectedClient.lastSeen && (new Date() - new Date(selectedClient.lastSeen) < 2 * 60 * 1000) ? 'text-accent font-medium' : 'text-text-secondary'}`}>
+                <div className="flex-1 min-w-0">
+                  <h2 className="font-bold text-text-primary text-sm leading-tight truncate">{selectedClient.name}</h2>
+                  <p className={`text-[11px] truncate ${selectedClient.lastSeen && (new Date() - new Date(selectedClient.lastSeen) < 2 * 60 * 1000) ? 'text-accent font-medium' : 'text-text-secondary'}`}>
                     {selectedClient.lastSeen ? formatLastSeen(selectedClient.lastSeen) : `@${selectedClient.username}`}
+                    {isAdmin ? ` · ${selectedClient.trainer_name ? `Coach: ${selectedClient.trainer_name}` : 'Sin entrenador'}` : ''}
                   </p>
                 </div>
                 
@@ -908,6 +977,11 @@ export default function TrainerChats({ onClose }) {
                         {isBot && (
                           <div className="text-[11px] font-bold opacity-80 mb-1 flex items-center gap-1">
                             🤖 Bot Coordinador
+                          </div>
+                        )}
+                        {!isBot && isAdmin && !isFromClient && msg.Sender && String(msg.sender_id) !== String(userId) && (
+                          <div className="text-[10px] font-bold opacity-85 mb-1">
+                            Coach: {msg.Sender.name || msg.Sender.username}
                           </div>
                         )}
                         {msg.attachment_url && msg.attachment_type?.startsWith('video/') ? (

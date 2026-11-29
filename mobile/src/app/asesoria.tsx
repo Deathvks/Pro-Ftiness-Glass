@@ -145,6 +145,10 @@ export default function AsesoriaScreen() {
   const [uploading, setUploading] = useState(false);
 
   const flatListRef = useRef<FlatList>(null);
+  const trainerRef = useRef<TrainerInfo | null>(null);
+  useEffect(() => {
+    trainerRef.current = trainer;
+  }, [trainer]);
 
   // Mark messages as read in backend and update store count
   const markAsRead = useCallback(async (otherId: string | number) => {
@@ -168,9 +172,11 @@ export default function AsesoriaScreen() {
         AsyncStorage.getItem('pfg_asesoria_messages'),
       ]);
 
+      let cachedTrainerId: string | number | null = trainerRef.current?.id || null;
       if (savedTrainer) {
         try {
           const parsed = JSON.parse(savedTrainer);
+          cachedTrainerId = parsed?.id ?? cachedTrainerId;
           setTrainer(parsed);
         } catch (_) {}
       }
@@ -187,12 +193,20 @@ export default function AsesoriaScreen() {
 
       // Fetch fresh data from backend
       const trainerRes = await apiClient('/chat/trainer-info');
+      const trainerChanged = Boolean(
+        trainerRes?.id && cachedTrainerId && String(trainerRes.id) !== String(cachedTrainerId)
+      );
+      if (trainerChanged) {
+        setMessages([]);
+        await AsyncStorage.removeItem('pfg_asesoria_messages');
+      }
       if (trainerRes) {
+        trainerRef.current = trainerRes;
         setTrainer(trainerRes);
         AsyncStorage.setItem('pfg_asesoria_trainer', JSON.stringify(trainerRes));
       }
 
-      const activeTrainerId = trainerRes?.id || (savedTrainer ? JSON.parse(savedTrainer)?.id : null);
+      const activeTrainerId = trainerRes?.id || cachedTrainerId;
       if (activeTrainerId) {
         const historyData = await apiClient(`/chat/history/${activeTrainerId}`);
         const msgs = Array.isArray(historyData) ? historyData : [];
@@ -218,9 +232,20 @@ export default function AsesoriaScreen() {
         fetchData();
         return;
       }
-      const currentUserId = useAppStore.getState().userProfile?.id;
-      if (message.sender_id && String(message.sender_id) !== String(currentUserId)) {
-        markAsRead(message.sender_id);
+      const profile = useAppStore.getState().userProfile;
+      const currentUserId = profile?.id;
+      const assignedTrainerId = profile?.trainer_id || trainerRef.current?.id;
+      const isMine = String(message.sender_id) === String(currentUserId);
+
+      if (profile?.trainer_id && assignedTrainerId) {
+        const otherPartyId = isMine ? message.receiver_id : message.sender_id;
+        if (String(otherPartyId) !== String(assignedTrainerId)) {
+          return;
+        }
+      }
+
+      if (!isMine && message.sender_id) {
+        markAsRead(assignedTrainerId || message.sender_id);
       }
       setMessages(prev => {
         if (message.id && prev.some(m => m.id === message.id)) return prev;

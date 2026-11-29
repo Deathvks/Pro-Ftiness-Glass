@@ -2,6 +2,7 @@
 import { Op } from 'sequelize';
 import { Resolver } from 'node:dns/promises';
 import db from '../models/index.js';
+import { io } from '../server.js';
 import { createNotification, hasFirebasePush } from '../services/notificationService.js';
 import os from 'os';
 import fs from 'node:fs';
@@ -1348,24 +1349,56 @@ export const reassignAdminClient = async (req, res, next) => {
     const client = await User.findByPk(clientId);
     if (!client) return res.status(404).json({ error: 'Cliente no encontrado.' });
 
-    if (trainerId === null || trainerId === '' || trainerId === undefined) {
+    const prevTrainerId = client.trainer_id ? Number(client.trainer_id) : null;
+    const hasNewTrainer = trainerId !== null && trainerId !== '' && trainerId !== undefined;
+    const nextTrainerId = hasNewTrainer ? Number(trainerId) : null;
+
+    let newTrainer = null;
+    if (nextTrainerId) {
+      newTrainer = await User.findOne({
+        where: { id: nextTrainerId, role: { [Op.in]: ['trainer', 'admin'] } },
+        attributes: ['id', 'name'],
+      });
+      if (!newTrainer) return res.status(404).json({ error: 'El entrenador destino no existe.' });
+    }
+
+    if (prevTrainerId && prevTrainerId !== nextTrainerId && db.Routine && db.RoutineAssignment) {
+      const prevTrainerRoutines = await db.Routine.findAll({
+        where: { user_id: prevTrainerId, is_trainer_template: true },
+        attributes: ['id'],
+        raw: true,
+      });
+      const prevRoutineIds = prevTrainerRoutines.map((r) => r.id);
+      if (prevRoutineIds.length > 0) {
+        await db.RoutineAssignment.destroy({
+          where: {
+            client_id: client.id,
+            routine_id: { [Op.in]: prevRoutineIds },
+          },
+        });
+      }
+    }
+
+    if (!nextTrainerId) {
       client.trainer_id = null;
       if (client.role === 'trainee') client.role = 'user';
       await client.save();
-      return res.json({ success: true, message: 'Cliente desvinculado completamente.' });
+    } else {
+      client.trainer_id = newTrainer.id;
+      client.role = 'trainee';
+      await client.save();
     }
 
-    const newTrainer = await User.findOne({
-      where: { id: trainerId, role: { [Op.in]: ['trainer', 'admin'] } },
-      attributes: ['id', 'name'],
+    if (io && prevTrainerId !== nextTrainerId) {
+      io.to(String(client.id)).emit('chat_message', { type: 'refresh' });
+      if (prevTrainerId) io.to(String(prevTrainerId)).emit('chat_message', { type: 'refresh' });
+      if (nextTrainerId) io.to(String(nextTrainerId)).emit('chat_message', { type: 'refresh' });
+    }
+
+    return res.json({
+      success: true,
+      message: newTrainer ? `Cliente reasignado a ${newTrainer.name}.` : 'Cliente desvinculado completamente.',
     });
-    if (!newTrainer) return res.status(404).json({ error: 'El entrenador destino no existe.' });
-
-    client.trainer_id = newTrainer.id;
-    client.role = 'trainee';
-    await client.save();
-
-    return res.json({ success: true, message: `Cliente reasignado a ${newTrainer.name}.` });
   } catch (error) {
     console.error('Error en reassignAdminClient:', error);
     next(error);

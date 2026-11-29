@@ -40,6 +40,10 @@ export default function AsesoriaScreen({ onBack, onOpenNotificationSettings }) {
   const [hasError, setHasError] = useState(false);
   const [uploading, setUploading] = useState(false);
   const messagesEndRef = useRef(null);
+  const trainerRef = useRef(trainer);
+  useEffect(() => {
+    trainerRef.current = trainer;
+  }, [trainer]);
   const { addToast } = useToast();
   const userId = useAppStore(state => state.userProfile?.id);
   const token = useAppStore(state => state.token);
@@ -71,10 +75,21 @@ export default function AsesoriaScreen({ onBack, onOpenNotificationSettings }) {
       fetchData();
       return;
     }
-    // If we receive a message from the trainer or bot while the screen is open, mark it as read
-    const currentUserId = useAppStore.getState().userProfile?.id;
-    if (message.sender_id && String(message.sender_id) !== String(currentUserId)) {
-      markAsRead(message.sender_id);
+    const profile = useAppStore.getState().userProfile;
+    const currentUserId = profile?.id;
+    const assignedTrainerId = profile?.trainer_id || trainerRef.current?.id;
+    const isMine = String(message.sender_id) === String(currentUserId);
+
+    // Si el alumno ya tiene entrenador asignado, evitar que entren por socket mensajes de otro entrenador/admin distinto
+    if (profile?.trainer_id && assignedTrainerId) {
+      const otherPartyId = isMine ? message.receiver_id : message.sender_id;
+      if (String(otherPartyId) !== String(assignedTrainerId)) {
+        return;
+      }
+    }
+
+    if (!isMine && message.sender_id) {
+      markAsRead(assignedTrainerId || message.sender_id);
     }
     setMessages(prev => {
       if (message.id && prev.some(m => m.id === message.id)) return prev;
@@ -172,7 +187,7 @@ export default function AsesoriaScreen({ onBack, onOpenNotificationSettings }) {
       }
       setHasError(false);
 
-      const knownTrainerId = cachedTrainerInfo?.id || trainer?.id;
+      const knownTrainerId = cachedTrainerInfo?.id || trainerRef.current?.id || trainer?.id;
       const trainerPromise = apiClient('/chat/trainer-info');
       const historyPromise = knownTrainerId ? apiClient(`/chat/history/${knownTrainerId}`) : null;
 
@@ -181,15 +196,26 @@ export default function AsesoriaScreen({ onBack, onOpenNotificationSettings }) {
         historyPromise || Promise.resolve(null)
       ]);
 
+      const trainerChanged = Boolean(
+        trainerRes?.id && knownTrainerId && String(trainerRes.id) !== String(knownTrainerId)
+      );
+
+      if (trainerChanged) {
+        cachedChatMessages = null;
+        setMessages([]);
+        try { localStorage.removeItem('pfg_asesoria_messages'); } catch (_) {}
+      }
+
       if (trainerRes) {
         cachedTrainerInfo = trainerRes;
+        trainerRef.current = trainerRes;
         setTrainer(trainerRes);
         try { localStorage.setItem('pfg_asesoria_trainer', JSON.stringify(trainerRes)); } catch (_) {}
       }
 
       const activeTrainerId = trainerRes?.id || knownTrainerId;
       if (activeTrainerId) {
-        let historyData = historyFastRes;
+        let historyData = !trainerChanged ? historyFastRes : null;
         if (!historyData) {
           historyData = await apiClient(`/chat/history/${activeTrainerId}`);
         }

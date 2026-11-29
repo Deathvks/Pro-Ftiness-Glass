@@ -8,6 +8,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -76,8 +77,10 @@ type ChatMessage = {
   temp?: boolean;
   Sender?: {
     id: number;
+    name?: string | null;
     username: string;
     profile_image_url?: string | null;
+    role?: string | null;
   };
 };
 
@@ -360,6 +363,7 @@ export function TrainerChats({
   const modalBorderColor = getThemedModalBorderColor(theme);
 
   const [clients, setClients] = useState<ChatClient[]>(() => memoryChatsCache || []);
+  const [trainerFilter, setTrainerFilter] = useState<string>('all');
   const [loading, setLoading] = useState(() => !memoryChatsCache);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -513,8 +517,12 @@ export function TrainerChats({
     const socket = initSocket();
     if (!socket) return;
 
-    const handleNewMessage = (message: ChatMessage) => {
+    const handleNewMessage = (message: any) => {
       if (!message) return;
+      if (message.type === 'refresh') {
+        void loadChats(true);
+        return;
+      }
       const openId = activeClientIdRef.current;
 
       if (
@@ -575,10 +583,33 @@ export function TrainerChats({
     };
   }, [loadChats, markAsRead, persistCache]);
 
+  const trainerFilterOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    clients.forEach(c => {
+      if (c.trainer_id && c.trainer_name) {
+        map.set(String(c.trainer_id), c.trainer_name);
+      }
+    });
+    const list = Array.from(map.entries())
+      .sort((a, b) => a[1].localeCompare(b[1], 'es'))
+      .map(([id, name]) => ({ id, label: `Coach: ${name}` }));
+    return [
+      { id: 'all', label: 'Todos' },
+      { id: 'unassigned', label: 'Sin asignar' },
+      ...list,
+    ];
+  }, [clients]);
+
   // Filtered lists
   const filteredClients = useMemo(() => {
     const q = normalizeStr(search);
     return clients.filter(client => {
+      if (isAdmin) {
+        if (trainerFilter === 'unassigned' && client.trainer_id) return false;
+        if (trainerFilter !== 'all' && trainerFilter !== 'unassigned' && String(client.trainer_id) !== String(trainerFilter)) {
+          return false;
+        }
+      }
       if (q) {
         const nameMatch =
           normalizeStr(client.name).includes(q) ||
@@ -589,7 +620,7 @@ export function TrainerChats({
       if (!matchesDate(client.lastMessage?.created_at ?? undefined)) return false;
       return true;
     });
-  }, [clients, matchesDate, search]);
+  }, [clients, isAdmin, matchesDate, search, trainerFilter]);
 
   const activeChats = useMemo(
     () => filteredClients.filter(c => !c.lastMessage?.is_closed),
@@ -910,13 +941,30 @@ export function TrainerChats({
                   </Text>
                 </View>
 
-                {!!client.trainer_name && isAdmin && !isProspect && (
-                  <Text
-                    numberOfLines={1}
-                    style={{ fontSize: 11, color: colors.textSecondary, flexShrink: 1 }}
+                {isAdmin && (
+                  <View
+                    style={[
+                      styles.roleBadge,
+                      {
+                        backgroundColor: client.trainer_name
+                          ? isDark
+                            ? 'rgba(99,102,241,0.18)'
+                            : 'rgba(99,102,241,0.12)'
+                          : '#f59e0b22',
+                      },
+                    ]}
                   >
-                    · Entrenador: {client.trainer_name}
-                  </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        fontSize: 10,
+                        fontWeight: '700',
+                        color: client.trainer_name ? (isDark ? '#a5b4fc' : '#4f46e5') : '#f59e0b',
+                      }}
+                    >
+                      {client.trainer_name ? `Coach: ${client.trainer_name}` : 'Sin asignar'}
+                    </Text>
+                  </View>
                 )}
 
                 {!closedVariant && (
@@ -1039,6 +1087,46 @@ export function TrainerChats({
           <RefreshCw size={18} color={colors.text} />
         </TouchableOpacity>
       </View>
+
+      {isAdmin && trainerFilterOptions.length > 1 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+        >
+          {trainerFilterOptions.map(opt => {
+            const active = trainerFilter === opt.id;
+            return (
+              <TouchableOpacity
+                key={opt.id}
+                onPress={() => setTrainerFilter(opt.id)}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                  borderRadius: 99,
+                  backgroundColor: active
+                    ? colors.tint
+                    : isDark
+                      ? 'rgba(255,255,255,0.06)'
+                      : 'rgba(0,0,0,0.05)',
+                  borderWidth: 1,
+                  borderColor: active ? colors.tint : colors.border,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '700',
+                    color: active ? accentText : colors.textSecondary,
+                  }}
+                >
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      )}
 
       {loading && clients.length === 0 ? (
         <AdminCard>
@@ -1250,7 +1338,11 @@ export function TrainerChats({
                   numberOfLines={1}
                   style={{ color: colors.textSecondary, fontSize: 12 }}
                 >
-                  @{activeClient?.username} ·{' '}
+                  @{activeClient?.username}
+                  {isAdmin
+                    ? ` · ${activeClient?.trainer_name ? `Coach: ${activeClient.trainer_name}` : 'Sin asignar'}`
+                    : ''}{' '}
+                  ·{' '}
                   {isUserOnline(activeClient?.lastSeen)
                     ? 'En línea'
                     : formatLastSeen(activeClient?.lastSeen)}
@@ -1417,6 +1509,24 @@ export function TrainerChats({
                               </TouchableOpacity>
                             </View>
                           )}
+
+                          {!isBot &&
+                            isAdmin &&
+                            !isClientSender &&
+                            msg.Sender &&
+                            String(msg.sender_id) !== String(currentUser?.id) && (
+                              <Text
+                                style={{
+                                  color: bubbleTextColor,
+                                  fontSize: 10,
+                                  fontWeight: '800',
+                                  opacity: 0.85,
+                                  marginBottom: 2,
+                                }}
+                              >
+                                Coach: {msg.Sender.name || msg.Sender.username}
+                              </Text>
+                            )}
 
                           {hasVideo && (
                             <ChatVideoMessage
