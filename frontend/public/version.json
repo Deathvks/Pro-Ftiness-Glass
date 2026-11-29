@@ -1,8 +1,8 @@
 {
-  "version": "7.18.33",
-  "releaseNotes": "Actualización v7.18.33: asignación automática de entrenador al iniciar una consulta en Asesoría y mejoras de fluidez.",
+  "version": "7.18.34",
+  "releaseNotes": "Actualización v7.18.34: asignación automática de entrenador al iniciar una consulta en Asesoría y mejoras de fluidez.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.33)",
+    "title": "Novedades Pro Fitness Glass (v7.18.34)",
     "subtitle": "Atención más ágil al iniciar tu consulta de asesoría en Web, Capacitor y Android.",
     "features": [
       {

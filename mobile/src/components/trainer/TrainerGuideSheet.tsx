@@ -114,6 +114,7 @@ const GUIDE_SECTIONS = [
       'Si acabas de incorporarte como entrenador, recibirás los siguientes interesados hasta nivelarte con el resto antes de continuar la rotación normal.',
       'Privacidad 1-a-1: solo tú ves tus consultas y los chats con tus alumnos, sin mezclar hilos antiguos entre entrenadores.',
       'Usa "Añadir a Asesoría" dentro del chat para pasar una consulta a asesorado activo conservando su historial (sin gastar doble turno); si una consulta se cierra por inactividad del usuario, deja de contarte para no perder futuros turnos.',
+      'Incidencias, dudas o quejas: si tienes cualquier consulta técnica, incidencia con una asignación o queja, envíala desde "Reportar un problema" (dentro de Soporte).',
     ],
     tip: 'Tus alumnos traídos de forma manual no restan turnos en el reparto automático de consultas nuevas.',
   },
