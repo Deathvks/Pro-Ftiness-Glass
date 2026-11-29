@@ -564,11 +564,11 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-6 items-stretch">
               
               {/* Portada en gran formato */}
-              <div className="lg:col-span-7 relative overflow-hidden bg-black/15 min-h-[220px] sm:min-h-[300px] lg:min-h-[360px] aspect-[16/10] lg:aspect-auto">
+              <div className="lg:col-span-7 relative overflow-hidden bg-black/15 aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[360px] lg:h-full">
                 <NewsCoverImage
                   article={featuredArticle}
                   alt={featuredArticle.title}
-                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                  className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
                   loading="eager"
                 />
 
@@ -689,7 +689,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                   <NewsCoverImage
                     article={popArt}
                     alt={popArt.title}
-                    className="w-full h-full object-cover object-center sm:group-hover:scale-105 transition-transform duration-500"
+                    className="absolute inset-0 w-full h-full object-cover object-center sm:group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"
                   />
                   <div className="absolute top-2 left-2 flex items-center gap-1.5">
@@ -852,7 +852,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                   <NewsCoverImage
                     article={art}
                     alt={art.title}
-                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                    className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"
                   />
                   <div className="absolute top-3 left-3 flex gap-1.5">

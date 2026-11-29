@@ -1,17 +1,17 @@
 {
-  "version": "7.18.26",
-  "releaseNotes": "Actualización v7.18.26: acceso directo a datos físicos desde Ajustes y mejoras visuales en selectores y paneles móviles.",
+  "version": "7.18.27",
+  "releaseNotes": "Actualización v7.18.27: corrección del tamaño de portada en Noticias destacadas y ajustes visuales en la navegación.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.26)",
-    "subtitle": "Navegación más ágil y adaptación móvil mejorada en Web, Capacitor y Android.",
+    "title": "Novedades Pro Fitness Glass (v7.18.27)",
+    "subtitle": "Mejor proporción visual en Guías y Noticias, acceso directo y modales adaptados.",
     "features": [
+      {
+        "title": "Portadas de Noticias proporcionadas",
+        "description": "Corregido el tamaño de la noticia destacada para que todas las portadas mantengan una altura uniforme."
+      },
       {
         "title": "Acceso directo a tus Datos Físicos",
         "description": "Al pulsar en Perfil dentro de Ajustes entras directamente al editor de tus datos físicos y objetivos sin pasos extra."
-      },
-      {
-        "title": "Selectores y modales móviles optimizados",
-        "description": "Mejor adaptación visual de los paneles deslizantes desde abajo con soporte para gestos y notch."
       }
     ]
   }

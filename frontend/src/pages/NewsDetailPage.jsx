@@ -575,7 +575,7 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
               <NewsCoverImage
                 article={article}
                 alt={article.title}
-                className="w-full h-full object-cover object-center"
+                className="absolute inset-0 w-full h-full object-cover object-center"
                 loading="eager"
               />
             </div>
@@ -775,7 +775,7 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
                     <NewsCoverImage
                       article={rel}
                       alt={rel.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       loading="lazy"
                     />
                     <span className="absolute top-2 left-2 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-black/70 backdrop-blur-sm text-white">
