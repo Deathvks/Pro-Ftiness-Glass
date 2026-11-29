@@ -571,7 +571,7 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
         {/* FOTO PRINCIPAL / CABECERA CON PIE DE FOTO */}
         {article.image_url && (
           <figure className="my-6">
-            <div className="relative w-full aspect-[16/9] sm:aspect-[21/9] md:aspect-[16/9] max-h-[380px] sm:max-h-[420px] rounded-2xl overflow-hidden bg-black/10 shadow-md ring-1 ring-black/10 dark:ring-white/10">
+            <div className="relative w-full min-h-[200px] sm:min-h-[260px] aspect-[16/9] sm:aspect-[21/9] md:aspect-[16/9] max-h-[380px] sm:max-h-[420px] rounded-2xl overflow-hidden bg-black/10 shadow-md ring-1 ring-black/10 dark:ring-white/10">
               <NewsCoverImage
                 article={article}
                 alt={article.title}

@@ -564,7 +564,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-6 items-stretch">
               
               {/* Portada en gran formato */}
-              <div className="lg:col-span-7 relative overflow-hidden bg-black/15 aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[360px] lg:h-full">
+              <div className="w-full lg:col-span-7 relative overflow-hidden bg-black/15 min-h-[220px] sm:min-h-[300px] aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[360px] lg:h-full">
                 <NewsCoverImage
                   article={featuredArticle}
                   alt={featuredArticle.title}

@@ -1,13 +1,13 @@
 {
-  "version": "7.18.27",
-  "releaseNotes": "Actualización v7.18.27: corrección del tamaño de portada en Noticias destacadas y ajustes visuales en la navegación.",
+  "version": "7.18.28",
+  "releaseNotes": "Actualización v7.18.28: corrección visual de portadas en Noticias destacadas para móvil y escritorio.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.27)",
-    "subtitle": "Mejor proporción visual en Guías y Noticias, acceso directo y modales adaptados.",
+    "title": "Novedades Pro Fitness Glass (v7.18.28)",
+    "subtitle": "Mejor proporción visual en Guías y Noticias en todos los dispositivos.",
     "features": [
       {
         "title": "Portadas de Noticias proporcionadas",
-        "description": "Corregido el tamaño de la noticia destacada para que todas las portadas mantengan una altura uniforme."
+        "description": "Corregido el tamaño y visibilidad de la noticia destacada tanto en móvil como en escritorio."
       },
       {
         "title": "Acceso directo a tus Datos Físicos",
