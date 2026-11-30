@@ -137,7 +137,8 @@ export const useLocalNotifications = () => {
           body: randomMsg.body,
           id: 2000 + i,
           schedule: { at: scheduleDate },
-          sound: 'beep.wav',
+          smallIcon: 'ic_notification',
+          iconColor: '#00E676',
           actionTypeId: '',
           extra: { retentionChannel: 'local_capacitor_engagement', url: '/routines' }
         });
@@ -167,6 +168,8 @@ export const useLocalNotifications = () => {
           body: 'Aún no has hecho login diario. ¡Entra y recoge tu XP!',
           id: ID_LOGIN_REMINDER,
           schedule: { at: xpDate },
+          smallIcon: 'ic_notification',
+          iconColor: '#00E676',
           extra: { retentionChannel: 'local_capacitor_daily', url: '/hub' },
         });
       }
@@ -187,6 +190,8 @@ export const useLocalNotifications = () => {
           body: 'Registra tus comidas para no perder de vista tus objetivos calóricos.',
           id: ID_MEAL_REMINDER,
           schedule: { at: mealDate },
+          smallIcon: 'ic_notification',
+          iconColor: '#00E676',
           extra: { retentionChannel: 'local_capacitor_daily', url: '/nutrition' },
         });
       }

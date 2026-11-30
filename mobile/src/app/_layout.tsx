@@ -419,7 +419,16 @@ export default function RootLayout() {
         });
       }
       const rawUrl = rawData?.url;
-      const target = typeof rawUrl === 'string' && rawUrl.startsWith('/') ? rawUrl : '/notifications';
+      let target: string | { pathname: string; params?: Record<string, string> } = '/notifications';
+      if (typeof rawUrl === 'string' && rawUrl.trim().length > 0) {
+        const candidateUrl = rawUrl.startsWith('/') ? `https://profitnessglass.es${rawUrl}` : rawUrl;
+        const resolved = resolveDeepLink(candidateUrl);
+        if (resolved) {
+          target = resolved.params ? { pathname: resolved.pathname, params: resolved.params } : resolved.pathname;
+        } else if (rawUrl.startsWith('/')) {
+          target = rawUrl;
+        }
+      }
       try {
         router.push(target as any);
       } catch {}

@@ -124,8 +124,17 @@ export function resolveDeepLink(rawUrl: string | null | undefined): ResolvedDeep
   if (lowerNormalized === '/forgot-password' || lowerNormalized === '/forgotpassword') {
     return { pathname: '/forgot-password' };
   }
-  if (normalized === '/dashboard') {
+  if (normalized === '/' && queryParams.view === 'securityDashboard') {
+    return { pathname: '/settings' };
+  }
+  if (normalized === '/' || normalized === '/dashboard') {
     return { pathname: '/(tabs)' };
+  }
+  if (normalized === '/hub/progress') {
+    return {
+      pathname: '/progress',
+      params: queryParams.tab ? { tab: queryParams.tab } : undefined,
+    };
   }
   if (normalized === '/routines' || normalized === '/nutrition' || normalized === '/social' || normalized === '/hub') {
     return { pathname: `/(tabs)${normalized}` };

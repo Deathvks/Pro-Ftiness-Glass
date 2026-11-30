@@ -1,4 +1,4 @@
-const { withAppBuildGradle, withProjectBuildGradle } = require('expo/config-plugins');
+const { withAndroidManifest, withAppBuildGradle, withProjectBuildGradle } = require('expo/config-plugins');
 
 const ROOT_MARKER = '// [withLocalAndroidBuild]';
 const APP_MARKER = '// [withLocalAndroidBuild:app]';
@@ -98,6 +98,25 @@ module.exports = function withLocalAndroidBuild(config) {
   config = withAppBuildGradle(config, modConfig => {
     if (modConfig.modResults.language === 'groovy') {
       modConfig.modResults.contents = patchAppBuildGradle(modConfig.modResults.contents);
+    }
+    return modConfig;
+  });
+
+  config = withAndroidManifest(config, modConfig => {
+    const app = modConfig.modResults.manifest?.application?.[0];
+    const mainActivity = app?.activity?.find(act => act?.$?.['android:name'] === '.MainActivity');
+    if (mainActivity) {
+      mainActivity['intent-filter'] = mainActivity['intent-filter'] || [];
+      const hasFcmFilter = mainActivity['intent-filter'].some(filter =>
+        Array.isArray(filter.action) &&
+        filter.action.some(act => act?.$?.['android:name'] === 'FCM_PLUGIN_ACTIVITY')
+      );
+      if (!hasFcmFilter) {
+        mainActivity['intent-filter'].push({
+          action: [{ $: { 'android:name': 'FCM_PLUGIN_ACTIVITY' } }],
+          category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }],
+        });
+      }
     }
     return modConfig;
   });

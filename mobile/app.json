@@ -114,6 +114,7 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/images/ic_notification.png",
           "color": "#22c55e"
         }
       ],
