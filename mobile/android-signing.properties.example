@@ -1,0 +1,8 @@
+# Copia este archivo como mobile/android-signing.properties (ignorado por Git)
+# Obten el archivo .jks y estos datos ejecutando en mobile/:
+#   npx eas-cli credentials -p android
+#   -> production -> Keystore -> Download existing keystore
+storeFile=@deathvks__mobile.jks
+storePassword=TU_KEYSTORE_PASSWORD
+keyAlias=TU_KEY_ALIAS
+keyPassword=TU_KEY_PASSWORD

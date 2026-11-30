@@ -117,7 +117,8 @@
           "color": "#22c55e"
         }
       ],
-      "./plugins/withNativeRestTimer"
+      "./plugins/withNativeRestTimer",
+      "./plugins/withLocalAndroidBuild"
     ],
     "experiments": {
       "typedRoutes": true,
