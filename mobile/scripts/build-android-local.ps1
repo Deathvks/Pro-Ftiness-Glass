@@ -55,7 +55,7 @@ if ($Prebuild -or -not (Test-Path $androidDir)) {
     $prebuildArgs += '--clean'
   }
   npx @prebuildArgs
-  git -C (Split-Path $MobileDir -Parent) checkout -- mobile/package.json 2>$null
+  node -e "const fs=require('fs'),p='package.json',j=JSON.parse(fs.readFileSync(p,'utf8'));if(j.scripts){j.scripts.android='expo start --android';j.scripts.ios='expo start --ios';fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n');}"
 }
 
 $gradleTask = if ($Format -eq 'aab') { 'bundleRelease' } else { 'assembleRelease' }
