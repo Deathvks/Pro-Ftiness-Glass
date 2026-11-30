@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, Check, Droplets, Mail, Monitor, Pencil, Plus, RefreshCw, Smartphone, Snowflake, Sparkles, Sun, Trash2, Users, X } from 'lucide-react-native';
+import { Bell, Camera, Check, Droplets, Globe, Lock, Mail, Pencil, Plus, RefreshCw, Smartphone, Snowflake, Sparkles, Sun, Trash2, Users, X } from 'lucide-react-native';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { adminWrite, createUser, deleteUser, getAllUsers, updateUser } from '@/services/adminService';
 import useAppStore from '@/store/useAppStore';
@@ -20,7 +20,7 @@ type AdminUser = {
   goal?: string; height?: number; age?: number; routineCount?: number; workoutCount?: number; nutritionCount?: number;
   profile_image_url?: string;
   hasChristmasBadge?: boolean; hasChristmasTheme?: boolean; hasChristmasMission?: boolean;
-  hasVoluntaryPush?: boolean; hasVoluntaryEmail?: boolean; pushSubCount?: number;
+  hasVoluntaryPush?: boolean; hasVoluntaryEmail?: boolean; hasTrainingEmail?: boolean; onlyMandatoryNotifications?: boolean; pushSubCount?: number;
   google_id?: string; discord_id?: string; x_id?: string; github_id?: string; spotify_id?: string; facebook_id?: string;
 };
 const roles = [['user', 'Usuario'], ['trainer', 'Entrenador'], ['admin', 'Administrador']] as const;
@@ -35,13 +35,40 @@ const unlocks = [
   { label: 'Océano', count: 7, icon: Droplets, color: '#0ea5e9' },
 ] as const;
 const providers = [['google_id', 'Google'], ['discord_id', 'Discord'], ['x_id', 'X'], ['github_id', 'GitHub'], ['spotify_id', 'Spotify'], ['facebook_id', 'Facebook']] as const;
-const platformNames: Record<string, string> = { app: 'App nativa', pwa: 'PWA', mobile: 'Web móvil', desktop: 'Escritorio', web: 'Web' };
+const formatOsLabel = (os?: string | null, device?: string | null) => {
+  if (os === 'android') return 'Android';
+  if (os === 'ios') return 'iOS';
+  if (os === 'web') return device === 'pwa' ? 'PWA' : 'Web';
+  if (device === 'app') return 'App';
+  if (device === 'pwa') return 'PWA';
+  return null;
+};
+const getPlatformVisual = (device?: string | null) => {
+  if (device === 'app') return { bg: '#22c55e', label: 'App Android Nativa', Icon: Smartphone };
+  if (device === 'pwa') return { bg: '#a855f7', label: 'Web App (PWA)', Icon: Smartphone };
+  if (device === 'mobile' || device === 'tablet') return { bg: '#334155', label: 'Web (Móvil)', Icon: Globe };
+  return { bg: '#3b82f6', label: 'Web (Desktop)', Icon: Globe };
+};
+const formatAccurateOfflineDistance = (lastSeen?: string, nowMs = Date.now()) => {
+  if (!lastSeen) return 'Sin actividad';
+  const parsed = Date.parse(lastSeen);
+  if (!parsed) return 'Sin actividad';
+  const diffMs = Math.max(0, nowMs - parsed);
+  const totalMinutes = Math.floor(diffMs / 60000);
+  if (totalMinutes < 60) return `hace ${Math.max(1, totalMinutes)} min`;
+  const totalHours = Math.floor(diffMs / 3600000);
+  if (totalHours < 24) return `hace ${totalHours} h`;
+  const days = Math.floor(totalHours / 24);
+  const remHours = totalHours % 24;
+  if (totalHours < 72) return remHours > 0 ? `hace ${days}d ${remHours}h` : `hace ${days} días`;
+  return `hace ${days} días`;
+};
 const filterField = { flexBasis: '46%' as const, flexGrow: 1 };
 
 export default function AdminUsers() {
   return <>
     <AdminSystemBar />
-    <AdminLoad<AdminUser[]> load={getAllUsers}>{(users, reload) => <UserDirectory users={users} reload={reload} />}</AdminLoad>
+    <AdminLoad<AdminUser[]> load={getAllUsers} refreshMs={15000}>{(users, reload) => <UserDirectory users={users} reload={reload} />}</AdminLoad>
   </>;
 }
 
@@ -61,13 +88,29 @@ function UserDirectory({ users, reload }: { users: AdminUser[]; reload: () => vo
   const [editor, setEditor] = useState<{ user?: AdminUser; photo?: boolean } | null>(null);
   const { busy, run } = useAdminAction();
   const regularUsers = users.filter(user => !['admin', 'trainer', 'entrenador'].includes(user.role));
-  const consentStats = {
-    total: regularUsers.length,
-    voluntaryAny: regularUsers.filter(u => Boolean(u.hasVoluntaryPush) || Boolean(u.hasVoluntaryEmail)).length,
-    voluntaryPush: regularUsers.filter(u => Boolean(u.hasVoluntaryPush)).length,
-    voluntaryEmail: regularUsers.filter(u => Boolean(u.hasVoluntaryEmail)).length,
-    onlyMandatory: regularUsers.filter(u => !u.hasVoluntaryPush && !u.hasVoluntaryEmail).length,
-  };
+  const consentStats = (() => {
+    const total = regularUsers.length;
+    const voluntaryAny = regularUsers.filter(u => Boolean(u.hasVoluntaryPush) || Boolean(u.hasVoluntaryEmail)).length;
+    const voluntaryPush = regularUsers.filter(u => Boolean(u.hasVoluntaryPush)).length;
+    const voluntaryPushWithDevice = regularUsers.filter(u => Boolean(u.hasVoluntaryPush) && Number(u.pushSubCount || 0) > 0).length;
+    const voluntaryEmail = regularUsers.filter(u => Boolean(u.hasVoluntaryEmail)).length;
+    const voluntaryTrainingEmail = regularUsers.filter(u => Boolean(u.hasTrainingEmail)).length;
+    const onlyMandatory = regularUsers.filter(u => !u.hasVoluntaryPush && !u.hasVoluntaryEmail).length;
+    const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
+    return {
+      total,
+      voluntaryAny,
+      voluntaryAnyPct: pct(voluntaryAny),
+      voluntaryPush,
+      voluntaryPushPct: pct(voluntaryPush),
+      voluntaryPushWithDevice,
+      voluntaryEmail,
+      voluntaryTrainingEmail,
+      voluntaryEmailPct: pct(voluntaryEmail),
+      onlyMandatory,
+      onlyMandatoryPct: pct(onlyMandatory),
+    };
+  })();
   const funnel = regularUsers.filter(user => !period || dateValue(user.createdAt) >= now - period * 86_400_000);
   const funnelUsers = new Set(funnel.map(user => user.id));
   const stages: Record<string, (user: AdminUser) => boolean> = {
@@ -154,8 +197,8 @@ function UserDirectory({ users, reload }: { users: AdminUser[]; reload: () => vo
   return (
     <>
       <AdminTiles tiles={[
-        { label: 'Total usuarios', value: users.length, icon: Users },
-        { label: 'Navidad', value: christmasUsersCount, detail: `${christmasClaimedCount} reclamados`, icon: Snowflake, color: '#e11d48' },
+        { label: 'Total usuarios', value: users.length, icon: Users, onPress: () => { setStage('all'); setConsentFilter('all'); setChristmasFilter('all'); setVersionFilter('all'); } },
+        { label: 'Navidad', value: christmasUsersCount, detail: `${christmasClaimedCount} reclamados · Pulsa para filtrar`, icon: Snowflake, color: '#e11d48', onPress: () => setChristmasFilter(prev => prev === 'has' ? 'all' : 'has') },
         ...unlocks.map(({ label, count, icon, color }) => ({ label, icon, color, value: users.filter(user => user.role === 'admin' || (user.referralCount ?? 0) >= count).length })),
       ]} />
       <AdminCard title="Embudo de activación y abandono">
@@ -168,7 +211,9 @@ function UserDirectory({ users, reload }: { users: AdminUser[]; reload: () => vo
             <AdminMeter label={step.label} value={percent} color={step.color} />
             <View style={styles.toggle}>
               <View style={{ flex: 1 }}><AdminText secondary>{step.detail} · {step.count}</AdminText></View>
-              <AdminBadge tone={stage === step.id ? 'accent' : 'neutral'}>{funnel.filter(stages[step.id]).length} pendientes</AdminBadge>
+              <Pressable accessibilityRole="button" onPress={() => setStage(prev => prev === step.id ? 'all' : step.id)}>
+                <AdminBadge tone={stage === step.id ? 'accent' : 'neutral'}>{funnel.filter(stages[step.id]).length} pendientes</AdminBadge>
+              </Pressable>
             </View>
           </View>;
         })}
@@ -176,12 +221,40 @@ function UserDirectory({ users, reload }: { users: AdminUser[]; reload: () => vo
         <AdminSelect label="Filtrar por etapa" options={[[ 'all', 'Todas las etapas'], ...steps.map(step => [step.id, 'Pendientes · ' + step.label] as const)]} value={stage} onChange={setStage} />
       </AdminCard>
       <AdminCard title="Consentimiento de notificaciones (Push / Email)">
-        <AdminText secondary>
-          Voluntarias (Push/Email): {consentStats.voluntaryAny} · Solo obligatorias: {consentStats.onlyMandatory}
-        </AdminText>
-        <AdminText secondary>
-          Push activas: {consentStats.voluntaryPush} · Email voluntario: {consentStats.voluntaryEmail} (sobre {consentStats.total} usuarios)
-        </AdminText>
+        <AdminTiles tiles={[
+          {
+            label: `Con voluntarias (${consentStats.voluntaryAnyPct}%)`,
+            value: consentStats.voluntaryAny,
+            icon: Bell,
+            detail: 'Push o Email activado · Pulsa para filtrar',
+            color: '#10b981',
+            onPress: () => setConsentFilter(prev => prev === 'voluntary_any' ? 'all' : 'voluntary_any'),
+          },
+          {
+            label: `Push voluntarias (${consentStats.voluntaryPushPct}%)`,
+            value: consentStats.voluntaryPush,
+            icon: Smartphone,
+            detail: `${consentStats.voluntaryPushWithDevice} con dispositivo push activo`,
+            color: '#6366f1',
+            onPress: () => setConsentFilter(prev => prev === 'voluntary_push' ? 'all' : 'voluntary_push'),
+          },
+          {
+            label: `Email voluntarias (${consentStats.voluntaryEmailPct}%)`,
+            value: consentStats.voluntaryEmail,
+            icon: Mail,
+            detail: `${consentStats.voluntaryTrainingEmail} autorizados entreno (Retención)`,
+            color: '#0ea5e9',
+            onPress: () => setConsentFilter(prev => prev === 'voluntary_email' ? 'all' : 'voluntary_email'),
+          },
+          {
+            label: `Solo obligatorias (${consentStats.onlyMandatoryPct}%)`,
+            value: consentStats.onlyMandatory,
+            icon: Lock,
+            detail: 'Sin avisos voluntarios Push ni Email',
+            color: '#f59e0b',
+            onPress: () => setConsentFilter(prev => prev === 'only_mandatory' ? 'all' : 'only_mandatory'),
+          },
+        ]} />
         <AdminSelect
           label="Filtrar por avisos"
           options={[
@@ -212,17 +285,46 @@ function UserDirectory({ users, reload }: { users: AdminUser[]; reload: () => vo
       </AdminCard>
       <AdminCard title="Versiones y canal Beta">
         <AdminText secondary>
-          En Beta: {betaCount} · Con versión detectada: {trackedCount} · Sin versión: {Math.max(0, users.length - trackedCount)}
+          Pulsa un chip para filtrar el directorio · En Beta: {betaCount} · Detectadas: {trackedCount} · Sin versión: {Math.max(0, users.length - trackedCount)}
         </AdminText>
-        {versionBreakdown.length > 0 && (
-          <View style={userCardStyles.tags}>
-            {versionBreakdown.map(item => (
-              <AdminBadge key={item.version} tone={/(?:^|[-.])(beta|alpha|rc)(?:[.-]|\d|$)/i.test(item.version) ? 'warning' : 'blue'}>
-                v{item.version} · {item.count}
-              </AdminBadge>
-            ))}
-          </View>
-        )}
+        <View style={userCardStyles.tags}>
+          <Pressable accessibilityRole="button" onPress={() => setVersionFilter(prev => prev === 'beta' ? 'all' : 'beta')}>
+            <AdminBadge tone={versionFilter === 'beta' ? 'accent' : 'warning'}>En Beta · {betaCount}</AdminBadge>
+          </Pressable>
+          {versionBreakdown.map(item => {
+            const key = `ver:${item.version}`;
+            const active = versionFilter === key;
+            const isBetaVer = /(?:^|[-.])(beta|alpha|rc)(?:[.-]|\d|$)/i.test(item.version);
+            return (
+              <Pressable key={item.version} accessibilityRole="button" onPress={() => setVersionFilter(prev => prev === key ? 'all' : key)}>
+                <AdminBadge tone={active ? 'accent' : isBetaVer ? 'warning' : 'blue'}>
+                  {isBetaVer ? `Beta · v${item.version}` : `v${item.version}`} · {item.count}
+                </AdminBadge>
+              </Pressable>
+            );
+          })}
+          <Pressable accessibilityRole="button" onPress={() => setVersionFilter(prev => prev === 'unknown' ? 'all' : 'unknown')}>
+            <AdminBadge tone={versionFilter === 'unknown' ? 'accent' : 'neutral'}>Sin versión · {Math.max(0, users.length - trackedCount)}</AdminBadge>
+          </Pressable>
+          {versionFilter !== 'all' && (
+            <Pressable accessibilityRole="button" onPress={() => setVersionFilter('all')}>
+              <AdminBadge tone="danger">Quitar filtro</AdminBadge>
+            </Pressable>
+          )}
+        </View>
+      </AdminCard>
+      <AdminCard title="Origen de conexión">
+        <View style={userCardStyles.tags}>
+          {(['app', 'pwa', 'mobile', 'desktop'] as const).map(key => {
+            const { bg, label, Icon } = getPlatformVisual(key);
+            return (
+              <Pressable key={key} accessibilityRole="button" onPress={() => setDevice(prev => prev === key ? 'all' : (key === 'desktop' ? 'web' : key))} style={userCardStyles.legendItem}>
+                <View style={[userCardStyles.platformDot, { backgroundColor: bg }]}><Icon size={10} color="#fff" /></View>
+                <AdminText secondary>{label}</AdminText>
+              </Pressable>
+            );
+          })}
+        </View>
       </AdminCard>
       <AdminCard title="Gestión de usuarios">
         <View style={styles.actions}>
@@ -276,7 +378,9 @@ function UserSummaryCard({ user, online, profileComplete, onEdit, onPhoto, onDel
   const trainer = ['trainer', 'entrenador'].includes(user.role);
   const provider = providers.find(([field]) => user[field])?.[1];
   const device = user.latest_device ?? 'web';
-  const DeviceIcon = ['app', 'pwa', 'mobile'].includes(device) ? Smartphone : Monitor;
+  const platform = getPlatformVisual(device);
+  const PlatformIcon = platform.Icon;
+  const osLabel = formatOsLabel(user.latest_app_os, device);
   const verificationColor = user.is_verified ? '#166534' : '#b91c1c';
   const Verification = user.is_verified ? Check : X;
   const divider = { borderTopColor: colors.border };
@@ -292,8 +396,8 @@ function UserSummaryCard({ user, online, profileComplete, onEdit, onPhoto, onDel
             <View accessible accessibilityLabel={'Inicio de sesión con ' + (provider ?? 'correo')} style={[userCardStyles.miniMark, miniBackground]}>
               {provider ? <Text style={[userCardStyles.provider, { color: colors.text }]}>{provider[0]}</Text> : <Mail size={9} color={colors.textSecondary} />}
             </View>
-            <View accessible accessibilityLabel={platformNames[device] ?? device} style={[userCardStyles.miniMark, miniBackground]}>
-              <DeviceIcon size={9} color={colors.textSecondary} />
+            <View accessible accessibilityLabel={platform.label} style={[userCardStyles.platformDot, { backgroundColor: platform.bg, borderColor: colors.card, borderWidth: 1 }]}>
+              <PlatformIcon size={9} color="#fff" />
             </View>
           </View>
         </Pressable>
@@ -316,7 +420,9 @@ function UserSummaryCard({ user, online, profileComplete, onEdit, onPhoto, onDel
           )}
           {(user.beta_version || user.latest_app_version) && (
             <AdminBadge tone={user.is_beta ? 'warning' : 'blue'}>
-              {user.is_beta ? `Beta · v${user.beta_version || user.latest_app_version}` : `v${user.latest_app_version}`}
+              {user.is_beta
+                ? `Beta · v${user.beta_version || user.latest_app_version}${osLabel ? ` · ${osLabel}` : ''}`
+                : `v${user.latest_app_version}${osLabel ? ` · ${osLabel}` : ''}`}
             </AdminBadge>
           )}
         </View>
@@ -332,7 +438,7 @@ function UserSummaryCard({ user, online, profileComplete, onEdit, onPhoto, onDel
           <View style={userCardStyles.activity}>
             <View style={[userCardStyles.statusDot, { backgroundColor: online ? colors.success : colors.textMuted }]} />
             <Text numberOfLines={1} style={[userCardStyles.smallText, { color: colors.textSecondary }]}>
-              {online ? 'En línea' : user.lastSeen ? adminDate(user.lastSeen) : 'Sin actividad'}
+              {online ? 'Online' : formatAccurateOfflineDistance(user.lastSeen)}
             </Text>
           </View>
         </View>
@@ -362,6 +468,11 @@ function UserSummaryCard({ user, online, profileComplete, onEdit, onPhoto, onDel
         <AdminBadge tone={user.routineCount ? 'blue' : 'neutral'}>Rutinas {user.routineCount ?? 0}</AdminBadge>
         <AdminBadge tone={user.workoutCount ? 'violet' : 'neutral'}>Entrenos {user.workoutCount ?? 0}</AdminBadge>
         <AdminBadge tone={user.nutritionCount ? 'warning' : 'neutral'}>Comidas {user.nutritionCount ?? 0}</AdminBadge>
+        {!!user.hasVoluntaryPush && <AdminBadge tone="accent">Push ✓</AdminBadge>}
+        {!!user.hasVoluntaryEmail && <AdminBadge tone="blue">Email ✓</AdminBadge>}
+        {(Boolean(user.onlyMandatoryNotifications) || (!user.hasVoluntaryPush && !user.hasVoluntaryEmail)) && (
+          <AdminBadge tone="neutral">Solo oblig.</AdminBadge>
+        )}
       </View>
     </AdminCard>
   );
@@ -377,6 +488,8 @@ const userCardStyles = StyleSheet.create({
   avatarMarks: { position: 'absolute', right: 0, bottom: 0, flexDirection: 'row', gap: 1 },
   cameraMark: { position: 'absolute', left: 0, top: 0, width: 16, height: 16, borderRadius: 8, backgroundColor: '#c2410c', alignItems: 'center', justifyContent: 'center' },
   miniMark: { borderRadius: 9, borderWidth: 1, width: 15, height: 15, alignItems: 'center', justifyContent: 'center' },
+  platformDot: { borderRadius: 9, width: 17, height: 17, alignItems: 'center', justifyContent: 'center' },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 2 },
   provider: { fontSize: 11, fontWeight: '800', includeFontPadding: false },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   band: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },

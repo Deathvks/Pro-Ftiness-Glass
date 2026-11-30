@@ -7,7 +7,7 @@ import { useAppColors } from '@/hooks/useAppColors';
 import { getSetting, updateSetting } from '@/services/adminService';
 import apiClient, { BACKEND_BASE_URL } from '@/services/apiClient';
 import { deleteExercise, importYouTubePlaylist, updateExercise } from '@/services/exerciseService';
-import { AdminButton, AdminCard, AdminEditor, AdminInput, AdminLoad, AdminRecords, AdminText, adminSearch, confirmAdmin, styles, useAdminAction } from './AdminUI';
+import { AdminButton, AdminCard, AdminEditor, AdminInput, AdminLoad, AdminRecords, AdminText, AdminToggle, adminSearch, confirmAdmin, styles, useAdminAction } from './AdminUI';
 import { AdminBadge, AdminIconButton, AdminSelect } from './AdminControls';
 
 type Exercise = { id: number; name: string; muscle_group?: string; category?: string; equipment?: string; video_url?: string; description?: string; images?: string[]; image_url_start?: string; image_url_end?: string };
@@ -17,6 +17,10 @@ const loadExercises = () => apiClient('/exercise-list/exercises');
 const loadPlaylist = () => getSetting('admin_youtube_playlist');
 
 const isShort = (exercise: Exercise) => /short/i.test(exercise.name) || /\/shorts\//i.test(exercise.video_url ?? '');
+const extractYoutubeId = (url: string) => {
+  const match = url.trim().match(/(?:youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?.*v=|shorts\/|live\/|&v=)([a-zA-Z0-9_-]{11})/);
+  return match ? match[1] : null;
+};
 const displayName = (exercise: Exercise) => exercise.name.replace(/#shorts?/gi, '').trim() || exercise.name;
 const muscleGroups = (exercise: Exercise) => (exercise.muscle_group || 'Otro').split(',').map(group => group.trim()).filter(Boolean);
 
@@ -63,7 +67,7 @@ export default function AdminExercises({ trainerMode = false }: { trainerMode?: 
           <Pressable accessible={false} onPress={() => setDetail(row)}
             style={({ pressed }) => pressed && exerciseStyles.pressed}>
             <View pointerEvents="none" style={[exerciseStyles.cover, { aspectRatio: mediaAspect(row), backgroundColor: colors.border }]}>
-              <ExerciseMediaPreview item={row} staticOnly fitMode="cover" showImageCounter={false} />
+              <ExerciseMediaPreview item={row} forceImageMode fitMode="cover" showImageCounter={false} />
               <View style={exerciseStyles.coverTags}>
                 {muscleGroups(row).map((group, index) => <Text key={index} style={exerciseStyles.coverTag}>{group}</Text>)}
                 {isShort(row) && <Text style={[exerciseStyles.coverTag, exerciseStyles.shortTag]}>Short</Text>}
@@ -92,6 +96,31 @@ export default function AdminExercises({ trainerMode = false }: { trainerMode?: 
         <View style={styles.actions}>
           <AdminButton icon={Pencil} label="Editar ejercicio" variant="primary" onPress={() => { setDetail(undefined); setEditor(detail); }} />
           {!!detail.video_url && /^https?:\/\//i.test(detail.video_url) && <AdminButton icon={Play} label="Abrir vídeo" onPress={() => void run(() => Linking.openURL(detail.video_url!))} />}
+          {!trainerMode && (
+            <AdminButton
+              icon={Trash2}
+              label="Eliminar"
+              variant="danger"
+              disabled={busy}
+              onPress={() => {
+                const target = detail;
+                confirmAdmin(
+                  'Eliminar ejercicio',
+                  `Se eliminará «${displayName(target)}» del catálogo general. Esto afectará a las rutinas que lo incluyan.`,
+                  () =>
+                    void run(
+                      () => deleteExercise(target.id),
+                      'Ejercicio eliminado.',
+                      () => {
+                        setDetail(undefined);
+                        reload();
+                      }
+                    ),
+                  'Eliminar'
+                );
+              }}
+            />
+          )}
         </View>
       </AdminEditor>}
       {!!editor && <ExerciseEditor exercise={editor} trainerMode={trainerMode} onClose={() => setEditor(undefined)} onSave={() => { setEditor(undefined); reload(); }} />}
@@ -166,6 +195,7 @@ function ExerciseEditor({ exercise, trainerMode, onClose, onSave }: { exercise: 
   const [equipment, setEquipment] = useState(exercise.equipment ?? '');
   const [description, setDescription] = useState(exercise.description ?? '');
   const [video, setVideo] = useState(exercise.video_url ?? '');
+  const [isShortVideo, setIsShortVideo] = useState(() => isShort(exercise));
   const [photos, setPhotos] = useState<ExercisePhoto[]>(() =>
     (Array.isArray(exercise.images) ? exercise.images : [exercise.image_url_start, exercise.image_url_end]).filter((uri): uri is string => Boolean(uri)).map(uri => ({ uri })));
   const { busy, run } = useAdminAction();
@@ -179,7 +209,12 @@ function ExerciseEditor({ exercise, trainerMode, onClose, onSave }: { exercise: 
 
   function addPhoto() {
     void run(async () => {
-      const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.85 });
+      const picked = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [4, 5],
+        quality: 0.85,
+      });
       if (!picked.canceled) setPhotos(items => items.length >= 10 ? items : [...items, { uri: picked.assets[0].uri, asset: picked.assets[0] }]);
     });
   }
@@ -206,7 +241,18 @@ function ExerciseEditor({ exercise, trainerMode, onClose, onSave }: { exercise: 
     })) {
       payload.append(key, value.trim());
     }
-    if (!trainerMode) payload.append('video_url', video.trim());
+    if (!trainerMode) {
+      let finalVideoUrl = video.trim();
+      if (finalVideoUrl && /youtube|youtu\.be/i.test(finalVideoUrl)) {
+        const vidId = extractYoutubeId(finalVideoUrl);
+        if (vidId) {
+          finalVideoUrl = isShortVideo
+            ? `https://www.youtube.com/shorts/${vidId}`
+            : `https://www.youtube.com/watch?v=${vidId}`;
+        }
+      }
+      payload.append('video_url', finalVideoUrl);
+    }
     const order = photos.map(({ uri, asset }) => {
       if (!asset) {
         existing.push(uri);
@@ -227,7 +273,12 @@ function ExerciseEditor({ exercise, trainerMode, onClose, onSave }: { exercise: 
     <AdminInput label="Categoría" value={category} onChangeText={setCategory} />
     <AdminInput label="Equipamiento" value={equipment} onChangeText={setEquipment} />
     <AdminInput label="Descripción técnica" value={description} onChangeText={setDescription} multiline />
-    {!trainerMode && <AdminInput label="URL del vídeo" value={video} onChangeText={setVideo} autoCapitalize="none" keyboardType="url" />}
+    {!trainerMode && (
+      <>
+        <AdminInput label="URL del vídeo" value={video} onChangeText={setVideo} autoCapitalize="none" keyboardType="url" />
+        <AdminToggle label="Formato YouTube Short (9:16)" value={isShortVideo} onChange={setIsShortVideo} />
+      </>
+    )}
     <AdminText strong>Imágenes ({photos.length}/10)</AdminText>
     {photos.map((photo, index) => <View key={`${photo.uri}-${index}`} style={styles.actions}>
       <Image source={{ uri: mediaUrl(photo.uri) }} accessibilityLabel={`Imagen ${index + 1}`} style={{ width: 56, height: 56, borderRadius: 10 }} />

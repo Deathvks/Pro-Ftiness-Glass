@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Image, Linking, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Activity, Clock, Cpu, Database, FileCheck, FileWarning, HardDrive, Radio, RefreshCw, Star, Users, X, Zap } from 'lucide-react-native';
+import { Activity, Clock, Cpu, Database, FileCheck, FileWarning, HardDrive, Info, Layers, Radio, RefreshCw, Star, Users, X, Zap } from 'lucide-react-native';
 import apiClient, { BACKEND_BASE_URL } from '@/services/apiClient';
 import { adminWrite } from '@/services/adminService';
+import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import useAppStore from '@/store/useAppStore';
-import { AdminButton, AdminCard, AdminInput, AdminLoad, AdminMetrics, AdminRecords, AdminText, adminDate, adminSearch, confirmAdmin, styles, useAdminAction } from './AdminUI';
+import { AdminButton, AdminCard, AdminEditor, AdminInput, AdminLoad, AdminMetrics, AdminRecords, AdminText, adminDate, adminSearch, confirmAdmin, styles, useAdminAction } from './AdminUI';
 import { AdminBadge, AdminIconButton, AdminMeter, AdminSegments, AdminTiles } from './AdminControls';
 
 const loadReports = () => apiClient('/admin/reports');
@@ -14,7 +15,7 @@ const loadUploads = () => apiClient('/admin/upload-logs');
 const loadServer = () => apiClient('/admin/server-resources');
 
 type Report = { id: number; subject: string; description: string; category?: string; username: string; email?: string; created_at: string; deviceInfo?: string | Record<string, unknown>; images?: string[] };
-type Rating = { id: number; User?: { username?: string; name?: string }; rating: number; comment?: string; createdAt: string };
+type Rating = { id: number; User?: { id?: number; username?: string; name?: string; profile_image_url?: string | null; role?: string }; rating: number; comment?: string; createdAt: string };
 type Upload = { id: number; file_name: string; file_type?: string; status: string; createdAt: string; uploader_id?: number; cloudinary_url?: string; error_message?: string };
 
 const NODE_HEAP_LIMIT_MB = 512;
@@ -97,23 +98,57 @@ export function AdminReports() {
 
 export function AdminRatings() {
   const [score, setScore] = useState<number>(0);
-  return <AdminLoad<Rating[]> load={loadRatings}>{(ratings, reload) => <>
-    <AdminTiles tiles={[
-      { label: 'Valoraciones', value: ratings.length, icon: Users },
-      { label: 'Puntuación media', value: ratings.length ? (ratings.reduce((sum, row) => sum + Number(row.rating), 0) / ratings.length).toFixed(1) + ' / 5' : '—', icon: Star, color: '#f59e0b' },
-    ]} />
-    <AdminCard>
-      <View style={styles.toggle}><AdminText strong>Opiniones de la app</AdminText><AdminIconButton icon={RefreshCw} label="Actualizar valoraciones" onPress={reload} /></View>
-      <AdminSegments options={[[0, 'Todas'], ...[5, 4, 3, 2, 1].map(value => [value, `${value} ★`] as const)]} value={score} onChange={setScore} />
-    </AdminCard>
-    <AdminRecords key={score} items={ratings.filter(row => !score || Number(row.rating) === score)} keyFor={row => String(row.id)} render={row => (
-      <AdminCard title={row.User?.username || row.User?.name || 'Usuario'}>
-        <AdminBadge tone="warning">{'★'.repeat(Math.max(0, Math.min(5, Number(row.rating) || 0)))} · {row.rating} / 5</AdminBadge>
-        {!!row.comment && <AdminText>{row.comment}</AdminText>}
-        <AdminText secondary>{adminDate(row.createdAt)}</AdminText>
+  return <AdminLoad<Rating[]> load={loadRatings}>{(ratings, reload) => {
+    const total = ratings.length;
+    const avg = total ? (ratings.reduce((sum, row) => sum + Number(row.rating), 0) / total).toFixed(1) : '—';
+    return <>
+      <AdminTiles tiles={[
+        { label: 'Valoraciones', value: total, icon: Users },
+        { label: 'Puntuación media', value: avg === '—' ? '—' : `${avg} / 5`, icon: Star, color: '#f59e0b' },
+      ]} />
+      <AdminCard title="¿Cómo funciona el sistema de valoraciones?">
+        <AdminText secondary>• Se dispara automáticamente cada lunes desde las 10:00 AM al abrir la app.</AdminText>
+        <AdminText secondary>• En App Nativa muestra la reseña oficial de Google Play (In-App Review); en Web/PWA abre el modal 1–5★.</AdminText>
+        <AdminText secondary>• Si el usuario valora, no vuelve a aparecer; si descarta, espera 7 días.</AdminText>
       </AdminCard>
-    )} />
-  </>}</AdminLoad>;
+      <AdminCard title="Distribución por estrellas">
+        <View style={{ gap: 8 }}>
+          {[5, 4, 3, 2, 1].map(star => {
+            const count = ratings.filter(row => Number(row.rating) === star).length;
+            const pct = total ? Math.round((count / total) * 100) : 0;
+            return (
+              <View key={star} style={{ gap: 3 }}>
+                <View style={styles.toggle}>
+                  <AdminText strong>{`${star} ★`}</AdminText>
+                  <AdminText secondary>{`${count} (${pct}%)`}</AdminText>
+                </View>
+                <AdminMeter label={`${star} estrellas`} value={pct} color="#f59e0b" />
+              </View>
+            );
+          })}
+        </View>
+      </AdminCard>
+      <AdminCard>
+        <View style={styles.toggle}><AdminText strong>Opiniones de la app</AdminText><AdminIconButton icon={RefreshCw} label="Actualizar valoraciones" onPress={reload} /></View>
+        <AdminSegments options={[[0, 'Todas'], ...[5, 4, 3, 2, 1].map(value => [value, `${value} ★`] as const)]} value={score} onChange={setScore} />
+      </AdminCard>
+      <AdminRecords key={score} items={ratings.filter(row => !score || Number(row.rating) === score)} keyFor={row => String(row.id)} render={row => (
+        <AdminCard>
+          <View style={styles.toggle}>
+            <View style={[styles.actions, { flex: 1 }]}>
+              <SocialUserAvatar user={row.User || { username: 'Usuario' }} size={36} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <AdminText strong numberOfLines={1}>@{row.User?.username || row.User?.name || 'Usuario'}</AdminText>
+                <AdminText secondary>{adminDate(row.createdAt)}</AdminText>
+              </View>
+            </View>
+            <AdminBadge tone="warning">{'★'.repeat(Math.max(0, Math.min(5, Number(row.rating) || 0)))} · {row.rating}/5</AdminBadge>
+          </View>
+          {!!row.comment && <AdminText>{row.comment}</AdminText>}
+        </AdminCard>
+      )} />
+    </>;
+  }}</AdminLoad>;
 }
 
 export function AdminUploads() {
@@ -144,40 +179,106 @@ export function AdminUploads() {
 type ServerData = {
   timestamp: number;
   server: {
-    hostname: string; platform: string; release: string; uptimeSeconds: number; loadAvg: number[];
+    hostname: string; platform: string; arch?: string; release: string; uptimeSeconds: number; loadAvg: number[];
     cpu: { model: string; cores: number; usagePercent: number };
-    ram: { totalMB: number; usedMB: number; usagePercent: number };
+    ram: { totalMB: number; usedMB: number; freeMB?: number; usagePercent: number };
     swap: { totalMB: number; usedMB: number; usagePercent: number };
-    disk: { totalGB: string; usedGB: string; usagePercent: number };
+    disk: { totalGB: string; usedGB: string; freeGB?: string; usagePercent: number };
   };
   process: { pid: number; uptimeSeconds: number; nodeVersion: string; heapUsedMB: number; heapTotalMB: number; rssMB: number; gcAvailable: boolean };
   database: { dialect: string; status: string; latencyMs: number; name: string };
 };
 const duration = (seconds: number) => `${Math.floor(seconds / 86400)} d ${Math.floor(seconds / 3600) % 24} h ${Math.floor(seconds / 60) % 60} min`;
 
+const METRIC_EXPLANATIONS = {
+  vpsUptime: {
+    title: 'Tiempo Activo del Servidor (Uptime VPS)',
+    summary: 'Tiempo total ininterrumpido que lleva encendido el servidor en Clouding.io.',
+    detail: 'Indica la estabilidad global de la máquina Ubuntu y su hardware sin reinicios forzados.',
+  },
+  appUptime: {
+    title: 'Tiempo Activo de la App (Node.js)',
+    summary: 'Tiempo transcurrido desde el último arranque o reinicio del proceso Node.js.',
+    detail: 'Al publicar o reiniciar con PM2, este contador vuelve a cero en ~0,1s sin reiniciar el VPS.',
+  },
+  mysqlLatency: {
+    title: 'Latencia de Base de Datos (Ping MySQL)',
+    summary: 'Milisegundos que tarda MySQL 8 en responder una consulta en localhost.',
+    detail: 'Al estar MySQL en el mismo disco NVMe por loopback 127.0.0.1, la latencia habitual es 0–2 ms.',
+  },
+  loadAverage: {
+    title: 'Carga del Sistema (Load Average)',
+    summary: 'Promedio de procesos compitiendo por CPU en 1, 5 y 15 minutos.',
+    detail: 'Con 2 vCores, valores por debajo de 2.00 indican que el procesador atiende sin colas.',
+  },
+  cpu: {
+    title: 'Uso del Procesador (CPU)',
+    summary: 'Porcentaje instantáneo de uso de los 2 vCores dedicados.',
+    detail: 'Incluye compresión Zstd, peticiones Express y consultas SQL en tiempo real.',
+  },
+  ramVps: {
+    title: 'Memoria RAM y Swap del Servidor',
+    summary: 'Uso de los 4 GB de RAM dedicada + 2 GB de memoria Swap.',
+    detail: 'Aquí conviven Ubuntu, Caddy, MySQL 8 y Node.js. Mantener 1–2 GB libres es óptimo.',
+  },
+  nodeMemory: {
+    title: 'Memoria App Node.js (Límite 512 MB)',
+    summary: 'Memoria V8 usada frente al límite real configurado (--max-old-space-size=512).',
+    detail: 'V8 reserva memoria bajo demanda (heapTotal); el % se calcula siempre sobre 512 MB.',
+  },
+  disk: {
+    title: 'Almacenamiento NVMe SSD',
+    summary: 'Espacio ocupado y libre en disco NVMe para sistema, BD e imágenes.',
+    detail: 'Conviene vigilar el espacio libre para futuras copias de seguridad y caché.',
+  },
+} as const;
+type MetricInfoKey = keyof typeof METRIC_EXPLANATIONS;
+
 export function AdminServer() {
   const { busy, run } = useAdminAction();
-  const [auto, setAuto] = useState(false);
+  const [auto, setAuto] = useState(true);
+  const [infoKey, setInfoKey] = useState<MetricInfoKey | null>(null);
+  const activeInfo = infoKey ? METRIC_EXPLANATIONS[infoKey] : null;
+
   return <AdminLoad<ServerData> load={loadServer} refreshMs={auto ? 5000 : undefined}>{({ server, process, database, timestamp }, reload) => <>
     <AdminCard title="Recursos del servidor">
-      <AdminBadge tone="positive">{server.hostname}</AdminBadge>
-      <AdminText secondary>{server.platform} {server.release} · {adminDate(new Date(timestamp).toISOString())}</AdminText>
+      <View style={styles.actions}>
+        <AdminBadge tone="positive">{server.hostname}</AdminBadge>
+        <AdminBadge tone="accent">VPS Dedicado</AdminBadge>
+      </View>
+      <AdminText secondary>{server.platform} {server.arch ? `(${server.arch}) ` : ''}{server.release} · {adminDate(new Date(timestamp).toISOString())}</AdminText>
       <View style={styles.actions}>
         <AdminButton icon={Radio} label={auto ? 'Auto (5 s) activo' : 'Auto (5 s)'} variant={auto ? 'primary' : 'plain'} onPress={() => setAuto(value => !value)} />
         <AdminButton icon={RefreshCw} label="Refrescar" onPress={reload} />
       </View>
     </AdminCard>
     <AdminTiles tiles={[
-      { label: 'Tiempo activo del servidor', value: duration(server.uptimeSeconds), icon: Clock },
+      { label: 'Tiempo activo del servidor', value: duration(server.uptimeSeconds), icon: Clock, detail: 'Uptime del VPS' },
       { label: 'Tiempo activo de la app', value: duration(process.uptimeSeconds), icon: Zap, detail: `Node.js · PID ${process.pid}`, color: '#f59e0b' },
-      { label: 'Latencia MySQL', value: database.latencyMs >= 0 ? `${database.latencyMs} ms` : '—', icon: Database, color: '#22c55e' },
-      { label: 'Carga del sistema (1 min)', value: server.loadAvg[0] ?? '—', icon: Activity, color: '#0ea5e9' },
+      { label: 'Latencia MySQL', value: database.latencyMs >= 0 ? `${database.latencyMs} ms` : '—', icon: Database, detail: `BD ${database.name}`, color: '#22c55e' },
+      { label: 'Carga sistema (1/5/15m)', value: server.loadAvg[0] ?? '—', icon: Activity, detail: server.loadAvg.slice(0, 3).map(v => Number(v).toFixed(2)).join(' · '), color: '#0ea5e9' },
     ]} />
-    <ResourceCard icon={Cpu} title="Procesador (CPU)" percent={server.cpu.usagePercent} detail={`${server.cpu.model} · ${server.cpu.cores} núcleos`} />
-    <ResourceCard icon={Activity} title="Memoria RAM del servidor" percent={server.ram.usagePercent} detail={`${server.ram.usedMB} / ${server.ram.totalMB} MB`}>
-      <AdminText secondary>Swap · {server.swap.usedMB} / {server.swap.totalMB} MB</AdminText>
+    <AdminCard title="Explicación rápida de métricas (?)">
+      <View style={styles.actions}>
+        {([
+          ['vpsUptime', 'Uptime VPS'],
+          ['appUptime', 'Uptime App'],
+          ['mysqlLatency', 'Ping MySQL'],
+          ['loadAverage', 'Load Avg'],
+          ['cpu', 'CPU'],
+          ['ramVps', 'RAM VPS'],
+          ['nodeMemory', 'Node 512MB'],
+          ['disk', 'Disco NVMe'],
+        ] as const).map(([key, label]) => (
+          <AdminButton key={key} icon={Info} label={label} onPress={() => setInfoKey(key)} />
+        ))}
+      </View>
+    </AdminCard>
+    <ResourceCard icon={Cpu} title="Procesador (CPU)" percent={server.cpu.usagePercent} detail={`${server.cpu.model} · ${server.cpu.cores} núcleos`} onInfo={() => setInfoKey('cpu')} />
+    <ResourceCard icon={Layers} title="Memoria RAM del servidor" percent={server.ram.usagePercent} detail={`Usada ${server.ram.usedMB} / ${server.ram.totalMB} MB · Libre ${server.ram.freeMB ?? Math.max(0, server.ram.totalMB - server.ram.usedMB)} MB`} onInfo={() => setInfoKey('ramVps')}>
+      <AdminText secondary>{`Swap: ${server.swap.usedMB} / ${server.swap.totalMB} MB (${server.swap.usagePercent}%)`}</AdminText>
     </ResourceCard>
-    <AdminCard title="Proceso Node.js">
+    <AdminCard title="App Node.js (Límite 512 MB)">
       {(() => {
         const heapUsed = process.heapUsedMB || 0;
         const heapFree = Math.max(0, NODE_HEAP_LIMIT_MB - heapUsed);
@@ -187,18 +288,40 @@ export function AdminServer() {
           <AdminMeter label="Heap de Node.js utilizado" value={heapPct} color={heapPct >= 85 ? '#f59e0b' : undefined} />
         </>;
       })()}
-      <AdminButton label="Liberar memoria" disabled={busy || !process.gcAvailable} onPress={() => confirmAdmin('Liberar memoria', 'Se ejecutará el recolector de memoria del servidor.', () => void run(() => adminWrite('/admin/free-memory', 'POST'), 'Memoria procesada.', reload))} />
+      <View style={styles.actions}>
+        <AdminButton label="Liberar memoria" disabled={busy || !process.gcAvailable} onPress={() => confirmAdmin('Liberar memoria', 'Se ejecutará el recolector de memoria del servidor.', () => void run(() => adminWrite('/admin/free-memory', 'POST'), 'Memoria procesada.', reload))} />
+        <AdminButton icon={Info} label="Info memoria" onPress={() => setInfoKey('nodeMemory')} />
+      </View>
     </AdminCard>
-    <ResourceCard icon={HardDrive} title="Almacenamiento" percent={server.disk.usagePercent} detail={`${server.disk.usedGB} / ${server.disk.totalGB} GB`} />
-    <AdminCard title="Base de datos">
-      <AdminMetrics entries={[[ 'Base de datos', database.name], ['Motor', database.dialect], ['Estado', database.status], ['Latencia', database.latencyMs == null ? '—' : `${database.latencyMs} ms`]]} />
+    <ResourceCard icon={HardDrive} title="Almacenamiento NVMe SSD" percent={server.disk.usagePercent} detail={`Ocupado ${server.disk.usedGB} GB / ${server.disk.totalGB} GB${server.disk.freeGB ? ` · Libre ${server.disk.freeGB} GB` : ''}`} onInfo={() => setInfoKey('disk')} />
+    <AdminCard title="Salud de Servicios e Infraestructura">
+      <AdminMetrics entries={[
+        ['MySQL 8.0', `${database.status} (${database.latencyMs >= 0 ? `${database.latencyMs} ms` : '—'})`],
+        ['Base de datos', `${database.name} (${database.dialect})`],
+        ['Caddy Web Server', 'SSL Let’s Encrypt · HTTP/3 · Zstd'],
+        ['PM2 Process', 'profitness-api (Online) · logrotate'],
+        ['Fail2ban + Honeypot', '3 Jails (SSH, Scanner, Recidive)'],
+      ]} />
     </AdminCard>
+    {!!activeInfo && (
+      <AdminEditor title={activeInfo.title} onClose={() => setInfoKey(null)} showCloseButton>
+        <AdminText strong>{activeInfo.summary}</AdminText>
+        <AdminText secondary>{activeInfo.detail}</AdminText>
+        <AdminButton label="Cerrar" variant="primary" onPress={() => setInfoKey(null)} />
+      </AdminEditor>
+    )}
   </>}</AdminLoad>;
 }
 
-function ResourceCard({ icon: Icon, title, percent, detail, children }: { icon: typeof Cpu; title: string; percent: number; detail: string; children?: React.ReactNode }) {
+function ResourceCard({ icon: Icon, title, percent, detail, onInfo, children }: { icon: typeof Cpu; title: string; percent: number; detail: string; onInfo?: () => void; children?: React.ReactNode }) {
   return <AdminCard>
-    <View style={styles.toggle}><View style={styles.actions}><Icon size={18} color="#0ea5e9" /><AdminText strong>{title}</AdminText></View><AdminBadge tone={percent >= 85 ? 'warning' : 'accent'}>{percent}%</AdminBadge></View>
+    <View style={styles.toggle}>
+      <View style={styles.actions}><Icon size={18} color="#0ea5e9" /><AdminText strong>{title}</AdminText></View>
+      <View style={styles.actions}>
+        {!!onInfo && <AdminIconButton icon={Info} label={`Información sobre ${title}`} onPress={onInfo} />}
+        <AdminBadge tone={percent >= 85 ? 'warning' : 'accent'}>{percent}%</AdminBadge>
+      </View>
+    </View>
     <AdminMeter label={title} value={percent} color={percent >= 85 ? '#f59e0b' : undefined} />
     <AdminText secondary>{detail}</AdminText>
     {children}

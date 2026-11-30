@@ -14,6 +14,7 @@ import {
 } from 'lucide-react-native';
 import apiClient from '@/services/apiClient';
 import { adminWrite } from '@/services/adminService';
+import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { useAppColors } from '@/hooks/useAppColors';
 import { AdminBadge, AdminMeter, AdminSegments, AdminSelect, AdminTiles } from './AdminControls';
 import {
@@ -38,6 +39,7 @@ type RetentionUser = {
   username?: string;
   name?: string;
   email?: string;
+  avatar_url?: string | null;
   timezone?: string;
   accountAgeDays?: number;
   isEarlyCohort?: boolean;
@@ -67,6 +69,7 @@ type RetentionLog = {
     username?: string;
     name?: string;
     email?: string;
+    avatar_url?: string | null;
   };
   sent_at: string;
   trigger_type?: string;
@@ -201,6 +204,21 @@ const formatChannelStatus = (label: string, status?: string) => {
 
 const formatPlatformLabel = (plat: string) =>
   plat === 'web' ? 'Web' : plat === 'capacitor' ? 'Capacitor' : 'Nativa';
+
+const formatEstimatedAt = (iso?: string | null, timeZone?: string) => {
+  if (!iso) return 'próxima ventana';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return 'próxima ventana';
+  try {
+    return new Intl.DateTimeFormat('es-ES', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+      timeZone: timeZone || 'Europe/Madrid',
+    }).format(dt);
+  } catch {
+    return adminDate(iso);
+  }
+};
 
 export function AdminRetention() {
   const colors = useAppColors();
@@ -437,6 +455,10 @@ function AdminRetentionBody({
             icon: Clock,
             detail: `${summary.pendingToRescueCount} pend. · ${summary.earlyCohortPendingCount} nuevos (<14d)`,
             color: '#f59e0b',
+            onPress: () => {
+              setTab('inactive');
+              setCohortFilter('pending');
+            },
           },
           {
             label: 'Correo autorizado (≥72h)',
@@ -444,6 +466,10 @@ function AdminRetentionBody({
             icon: Mail,
             detail: `${summary.pendingEmailSendCount ?? 0} pend. · ${summary.upcomingEmailSendCount ?? 0} próx. · ${summary.emailAuthorizedTotal ?? 0} total`,
             color: '#10b981',
+            onPress: () => {
+              setTab('inactive');
+              setCohortFilter('all');
+            },
           },
           {
             label: 'Correo omitido',
@@ -451,6 +477,10 @@ function AdminRetentionBody({
             icon: XCircle,
             detail: `${summary.pendingEmailSkipCount ?? 0} pend. sin permiso válido`,
             color: '#f59e0b',
+            onPress: () => {
+              setTab('inactive');
+              setCohortFilter('all');
+            },
           },
           {
             label: 'Próximos (<72h)',
@@ -458,13 +488,18 @@ function AdminRetentionBody({
             icon: Calendar,
             detail: 'Entre 12h y 71h sin actividad',
             color: '#3b82f6',
+            onPress: () => setTab('upcoming'),
           },
           {
             label: 'Últimos rescates',
             value: summary.totalSentCount,
             icon: CheckCircle,
-            detail: `${summary.emailSentCount ?? 0} emails · ${summary.recoveredCount} recuperados`,
+            detail: `${summary.emailSentCount ?? 0} emails · ${summary.emailSkippedCount ?? 0} omitidos · ${summary.recoveredCount} recup.`,
             color: '#a855f7',
+            onPress: () => {
+              setTab('history');
+              setHistoryFilter('all');
+            },
           },
           {
             label: 'Envíos con error',
@@ -472,6 +507,10 @@ function AdminRetentionBody({
             icon: AlertTriangle,
             detail: `${summary.emailErrorCount ?? 0} errores de correo · fallos Push/In-App`,
             color: '#ef4444',
+            onPress: () => {
+              setTab('history');
+              setHistoryFilter('error');
+            },
           },
         ]}
       />
@@ -550,9 +589,16 @@ function AdminRetentionBody({
           emptyLabel="No hay usuarios inactivos (+72h) con este filtro."
           render={u => {
             const seg = SEGMENT_META[u.segment || 'no_setup'] || SEGMENT_META.no_setup;
+            const displayName = u.username || u.name || `Usuario #${u.id}`;
             return (
-              <AdminCard title={u.username || u.name || `Usuario #${u.id}`}>
-                {!!u.email && <AdminText secondary>{u.email}</AdminText>}
+              <AdminCard>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <SocialUserAvatar user={u} size={40} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <AdminText strong numberOfLines={1}>{displayName}</AdminText>
+                    {!!u.email && <AdminText secondary numberOfLines={1}>{u.email}</AdminText>}
+                  </View>
+                </View>
                 <View style={adminStyles.actions}>
                   <AdminBadge tone={u.isEarlyCohort ? 'warning' : 'neutral'}>
                     {u.isEarlyCohort
@@ -577,13 +623,15 @@ function AdminRetentionBody({
                 )}
 
                 <View style={adminStyles.actions}>
-                  <AdminBadge tone={u.emailWillSend ? 'positive' : 'neutral'}>
-                    {u.emailWillSend
-                      ? `Correo autorizado · ${u.estimatedAutoSendAt ? adminDate(u.estimatedAutoSendAt) : 'próxima ventana'}`
-                      : u.emailSkipReason === 'email_unverified_or_invalid'
-                      ? 'Correo omitido: sin verificar'
-                      : 'Correo omitido: sin consentimiento'}
-                  </AdminBadge>
+                  {!u.alreadyRescuedInCurrentCycle && (
+                    <AdminBadge tone={u.emailWillSend ? 'positive' : 'neutral'}>
+                      {u.emailWillSend
+                        ? `Correo autorizado · ${formatEstimatedAt(u.estimatedAutoSendAt, u.timezone)}`
+                        : u.emailSkipReason === 'email_unverified_or_invalid'
+                        ? 'Correo omitido: sin verificar'
+                        : 'Correo omitido: sin consentimiento'}
+                    </AdminBadge>
+                  )}
                   <AdminBadge tone={u.hasPushSubscription ? 'positive' : 'neutral'}>
                     {u.hasPushSubscription ? `Push activo (${u.pushSubCount ?? 1})` : 'Sin Push activo'}
                   </AdminBadge>
@@ -633,8 +681,14 @@ function AdminRetentionBody({
             const inAppBadge = formatChannelStatus('In-App', log.in_app_status || 'success');
 
             return (
-              <AdminCard title={displayName}>
-                {!!emailText && <AdminText secondary>{emailText}</AdminText>}
+              <AdminCard>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <SocialUserAvatar user={log.user} size={38} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <AdminText strong numberOfLines={1}>{displayName}</AdminText>
+                    {!!emailText && <AdminText secondary numberOfLines={1}>{emailText}</AdminText>}
+                  </View>
+                </View>
                 <View style={adminStyles.actions}>
                   <AdminBadge tone="neutral">
                     {log.trigger_type === 'manual_admin' ? 'Envío Manual' : 'Cron Automático'}
@@ -691,10 +745,17 @@ function AdminRetentionBody({
           render={u => {
             const seg = SEGMENT_META[u.segment || 'no_setup'] || SEGMENT_META.no_setup;
             const pct = u.progressPercent ?? Math.min(99, Math.max(5, Math.round((u.inactiveHours / 72) * 100)));
+            const displayName = u.username || u.name || `Usuario #${u.id}`;
 
             return (
-              <AdminCard title={u.username || u.name || `Usuario #${u.id}`}>
-                {!!u.email && <AdminText secondary>{u.email}</AdminText>}
+              <AdminCard>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <SocialUserAvatar user={u} size={40} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <AdminText strong numberOfLines={1}>{displayName}</AdminText>
+                    {!!u.email && <AdminText secondary numberOfLines={1}>{u.email}</AdminText>}
+                  </View>
+                </View>
                 <View style={adminStyles.actions}>
                   <AdminBadge tone={u.isEarlyCohort ? 'warning' : 'neutral'}>
                     {u.isEarlyCohort ? `Nuevo (${u.accountAgeDays ?? 0}d)` : `Veterano (${u.accountAgeDays ?? 0}d)`}
@@ -715,7 +776,7 @@ function AdminRetentionBody({
 
                 {!!u.estimatedAutoSendAt && (
                   <AdminText secondary>
-                    {`Siguiente aviso automático: ${adminDate(u.estimatedAutoSendAt)} (${u.timezone || 'Europe/Madrid'})`}
+                    {`Siguiente aviso automático: ${formatEstimatedAt(u.estimatedAutoSendAt, u.timezone)} (${u.timezone || 'Europe/Madrid'})`}
                   </AdminText>
                 )}
 

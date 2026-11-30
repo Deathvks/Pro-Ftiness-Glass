@@ -77,21 +77,37 @@ export function AdminSegments<T extends string | number>({ options, value, onCha
   </ScrollView>;
 }
 
-type Tile = { label: string; value: string | number; icon: Icon; detail?: string; color?: string };
+type Tile = { label: string; value: string | number; icon: Icon; detail?: string; color?: string; onPress?: () => void };
 export function AdminTiles({ tiles }: { tiles: readonly Tile[] }) {
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme);
   return <View style={styles.tileGrid}>
-    {tiles.map(({ label, value, icon: Glyph, detail, color }) => (
-      <View key={label} style={[styles.tile, { backgroundColor: colors.card, borderColor: colors.border }, getAppleCardSurfaceStyle(theme, 20)]}>
-        <View style={[styles.tileIcon, { backgroundColor: (color || colors.tint) + '23' }]}>
-          <Glyph size={17} color={getThemeSurfaceMode(theme) === 'light' ? colors.text : color || colors.tint} />
+    {tiles.map(({ label, value, icon: Glyph, detail, color, onPress }) => {
+      const content = (
+        <>
+          <View style={[styles.tileIcon, { backgroundColor: (color || colors.tint) + '23' }]}>
+            <Glyph size={17} color={getThemeSurfaceMode(theme) === 'light' ? colors.text : color || colors.tint} />
+          </View>
+          <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.tileValue, { color: colors.text }]}>{value}</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: '700' }}>{label}</Text>
+          {!!detail && <Text numberOfLines={2} style={{ color: colors.textSecondary, fontSize: 11 }}>{detail}</Text>}
+        </>
+      );
+      return onPress ? (
+        <Pressable
+          key={label}
+          accessibilityRole="button"
+          onPress={onPress}
+          style={({ pressed }) => [styles.tile, { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.72 : 1 }, getAppleCardSurfaceStyle(theme, 20)]}
+        >
+          {content}
+        </Pressable>
+      ) : (
+        <View key={label} style={[styles.tile, { backgroundColor: colors.card, borderColor: colors.border }, getAppleCardSurfaceStyle(theme, 20)]}>
+          {content}
         </View>
-        <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.tileValue, { color: colors.text }]}>{value}</Text>
-        <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: '700' }}>{label}</Text>
-        {!!detail && <Text numberOfLines={2} style={{ color: colors.textSecondary, fontSize: 11 }}>{detail}</Text>}
-      </View>
-    ))}
+      );
+    })}
   </View>;
 }
 
