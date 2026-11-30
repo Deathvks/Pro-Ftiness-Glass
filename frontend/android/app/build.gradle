@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+def capSigningFile = rootProject.file("../../mobile/android-signing.properties")
+def capSigningProps = new Properties()
+if (capSigningFile.exists()) {
+    capSigningFile.withInputStream { capSigningProps.load(it) }
+}
+
 android {
     namespace "com.profitnessglass.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -20,8 +26,21 @@ android {
         checkReleaseBuilds false
         abortOnError false
     }
+    signingConfigs {
+        release {
+            if (capSigningFile.exists() && capSigningProps.getProperty('storeFile')) {
+                storeFile rootProject.file("../../mobile/" + capSigningProps.getProperty('storeFile'))
+                storePassword capSigningProps.getProperty('storePassword')
+                keyAlias capSigningProps.getProperty('keyAlias')
+                keyPassword capSigningProps.getProperty('keyPassword')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (capSigningFile.exists() && capSigningProps.getProperty('storeFile')) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
