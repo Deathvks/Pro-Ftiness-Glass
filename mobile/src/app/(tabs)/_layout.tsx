@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { Easing, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
@@ -25,20 +25,13 @@ export default function AppTabs() {
     return (
       <Tabs
         tabBar={renderFloatingTabBar}
-        detachInactiveScreens={false}
+        detachInactiveScreens={true}
         screenOptions={{
           headerShown: false,
           tabBarShowLabel: false,
           lazy: true,
-          freezeOnBlur: false,
-          animation: 'fade',
-          transitionSpec: {
-            animation: 'timing',
-            config: {
-              duration: 110,
-              easing: Easing.out(Easing.cubic),
-            },
-          },
+          freezeOnBlur: true,
+          animation: 'none',
           sceneStyle: {
             backgroundColor: 'transparent',
           },

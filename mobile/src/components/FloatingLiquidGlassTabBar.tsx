@@ -1,7 +1,18 @@
-import React, { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { I18nManager, Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withSpring,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import * as Haptics from 'expo-haptics';
@@ -26,8 +37,9 @@ export const FLOATING_TAB_BAR_HEIGHT = CAPSULE_HEIGHT;
 export const getFloatingTabBarBottomOffset = (bottomInset = 0) => Math.max(bottomInset + 12, 20);
 const DROP_WIDTH = 48;
 const DROP_HEIGHT = 44;
-const SLIDE = { duration: 220, easing: Easing.bezier(0.2, 0.9, 0.3, 1) };
-const RETURN_TO_SHAPE = { stiffness: 320, damping: 24, mass: 0.6, overshootClamping: true };
+const SLIDE = { duration: 135, easing: Easing.out(Easing.cubic) };
+const RETURN_TO_SHAPE = { stiffness: 420, damping: 28, mass: 0.55, overshootClamping: true };
+const NAV_DEFER_MS = 105;
 
 const SURFACES = {
   oled: { alpha: 'c9', border: '#ffffff1f', drop: '#ffffff1a', dropBorder: '#ffffff2e' },
@@ -39,6 +51,12 @@ function dropLeft(index: number, cell: number) {
   'worklet';
   return (index + 0.5) * cell - DROP_WIDTH / 2;
 }
+
+const triggerSelectionHaptic = () => {
+  if (useAppStore.getState().hapticsEnabled !== false) {
+    void Haptics.selectionAsync().catch(() => {});
+  }
+};
 
 const SocialBadgeDot = memo(function SocialBadgeDot({ color, borderColor }: { color: string; borderColor: string }) {
   const token = useAppStore(state => state.token);
@@ -80,17 +98,61 @@ const HubBadgeDot = memo(function HubBadgeDot({ color, borderColor }: { color: s
   return <View style={[styles.badgeDot, { backgroundColor: color, borderColor }]} />;
 });
 
-const TabItem = memo(function TabItem({ name, index, selected, highlighted, color, badgeColor, badgeBorderColor, onPress }: {
+const TabItem = memo(function TabItem({
+  name,
+  index,
+  selected,
+  inactiveColor,
+  tintColor,
+  badgeBorderColor,
+  cellSV,
+  positionSV,
+  activeIndexSV,
+  onPress,
+}: {
   name: keyof typeof TAB_ITEMS;
   index: number;
   selected: boolean;
-  highlighted: boolean;
-  color: string;
-  badgeColor: string;
+  inactiveColor: string;
+  tintColor: string;
   badgeBorderColor: string;
+  cellSV: SharedValue<number>;
+  positionSV: SharedValue<number>;
+  activeIndexSV: SharedValue<number>;
   onPress: (index: number) => void;
 }) {
   const { icon: Icon, label } = TAB_ITEMS[name];
+
+  const activeIconStyle = useAnimatedStyle(() => {
+    const cell = cellSV.get();
+    if (cell <= 0) {
+      const isInit = activeIndexSV.get() === index;
+      return { opacity: isInit ? 1 : 0, transform: [{ scale: isInit ? 1.06 : 1 }] };
+    }
+    const target = dropLeft(index, cell);
+    const dist = Math.abs(positionSV.get() - target);
+    const progress = Math.max(0, Math.min(1, 1 - dist / (cell * 0.68)));
+    return {
+      opacity: progress,
+      transform: [{ scale: 1 + progress * 0.08 }],
+    };
+  });
+
+  const inactiveIconStyle = useAnimatedStyle(() => {
+    const cell = cellSV.get();
+    if (cell <= 0) {
+      const isInit = activeIndexSV.get() === index;
+      return { opacity: isInit ? 0 : 1, transform: [{ scale: 1 }] };
+    }
+    const target = dropLeft(index, cell);
+    const dist = Math.abs(positionSV.get() - target);
+    const progress = Math.max(0, Math.min(1, 1 - dist / (cell * 0.68)));
+    return {
+      opacity: 1 - progress,
+      transform: [{ scale: 1 + progress * 0.08 }],
+    };
+  });
+
   return (
     <Pressable
       accessibilityRole="tab"
@@ -100,9 +162,14 @@ const TabItem = memo(function TabItem({ name, index, selected, highlighted, colo
       style={styles.tabButton}
     >
       <View style={styles.iconContainer}>
-        <Icon size={23} color={color} strokeWidth={highlighted ? 2.4 : 1.9} />
-        {name === 'social' && <SocialBadgeDot color={badgeColor} borderColor={badgeBorderColor} />}
-        {name === 'hub' && <HubBadgeDot color={badgeColor} borderColor={badgeBorderColor} />}
+        <Animated.View style={inactiveIconStyle}>
+          <Icon size={23} color={inactiveColor} strokeWidth={1.95} />
+        </Animated.View>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.iconOverlay, activeIconStyle]}>
+          <Icon size={23} color={tintColor} strokeWidth={2.35} />
+        </Animated.View>
+        {name === 'social' && <SocialBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
+        {name === 'hub' && <HubBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
       </View>
     </Pressable>
   );
@@ -118,16 +185,14 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
   const inactiveInk = getInactiveTabColor(activeTheme, colors.text);
   const reduceMotion = useReducedMotion();
   const [width, setWidth] = useState(0);
-  const [hovered, setHovered] = useState<number | null>(null);
   const activeIndex = Math.max(0, state.index);
-  const [pendingTap, setPendingTap] = useState<{ fromIndex: number; toIndex: number } | null>(null);
-  const visualIndex =
-    pendingTap && pendingTap.fromIndex === activeIndex ? pendingTap.toIndex : activeIndex;
   const count = state.routes.length;
   const cell = count ? width / count : 0;
   const rtl = I18nManager.isRTL;
 
   const position = useSharedValue(0);
+  const cellSV = useSharedValue(0);
+  const activeIndexSV = useSharedValue(activeIndex);
   const destination = useSharedValue<number | null>(null);
   const stretch = useSharedValue(0);
   const dragging = useSharedValue(false);
@@ -135,106 +200,174 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
   const dragIndex = useSharedValue(activeIndex);
   const previousCell = useRef(0);
 
-  const moveDrop = useCallback((target: number, immediate: boolean) => {
-    'worklet';
-    if (dragging.get() || (!immediate && destination.get() === target)) return;
-    const distance = Math.abs(target - position.get());
-    destination.set(target);
-    if (immediate || reduceMotion) {
-      position.set(target);
-      stretch.set(0);
-      return;
-    }
-    position.set(withTiming(target, SLIDE));
-    stretch.set(distance > 8
-      ? withSequence(withTiming(1, { duration: 60 }), withDelay(35, withSpring(0, RETURN_TO_SHAPE)))
-      : withSpring(0, RETURN_TO_SHAPE));
-  }, [destination, dragging, position, reduceMotion, stretch]);
+  const latestRef = useRef({
+    routes: state.routes,
+    activeIndex,
+    cell,
+    emitter,
+    navigateToTab,
+    reduceMotion,
+  });
+
+  const targetIndexRef = useRef(activeIndex);
+  const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (navTimerRef.current) {
+        clearTimeout(navTimerRef.current);
+        navTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const moveDrop = useCallback(
+    (target: number, immediate: boolean) => {
+      'worklet';
+      if (dragging.get() || (!immediate && destination.get() === target)) return;
+      const distance = Math.abs(target - position.get());
+      destination.set(target);
+      if (immediate || reduceMotion) {
+        position.set(target);
+        stretch.set(0);
+        return;
+      }
+      position.set(withTiming(target, SLIDE));
+      stretch.set(
+        distance > 8
+          ? withSequence(withTiming(1, { duration: 45 }), withDelay(20, withSpring(0, RETURN_TO_SHAPE)))
+          : withSpring(0, RETURN_TO_SHAPE)
+      );
+    },
+    [destination, dragging, position, reduceMotion, stretch]
+  );
 
   useLayoutEffect(() => {
+    latestRef.current = {
+      routes: state.routes,
+      activeIndex,
+      cell,
+      emitter,
+      navigateToTab,
+      reduceMotion,
+    };
+    cellSV.set(cell);
+    activeIndexSV.set(activeIndex);
     if (!cell) return;
     const resized = previousCell.current !== cell;
     previousCell.current = cell;
-    scheduleOnUI(moveDrop, dropLeft(visualIndex, cell), resized);
-  }, [cell, moveDrop, visualIndex]);
 
-  const selectTab = useCallback((index: number, fromDrag = false) => {
-    const route = state.routes[index];
-    if (!route) return;
-    const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-    if (event.defaultPrevented) {
-      if (fromDrag) scheduleOnUI(moveDrop, dropLeft(activeIndex, cell), false);
-      return;
+    // External navigation (deep-link/router push) or initial layout: sync without fighting in-flight tap
+    if (resized || (navTimerRef.current === null && activeIndex !== targetIndexRef.current)) {
+      targetIndexRef.current = activeIndex;
+      scheduleOnUI(moveDrop, dropLeft(activeIndex, cell), resized);
+    } else if (activeIndex === targetIndexRef.current && navTimerRef.current === null) {
+      scheduleOnUI(moveDrop, dropLeft(activeIndex, cell), false);
     }
-    if (index === activeIndex) return;
+  }, [activeIndex, activeIndexSV, cell, cellSV, emitter, moveDrop, navigateToTab, reduceMotion, state.routes]);
 
-    setPendingTap({ fromIndex: activeIndex, toIndex: index });
-    if (!fromDrag && cell) scheduleOnUI(moveDrop, dropLeft(index, cell), false);
-    if (!fromDrag && useAppStore.getState().hapticsEnabled !== false) {
-      void Haptics.selectionAsync().catch(() => {});
-    }
-    requestAnimationFrame(() => navigateToTab(route.key));
-  }, [activeIndex, cell, emitter, moveDrop, navigateToTab, state.routes]);
-
-  const updateHover = useCallback((index: number, feedback: boolean) => {
-    setHovered(index);
-    if (feedback && useAppStore.getState().hapticsEnabled !== false) {
-      void Haptics.selectionAsync().catch(() => {});
-    }
-  }, []);
-
-  const finishDrag = useCallback((index: number, released: boolean) => {
-    setHovered(null);
-    if (released && index !== activeIndex) selectTab(index, true);
-  }, [activeIndex, selectTab]);
-
-  const pan = useMemo(() => Gesture.Pan()
-    .enabled(cell > 0 && count > 1)
-    .activeOffsetX([-14, 14])
-    .failOffsetY([-12, 12])
-    .onStart(event => {
-      'worklet';
-      cancelAnimation(position);
-      dragging.set(true);
-      destination.set(null);
-      startPosition.set(position.get() - (rtl ? -event.translationX : event.translationX));
-      dragIndex.set(activeIndex);
-      stretch.set(reduceMotion ? 0 : withTiming(1, { duration: 75 }));
-      scheduleOnRN(updateHover, activeIndex, false);
-    })
-    .onUpdate(event => {
-      'worklet';
-      const min = dropLeft(0, cell);
-      const max = dropLeft(count - 1, cell);
-      const delta = rtl ? -event.translationX : event.translationX;
-      const x = Math.min(max, Math.max(min, startPosition.get() + delta));
-      position.set(x);
-      const index = Math.round((x - min) / cell);
-      if (index !== dragIndex.get()) {
-        dragIndex.set(index);
-        scheduleOnRN(updateHover, index, true);
+  const selectDraggedTab = useCallback(
+    (index: number) => {
+      const route = state.routes[index];
+      if (!route) return;
+      const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      if (event.defaultPrevented) {
+        if (cell) scheduleOnUI(moveDrop, dropLeft(activeIndex, cell), false);
+        return;
       }
-    })
-    .onFinalize((_event, released) => {
-      'worklet';
-      if (!dragging.get()) return;
-      dragging.set(false);
-      const index = released ? dragIndex.get() : activeIndex;
-      moveDrop(dropLeft(index, cell), false);
-      scheduleOnRN(finishDrag, index, released);
-    }),
-  [activeIndex, cell, count, destination, dragIndex, dragging, finishDrag, moveDrop, position, reduceMotion, rtl, startPosition, stretch, updateHover]);
+      if (index !== activeIndex) {
+        navigateToTab(route.key);
+      }
+    },
+    [activeIndex, cell, emitter, moveDrop, navigateToTab, state.routes]
+  );
+
+  const selectTab = useCallback(
+    (index: number) => {
+      const { routes, activeIndex: currentActive, cell: currentCell, emitter: currentEmitter, navigateToTab: go, reduceMotion: reduced } = latestRef.current;
+      const route = routes[index];
+      if (!route) return;
+      const event = currentEmitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      if (event.defaultPrevented) return;
+
+      if (index === targetIndexRef.current && index === currentActive) return;
+
+      targetIndexRef.current = index;
+      if (navTimerRef.current) {
+        clearTimeout(navTimerRef.current);
+        navTimerRef.current = null;
+      }
+
+      if (currentCell) {
+        scheduleOnUI(moveDrop, dropLeft(index, currentCell), false);
+        setTimeout(triggerSelectionHaptic, 0);
+      }
+
+      if (index === currentActive) return;
+
+      if (reduced) {
+        go(route.key);
+        return;
+      }
+
+      const routeKey = route.key;
+      navTimerRef.current = setTimeout(() => {
+        navTimerRef.current = null;
+        go(routeKey);
+      }, NAV_DEFER_MS);
+    },
+    [moveDrop]
+  );
+
+  const pan = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(cell > 0 && count > 1)
+        .activeOffsetX([-12, 12])
+        .failOffsetY([-12, 12])
+        .onStart(event => {
+          'worklet';
+          cancelAnimation(position);
+          dragging.set(true);
+          destination.set(null);
+          startPosition.set(position.get() - (rtl ? -event.translationX : event.translationX));
+          dragIndex.set(Math.max(0, Math.min(count - 1, Math.round((position.get() - dropLeft(0, cell)) / cell))));
+          stretch.set(reduceMotion ? 0 : withTiming(1, { duration: 60 }));
+        })
+        .onUpdate(event => {
+          'worklet';
+          const min = dropLeft(0, cell);
+          const max = dropLeft(count - 1, cell);
+          const delta = rtl ? -event.translationX : event.translationX;
+          const x = Math.min(max, Math.max(min, startPosition.get() + delta));
+          position.set(x);
+          const index = Math.max(0, Math.min(count - 1, Math.round((x - min) / cell)));
+          if (index !== dragIndex.get()) {
+            dragIndex.set(index);
+            scheduleOnRN(triggerSelectionHaptic);
+          }
+        })
+        .onFinalize((_event, released) => {
+          'worklet';
+          if (!dragging.get()) return;
+          dragging.set(false);
+          const index = released ? dragIndex.get() : activeIndex;
+          moveDrop(dropLeft(index, cell), false);
+          if (released && index !== activeIndex) {
+            scheduleOnRN(selectDraggedTab, index);
+          }
+        }),
+    [activeIndex, cell, count, destination, dragIndex, dragging, moveDrop, position, reduceMotion, rtl, selectDraggedTab, startPosition, stretch]
+  );
 
   const dropStyle = useAnimatedStyle(() => ({
     opacity: dragging.get() || destination.get() !== null ? 1 : 0,
     transform: [
       { translateX: rtl ? -position.get() : position.get() },
-      { scaleX: 1 + stretch.get() * 0.22 },
-      { scaleY: 1 - stretch.get() * 0.14 },
+      { scaleX: 1 + stretch.get() * 0.16 },
+      { scaleY: 1 - stretch.get() * 0.10 },
     ],
   }));
-
-  const currentHighlightedIndex = hovered ?? visualIndex;
 
   return (
     <View style={[styles.wrapper, { bottom: getFloatingTabBarBottomOffset(insets.bottom) }]} pointerEvents="box-none">
@@ -243,18 +376,26 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
           <View style={styles.tabRow} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
             <Animated.View
               pointerEvents="none"
-              renderToHardwareTextureAndroid
               style={[styles.drop, { backgroundColor: theme.drop, borderColor: theme.dropBorder }, dropStyle]}
             />
             {state.routes.map((route, index) => {
               const name = route.name as keyof typeof TAB_ITEMS;
               if (!TAB_ITEMS[name]) return null;
-              const highlighted = currentHighlightedIndex === index;
-              return <TabItem key={route.key} name={name} index={index} selected={visualIndex === index}
-                highlighted={highlighted} color={highlighted ? colors.tint : inactiveInk}
-                badgeColor={colors.tint}
-                badgeBorderColor={baseBg}
-                onPress={selectTab} />;
+              return (
+                <TabItem
+                  key={route.key}
+                  name={name}
+                  index={index}
+                  selected={activeIndex === index}
+                  inactiveColor={inactiveInk}
+                  tintColor={colors.tint}
+                  badgeBorderColor={baseBg}
+                  cellSV={cellSV}
+                  positionSV={position}
+                  activeIndexSV={activeIndexSV}
+                  onPress={selectTab}
+                />
+              );
             })}
           </View>
         </View>
@@ -295,6 +436,7 @@ const styles = StyleSheet.create({
   },
   tabButton: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' },
   iconContainer: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
+  iconOverlay: { alignItems: 'center', justifyContent: 'center' },
   badgeDot: {
     position: 'absolute',
     top: -3,
