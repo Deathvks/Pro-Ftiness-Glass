@@ -15,6 +15,7 @@ type AdminUser = {
   id: number; username: string; name?: string; email: string; role: string; is_verified?: boolean; level?: number;
   lastSeen?: string; createdAt?: string; referralCount?: number; latest_device?: string;
   latest_app_version?: string | null; latest_app_channel?: string | null; latest_app_os?: string | null;
+  app_versions?: string[] | null;
   beta_version?: string | null; is_beta?: boolean;
   goal?: string; height?: number; age?: number; routineCount?: number; workoutCount?: number; nutritionCount?: number;
   profile_image_url?: string;
@@ -110,14 +111,21 @@ function UserDirectory({ users, reload }: { users: AdminUser[]; reload: () => vo
     const deviceGroup = ['app', 'pwa'].includes(platform) ? 'app' : platform === 'mobile' ? 'mobile' : 'web';
     const userLevel = user.level || 1;
     const userRole = user.role === 'entrenador' ? 'trainer' : user.role;
-    const hasVersion = Boolean(user.latest_app_version || user.beta_version);
+    const userVersions = Array.isArray(user.app_versions) ? user.app_versions.filter(Boolean) : [];
+    const hasVersion = Boolean(user.latest_app_version || user.beta_version || userVersions.length > 0);
     const matchesVersion =
       versionFilter === 'all' ||
       (versionFilter === 'beta' && Boolean(user.is_beta)) ||
       (versionFilter === 'stable' && hasVersion && !user.is_beta) ||
       (versionFilter === 'unknown' && !hasVersion) ||
-      (versionFilter.startsWith('ver:') &&
-        (user.latest_app_version === versionFilter.slice(4) || user.beta_version === versionFilter.slice(4)));
+      (versionFilter.startsWith('ver:') && (() => {
+        const targetVersion = versionFilter.slice(4);
+        return (
+          user.latest_app_version === targetVersion ||
+          user.beta_version === targetVersion ||
+          userVersions.includes(targetVersion)
+        );
+      })());
     const matchesConsent =
       consentFilter === 'all' ||
       (consentFilter === 'voluntary_any' && (Boolean(user.hasVoluntaryPush) || Boolean(user.hasVoluntaryEmail))) ||

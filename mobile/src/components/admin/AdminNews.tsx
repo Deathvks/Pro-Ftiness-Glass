@@ -14,7 +14,7 @@ type ArticleDraft = Omit<Partial<Article>, 'id' | 'reading_time'> & { reading_ti
 const loadNews = () => apiClient('/news/admin/list');
 const loadAutomation = () => apiClient('/news/admin/automation/status');
 const textFields = [
-  ['title', 'Título'], ['slug', 'Slug'], ['summary', 'Resumen'], ['content', 'Contenido (HTML)'],
+  ['title', 'Título'], ['slug', 'Slug'], ['summary', 'Resumen'], ['content', 'Contenido (Markdown)'],
   ['image_url', 'URL de portada'], ['category', 'Categoría'], ['tags', 'Etiquetas'],
   ['author_name', 'Autor'], ['seo_title', 'Título SEO'], ['seo_description', 'Descripción SEO'], ['reading_time', 'Tiempo de lectura (minutos)'],
 ] as const;
@@ -72,7 +72,7 @@ function Publications() {
 }
 
 function ArticleEditor({ article, onClose, onSave }: { article?: Article; onClose: () => void; onSave: () => void }) {
-  const [draft, setDraft] = useState<ArticleDraft>(() => article ?? { category: 'Entrenamiento', is_published: false });
+  const [draft, setDraft] = useState<ArticleDraft>(() => article ?? { category: 'Entrenamiento', is_published: true });
   const [topic, setTopic] = useState('');
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const { busy, run } = useAdminAction();
@@ -100,13 +100,14 @@ function ArticleEditor({ article, onClose, onSave }: { article?: Article; onClos
       <AdminInput label="Tema para generar con IA" value={topic} onChangeText={setTopic} />
       <AdminButton label="Generar borrador" disabled={busy || !topic.trim()} onPress={() => void run(() =>
         adminWrite('/news/generate-ai', 'POST', { topic: topic.trim(), category: draft.category }, { timeout: 60_000 }), 'Borrador generado.', response =>
-          setDraft(previous => ({ ...previous, ...response.article, is_published: false })))} />
+          setDraft(previous => ({ ...previous, ...response.article, is_published: response.article?.is_published ?? true })))} />
     </>}
     {textFields.map(([key, label]) => <View key={key} style={{ gap: 6 }}>
       {key === 'content' && <View style={styles.actions}>
-        <AdminButton label="Título" onPress={() => formatContent('<h2>', '</h2>')} />
-        <AdminButton label="Negrita" onPress={() => formatContent('<strong>', '</strong>')} />
-        <AdminButton label="Lista" onPress={() => formatContent('<ul><li>', '</li></ul>')} />
+        <AdminButton label="H2" onPress={() => formatContent('\n## ', '\n')} />
+        <AdminButton label="Negrita" onPress={() => formatContent('**', '**')} />
+        <AdminButton label="Lista" onPress={() => formatContent('\n* ', '')} />
+        <AdminButton label="Tip" onPress={() => formatContent('\n> [!TIP]\n> ', '\n')} />
       </View>}
       <AdminInput label={label} value={String(draft[key] ?? '')}
       onChangeText={value => setDraft(previous => ({ ...previous, [key]: value }))}
@@ -125,7 +126,7 @@ function ArticleEditor({ article, onClose, onSave }: { article?: Article; onClos
   </AdminEditor>;
 }
 
-type Automation = { status: string; currentStep?: string; isGenerating: boolean; nextRunAt?: string; lastRunAt?: string; scheduledHour: number; scheduledMinute: number; logs?: { timestamp?: string; message: string }[]; lastResult?: { articleTitle?: string; error?: string } };
+type Automation = { status: string; currentStep?: string; isGenerating: boolean; nextRunAt?: string; lastRunAt?: string; scheduledHour: number; scheduledMinute: number; logs?: { id?: string; time?: string; timestamp?: string; message: string; level?: string }[]; lastResult?: { articleTitle?: string; error?: string } };
 
 function AutomationPanel({ data, reload }: { data: Automation; reload: () => void }) {
   const [topic, setTopic] = useState('');
@@ -158,7 +159,10 @@ function AutomationPanel({ data, reload }: { data: Automation; reload: () => voi
       <AdminButton label="Corregir portadas duplicadas" disabled={disabled} onPress={() => start('Corregir portadas', '/news/admin/fix-duplicate-covers')} />
     </AdminCard>
     {!!data.logs?.length && <AdminCard title="Registro de automatización">
-      {data.logs.slice(-15).reverse().map((log, index) => <AdminText key={index} secondary>{log.timestamp ? adminDate(log.timestamp) + ' · ' : ''}{log.message}</AdminText>)}
+      {data.logs.slice(-15).reverse().map((log, index) => {
+        const ts = log.time || log.timestamp;
+        return <AdminText key={log.id || index} secondary>{ts ? adminDate(ts) + ' · ' : ''}{log.message}</AdminText>;
+      })}
     </AdminCard>}
   </>;
 }

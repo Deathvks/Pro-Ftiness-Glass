@@ -177,19 +177,30 @@ export function AdminNotificationTests() {
         <AdminButton label="Abrir ajustes" onPress={() => router.push('/settings')} />
       </AdminCard>
     )}</AdminLoad>
-    <AdminLoad<PushDevice[]> load={loadDevices}>{(devices, reload) => (
-      <AdminCard title="Probar entrega a un dispositivo">
-        {!devices.length && <AdminText secondary>Tu cuenta no tiene dispositivos registrados para push.</AdminText>}
-        <AdminSelect label="Dispositivo" options={devices.map(device =>
-          [device.id, `${device.type === 'android' ? 'Android' : 'Navegador'} #${device.id} · ${adminDate(device.updatedAt)}`] as const)}
-          value={subscriptionId} onChange={value => { setSubscriptionId(value); setResult(undefined); }} />
-        <AdminSelect label="Categoría" options={[[ 'service', 'Servicio'], ...PUSH_OPTIONS.map(option => [option.purpose, option.title] as const)]} value={purpose} onChange={setPurpose} />
-        <AdminButton label="Enviar push de prueba" variant="primary" disabled={busy || !devices.some(device => device.id === subscriptionId)} onPress={() => void run(() =>
-          adminWrite('/admin/notification-tests/push', 'POST', { subscriptionId, purpose }), undefined, setResult)} />
-        {!!result && <AdminMetrics entries={[[ 'Aviso en la app', result.inAppSaved ? 'Guardado' : 'No guardado'], ['Estado del push', result.pushStatus]]} />}
-        <AdminButton label="Actualizar dispositivos" onPress={reload} />
-      </AdminCard>
-    )}</AdminLoad>
+    <AdminLoad<PushDevice[]> load={loadDevices}>{(devices, reload) => {
+      const selectedDeviceId = devices.some(device => device.id === subscriptionId)
+        ? subscriptionId
+        : (devices[0]?.id ?? 0);
+      return (
+        <AdminCard title="Probar entrega a un dispositivo">
+          {!devices.length && <AdminText secondary>Tu cuenta no tiene dispositivos registrados para push.</AdminText>}
+          {!!devices.length && (
+            <AdminSelect
+              label="Dispositivo"
+              options={devices.map(device =>
+                [device.id, `${device.type === 'android' ? 'Android' : 'Navegador'} #${device.id} · ${adminDate(device.updatedAt)}`] as const)}
+              value={selectedDeviceId}
+              onChange={value => { setSubscriptionId(value); setResult(undefined); }}
+            />
+          )}
+          <AdminSelect label="Categoría" options={[[ 'service', 'Servicio'], ...PUSH_OPTIONS.map(option => [option.purpose, option.title] as const)]} value={purpose} onChange={setPurpose} />
+          <AdminButton label="Enviar push de prueba" variant="primary" disabled={busy || !selectedDeviceId} onPress={() => void run(() =>
+            adminWrite('/admin/notification-tests/push', 'POST', { subscriptionId: selectedDeviceId, purpose }), undefined, setResult)} />
+          {!!result && <AdminMetrics entries={[[ 'Aviso en la app', result.inAppSaved ? 'Guardado' : 'No guardado'], ['Estado del push', result.pushStatus]]} />}
+          <AdminButton label="Actualizar dispositivos" onPress={reload} />
+        </AdminCard>
+      );
+    }}</AdminLoad>
     <AdminLoad<Review> load={loadReview}>{(review, reload) => (
       <AdminCard title="Comprobaciones manuales">
         {reviewChecks.map(([check, label]) => (

@@ -17,7 +17,17 @@ type Report = { id: number; subject: string; description: string; category?: str
 type Rating = { id: number; User?: { username?: string; name?: string }; rating: number; comment?: string; createdAt: string };
 type Upload = { id: number; file_name: string; file_type?: string; status: string; createdAt: string; uploader_id?: number; cloudinary_url?: string; error_message?: string };
 
-const reportCategories: Record<string, string> = { bug: 'Error', suggestion: 'Sugerencia', performance: 'Rendimiento', ui: 'Interfaz', other: 'Otro' };
+const NODE_HEAP_LIMIT_MB = 512;
+const reportCategories: Record<string, string> = {
+  bug: 'Error / Bug',
+  ui: 'Interfaz / Diseño',
+  account: 'Cuenta',
+  content: 'Datos / Rutinas',
+  feature: 'Sugerencia / Mejora',
+  suggestion: 'Sugerencia',
+  performance: 'Rendimiento',
+  other: 'Otro',
+};
 const mediaUri = (path: string) => /^https?:\/\//i.test(path) ? path : BACKEND_BASE_URL + (path.startsWith('/') ? path : '/' + path);
 const protectedReportSource = (rawPath: string, token?: string | null) => {
   const filename = String(rawPath || '').split('/').pop()?.split('?')[0] || '';
@@ -168,8 +178,15 @@ export function AdminServer() {
       <AdminText secondary>Swap · {server.swap.usedMB} / {server.swap.totalMB} MB</AdminText>
     </ResourceCard>
     <AdminCard title="Proceso Node.js">
-      <AdminMetrics entries={[[ 'Versión', process.nodeVersion], ['PID', process.pid], ['Memoria RSS', `${process.rssMB} MB`], ['Heap', `${process.heapUsedMB} / ${process.heapTotalMB} MB`], ['Tiempo activo', duration(process.uptimeSeconds)]]} />
-      <AdminMeter label="Heap de Node.js utilizado" value={process.heapTotalMB ? process.heapUsedMB / process.heapTotalMB * 100 : 0} />
+      {(() => {
+        const heapUsed = process.heapUsedMB || 0;
+        const heapFree = Math.max(0, NODE_HEAP_LIMIT_MB - heapUsed);
+        const heapPct = Math.min(100, Math.round((heapUsed / NODE_HEAP_LIMIT_MB) * 100));
+        return <>
+          <AdminMetrics entries={[['Versión', process.nodeVersion], ['PID', process.pid], ['Memoria RSS', `${process.rssMB} MB`], ['Heap usado', `${heapUsed} / ${NODE_HEAP_LIMIT_MB} MB (${heapFree} MB libres · V8 ${process.heapTotalMB} MB)`], ['Tiempo activo', duration(process.uptimeSeconds)]]} />
+          <AdminMeter label="Heap de Node.js utilizado" value={heapPct} color={heapPct >= 85 ? '#f59e0b' : undefined} />
+        </>;
+      })()}
       <AdminButton label="Liberar memoria" disabled={busy || !process.gcAvailable} onPress={() => confirmAdmin('Liberar memoria', 'Se ejecutará el recolector de memoria del servidor.', () => void run(() => adminWrite('/admin/free-memory', 'POST'), 'Memoria procesada.', reload))} />
     </AdminCard>
     <ResourceCard icon={HardDrive} title="Almacenamiento" percent={server.disk.usagePercent} detail={`${server.disk.usedGB} / ${server.disk.totalGB} GB`} />

@@ -130,15 +130,52 @@ const exerciseStyles = StyleSheet.create({
   detailPreview: { width: '100%', borderRadius: 16, overflow: 'hidden' },
 });
 
+const MUSCLE_GROUP_VALUES = [
+  'Pecho',
+  'Espalda',
+  'Dorsales',
+  'Trapecios',
+  'Lumbares',
+  'Hombros',
+  'Deltoides Anterior',
+  'Deltoides Medio',
+  'Deltoides Posterior',
+  'Bíceps',
+  'Bíceps Cabeza Corta',
+  'Bíceps Cabeza Larga',
+  'Tríceps',
+  'Tríceps Cabeza Larga',
+  'Tríceps Cabeza Lateral',
+  'Tríceps Cabeza Medial',
+  'Antebrazos',
+  'Cuádriceps',
+  'Isquiotibiales',
+  'Glúteos',
+  'Abductores',
+  'Aductores',
+  'Pantorrillas',
+  'Abdomen',
+  'Cardio',
+  'Otro',
+] as const;
+
 function ExerciseEditor({ exercise, trainerMode, onClose, onSave }: { exercise: Exercise; trainerMode: boolean; onClose: () => void; onSave: () => void }) {
   const [name, setName] = useState(exercise.name);
   const [muscle, setMuscle] = useState(exercise.muscle_group ?? '');
   const [category, setCategory] = useState(exercise.category ?? '');
   const [equipment, setEquipment] = useState(exercise.equipment ?? '');
+  const [description, setDescription] = useState(exercise.description ?? '');
   const [video, setVideo] = useState(exercise.video_url ?? '');
   const [photos, setPhotos] = useState<ExercisePhoto[]>(() =>
     (Array.isArray(exercise.images) ? exercise.images : [exercise.image_url_start, exercise.image_url_end]).filter((uri): uri is string => Boolean(uri)).map(uri => ({ uri })));
   const { busy, run } = useAdminAction();
+
+  const muscleOptions = [
+    ...(muscle && !MUSCLE_GROUP_VALUES.includes(muscle as (typeof MUSCLE_GROUP_VALUES)[number])
+      ? [[muscle, muscle] as const]
+      : []),
+    ...MUSCLE_GROUP_VALUES.map(value => [value, value] as const),
+  ];
 
   function addPhoto() {
     void run(async () => {
@@ -160,7 +197,15 @@ function ExerciseEditor({ exercise, trainerMode, onClose, onSave }: { exercise: 
     const payload = new FormData();
     const existing: string[] = [];
     let newCount = 0;
-    for (const [key, value] of Object.entries({ name, muscle_group: muscle, category, equipment })) payload.append(key, value.trim());
+    for (const [key, value] of Object.entries({
+      name,
+      muscle_group: muscle,
+      category,
+      equipment,
+      description,
+    })) {
+      payload.append(key, value.trim());
+    }
     if (!trainerMode) payload.append('video_url', video.trim());
     const order = photos.map(({ uri, asset }) => {
       if (!asset) {
@@ -178,9 +223,10 @@ function ExerciseEditor({ exercise, trainerMode, onClose, onSave }: { exercise: 
 
   return <AdminEditor title="Editar ejercicio" onClose={onClose} busy={busy}>
     <AdminInput label="Nombre" value={name} onChangeText={setName} />
-    <AdminInput label="Grupo muscular" value={muscle} onChangeText={setMuscle} />
+    <AdminSelect label="Grupo muscular" options={muscleOptions} value={muscle || 'Otro'} onChange={setMuscle} />
     <AdminInput label="Categoría" value={category} onChangeText={setCategory} />
     <AdminInput label="Equipamiento" value={equipment} onChangeText={setEquipment} />
+    <AdminInput label="Descripción técnica" value={description} onChangeText={setDescription} multiline />
     {!trainerMode && <AdminInput label="URL del vídeo" value={video} onChangeText={setVideo} autoCapitalize="none" keyboardType="url" />}
     <AdminText strong>Imágenes ({photos.length}/10)</AdminText>
     {photos.map((photo, index) => <View key={`${photo.uri}-${index}`} style={styles.actions}>

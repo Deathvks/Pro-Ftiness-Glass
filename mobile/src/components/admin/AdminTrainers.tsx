@@ -12,6 +12,7 @@ import {
   AdminRecords,
   AdminText,
   AdminToggle,
+  adminDate,
   adminSearch,
   styles,
   useAdminAction,
@@ -198,6 +199,9 @@ export default function AdminTrainers() {
                       </Pressable>
                       <View style={styles.actions}>
                         <AdminBadge tone="accent">{trainer.activeClientsCount} activos</AdminBadge>
+                        {trainer.totalClientsCount > trainer.activeClientsCount && (
+                          <AdminBadge tone="neutral">{trainer.totalClientsCount} totales</AdminBadge>
+                        )}
                         <AdminBadge tone="neutral">{trainer.routinesCount} rutinas</AdminBadge>
                         {trainer.alertsCount > 0 && <AdminBadge tone="warning">{trainer.alertsCount} en alerta</AdminBadge>}
                       </View>
@@ -307,12 +311,24 @@ function AdminLeadRouterSection({
                     <AdminCard key={`log-${log.id}`}>
                       <View style={styles.actions}>
                         <AdminBadge tone={ev.tone}>{ev.label}</AdminBadge>
+                        {!!log.PreviousTrainer && (
+                          <AdminBadge tone="neutral">
+                            De {log.PreviousTrainer.name || log.PreviousTrainer.username}
+                          </AdminBadge>
+                        )}
                         {log.Trainer && (
                           <AdminBadge tone="accent">→ {log.Trainer.name || log.Trainer.username}</AdminBadge>
                         )}
                       </View>
                       <AdminText strong>
                         {clientObj?.name || clientObj?.username || `Usuario #${log.client_id}`}
+                      </AdminText>
+                      <AdminText secondary>
+                        {`${adminDate(log.created_at)}${
+                          log.AssignedBy
+                            ? ` · Por ${log.AssignedBy.name || log.AssignedBy.username}`
+                            : ''
+                        }`}
                       </AdminText>
                       {!!log.reason && <AdminText secondary>{log.reason}</AdminText>}
                       {Array.isArray(log.counts_snapshot) && log.counts_snapshot.length > 0 && (
