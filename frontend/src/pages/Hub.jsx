@@ -25,6 +25,9 @@ import TutorialsCenter from '../components/TutorialsCenter';
 import { preloadViewChunk } from '../App';
 import { TUTORIAL_COMPLETION_ACTIONS } from '../data/tutorials';
 import { hasUnseenChristmasMission } from '../utils/christmasTheme';
+import AppModeSwitcherModal from '../components/AppModeSwitcherModal';
+import { APP_MODES, getHomeViewForMode, useAppMode } from '../utils/appMode';
+import { Sparkles } from 'lucide-react';
 const CoachingPromoModal = lazy(() => import('../components/CoachingPromoModal'));
 
 const HubButton = ({ id, icon: Icon, title, description, onClick, onPreload, isComingSoon, badge, highlight = false }) => (
@@ -79,6 +82,8 @@ export default function Hub({ setView }) {
   const [showRating, setShowRating] = useState(false);
   const [showTutorials, setShowTutorials] = useState(false);
   const [hasOpenedTutorials, setHasOpenedTutorials] = useState(false);
+  const [showModeSwitcher, setShowModeSwitcher] = useState(false);
+  const { appMode, allowedModes } = useAppMode(userProfile);
 
   useEffect(() => {
     if (!userProfile?.id) return;
@@ -175,6 +180,16 @@ export default function Hub({ setView }) {
 
         {/* Grid de Accesos Directos */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+
+          {allowedModes.length > 1 && (
+            <HubButton
+              id="hub-app-mode"
+              icon={Sparkles}
+              title={`Modo: ${APP_MODES[appMode]?.label || 'Vista Normal'}`}
+              description="Cambia de vista al instante según tu enfoque"
+              onClick={() => setShowModeSwitcher(true)}
+            />
+          )}
 
           <HubButton
             id="hub-tutorials"
@@ -331,6 +346,12 @@ export default function Hub({ setView }) {
           />
         )}
         <HubTourGuide />
+        <AppModeSwitcherModal
+          visible={showModeSwitcher}
+          onClose={() => setShowModeSwitcher(false)}
+          userProfile={userProfile}
+          onModeChanged={(nextMode) => setView(getHomeViewForMode(nextMode, userProfile))}
+        />
       </div>
     </div>
   );

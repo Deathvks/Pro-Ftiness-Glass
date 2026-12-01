@@ -31,6 +31,8 @@ import AndroidDownloadPrompt from './AndroidDownloadPrompt';
 import APKUpdater from './APKUpdater';
 import UserAvatar from './UserAvatar';
 import MaintenanceNoticeBanner from './MaintenanceNoticeBanner';
+import AppModeSwitcherModal, { AppModePill } from './AppModeSwitcherModal';
+import { getHomeViewForMode } from '../utils/appMode';
 
 import ConfirmationModal from './ConfirmationModal';
 import WelcomeModal from './WelcomeModal';
@@ -383,6 +385,7 @@ export default function MainAppLayout({
   const mobileTitle = activeSection?.label ?? currentTitle;
   useOfflineSync();
   const { activeTheme, accent } = useAppTheme();
+  const [showModeSwitcher, setShowModeSwitcher] = useState(false);
   const isLevel20Accent = ['supernova', 'plasma', 'eternal-flame', 'abyssal-vortex', 'cosmic-gold'].includes(accent);
 
 
@@ -1485,7 +1488,8 @@ export default function MainAppLayout({
         >
           <div className="relative flex justify-between items-center w-full h-14 px-4">
             <div className="flex items-center gap-2 flex-1 min-w-0 pr-2">
-              {['settings', 'adminPanel', 'progress', 'appearance', 'support', 'socialLinks', 'challenges'].includes(view) ? (
+              {(['settings', 'progress', 'appearance', 'support', 'socialLinks', 'challenges'].includes(view) ||
+                (view === 'adminPanel' && (activeSection || !navItems.some(item => item.id === view)))) ? (
                 <button
                   type="button"
                   aria-label={activeSection ? 'Volver a los apartados' : 'Volver'}
@@ -1516,17 +1520,25 @@ export default function MainAppLayout({
                   <FaChevronLeft className="w-5 h-5" />
                 </button>
               ) : (
-                <div className="relative shrink-0 z-20">
-                  <div className={`rounded-full transition-all ${hasOwnUnseenStory ? 'p-[2px] bg-bg-primary dark:bg-[#121214] ring-2 ring-accent shadow-sm shadow-accent/40' : ''}`}>
-                    <UserAvatar
-                      user={userProfile}
-                      size={8}
-                      showRoleRing={true}
-                      className="shrink-0 cursor-pointer active:scale-95 transition-transform"
-                      onClick={() => navigate('profile')}
-                    />
+                <>
+                  <div className="relative shrink-0 z-20">
+                    <div className={`rounded-full transition-all ${hasOwnUnseenStory ? 'p-[2px] bg-bg-primary dark:bg-[#121214] ring-2 ring-accent shadow-sm shadow-accent/40' : ''}`}>
+                      <UserAvatar
+                        user={userProfile}
+                        size={8}
+                        showRoleRing={true}
+                        className="shrink-0 cursor-pointer active:scale-95 transition-transform"
+                        onClick={() => navigate('profile')}
+                      />
+                    </div>
                   </div>
-                </div>
+                  <AppModePill
+                    userProfile={userProfile}
+                    iconOnly={view === 'dashboard'}
+                    compact={view !== 'dashboard'}
+                    onClick={() => setShowModeSwitcher(true)}
+                  />
+                </>
               )}
                 {view !== 'dashboard' && (
                   <span
@@ -1871,6 +1883,13 @@ export default function MainAppLayout({
         <ChristmasUnlockModal />
         <ChristmasRetroBonusModal />
       </Suspense>
+
+      <AppModeSwitcherModal
+        visible={showModeSwitcher}
+        onClose={() => setShowModeSwitcher(false)}
+        userProfile={userProfile}
+        onModeChanged={(nextMode) => handleNavClick(getHomeViewForMode(nextMode, userProfile))}
+      />
     </div>
   );
 }

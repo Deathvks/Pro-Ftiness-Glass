@@ -2,7 +2,8 @@
 import React, { useState, useMemo, useCallback, useEffect, Suspense, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { FaHouse, FaUsers, FaUtensils, FaDumbbell, FaCompass } from 'react-icons/fa6';
+import { FaHouse, FaUsers, FaUtensils, FaDumbbell, FaCompass, FaPersonRunning, FaRoute, FaHeartPulse, FaChalkboardUser, FaComments, FaBookOpen, FaShieldHalved, FaBell } from 'react-icons/fa6';
+import { getHomeViewForMode, useAppMode } from './utils/appMode';
 import { useTranslation } from 'react-i18next';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -82,7 +83,13 @@ const VIEW_CHUNK_LOADERS = {
   publicProfile: () => import('./pages/PublicProfile'),
   quickCardio: () => import('./pages/QuickCardio'),
   'active-cardio': () => import('./pages/ActiveCardioSession'),
+  cardioDashboard: () => import('./pages/CardioWorkspace'),
+  cardioRoutes: () => import('./pages/CardioWorkspace'),
   trainerPanel: () => import('./components/TrainerPanel/TrainerPanel'),
+  trainerClients: () => import('./components/TrainerPanel/TrainerPanel'),
+  trainerChats: () => import('./components/TrainerPanel/TrainerPanel'),
+  trainerRoutines: () => import('./components/TrainerPanel/TrainerPanel'),
+  trainerExercises: () => import('./pages/AdminExercises'),
   hub: () => import('./pages/Hub'),
   resetPassword: () => import('./pages/ResetPasswordScreen'),
   sharedRoutine: () => import('./pages/SharedRoutinePreview'),
@@ -182,7 +189,9 @@ const Social = lazyWithRetry(VIEW_CHUNK_LOADERS.social, 'social');
 const PublicProfile = lazyWithRetry(VIEW_CHUNK_LOADERS.publicProfile, 'publicProfile');
 const QuickCardio = lazyWithRetry(VIEW_CHUNK_LOADERS.quickCardio, 'quickCardio');
 const ActiveCardioSession = lazyWithRetry(VIEW_CHUNK_LOADERS['active-cardio'], 'active-cardio');
+const CardioWorkspace = lazyWithRetry(VIEW_CHUNK_LOADERS.cardioDashboard, 'cardioWorkspace');
 const TrainerPanel = lazyWithRetry(VIEW_CHUNK_LOADERS.trainerPanel, 'trainerPanel');
+const AdminExercisesPage = lazyWithRetry(VIEW_CHUNK_LOADERS.trainerExercises, 'adminExercises');
 const Hub = lazyWithRetry(VIEW_CHUNK_LOADERS.hub, 'hub');
 const ResetPasswordScreen = lazyWithRetry(VIEW_CHUNK_LOADERS.resetPassword, 'resetPassword');
 const SharedRoutinePreview = lazyWithRetry(VIEW_CHUNK_LOADERS.sharedRoutine, 'sharedRoutine');
@@ -570,7 +579,12 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
       physicalProfileEditor: { key: 'Editar Perfil Físico', default: 'Editar Perfil Físico' },
       adminPanel: { key: 'Admin', default: 'Admin' },
       adminNotifications: { key: 'Panel Notificaciones', default: 'Panel Notificaciones' },
+      securityDashboard: { key: 'Ciberseguridad', default: 'Ciberseguridad' },
       trainerPanel: { key: 'Personal Trainer', default: 'Personal Trainer' },
+      trainerClients: { key: 'Mis Clientes', default: 'Mis Clientes' },
+      trainerChats: { key: 'Asesorías', default: 'Asesorías' },
+      trainerRoutines: { key: 'Rutinas Coach', default: 'Rutinas Coach' },
+      trainerExercises: { key: 'Librería Ejercicios', default: 'Librería Ejercicios' },
       privacyPolicy: { key: 'Política de Privacidad', default: 'Política de Privacidad' },
       terms: { key: 'Términos del Servicio', default: 'Términos del Servicio' },
       twoFactorSetup: { key: 'Seguridad 2FA', default: 'Seguridad 2FA' },
@@ -578,6 +592,8 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
       social: { key: 'Comunidad', default: 'Comunidad' },
       publicProfile: { key: 'Perfil Público', default: 'Perfil Público' },
       quickCardio: { key: 'Cardio Rápido', default: 'Cardio Rápido' },
+      cardioDashboard: { key: 'Cardio & Specs', default: 'Cardio & Specs' },
+      cardioRoutes: { key: 'Rutas GPS', default: 'Rutas GPS' },
       'active-cardio': { key: 'Sesión Activa', default: 'Sesión Activa' },
       asesoria: { key: 'Asesoría', default: 'Asesoría' },
       noticias: { key: 'Noticias y Artículos', default: 'Noticias y Artículos' },
@@ -711,7 +727,9 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
       case 'publicProfile': return <PublicProfile userId={navParams?.userId} onBack={() => navigateInternal('social')} setView={navigateInternal} />;
       case 'hub': return <Hub setView={navigateInternal} />;
       case 'noticias': return <NewsListPage onBack={() => navigateInternal('hub')} navigate={navigateInternal} />;
-      case 'quickCardio': return <QuickCardio onBack={() => navigateInternal('dashboard')} setView={navigateInternal} />;
+      case 'quickCardio': return <QuickCardio embedded={appMode === 'cardio'} onBack={() => navigateInternal(appMode === 'cardio' ? 'cardioDashboard' : 'dashboard')} setView={navigateInternal} />;
+      case 'cardioDashboard': return <CardioWorkspace mode="dashboard" setView={navigateInternal} />;
+      case 'cardioRoutes': return <CardioWorkspace mode="routes" setView={navigateInternal} />;
       case 'active-cardio': return <ActiveCardioSession activityId={navParams?.activityId} setView={navigateInternal} />;
       case 'settings':
         return (
@@ -737,6 +755,10 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
       case 'adminNotifications': return userProfile?.role === 'admin' ? <AdminNotifications /> : <Dashboard setView={navigateInternal} />;
       case 'securityDashboard': return userProfile?.role === 'admin' ? <SecurityDashboard onBack={() => navigateInternal('adminPanel')} /> : <Dashboard setView={navigateInternal} />;
       case 'trainerPanel': return (userProfile?.role === 'admin' || userProfile?.role === 'trainer') ? <TrainerPanel setView={navigateInternal} /> : <Dashboard setView={navigateInternal} />;
+      case 'trainerClients': return (userProfile?.role === 'admin' || userProfile?.role === 'trainer') ? <TrainerPanel setView={navigateInternal} embeddedSection="clients" /> : <Dashboard setView={navigateInternal} />;
+      case 'trainerChats': return (userProfile?.role === 'admin' || userProfile?.role === 'trainer') ? <TrainerPanel setView={navigateInternal} embeddedSection="chats" /> : <Dashboard setView={navigateInternal} />;
+      case 'trainerRoutines': return (userProfile?.role === 'admin' || userProfile?.role === 'trainer') ? <TrainerPanel setView={navigateInternal} embeddedSection="rutinas" /> : <Dashboard setView={navigateInternal} />;
+      case 'trainerExercises': return (userProfile?.role === 'admin' || userProfile?.role === 'trainer') ? <div className="max-w-5xl mx-auto px-4 pt-6 pb-28 md:p-8"><AdminExercisesPage isTrainerMode={appMode === 'trainer'} /></div> : <Dashboard setView={navigateInternal} />;
       case 'privacyPolicy': return <PrivacyPolicy onBack={handleBackFromPolicy} />;
       case 'terms': return <TermsPage onBack={handleBackFromPolicy} />;
       case 'legalNotice': return <LegalNoticePage onBack={handleBackFromPolicy} />;
@@ -778,7 +800,7 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
       case 'not-found': return <NotFoundPage navigate={navigateInternal} />;
       default: return <Dashboard setView={navigateInternal} />;
     }
-  }, [view, navigateInternal, theme, resolvedTheme, workoutTimer, accent, handleLogoutClick, userProfile, handleBackFromPolicy, handleCancelProfile, navParams]);
+  }, [view, navigateInternal, theme, resolvedTheme, workoutTimer, accent, handleLogoutClick, userProfile, handleBackFromPolicy, handleCancelProfile, navParams, appMode]);
 
   const profileImgSrc = useMemo(() => {
     if (!userProfile?.profile_image_url) return null;
@@ -796,13 +818,59 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
   const hasStories = useMemo(() => Array.isArray(myStories) && myStories.length > 0, [myStories]);
   const hasUnseen = useMemo(() => hasStories && Array.isArray(myStories) && myStories.some(s => s && !s.viewed), [hasStories, myStories]);
 
-  const navItems = useMemo(() => [
-    { id: 'dashboard', label: t('Dashboard', { defaultValue: 'Dashboard' }), icon: <FaHouse className="w-5 h-5" /> },
-    { id: 'social', label: t('Comunidad', { defaultValue: 'Comunidad' }), icon: <FaUsers className="w-5 h-5" /> },
-    { id: 'nutrition', label: t('Nutrición', { defaultValue: 'Nutrición' }), icon: <FaUtensils className="w-5 h-5" /> },
-    { id: 'routines', label: t('Rutinas', { defaultValue: 'Rutinas' }), icon: <FaDumbbell className="w-5 h-5" /> },
-    { id: 'hub', label: t('Menú', { defaultValue: 'Menú' }), badge: !visitedHub || (unreadChats > 0), icon: <FaCompass className="w-5 h-5" /> },
-  ], [t, visitedHub, unreadChats]);
+  const { appMode } = useAppMode(userProfile);
+
+  // Al iniciar en "/" o "/dashboard", si el modo activo por rol/preferencia es especializado (Trainer, Admin, Cardio),
+  // enviamos automáticamente a la pantalla principal de ese modo sin bloquear cambios manuales posteriores.
+  const initialModeAlignedRef = useRef(false);
+  useEffect(() => {
+    if (!isAuthenticated || !userProfile || !('role' in userProfile)) return;
+    if (initialModeAlignedRef.current) return;
+    initialModeAlignedRef.current = true;
+    const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const isGenericLanding = currentPath === '/' || currentPath === '/dashboard' || view === 'dashboard';
+    if (isGenericLanding && appMode !== 'normal') {
+      const target = getHomeViewForMode(appMode, userProfile);
+      if (target !== view) navigateInternal(target);
+    }
+  }, [isAuthenticated, userProfile, appMode, view, navigateInternal]);
+
+  const navItems = useMemo(() => {
+    if (appMode === 'trainer' && (userProfile?.role === 'trainer' || userProfile?.role === 'admin')) {
+      return [
+        { id: 'trainerClients', label: 'Clientes', icon: <FaChalkboardUser className="w-5 h-5" /> },
+        { id: 'trainerChats', label: 'Asesorías', badge: unreadChats > 0, icon: <FaComments className="w-5 h-5" /> },
+        { id: 'trainerRoutines', label: 'Rutinas', icon: <FaDumbbell className="w-5 h-5" /> },
+        { id: 'trainerExercises', label: 'Ejercicios', icon: <FaBookOpen className="w-5 h-5" /> },
+        { id: 'hub', label: 'Menú', badge: !visitedHub || (unreadChats > 0), icon: <FaCompass className="w-5 h-5" /> },
+      ];
+    }
+    if (appMode === 'admin' && userProfile?.role === 'admin') {
+      return [
+        { id: 'adminPanel', label: 'Admin', icon: <FaShieldHalved className="w-5 h-5" /> },
+        { id: 'adminNotifications', label: 'Alertas', icon: <FaBell className="w-5 h-5" /> },
+        { id: 'securityDashboard', label: 'Seguridad', icon: <FaShieldHalved className="w-5 h-5" /> },
+        { id: 'trainerExercises', label: 'Ejercicios', icon: <FaBookOpen className="w-5 h-5" /> },
+        { id: 'hub', label: 'Menú', badge: !visitedHub || (unreadChats > 0), icon: <FaCompass className="w-5 h-5" /> },
+      ];
+    }
+    if (appMode === 'cardio') {
+      return [
+        { id: 'cardioDashboard', label: 'Resumen', icon: <FaHeartPulse className="w-5 h-5" /> },
+        { id: 'quickCardio', label: 'Cardio', icon: <FaPersonRunning className="w-5 h-5" /> },
+        { id: 'cardioRoutes', label: 'Rutas', icon: <FaRoute className="w-5 h-5" /> },
+        { id: 'nutrition', label: t('Nutrición', { defaultValue: 'Nutrición' }), icon: <FaUtensils className="w-5 h-5" /> },
+        { id: 'hub', label: t('Menú', { defaultValue: 'Menú' }), badge: !visitedHub || (unreadChats > 0), icon: <FaCompass className="w-5 h-5" /> },
+      ];
+    }
+    return [
+      { id: 'dashboard', label: t('Dashboard', { defaultValue: 'Dashboard' }), icon: <FaHouse className="w-5 h-5" /> },
+      { id: 'social', label: t('Comunidad', { defaultValue: 'Comunidad' }), icon: <FaUsers className="w-5 h-5" /> },
+      { id: 'nutrition', label: t('Nutrición', { defaultValue: 'Nutrición' }), icon: <FaUtensils className="w-5 h-5" /> },
+      { id: 'routines', label: t('Rutinas', { defaultValue: 'Rutinas' }), icon: <FaDumbbell className="w-5 h-5" /> },
+      { id: 'hub', label: t('Menú', { defaultValue: 'Menú' }), badge: !visitedHub || (unreadChats > 0), icon: <FaCompass className="w-5 h-5" /> },
+    ];
+  }, [appMode, userProfile?.role, t, visitedHub, unreadChats]);
 
   // Auto-recuperar perfil si el usuario está autenticado pero userProfile aún no tiene 'role' (ej: viniendo de noticias públicas o tras reload)
   const recoveryAttemptedRef = useRef(false);
@@ -1223,8 +1291,9 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
           '/dashboard', '/workout', '/routines', '/nutrition', '/progress',
           '/social', '/hub', '/settings', '/profile', '/profile/:userId', '/appearance',
           '/support', '/socialLinks', '/challenges', '/physicalProfileEditor',
-          '/adminPanel', '/securityDashboard', '/trainerPanel', '/twoFactorSetup',
-          '/notifications', '/asesoria', '/quickCardio', '/active-cardio'
+          '/adminPanel', '/adminNotifications', '/securityDashboard', '/trainerPanel', '/twoFactorSetup',
+          '/notifications', '/asesoria', '/quickCardio', '/active-cardio',
+          '/cardioDashboard', '/cardioRoutes', '/trainerClients', '/trainerChats', '/trainerRoutines', '/trainerExercises'
         ].map(p => (
           <Route
             key={p}

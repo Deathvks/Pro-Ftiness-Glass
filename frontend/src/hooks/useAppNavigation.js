@@ -29,7 +29,8 @@ export const useAppNavigation = (navigateRouter) => {
       '/dashboard', '/progress', '/routines', '/workout', '/nutrition',
       '/social', '/hub', '/quickCardio', '/active-cardio', '/settings', '/appearance',
       '/support', '/socialLinks', '/challenges', '/physicalProfileEditor', '/profile',
-      '/adminPanel', '/securityDashboard', '/trainerPanel', '/twoFactorSetup', '/notifications',
+      '/adminPanel', '/adminNotifications', '/securityDashboard', '/trainerPanel', '/twoFactorSetup', '/notifications',
+      '/cardioDashboard', '/cardioRoutes', '/trainerClients', '/trainerChats', '/trainerRoutines', '/trainerExercises',
       '/asesoria', '/noticias', '/calculadora-1rm', '/calculadora-calorias-macros', '/ejercicios', '/sobre-nosotros', '/faq'
     ];
 

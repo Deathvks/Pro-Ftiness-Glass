@@ -14,6 +14,7 @@ import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { getThemeBaseBackground } from '@/constants/theme';
 import { androidHeaderBlurAvailable, type HeaderBlurRef } from '@/components/AndroidHeaderBlur';
+import { AppModePill, AppModeSwitcherSheet } from '@/components/AppModeSwitcherSheet';
 
 // Tinte de fondo para el efecto cristal en web
 const getHeaderThemeBg = (theme: string) => {
@@ -60,6 +61,7 @@ export default function GlobalHeader({
     androidBlurTarget?: HeaderBlurRef,
 }) {
     const [showAiModal, setShowAiModal] = React.useState(false);
+    const [showModeSwitcher, setShowModeSwitcher] = React.useState(false);
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const segments = useSegments();
@@ -223,14 +225,23 @@ export default function GlobalHeader({
                         <ChevronLeft size={23} color={colors.text} strokeWidth={2.3} />
                     </GlassButton>
                 ) : (
-                    <TouchableOpacity
-                        accessibilityRole="button"
-                        accessibilityLabel="Mi perfil"
-                        onPress={() => router.push('/profile')}
-                        activeOpacity={0.72}
-                    >
-                        <SocialUserAvatar user={userProfile} size={38} openStoryOnPress={false} />
-                    </TouchableOpacity>
+                    <>
+                        <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel="Mi perfil"
+                            onPress={() => router.push('/profile')}
+                            activeOpacity={0.72}
+                        >
+                            <SocialUserAvatar user={userProfile} size={38} openStoryOnPress={false} />
+                        </TouchableOpacity>
+                        {!hideRightButtons && (
+                            <AppModePill
+                                iconOnly={Boolean(isDashboard && !title)}
+                                compact
+                                onPress={() => setShowModeSwitcher(true)}
+                            />
+                        )}
+                    </>
                 )}
                 {title && (
                     <Text
@@ -369,6 +380,7 @@ export default function GlobalHeader({
             )}
 
             <AiInfoModal visible={showAiModal} onClose={() => setShowAiModal(false)} />
+            <AppModeSwitcherSheet visible={showModeSwitcher} onClose={() => setShowModeSwitcher(false)} />
             </View>
         </View>
     );

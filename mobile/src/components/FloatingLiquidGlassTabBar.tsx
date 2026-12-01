@@ -16,7 +16,22 @@ import Animated, {
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import * as Haptics from 'expo-haptics';
-import { Home, Users, Flame, Zap, LayoutGrid } from 'lucide-react-native';
+import {
+  Activity,
+  Bell,
+  BookOpen,
+  Dumbbell,
+  Flame,
+  Home,
+  LayoutGrid,
+  Map as MapIcon,
+  MessageCircle,
+  Navigation,
+  ShieldAlert,
+  ShieldCheck,
+  Users,
+  Zap,
+} from 'lucide-react-native';
 
 import useAppStore from '@/store/useAppStore';
 import { selectFirstAvailableStoryTarget } from '@/store/storySlice';
@@ -29,6 +44,16 @@ const TAB_ITEMS = {
   social: { label: 'Comunidad', icon: Users },
   nutrition: { label: 'Nutrición', icon: Flame },
   routines: { label: 'Rutinas', icon: Zap },
+  'cardio-dashboard': { label: 'Resumen', icon: Activity },
+  'cardio-start': { label: 'Cardio', icon: Navigation },
+  'cardio-routes': { label: 'Rutas', icon: MapIcon },
+  'trainer-clients': { label: 'Clientes', icon: Users },
+  'trainer-chats': { label: 'Asesorías', icon: MessageCircle },
+  'trainer-routines': { label: 'Rutinas', icon: Dumbbell },
+  'trainer-exercises': { label: 'Ejercicios', icon: BookOpen },
+  'admin-panel': { label: 'Admin', icon: ShieldCheck },
+  'admin-notifications': { label: 'Alertas', icon: Bell },
+  'admin-security': { label: 'Seguridad', icon: ShieldAlert },
   hub: { label: 'Menú', icon: LayoutGrid },
 };
 
@@ -39,7 +64,6 @@ const DROP_WIDTH = 48;
 const DROP_HEIGHT = 44;
 const SLIDE = { duration: 135, easing: Easing.out(Easing.cubic) };
 const RETURN_TO_SHAPE = { stiffness: 420, damping: 28, mass: 0.55, overshootClamping: true };
-const NAV_DEFER_MS = 105;
 
 const SURFACES = {
   oled: { alpha: 'c9', border: '#ffffff1f', drop: '#ffffff1a', dropBorder: '#ffffff2e' },
@@ -95,6 +119,18 @@ const HubBadgeDot = memo(function HubBadgeDot({ color, borderColor }: { color: s
 
   if (!visible) return null;
 
+  return <View style={[styles.badgeDot, { backgroundColor: color, borderColor }]} />;
+});
+
+const TrainerChatsBadgeDot = memo(function TrainerChatsBadgeDot({
+  color,
+  borderColor,
+}: {
+  color: string;
+  borderColor: string;
+}) {
+  const unreadChats = useAppStore(state => state.unreadChats);
+  if (!(Number(unreadChats) > 0)) return null;
   return <View style={[styles.badgeDot, { backgroundColor: color, borderColor }]} />;
 });
 
@@ -169,6 +205,7 @@ const TabItem = memo(function TabItem({
           <Icon size={23} color={tintColor} strokeWidth={2.35} />
         </Animated.View>
         {name === 'social' && <SocialBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
+        {name === 'trainer-chats' && <TrainerChatsBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
         {name === 'hub' && <HubBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
       </View>
     </Pressable>
@@ -199,6 +236,8 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
   const startPosition = useSharedValue(0);
   const dragIndex = useSharedValue(activeIndex);
   const previousCell = useRef(0);
+  const routesKey = state.routes.map(r => r.name).join(',');
+  const previousRoutesKey = useRef(routesKey);
 
   const latestRef = useRef({
     routes: state.routes,
@@ -210,13 +249,13 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
   });
 
   const targetIndexRef = useRef(activeIndex);
-  const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navFrameRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
-      if (navTimerRef.current) {
-        clearTimeout(navTimerRef.current);
-        navTimerRef.current = null;
+      if (navFrameRef.current !== null) {
+        cancelAnimationFrame(navFrameRef.current);
+        navFrameRef.current = null;
       }
     };
   }, []);
@@ -255,16 +294,18 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
     activeIndexSV.set(activeIndex);
     if (!cell) return;
     const resized = previousCell.current !== cell;
+    const modeChanged = previousRoutesKey.current !== routesKey;
     previousCell.current = cell;
+    previousRoutesKey.current = routesKey;
 
-    // External navigation (deep-link/router push) or initial layout: sync without fighting in-flight tap
-    if (resized || (navTimerRef.current === null && activeIndex !== targetIndexRef.current)) {
+    // External navigation (deep-link/router push), mode change, or initial layout: sync without fighting in-flight tap
+    if (resized || modeChanged || (navFrameRef.current === null && activeIndex !== targetIndexRef.current)) {
       targetIndexRef.current = activeIndex;
-      scheduleOnUI(moveDrop, dropLeft(activeIndex, cell), resized);
-    } else if (activeIndex === targetIndexRef.current && navTimerRef.current === null) {
+      scheduleOnUI(moveDrop, dropLeft(activeIndex, cell), resized || modeChanged);
+    } else if (activeIndex === targetIndexRef.current && navFrameRef.current === null) {
       scheduleOnUI(moveDrop, dropLeft(activeIndex, cell), false);
     }
-  }, [activeIndex, activeIndexSV, cell, cellSV, emitter, moveDrop, navigateToTab, reduceMotion, state.routes]);
+  }, [activeIndex, activeIndexSV, cell, cellSV, emitter, moveDrop, navigateToTab, reduceMotion, routesKey, state.routes]);
 
   const selectDraggedTab = useCallback(
     (index: number) => {
@@ -293,9 +334,9 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
       if (index === targetIndexRef.current && index === currentActive) return;
 
       targetIndexRef.current = index;
-      if (navTimerRef.current) {
-        clearTimeout(navTimerRef.current);
-        navTimerRef.current = null;
+      if (navFrameRef.current !== null) {
+        cancelAnimationFrame(navFrameRef.current);
+        navFrameRef.current = null;
       }
 
       if (currentCell) {
@@ -310,11 +351,12 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
         return;
       }
 
+      // Lanza la gota en el hilo UI en este frame y cambia de pantalla en el siguiente (~8-16ms) sin retardo artificial.
       const routeKey = route.key;
-      navTimerRef.current = setTimeout(() => {
-        navTimerRef.current = null;
+      navFrameRef.current = requestAnimationFrame(() => {
+        navFrameRef.current = null;
         go(routeKey);
-      }, NAV_DEFER_MS);
+      });
     },
     [moveDrop]
   );

@@ -13,14 +13,14 @@ import useAppStore from '@/store/useAppStore';
 import apiClient from '@/services/apiClient';
 import { TourTarget } from '@/components/tutorials/TourTarget';
 
-export default function AdminIndex() {
+export function AdminIndexContent({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme);
   const dark = getThemeSurfaceMode(theme) !== 'light';
   const isIOS = Platform.OS === 'ios';
   return (
-    <AdminScreen title="Panel Admin" fallback="/(tabs)/hub">
+    <AdminScreen title="Panel Admin" fallback="/(tabs)/hub" embedded={embedded}>
       <TourTarget id="#tutorial-admin-panel">
         <AdminSystemBar />
       </TourTarget>
@@ -52,6 +52,10 @@ export default function AdminIndex() {
       </TourTarget>
     </AdminScreen>
   );
+}
+
+export default function AdminIndex() {
+  return <AdminIndexContent />;
 }
 
 function ReportCount({ dark }: { dark: boolean }) {

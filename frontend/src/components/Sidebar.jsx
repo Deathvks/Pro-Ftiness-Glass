@@ -7,6 +7,9 @@ import { getFirstAvailableStoryTarget } from '../store/storySlice';
 import { getUserRoleRingConfig } from '../utils/userRoleUtils';
 import NetworkIndicatorBadge from './NetworkIndicatorBadge';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+import AppModeSwitcherModal from './AppModeSwitcherModal';
+import { APP_MODES, getHomeViewForMode, useAppMode } from '../utils/appMode';
+import { Sparkles } from 'lucide-react';
 
 const StoryViewer = lazyWithRetry(() => import('./StoryViewer'), 'storyViewer');
 import AIInfoModal from './AIInfoModal';
@@ -71,6 +74,8 @@ const Sidebar = ({ view, navigate, preloadView, navItems, userProfile, BACKEND_B
   const [viewingStory, setViewingStory] = useState(false);
   const [imgError, setImgError] = useState(false); 
   const [showAIModal, setShowAIModal] = useState(false);
+  const [showModeSwitcher, setShowModeSwitcher] = useState(false);
+  const { appMode, allowedModes } = useAppMode(userProfile);
 
   const [isCollapsed, setIsCollapsed] = useState(() => {
     return localStorage.getItem('sidebarCollapsed') === 'true';
@@ -192,11 +197,18 @@ const Sidebar = ({ view, navigate, preloadView, navItems, userProfile, BACKEND_B
             )}
         </Suspense>
 
+        <AppModeSwitcherModal
+          visible={showModeSwitcher}
+          onClose={() => setShowModeSwitcher(false)}
+          userProfile={userProfile}
+          onModeChanged={(nextMode) => navigate(getHomeViewForMode(nextMode, userProfile))}
+        />
+
         <nav className={`hidden md:flex flex-col h-full relative z-40 liquid-glass-sidebar overflow-y-auto overflow-x-hidden transition-all duration-300 ease-in-out ${isCollapsed ? 'w-[88px] px-3 py-6' : 'w-64 lg:w-72 p-6'}`}>
         
         <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'justify-start px-2'} mb-8 shrink-0`}>
             <button 
-                onClick={() => navigate('dashboard')} 
+                onClick={() => navigate(getHomeViewForMode(appMode, userProfile))} 
                 className={`flex items-center gap-3 transition-transform hover:scale-105 shrink-0 outline-none focus:outline-none ${isCollapsed ? 'w-fit' : 'w-full'}`}
                 title="Ir al inicio"
             >
@@ -224,6 +236,25 @@ const Sidebar = ({ view, navigate, preloadView, navItems, userProfile, BACKEND_B
         </div>
 
         <div className="mt-auto flex flex-col gap-1 shrink-0 pt-6">
+            {allowedModes.length > 1 && (
+                <button
+                    type="button"
+                    onClick={() => setShowModeSwitcher(true)}
+                    title={isCollapsed ? `Modo: ${APP_MODES[appMode]?.label}` : 'Cambiar modo de vista'}
+                    className={`flex items-center w-full rounded-2xl font-bold transition-all duration-300 overflow-hidden mb-2 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-glass-border text-text-primary ${
+                        isCollapsed ? 'justify-center p-3.5' : 'px-4 py-3 gap-3'
+                    }`}
+                >
+                    <Sparkles className="w-5 h-5 text-accent shrink-0" />
+                    {!isCollapsed && (
+                        <div className="flex flex-col items-start min-w-0 flex-1">
+                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-text-muted">Modo activo</span>
+                            <span className="text-xs font-extrabold truncate">{APP_MODES[appMode]?.label}</span>
+                        </div>
+                    )}
+                </button>
+            )}
+
             <button
                 onClick={() => setShowAIModal(true)}
                 title={isCollapsed ? `Créditos IA: ${aiRemaining}/${aiLimit}` : undefined}

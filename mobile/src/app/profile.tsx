@@ -61,6 +61,8 @@ import { getContrastTextColor } from '@/utils/colorUtils';
 import { BACKEND_BASE_URL } from '@/services/apiClient';
 import { getUserRoleRingConfig } from '@/utils/userRoleUtils';
 import { updateUserAccount, deleteMyData, deleteMyAccount } from '@/services/userService';
+import { AppModeSwitcherSheet } from '@/components/AppModeSwitcherSheet';
+import { APP_MODES, useAppMode } from '@/utils/appMode';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -158,6 +160,8 @@ export default function ProfileScreen() {
   const [isSaving, setIsSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showModeSwitcher, setShowModeSwitcher] = useState(false);
+  const { appMode, allowedModes } = useAppMode(userProfile);
 
   useEffect(() => {
     if (userProfile?.username) {
@@ -570,7 +574,7 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         )}
 
-        {/* 4. GRUPO: PERFIL SOCIAL */}
+        {/* 4. GRUPO: PERFIL SOCIAL Y MODO */}
         <View style={styles.groupSection}>
           <GlassSurface
             radius={24}
@@ -579,6 +583,34 @@ export default function ProfileScreen() {
             tintColor={cardBgColor}
             style={styles.groupedCard}
           >
+            {allowedModes.length > 1 && (
+              <>
+                <TouchableOpacity
+                  onPress={() => {
+                    try {
+                      Haptics.selectionAsync();
+                    } catch {}
+                    setShowModeSwitcher(true);
+                  }}
+                  activeOpacity={0.7}
+                  style={styles.rowItemTouchable}
+                >
+                  <View style={[styles.rowLeft, { flex: 1 }]}>
+                    <View style={[styles.iconSquircle, { backgroundColor: colors.tint + '20' }]}>
+                      <Sparkles size={18} color={colors.tint} strokeWidth={2} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.rowLabel, { color: colors.text }]}>Modo de vista de la app</Text>
+                      <Text style={{ fontSize: 12, color: colors.textSecondary }} numberOfLines={1}>
+                        {APP_MODES[appMode]?.label}
+                      </Text>
+                    </View>
+                  </View>
+                  <ChevronRight size={18} color={colors.textSecondary} />
+                </TouchableOpacity>
+                <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: cardBorderColor, marginLeft: 58 }} />
+              </>
+            )}
             <TouchableOpacity
               onPress={() => {
                 try {
@@ -691,6 +723,11 @@ export default function ProfileScreen() {
         visible={showPasswordModal}
         onClose={() => setShowPasswordModal(false)}
         hasPassword={Boolean((userProfile as any)?.hasPassword ?? true)}
+      />
+
+      <AppModeSwitcherSheet
+        visible={showModeSwitcher}
+        onClose={() => setShowModeSwitcher(false)}
       />
     </AnimatedScreen>
   );

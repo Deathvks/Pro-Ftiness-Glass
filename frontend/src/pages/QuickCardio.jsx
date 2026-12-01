@@ -189,7 +189,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
   );
 };
 
-const QuickCardio = ({ onBack, setView }) => {
+const QuickCardio = ({ onBack, setView, embedded = false }) => {
   const { addToast } = useToast();
   const { userProfile, bodyWeightLog, fetchInitialData, logWorkout } = useAppStore(useShallow(state => ({
     userProfile: state.userProfile,
@@ -273,6 +273,12 @@ const QuickCardio = ({ onBack, setView }) => {
   const handleGoBack = useCallback(() => {
     const origin = localStorage.getItem('quickCardioOrigin');
 
+    if (embedded) {
+      localStorage.removeItem('quickCardioOrigin');
+      if (setView) setView('cardioDashboard');
+      return;
+    }
+
     if (origin === 'routines') {
       localStorage.removeItem('quickCardioOrigin');
       if (setView) setView('routines');
@@ -284,7 +290,7 @@ const QuickCardio = ({ onBack, setView }) => {
         setView('dashboard');
       }
     }
-  }, [onBack, setView]);
+  }, [embedded, onBack, setView]);
 
   const handleTabChange = useCallback((tab) => {
     if (tab === 'quickCardio') return;
@@ -304,10 +310,11 @@ const QuickCardio = ({ onBack, setView }) => {
 
         {/* Título en Desktop */}
         <h1 className="hidden md:block text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary tracking-tight shrink-0">
-          Cardio Rápido
+          {embedded ? 'Cardio & GPS' : 'Cardio Rápido'}
         </h1>
 
-        {/* Contenedor Flex para el Botón Atrás + Menú de Pestañas (Mobile & Desktop) */}
+        {!embedded && (
+        /* Contenedor Flex para el Botón Atrás + Menú de Pestañas (Mobile & Desktop) */
         <div className="flex items-center gap-2 sm:gap-3 max-w-full py-1">
 
           {/* Botón Volver Atrás */}
@@ -342,6 +349,7 @@ const QuickCardio = ({ onBack, setView }) => {
           </div>
 
         </div>
+        )}
       </div>
 
       {/* Buscador y Filtros */}

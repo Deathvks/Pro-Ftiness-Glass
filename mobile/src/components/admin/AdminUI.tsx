@@ -14,12 +14,30 @@ import { useToast } from '@/hooks/useToast';
 import useAppStore from '@/store/useAppStore';
 import { getContrastTextColor } from '@/utils/colorUtils';
 
-export function AdminScreen({ title, fallback = '/admin', children }: { title: string; fallback?: Href; children: ReactNode }) {
+export function AdminScreen({
+  title,
+  fallback = '/admin',
+  embedded = false,
+  children,
+}: {
+  title: string;
+  fallback?: Href;
+  embedded?: boolean;
+  children: ReactNode;
+}) {
   const router = useRouter();
   return (
     <AnimatedScreen
       keyboardShouldPersistTaps="handled"
-      header={<GlobalHeader title={title} showBackButton hideRightButtons onBackPress={() => router.canGoBack() ? router.back() : router.replace(fallback)} />}
+      paddingBottom={embedded ? 130 : undefined}
+      header={
+        <GlobalHeader
+          title={title}
+          showBackButton={!embedded}
+          hideRightButtons={!embedded}
+          onBackPress={embedded ? undefined : () => (router.canGoBack() ? router.back() : router.replace(fallback))}
+        />
+      }
     >
       <View style={styles.stack}>{children}</View>
     </AnimatedScreen>

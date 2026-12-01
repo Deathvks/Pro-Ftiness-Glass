@@ -55,10 +55,28 @@ const SORT_OPTIONS = [
   ['name', 'Nombre A–Z'],
 ] as const;
 
-export default function TrainerPanel() {
+type LockedTrainerSection = 'clients' | 'chats' | 'routines' | 'exercises';
+
+export function TrainerWorkspaceContent({
+  lockedSection,
+  embedded = false,
+}: {
+  lockedSection?: LockedTrainerSection;
+  embedded?: boolean;
+}) {
   const router = useRouter();
   const colors = useAppColors();
-  const [tab, setTab] = useState<TrainerTab>('active');
+  const [tab, setTab] = useState<TrainerTab>(() => {
+    if (lockedSection === 'clients') return 'active';
+    if (lockedSection) return lockedSection;
+    return 'active';
+  });
+  const effectiveTab: TrainerTab =
+    lockedSection && lockedSection !== 'clients'
+      ? lockedSection
+      : lockedSection === 'clients' && tab !== 'active' && tab !== 'past'
+      ? 'active'
+      : tab;
   const [search, setSearch] = useState('');
   const [date, setDate] = useState<(typeof DATES)[number][0]>('all');
   const [adherenceFilter, setAdherenceFilter] = useState<AdherenceFilter>('all');
@@ -68,7 +86,7 @@ export default function TrainerPanel() {
   const [focus, setFocus] = useState(0);
   const unread = Number(useAppStore(state => state.unreadChats) || 0);
   const isAdmin = useAppStore(state => state.userProfile?.role === 'admin');
-  const clientTab = tab === 'active' || tab === 'past';
+  const clientTab = effectiveTab === 'active' || effectiveTab === 'past';
 
   useFocusEffect(
     useCallback(() => {
@@ -76,26 +94,39 @@ export default function TrainerPanel() {
     }, [])
   );
 
+  const screenTitle =
+    lockedSection === 'chats'
+      ? 'Asesorías y Chats'
+      : lockedSection === 'routines'
+      ? 'Rutinas Coach'
+      : lockedSection === 'exercises'
+      ? 'Librería Ejercicios'
+      : lockedSection === 'clients'
+      ? 'Mis Clientes'
+      : 'Panel de Entrenador';
+
   return (
-    <AdminScreen title="Panel de Entrenador" fallback="/(tabs)/hub">
+    <AdminScreen title={screenTitle} fallback="/(tabs)/hub" embedded={embedded}>
       <TourTarget id="#tutorial-trainer-panel" style={styles.stack}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <AdminButton
-              icon={UserPlus}
-              label="Añadir nuevo cliente"
-              variant="primary"
-              onPress={() => router.push('/trainerPanel/alta')}
+        {(!lockedSection || lockedSection === 'clients') && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <AdminButton
+                icon={UserPlus}
+                label="Añadir nuevo cliente"
+                variant="primary"
+                onPress={() => router.push('/trainerPanel/alta')}
+              />
+            </View>
+            <AdminIconButton
+              icon={HelpCircle}
+              label="Guía del Panel de Entrenador"
+              onPress={() => setShowGuide(true)}
             />
           </View>
-          <AdminIconButton
-            icon={HelpCircle}
-            label="Guía del Panel de Entrenador"
-            onPress={() => setShowGuide(true)}
-          />
-        </View>
+        )}
 
-        {isAdmin && (
+        {isAdmin && !lockedSection && (
           <AdminButton
             icon={UserCheck}
             label="Ver paneles de otros entrenadores (Admin)"
@@ -103,28 +134,37 @@ export default function TrainerPanel() {
           />
         )}
 
-        <AdminSegments<TrainerTab>
-          value={tab}
-          onChange={setTab}
-          options={[
-            ['active', 'Activos'],
-            ['chats', unread ? 'Asesorías (' + unread + ')' : 'Asesorías'],
-            ['past', 'Antiguos clientes'],
-            ['exercises', 'Librería de ejercicios'],
-            ['routines', 'Mis rutinas'],
-          ]}
-        />
+        {(!lockedSection || lockedSection === 'clients') && (
+          <AdminSegments<TrainerTab>
+            value={effectiveTab}
+            onChange={setTab}
+            options={
+              lockedSection === 'clients'
+                ? [
+                    ['active', 'Activos'],
+                    ['past', 'Antiguos clientes'],
+                  ]
+                : [
+                    ['active', 'Activos'],
+                    ['chats', unread ? 'Asesorías (' + unread + ')' : 'Asesorías'],
+                    ['past', 'Antiguos clientes'],
+                    ['exercises', 'Librería de ejercicios'],
+                    ['routines', 'Mis rutinas'],
+                  ]
+            }
+          />
+        )}
 
-        {(clientTab || tab === 'chats') && (
+        {(clientTab || effectiveTab === 'chats') && (
           <View style={styles.stack}>
             <AdminInput search label="Buscar por nombre o usuario" value={search} onChangeText={setSearch} />
             <AdminSelect label="Fecha de alta" options={DATES} value={date} onChange={setDate} />
           </View>
         )}
 
-        {tab === 'exercises' && <AdminExercises trainerMode />}
-        {tab === 'chats' && <TrainerChats focus={focus} search={search} matchesDate={value => matchesDate(value, date)} />}
-        {tab === 'routines' && <TrainerRoutines focus={focus} />}
+        {effectiveTab === 'exercises' && <AdminExercises trainerMode />}
+        {effectiveTab === 'chats' && <TrainerChats focus={focus} search={search} matchesDate={value => matchesDate(value, date)} />}
+        {effectiveTab === 'routines' && <TrainerRoutines focus={focus} />}
 
         {clientTab && (
           <AdminLoad query={String(focus)} load={trainerClients}>
@@ -139,11 +179,11 @@ export default function TrainerPanel() {
 
               const filtered = clients
                 .filter(client => {
-                  if (client.isActive !== (tab === 'active')) return false;
+                  if (client.isActive !== (effectiveTab === 'active')) return false;
                   if (!adminSearch(search, client.name, client.username)) return false;
                   if (!matchesDate(client.createdAt, date)) return false;
 
-                  if (tab === 'active' && adherenceFilter !== 'all') {
+                  if (effectiveTab === 'active' && adherenceFilter !== 'all') {
                     if (adherenceFilter === 'alerts') return (client.alerts?.length || 0) > 0;
                     if (adherenceFilter === 'critical') return client.adherenceStatus === 'critical';
                     if (adherenceFilter === 'warning') return client.adherenceStatus === 'warning';
@@ -154,7 +194,7 @@ export default function TrainerPanel() {
                   return true;
                 })
                 .sort((a, b) => {
-                  if (tab !== 'active') return 0;
+                  if (effectiveTab !== 'active') return 0;
                   if (sortBy === 'priority') {
                     const rank = { critical: 2, warning: 1, on_track: 0 } as const;
                     const diffRank = (rank[b.adherenceStatus || 'on_track'] || 0) - (rank[a.adherenceStatus || 'on_track'] || 0);
@@ -180,7 +220,7 @@ export default function TrainerPanel() {
 
               return (
                 <>
-                  {tab === 'active' && activeOnly.length > 0 && (
+                  {effectiveTab === 'active' && activeOnly.length > 0 && (
                     <View style={{ gap: 10 }}>
                       {anyAlertCount > 0 && (
                         <AdminCard>
@@ -256,14 +296,14 @@ export default function TrainerPanel() {
 
                   <View style={styles.toggle}>
                     <View style={styles.actions}>
-                      <AdminText strong>{tab === 'active' ? 'Mis clientes' : 'Antiguos clientes'}</AdminText>
+                      <AdminText strong>{effectiveTab === 'active' ? 'Mis clientes' : 'Antiguos clientes'}</AdminText>
                       <AdminBadge tone="accent">{filtered.length}</AdminBadge>
                     </View>
                     <AdminIconButton icon={RefreshCw} label="Actualizar clientes" onPress={reload} />
                   </View>
 
                   <AdminRecords
-                    key={JSON.stringify([tab, search, date, adherenceFilter, sortBy])}
+                    key={JSON.stringify([effectiveTab, search, date, adherenceFilter, sortBy])}
                     items={filtered}
                     keyFor={client => String(client.id)}
                     emptyLabel="No se encontraron clientes con esos filtros."
@@ -291,6 +331,10 @@ export default function TrainerPanel() {
       </TourTarget>
     </AdminScreen>
   );
+}
+
+export default function TrainerPanel() {
+  return <TrainerWorkspaceContent />;
 }
 
 function matchesDate(value: string | undefined, filter: (typeof DATES)[number][0]) {

@@ -33,8 +33,11 @@ import {
   Users, 
   ShieldCheck,
   ChevronRight,
-  Star
+  Star,
+  Sparkles
 } from 'lucide-react-native';
+import { AppModeSwitcherSheet } from '@/components/AppModeSwitcherSheet';
+import { APP_MODES, useAppMode } from '@/utils/appMode';
 
 const HubButton = ({
   icon: Icon,
@@ -252,6 +255,8 @@ export default function Hub() {
   const [visitedChallenges, setVisitedChallenges] = useState(true);
   const [hasOpenedTutorials, setHasOpenedTutorials] = useState(true);
   const [showRatingModal, setShowRatingModal] = useState(false);
+  const [showModeSwitcher, setShowModeSwitcher] = useState(false);
+  const { appMode, allowedModes } = useAppMode(userProfile);
 
   const showChallengesBadge =
     !visitedChallenges ||
@@ -398,6 +403,17 @@ export default function Hub() {
                 glassEffectStyle="regular"
                 colorScheme={isDark ? 'dark' : 'light'}
                 style={[StyleSheet.absoluteFill, { borderRadius: 20 }]}
+              />
+            )}
+
+            {allowedModes.length > 1 && (
+              <HubButton
+                icon={Sparkles}
+                title={`Modo: ${APP_MODES[appMode]?.label || 'Vista Normal'}`}
+                description="Cambia al instante entre modos disponibles"
+                colors={colors}
+                iosBadgeColor={colors.tint}
+                onPress={() => setShowModeSwitcher(true)}
               />
             )}
 
@@ -656,6 +672,10 @@ export default function Hub() {
       <AppRatingModal
         visible={showRatingModal}
         onClose={() => setShowRatingModal(false)}
+      />
+      <AppModeSwitcherSheet
+        visible={showModeSwitcher}
+        onClose={() => setShowModeSwitcher(false)}
       />
     </View>
   );

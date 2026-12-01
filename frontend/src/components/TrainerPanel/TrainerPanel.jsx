@@ -36,7 +36,7 @@ try {
   cachedTrainerClients = null;
 }
 
-export default function TrainerPanel({ setView }) {
+export default function TrainerPanel({ setView, embeddedSection = null }) {
   const [clients, setClients] = useState(() => cachedTrainerClients || []);
   const [loading, setLoading] = useState(() => !cachedTrainerClients || cachedTrainerClients.length === 0);
 
@@ -59,7 +59,17 @@ export default function TrainerPanel({ setView }) {
   const [sortBy, setSortBy] = useState('priority'); // 'priority' | 'recent' | 'name'
   const [showGuideModal, setShowGuideModal] = useState(false);
   const [showBugModal, setShowBugModal] = useState(false);
-  const [activeTab, setActiveTab] = useState(() => sessionStorage.getItem('trainer_activeTab') || 'activos');
+  const [activeTab, setActiveTab] = useState(() => {
+    if (embeddedSection === 'clients') return 'activos';
+    if (embeddedSection) return embeddedSection;
+    return sessionStorage.getItem('trainer_activeTab') || 'activos';
+  });
+  const effectiveTab =
+    embeddedSection && embeddedSection !== 'clients'
+      ? embeddedSection
+      : embeddedSection === 'clients' && !['activos', 'antiguos'].includes(activeTab)
+      ? 'activos'
+      : activeTab;
   const unreadChats = useAppStore(state => state.unreadChats);
   const userProfile = useAppStore(state => state.userProfile);
   const { addToast } = useToast();
@@ -69,8 +79,10 @@ export default function TrainerPanel({ setView }) {
   }, [showAddFlow]);
 
   useEffect(() => {
-    sessionStorage.setItem('trainer_activeTab', activeTab);
-  }, [activeTab]);
+    if (!embeddedSection) {
+      sessionStorage.setItem('trainer_activeTab', activeTab);
+    }
+  }, [activeTab, embeddedSection]);
 
   useEffect(() => {
     if (editingClient) {
@@ -274,14 +286,24 @@ export default function TrainerPanel({ setView }) {
         
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6 mb-2">
           <div className="flex items-center justify-between md:justify-start gap-3 flex-wrap">
-            <button 
-              onClick={() => setView('hub')} 
-              className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary font-bold hover:bg-black/10 dark:hover:bg-white/10 transition-colors w-fit shrink-0"
-            >
-              <ChevronLeftIcon className="w-5 h-5" />
-              Volver al Hub
-            </button>
-            <h1 className="hidden md:block text-4xl font-extrabold tracking-tight text-text-primary">Personal Trainer</h1>
+            {!embeddedSection && (
+              <button 
+                onClick={() => setView('hub')} 
+                className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary font-bold hover:bg-black/10 dark:hover:bg-white/10 transition-colors w-fit shrink-0"
+              >
+                <ChevronLeftIcon className="w-5 h-5" />
+                Volver al Hub
+              </button>
+            )}
+            <h1 className="hidden md:block text-4xl font-extrabold tracking-tight text-text-primary">
+              {embeddedSection === 'chats'
+                ? 'Asesorías y Chats'
+                : embeddedSection === 'rutinas'
+                ? 'Rutinas del Entrenador'
+                : embeddedSection === 'ejercicios'
+                ? 'Librería de Ejercicios'
+                : 'Mis Clientes'}
+            </h1>
           </div>
           {userProfile?.role === 'admin' && (
             <button
@@ -298,6 +320,7 @@ export default function TrainerPanel({ setView }) {
           )}
         </div>
 
+        {(!embeddedSection || embeddedSection === 'clients') && (
         <div className="flex flex-row items-center justify-between gap-3 md:gap-4">
           <button
             onClick={() => setShowAddFlow(true)}
@@ -325,8 +348,9 @@ export default function TrainerPanel({ setView }) {
             </button>
           </div>
         </div>
+        )}
 
-        {activeTab !== 'ejercicios' && activeTab !== 'rutinas' &&
+        {effectiveTab !== 'ejercicios' && effectiveTab !== 'rutinas' &&
         <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-text-secondary" />
@@ -355,55 +379,63 @@ export default function TrainerPanel({ setView }) {
         }
 
         {/* Tabs */}
+        {(!embeddedSection || embeddedSection === 'clients') && (
         <div className="flex gap-2 overflow-x-auto sm:flex-wrap hide-scrollbar bg-bg-secondary p-2 rounded-2xl ring-1 ring-black/5 dark:ring-white/10 border-none w-fit max-w-full mx-auto md:mx-0">
           <button
             onClick={() => setActiveTab('activos')}
-            className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all ${activeTab === 'activos' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
+            className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all ${effectiveTab === 'activos' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
             Activos
           </button>
-          <button
-            onClick={() => setActiveTab('chats')}
-            className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all flex items-center justify-center gap-2 relative ${activeTab === 'chats' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
-            <ChatBubbleLeftRightIcon className="w-5 h-5 shrink-0" />
-            Asesorías
-            {unreadChats > 0 && (
-              <span className="absolute top-1 right-1 flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-accent shadow-[0_0_8px_rgba(0,0,0,0.5)]"></span>
-              </span>
-            )}
-          </button>
+          {!embeddedSection && (
+            <button
+              onClick={() => setActiveTab('chats')}
+              className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all flex items-center justify-center gap-2 relative ${effectiveTab === 'chats' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
+              <ChatBubbleLeftRightIcon className="w-5 h-5 shrink-0" />
+              Asesorías
+              {unreadChats > 0 && (
+                <span className="absolute top-1 right-1 flex h-3 w-3">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-accent shadow-[0_0_8px_rgba(0,0,0,0.5)]"></span>
+                </span>
+              )}
+            </button>
+          )}
           <button
             onClick={() => setActiveTab('antiguos')}
-            className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all ${activeTab === 'antiguos' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
+            className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all ${effectiveTab === 'antiguos' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
             Antiguos Clientes
           </button>
-          <button
-            onClick={() => setActiveTab('ejercicios')}
-            className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all ${activeTab === 'ejercicios' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
-            Librería Ejercicios
-          </button>
-          <button
-            onClick={() => setActiveTab('rutinas')}
-            className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all ${activeTab === 'rutinas' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
-            Mis Rutinas
-          </button>
+          {!embeddedSection && (
+            <>
+              <button
+                onClick={() => setActiveTab('ejercicios')}
+                className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all ${effectiveTab === 'ejercicios' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
+                Librería Ejercicios
+              </button>
+              <button
+                onClick={() => setActiveTab('rutinas')}
+                className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all ${effectiveTab === 'rutinas' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
+                Mis Rutinas
+              </button>
+            </>
+          )}
         </div>
+        )}
 
-        {activeTab === 'ejercicios' ?
+        {effectiveTab === 'ejercicios' ?
         <div className="mt-4">
             <AdminExercises isTrainerMode={true} />
         </div> :
-        activeTab === 'rutinas' ?
+        effectiveTab === 'rutinas' ?
         <div className="mt-4">
             <TrainerRoutines activeClients={clients.filter(c => c.isActive)} />
         </div> :
-        activeTab === 'chats' ?
+        effectiveTab === 'chats' ?
         <div className="h-[600px] md:h-[600px] mt-4 w-full">
             <TrainerChats onClose={() => setActiveTab('activos')} />
           </div> :
         <>
-        {activeTab === 'activos' && alertStats.total > 0 && (
+        {effectiveTab === 'activos' && alertStats.total > 0 && (
           <div className="space-y-3">
             {alertStats.anyAlert > 0 && (
               <div className="flex flex-wrap items-center gap-2 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20">
@@ -496,7 +528,7 @@ export default function TrainerPanel({ setView }) {
 
         <div>
           <h2 className="text-xl font-bold text-text-primary mb-4 flex items-center gap-2">
-            {activeTab === 'activos' ? 'Mis Clientes' : 'Antiguos Clientes'}
+            {effectiveTab === 'activos' ? 'Mis Clientes' : 'Antiguos Clientes'}
             <span className="text-sm font-medium bg-bg-secondary px-2 py-0.5 rounded-lg ring-1 ring-black/5 dark:ring-white/10 border-none">
               {filteredClients.length}
             </span>

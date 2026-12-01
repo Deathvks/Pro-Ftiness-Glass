@@ -18,6 +18,7 @@ import { createRoutine } from '@/services/routineService';
 import Animated, { FadeInRight, FadeInLeft, FadeOut } from 'react-native-reanimated';
 import { GlassButton } from '@/components/ui/GlassButton';
 import { getContrastColor } from '@/utils/colorUtils';
+import { getInitialTabRouteForMode, setStoredAppMode, setStoredCardioDiscipline, type AppModeId, type CardioDisciplineId } from '@/utils/appMode';
 
 const STARTER_SPLIT_CONFIG: Record<string, Array<{ name: string; description: string; keywords: string[]; sets: number; reps: string }>> = {
   lose: [
@@ -244,6 +245,8 @@ export default function Onboarding() {
       weight: prefilledWeight,
       activityLevel: 1.55,
       goal: prefilledGoal,
+      appMode: 'normal' as AppModeId,
+      cardioDiscipline: 'all' as CardioDisciplineId,
     };
   });
 
@@ -363,9 +366,13 @@ export default function Onboarding() {
         userProfile: { ...state.userProfile, ...cleanProfileData }
       }));
 
+      const nextUser = useAppStore.getState().userProfile;
+      const appliedMode = setStoredAppMode(formData.appMode || 'normal', nextUser);
+      setStoredCardioDiscipline(formData.cardioDiscipline || 'all', nextUser);
+
       void (useAppStore.getState() as any).fetchInitialData?.();
 
-      router.replace('/(tabs)');
+      router.replace(getInitialTabRouteForMode(appliedMode, nextUser) as any);
     } catch (e: any) {
       alert('Error: ' + e.message);
     } finally {
@@ -492,6 +499,44 @@ export default function Onboarding() {
             <BigOptionButton colors={colors} colorScheme={colorScheme} selected={formData.goal === 'gain'} onPress={() => setFormData({ ...formData, goal: 'gain' })} title="Ganar Músculo" desc="Superávit ligero para hipertrofia (volumen)." icon={ArrowUp} />
             <BigOptionButton colors={colors} colorScheme={colorScheme} selected={formData.goal === 'recomp'} onPress={() => setFormData({ ...formData, goal: 'recomp' })} title="Recomposición" desc="Bajar grasa y subir músculo (mismo peso)." icon={Sparkles} />
             <BigOptionButton colors={colors} colorScheme={colorScheme} selected={formData.goal === 'maintain'} onPress={() => setFormData({ ...formData, goal: 'maintain' })} title="Mantenimiento" desc="Mantener peso mejorando rendimiento." icon={Minus} />
+
+            <View style={{ marginTop: 14, padding: 14, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
+              <Text style={{ fontSize: 12, fontWeight: '800', color: colors.textSecondary, textTransform: 'uppercase', marginBottom: 10 }}>
+                Tu enfoque principal (cambiable luego)
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {[
+                  { id: 'normal' as AppModeId, disc: 'all' as CardioDisciplineId, label: 'Gym / Completa' },
+                  { id: 'cardio' as AppModeId, disc: 'running' as CardioDisciplineId, label: 'Runner' },
+                  { id: 'cardio' as AppModeId, disc: 'cycling' as CardioDisciplineId, label: 'Ciclista' },
+                  { id: 'cardio' as AppModeId, disc: 'all' as CardioDisciplineId, label: 'Cardio & GPS' },
+                ].map(opt => {
+                  const active =
+                    opt.id === 'normal'
+                      ? formData.appMode !== 'cardio'
+                      : formData.appMode === 'cardio' && formData.cardioDiscipline === opt.disc;
+                  return (
+                    <TouchableOpacity
+                      key={opt.label}
+                      activeOpacity={0.75}
+                      onPress={() => setFormData({ ...formData, appMode: opt.id, cardioDiscipline: opt.disc })}
+                      style={{
+                        paddingHorizontal: 14,
+                        paddingVertical: 9,
+                        borderRadius: 999,
+                        backgroundColor: active ? colors.tint : colors.background,
+                        borderWidth: 1,
+                        borderColor: active ? colors.tint : colors.border,
+                      }}
+                    >
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: active ? getContrastColor(colors.tint, theme) : colors.text }}>
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
           </View>
         </StepWrapper>
 

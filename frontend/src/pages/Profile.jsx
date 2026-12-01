@@ -20,6 +20,8 @@ import {
 import ProfileImageModal from '../components/ProfileImageModal';
 import ImageCropModal from '../components/ImageCropModal';
 import { getUserRoleRingConfig } from '../utils/userRoleUtils';
+import AppModeSwitcherModal from '../components/AppModeSwitcherModal';
+import { APP_MODES, getHomeViewForMode, useAppMode } from '../utils/appMode';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const BACKEND_BASE_URL = API_BASE_URL.endsWith('/api')
@@ -162,6 +164,8 @@ const Profile = ({ onCancel, setView, navigate }) => {
   // --- Estado para Paginación de Insignias Responsiva ---
   const [itemsPerPage, setItemsPerPage] = useState(() => window.innerWidth < 640 ? 1 : 3);
   const [badgePage, setBadgePage] = useState(0);
+  const [showModeSwitcher, setShowModeSwitcher] = useState(false);
+  const { appMode, allowedModes } = useAppMode(userProfile);
 
   useEffect(() => {
     const handleResize = () => {
@@ -556,6 +560,24 @@ const Profile = ({ onCancel, setView, navigate }) => {
         {/* Group 3: Mi Perfil Social & Progreso */}
         <div className="mb-6">
             <div className="bg-bg-secondary rounded-[24px] shadow-sm ring-1 ring-glass-border overflow-hidden">
+                {allowedModes.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowModeSwitcher(true)}
+                      className="group w-full flex items-center justify-between p-4 border-b border-glass-border hover:bg-black/5 dark:hover:bg-white/5 active:bg-black/10 dark:active:bg-white/10 transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-8 h-8 rounded-[12px] bg-accent/15 flex items-center justify-center text-accent ring-1 ring-accent/30 shadow-sm shrink-0">
+                              <Sparkles size={18} strokeWidth={2} />
+                          </div>
+                          <div className="text-left min-w-0">
+                            <span className="block text-[15px] font-semibold text-text-primary">Modo de vista de la app</span>
+                            <span className="block text-xs text-text-secondary truncate">{APP_MODES[appMode]?.label}</span>
+                          </div>
+                      </div>
+                      <ChevronRight size={18} className="text-text-muted shrink-0" />
+                    </button>
+                )}
                 <button type="button" onClick={handleViewPublicProfile} className="group w-full flex items-center justify-between p-4 hover:bg-black/5 dark:hover:bg-white/5 active:bg-black/10 dark:active:bg-white/10 transition-colors">
                     <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-[12px] bg-black/5 dark:bg-white/5 flex items-center justify-center text-text-secondary ring-1 ring-glass-border shadow-sm shrink-0 group-hover:bg-accent/10 group-hover:text-accent group-hover:ring-accent/30 transition-colors">
@@ -721,6 +743,17 @@ const Profile = ({ onCancel, setView, navigate }) => {
           </div>
         )}
       </AnimatePresence>
+
+      <AppModeSwitcherModal
+        visible={showModeSwitcher}
+        onClose={() => setShowModeSwitcher(false)}
+        userProfile={userProfile}
+        onModeChanged={(nextMode) => {
+          const target = getHomeViewForMode(nextMode, userProfile);
+          if (navigate) navigate(target);
+          else if (setView) setView(target);
+        }}
+      />
     </>
   );
 };

@@ -12,6 +12,7 @@ import Spinner from '../components/Spinner';
 import { createRoutine } from '../services/routineService';
 // import { getTemplateRoutines } from '../services/templateRoutineService'; 
 import { getExerciseList } from '../services/exerciseService';
+import { setStoredAppMode, setStoredCardioDiscipline } from '../utils/appMode';
 
 // --- ESTILOS (Animaciones) ---
 const styles = `
@@ -276,6 +277,8 @@ const OnboardingScreen = () => {
       height: '',
       activityLevel: 1.55,
       goal: 'lose',
+      appMode: 'normal',
+      cardioDiscipline: 'all',
       ...prefilled
     };
   });
@@ -450,6 +453,10 @@ const OnboardingScreen = () => {
         console.error("Error backend:", result.message);
         throw new Error(result.message);
       }
+
+      const updatedUser = useAppStore.getState().userProfile;
+      setStoredAppMode(formData.appMode || 'normal', updatedUser);
+      setStoredCardioDiscipline(formData.cardioDiscipline || 'all', updatedUser);
 
       // Limpieza completa al terminar
       localStorage.removeItem('onboarding_data');
@@ -640,6 +647,41 @@ const OnboardingScreen = () => {
                   desc="Mantener peso mejorando rendimiento."
                   delay="delay-400"
                 />
+              </div>
+
+              <div className="mb-24 bg-bg-secondary/50 rounded-3xl p-4 border border-glass-border">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-text-secondary mb-2">
+                  Tu enfoque principal (puedes cambiarlo cuando quieras)
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {[
+                    { id: 'normal', disc: 'all', label: 'Gym / Completa' },
+                    { id: 'cardio', disc: 'running', label: 'Runner' },
+                    { id: 'cardio', disc: 'cycling', label: 'Ciclista' },
+                    { id: 'cardio', disc: 'all', label: 'Cardio & GPS' },
+                  ].map((opt) => {
+                    const active =
+                      opt.id === 'normal'
+                        ? formData.appMode !== 'cardio'
+                        : formData.appMode === 'cardio' && formData.cardioDiscipline === opt.disc;
+                    return (
+                      <button
+                        key={opt.label}
+                        type="button"
+                        onClick={() =>
+                          setFormData({ ...formData, appMode: opt.id, cardioDiscipline: opt.disc })
+                        }
+                        className={`px-3 py-2.5 rounded-2xl text-xs font-bold transition-all border ${
+                          active
+                            ? 'bg-accent text-accent-contrast border-accent shadow-md'
+                            : 'bg-black/5 dark:bg-white/5 text-text-secondary border-transparent hover:text-text-primary'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </AnimContainer>

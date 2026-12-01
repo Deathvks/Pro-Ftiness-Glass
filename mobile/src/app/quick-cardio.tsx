@@ -130,7 +130,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
   );
 }
 
-export default function QuickCardioScreen() {
+export function QuickCardioContent({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const colors = useAppColors();
   const { width } = useWindowDimensions();
@@ -149,7 +149,7 @@ export default function QuickCardioScreen() {
   const [savedActivityId, setSavedActivityId] = useState<string>();
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
-  const disablePrevention = usePreventRemove(saving);
+  const disablePrevention = usePreventRemove(!embedded && saving);
 
   useFocusEffect(useCallback(() => {
     setSavedActivityId(loadCardioSession(user?.id)?.activityId);
@@ -162,6 +162,10 @@ export default function QuickCardioScreen() {
     activity.name.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(normalizedQuery));
 
   const goBack = () => {
+    if (embedded) {
+      router.replace('/(tabs)/cardio-dashboard' as any);
+      return;
+    }
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)');
   };
@@ -204,18 +208,27 @@ export default function QuickCardioScreen() {
     <AnimatedScreen
       tourRoute="/quick-cardio"
       keyboardShouldPersistTaps="handled"
-      paddingBottom={48}
-      header={<GlobalHeader title="Cardio Rápido" showBackButton onBackPress={goBack} hideRightButtons />}
+      paddingBottom={embedded ? 130 : 48}
+      header={
+        <GlobalHeader
+          title={embedded ? 'Cardio & GPS' : 'Cardio Rápido'}
+          showBackButton={!embedded}
+          onBackPress={embedded ? undefined : goBack}
+          hideRightButtons={!embedded}
+        />
+      }
     >
       <View style={styles.content}>
-        <RoutinesTabs
-          activeTab="quickCardio"
-          onChangeTab={tab => {
-            if (!saving && tab !== 'quickCardio') {
-              router.dismissTo({ pathname: '/(tabs)/routines', params: { tab } });
-            }
-          }}
-        />
+        {!embedded && (
+          <RoutinesTabs
+            activeTab="quickCardio"
+            onChangeTab={tab => {
+              if (!saving && tab !== 'quickCardio') {
+                router.dismissTo({ pathname: '/(tabs)/routines', params: { tab } });
+              }
+            }}
+          />
+        )}
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           Registra una sesión de cardio o sigue tu ruta con GPS.
         </Text>
@@ -334,6 +347,10 @@ export default function QuickCardioScreen() {
       )}
     </AnimatedScreen>
   );
+}
+
+export default function QuickCardioScreen() {
+  return <QuickCardioContent />;
 }
 
 const styles = StyleSheet.create({

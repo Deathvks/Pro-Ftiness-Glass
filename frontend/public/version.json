@@ -1,17 +1,21 @@
 {
-  "version": "7.18.38",
-  "releaseNotes": "Actualización v7.18.38: filtro completo de rutinas y ejercicios con actualización en tiempo real en Volumen muscular semanal (Android Nativo).",
+  "version": "7.19.0",
+  "releaseNotes": "Actualización v7.19.0: nuevos modos por rol y deporte (Entrenador íntegro, Runner/Ciclista Cardio & GPS y Admin multi-modo) en Web, Capacitor y Nativo, además de cambio instantáneo de pestañas y selección completa de volumen semanal.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.18.38)",
-    "subtitle": "Control en tiempo real del recuento semanal de series por rutina y ejercicio en Android nativo.",
+    "title": "Novedades Pro Fitness Glass (v7.19.0)",
+    "subtitle": "Una experiencia adaptada a tu perfil: Entrenador, Runner/Ciclista, Admin o Vista Normal sin perder ninguna función.",
     "features": [
       {
-        "title": "Filtro completo de Volumen Muscular",
-        "description": "Al pulsar «Elegir rutinas y ejercicios» ya puedes seleccionar o excluir ejercicios de todas tus rutinas con actualización instantánea de series."
+        "title": "Modos por Rol y Enfoque Deportivo",
+        "description": "Cambia en 1 toque entre Vista Normal, Modo Runner/Ciclista (km, ritmo, velocidad y rutas GPS), Modo Entrenador o todos los modos si eres Admin."
       },
       {
-        "title": "Story Studio en Rutinas (Android Nativo)",
-        "description": "Comparte tu última sesión directamente desde cada rutina con vista previa 9:16 y desglose de ejercicios."
+        "title": "Panel de Entrenador y Cardio Dedicados",
+        "description": "Navegación enfocada con clientes, chats, rutinas, ejercicios y dashboard cardio completo en Web, Capacitor y App Nativa."
+      },
+      {
+        "title": "Navbar Instantáneo y Volumen Semanal",
+        "description": "Cambio de pestañas sin esperas en Android nativo y selección directa de rutinas y ejercicios desde el recuento semanal."
       }
     ]
   }
