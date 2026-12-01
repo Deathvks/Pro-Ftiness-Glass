@@ -288,6 +288,8 @@ export default function App() {
     unlockedBadges: state.gamification?.unlockedBadges || [],
   })));
 
+  const { appMode } = useAppMode(userProfile);
+
   const computeHasSeenAllHubHighlights = useCallback(() => {
     if (!userProfile?.id) return true;
     const uid = userProfile.id;
@@ -817,8 +819,6 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
 
   const hasStories = useMemo(() => Array.isArray(myStories) && myStories.length > 0, [myStories]);
   const hasUnseen = useMemo(() => hasStories && Array.isArray(myStories) && myStories.some(s => s && !s.viewed), [hasStories, myStories]);
-
-  const { appMode } = useAppMode(userProfile);
 
   // Al iniciar en "/" o "/dashboard", si el modo activo por rol/preferencia es especializado (Trainer, Admin, Cardio),
   // enviamos automáticamente a la pantalla principal de ese modo sin bloquear cambios manuales posteriores.
