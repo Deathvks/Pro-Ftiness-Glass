@@ -14,7 +14,8 @@ import {
   FaShieldHalved,
   FaNewspaper,
   FaBookOpen,
-  FaHeart
+  FaHeart,
+  FaSliders
 } from 'react-icons/fa6';
 import AppRatingModal from '../components/AppRatingModal';
 import GlassCard from '../components/GlassCard';
@@ -27,7 +28,6 @@ import { TUTORIAL_COMPLETION_ACTIONS } from '../data/tutorials';
 import { hasUnseenChristmasMission } from '../utils/christmasTheme';
 import AppModeSwitcherModal from '../components/AppModeSwitcherModal';
 import { APP_MODES, getHomeViewForMode, useAppMode } from '../utils/appMode';
-import { Sparkles } from 'lucide-react';
 const CoachingPromoModal = lazy(() => import('../components/CoachingPromoModal'));
 
 const HubButton = ({ id, icon: Icon, title, description, onClick, onPreload, isComingSoon, badge, highlight = false }) => (
@@ -184,7 +184,7 @@ export default function Hub({ setView }) {
           {allowedModes.length > 1 && (
             <HubButton
               id="hub-app-mode"
-              icon={Sparkles}
+              icon={FaSliders}
               title={`Modo: ${APP_MODES[appMode]?.label || 'Vista Normal'}`}
               description="Cambia de vista al instante según tu enfoque"
               onClick={() => setShowModeSwitcher(true)}

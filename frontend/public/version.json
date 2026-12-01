@@ -1,8 +1,8 @@
 {
-  "version": "7.19.4",
-  "releaseNotes": "Actualización v7.19.4: Modo Runner / Ciclista con analíticas de km, ritmo y rutas GPS, selección completa de volumen semanal, navbar más rápido y mejoras visuales responsive en móvil.",
+  "version": "7.19.5",
+  "releaseNotes": "Actualización v7.19.5: Modo Runner / Ciclista con analíticas de km, ritmo y rutas GPS, selección completa de volumen semanal, mejoras de diseño responsive en móvil y buscador de destinatarios corregido.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.4)",
+    "title": "Novedades Pro Fitness Glass (v7.19.5)",
     "subtitle": "Elige tu enfoque entre Vista Normal o Modo Runner / Ciclista y disfruta de una navegación móvil más rápida y limpia.",
     "features": [
       {
@@ -14,7 +14,7 @@
         "description": "Elige qué rutinas y ejercicios cuentan en tu volumen semanal de series directamente desde la vista de Rutinas."
       },
       {
-        "title": "Diseño Móvil Pulido y Instantáneo",
+        "title": "Diseño Móvil Pulido e Instantáneo",
         "description": "Cabeceras más limpias en una línea, listas alineadas en toda la app y cambio instantáneo entre pestañas."
       }
     ]

@@ -150,16 +150,16 @@ const AdminNotifications = () => {
   ];
 
   const userOptions = [
-    { value: 'ALL', label: <span className="flex items-center gap-2 font-bold"><Globe size={16} className="text-accent" /> TODOS LOS USUARIOS</span>, searchText: 'todos los usuarios' },
+    { value: 'ALL', label: <span className="flex items-center gap-2 font-bold"><Globe size={16} className="text-accent" /> TODOS LOS USUARIOS</span>, searchText: 'todos los usuarios all' },
     ...users.map(u => ({ 
       value: String(u.id), 
       label: (
         <span className="flex items-center gap-2">
           <UserAvatar user={u} size={6} className="shrink-0 ring-1 ring-black/10 dark:ring-white/10" /> 
-          @{u.username}
+          @{u.username}{u.name ? ` · ${u.name}` : ''}
         </span>
       ),
-      searchText: `${u.username} ${u.email}`
+      searchText: `${u.username || ''} ${u.name || ''} ${u.email || ''}`
     }))
   ];
 

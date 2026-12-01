@@ -1,7 +1,7 @@
 /* frontend/src/components/Sidebar.jsx */
 import React, { useState, useEffect, Suspense } from 'react';
 import { UserIcon } from '@heroicons/react/24/outline';
-import { FaBrain, FaBell, FaChevronLeft, FaChevronRight, FaRightFromBracket, FaCirclePlay } from 'react-icons/fa6';
+import { FaBrain, FaBell, FaChevronLeft, FaChevronRight, FaRightFromBracket, FaCirclePlay, FaSliders } from 'react-icons/fa6';
 import useAppStore from '../store/useAppStore';
 import { getFirstAvailableStoryTarget } from '../store/storySlice';
 import { getUserRoleRingConfig } from '../utils/userRoleUtils';
@@ -9,7 +9,6 @@ import NetworkIndicatorBadge from './NetworkIndicatorBadge';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import AppModeSwitcherModal from './AppModeSwitcherModal';
 import { APP_MODES, getHomeViewForMode, useAppMode } from '../utils/appMode';
-import { Sparkles } from 'lucide-react';
 
 const StoryViewer = lazyWithRetry(() => import('./StoryViewer'), 'storyViewer');
 import AIInfoModal from './AIInfoModal';
@@ -21,7 +20,7 @@ const SidebarItem = ({ label, icon, isActive, onClick, onPreload, onIconClick, b
     onClick={onClick}
     title={isCollapsed ? label : undefined}
     className={`flex items-center w-full rounded-2xl text-[15px] font-semibold transition-colors duration-200 group text-left overflow-hidden ${
-      isCollapsed ? 'justify-center p-3.5' : 'px-4 py-3.5 gap-4'
+      isCollapsed ? 'justify-center p-3' : 'px-4 py-2.5 gap-4'
     } ${className} ${
       isRed
         ? 'text-text-secondary hover:bg-red-500/10 hover:text-red-500'
@@ -204,9 +203,9 @@ const Sidebar = ({ view, navigate, preloadView, navItems, userProfile, BACKEND_B
           onModeChanged={(nextMode) => navigate(getHomeViewForMode(nextMode, userProfile))}
         />
 
-        <nav className={`hidden md:flex flex-col h-full relative z-40 liquid-glass-sidebar overflow-y-auto overflow-x-hidden transition-all duration-300 ease-in-out ${isCollapsed ? 'w-[88px] px-3 py-6' : 'w-64 lg:w-72 p-6'}`}>
+        <nav className={`hidden md:flex flex-col h-full relative z-40 liquid-glass-sidebar overflow-y-auto overflow-x-hidden transition-all duration-300 ease-in-out ${isCollapsed ? 'w-[88px] px-3 py-5' : 'w-64 lg:w-72 px-5 py-5'}`}>
         
-        <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'justify-start px-2'} mb-8 shrink-0`}>
+        <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'justify-start px-2'} mb-5 shrink-0`}>
             <button 
                 onClick={() => navigate(getHomeViewForMode(appMode, userProfile))} 
                 className={`flex items-center gap-3 transition-transform hover:scale-105 shrink-0 outline-none focus:outline-none ${isCollapsed ? 'w-fit' : 'w-full'}`}
@@ -235,31 +234,23 @@ const Sidebar = ({ view, navigate, preloadView, navItems, userProfile, BACKEND_B
             ))}
         </div>
 
-        <div className="mt-auto flex flex-col gap-1 shrink-0 pt-6">
+        <div className="mt-auto flex flex-col gap-1 shrink-0 pt-4">
             {allowedModes.length > 1 && (
-                <button
-                    type="button"
+                <SidebarItem
+                    label={`Modo: ${APP_MODES[appMode]?.shortLabel || 'Normal'}`}
+                    icon={<FaSliders className="w-5 h-5" />}
                     onClick={() => setShowModeSwitcher(true)}
-                    title={isCollapsed ? `Modo: ${APP_MODES[appMode]?.label}` : 'Cambiar modo de vista'}
-                    className={`flex items-center w-full rounded-2xl font-bold transition-all duration-300 overflow-hidden mb-2 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-glass-border text-text-primary ${
-                        isCollapsed ? 'justify-center p-3.5' : 'px-4 py-3 gap-3'
-                    }`}
-                >
-                    <Sparkles className="w-5 h-5 text-accent shrink-0" />
-                    {!isCollapsed && (
-                        <div className="flex flex-col items-start min-w-0 flex-1">
-                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-text-muted">Modo activo</span>
-                            <span className="text-xs font-extrabold truncate">{APP_MODES[appMode]?.label}</span>
-                        </div>
-                    )}
-                </button>
+                    shouldTruncate={true}
+                    isCollapsed={isCollapsed}
+                    className="mb-1 text-text-primary bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10"
+                />
             )}
 
             <button
                 onClick={() => setShowAIModal(true)}
                 title={isCollapsed ? `Créditos IA: ${aiRemaining}/${aiLimit}` : undefined}
-                className={`flex items-center w-full rounded-2xl font-bold transition-all duration-300 overflow-hidden mb-3 ${
-                    isCollapsed ? 'justify-center p-3.5' : 'px-4 py-3.5 gap-4'
+                className={`flex items-center w-full rounded-2xl font-bold transition-all duration-300 overflow-hidden mb-1.5 ${
+                    isCollapsed ? 'justify-center p-3' : 'px-4 py-2.5 gap-4'
                 } ${
                     isAILimitReached
                         ? 'bg-bg-secondary text-text-muted border border-glass-border opacity-70 shadow-sm'

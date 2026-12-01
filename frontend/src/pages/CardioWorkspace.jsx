@@ -152,7 +152,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
       </div>
 
       {/* Filtro de disciplina */}
-      <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1">
+      <div className="flex items-center gap-2 overflow-x-auto overflow-y-hidden hide-scrollbar py-2 px-1 -mx-1 touch-pan-x">
         {CARDIO_DISCIPLINES.map((disc) => {
           const active = cardioDiscipline === disc.id;
           return (
@@ -160,9 +160,9 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
               key={disc.id}
               type="button"
               onClick={() => setCardioDiscipline(disc.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all shrink-0 ${
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-colors shrink-0 ${
                 active
-                  ? 'bg-accent text-accent-contrast shadow-md shadow-accent/20'
+                  ? 'bg-accent text-accent-contrast shadow-sm shadow-accent/20'
                   : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary'
               }`}
             >
@@ -322,15 +322,15 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                 </div>
               </div>
 
-              <div className="h-44 flex items-end justify-between gap-2 pt-4">
+              <div className="h-44 flex items-end justify-between gap-2 pt-4 overflow-hidden">
                 {chartSeries.map((bar, idx) => {
-                  const pct = bar.km > 0 ? Math.max(10, Math.round((bar.km / maxChartKm) * 100)) : 4;
+                  const pct = bar.km > 0 ? Math.min(100, Math.max(10, Math.round((bar.km / maxChartKm) * 100))) : 4;
                   return (
-                    <div key={`${bar.label}-${idx}`} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-                      <span className="text-[10px] font-bold text-text-secondary">
+                    <div key={`${bar.label}-${idx}`} className="flex-1 min-w-0 flex flex-col items-center gap-1.5 h-full justify-end">
+                      <span className="text-[10px] font-bold text-text-secondary shrink-0">
                         {bar.km > 0 ? `${bar.km}` : '0'}
                       </span>
-                      <div className="w-full max-w-[34px] flex-1 flex items-end">
+                      <div className="w-full max-w-[34px] flex-1 min-h-0 flex items-end overflow-hidden">
                         <div
                           className={`w-full rounded-t-xl transition-all duration-300 ${
                             bar.km > 0 ? 'bg-accent' : 'bg-black/10 dark:bg-white/10'
@@ -338,7 +338,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                           style={{ height: `${pct}%` }}
                         />
                       </div>
-                      <span className="text-[11px] font-bold text-text-secondary">{bar.label}</span>
+                      <span className="text-[11px] font-bold text-text-secondary shrink-0">{bar.label}</span>
                     </div>
                   );
                 })}

@@ -128,6 +128,7 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          style={styles.chipsScroll}
           contentContainerStyle={styles.chipsRow}
         >
           {CARDIO_DISCIPLINES.map(disc => {
@@ -526,7 +527,8 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   ctaText: { fontSize: 15, fontWeight: '800' },
-  chipsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
+  chipsScroll: { flexGrow: 0 },
+  chipsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
