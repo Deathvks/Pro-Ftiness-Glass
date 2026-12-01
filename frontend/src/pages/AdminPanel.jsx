@@ -8,6 +8,7 @@ import {
 import GlassCard from '../components/GlassCard';
 import MobileSectionList from '../components/MobileSectionList';
 import { ADMIN_SECTIONS } from '../config/adminSections';
+import { useAppMode } from '../utils/appMode';
 import { useSectionNavigation } from '../hooks/useSectionNavigation';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import Spinner from '../components/Spinner';
@@ -30,6 +31,7 @@ import { es } from 'date-fns/locale';
 // Umbral para considerar a un usuario "online" (5 minutos)
 const ONLINE_THRESHOLD_MS = 5 * 60 * 1000;
 const REPORTS_PER_PAGE = 5;
+const ADMIN_NAVBAR_SECTION_IDS = new Set(['exercises', 'notifications', 'security']);
 
 const AdminRatings = lazyWithRetry(() => import('../components/AdminRatings'), 'adminRatings');
 const AdminUploads = lazyWithRetry(() => import('../components/AdminUploads'), 'adminUploads');
@@ -355,7 +357,12 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
     setGamificationData: state.setGamificationData
   })));
 
-  const { activeTab, isMobile, setActiveTab, closeSection } = useSectionNavigation(ADMIN_SECTIONS, 'users', scrollRef, 'admin_active_tab');
+  const { appMode } = useAppMode(userProfile);
+  const visibleAdminSections = useMemo(
+    () => (appMode === 'admin' ? ADMIN_SECTIONS.filter(item => !ADMIN_NAVBAR_SECTION_IDS.has(item.id)) : ADMIN_SECTIONS),
+    [appMode]
+  );
+  const { activeTab, isMobile, setActiveTab, closeSection } = useSectionNavigation(visibleAdminSections, 'users', scrollRef, 'admin_active_tab');
   const showSystemControls = !isMobile || activeTab === 'users';
 
   const [reportPage, setReportPage] = useState(1);
@@ -954,7 +961,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
 
   return (
     <div id="tutorial-admin-panel" className="w-full max-w-6xl mx-auto px-4 py-2 md:p-6 lg:p-8 animate-[fade-in_0.5s_ease-out]">
-      {showSystemControls && <div className="flex items-center justify-end gap-2 mb-6 sm:mb-8 md:justify-between md:gap-6">
+      {showSystemControls && <div className="flex items-center justify-end gap-2 mb-6 sm:mb-8 w-[90%] mx-auto md:w-full md:justify-between md:gap-6">
         <div className="hidden items-center gap-4 md:flex">
           <button 
             onClick={onCancel} 
@@ -992,13 +999,13 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         <MobileSectionList
           id="tutorial-admin-tabs"
           label="Apartados del panel Admin"
-          sections={ADMIN_SECTIONS.map(tab => tab.id === 'reports' ? { ...tab, count: reports.length } : tab)}
+          sections={visibleAdminSections.map(tab => tab.id === 'reports' ? { ...tab, count: reports.length } : tab)}
           onSelect={setActiveTab}
         />
       )}
       {!isMobile && (
         <nav id="tutorial-admin-tabs" aria-label="Apartados del panel Admin" className="hidden flex-wrap gap-3 mb-8 px-1 pt-2 pb-4 md:flex">
-          {ADMIN_SECTIONS.map(({ id, label, icon: Icon, danger }) => (
+          {visibleAdminSections.map(({ id, label, icon: Icon, danger }) => (
             <button
               key={id}
               type="button"

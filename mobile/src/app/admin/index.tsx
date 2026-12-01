@@ -12,23 +12,33 @@ import { getAppleCardSurfaceStyle, getThemeSurfaceMode, shouldUseContentGlass } 
 import useAppStore from '@/store/useAppStore';
 import apiClient from '@/services/apiClient';
 import { TourTarget } from '@/components/tutorials/TourTarget';
+import { useAppMode } from '@/utils/appMode';
+
+const ADMIN_NAVBAR_SECTION_IDS = new Set(['exercises', 'notifications', 'security']);
 
 export function AdminIndexContent({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme);
+  const userProfile = useAppStore(state => state.userProfile);
+  const { appMode } = useAppMode(userProfile);
   const dark = getThemeSurfaceMode(theme) !== 'light';
   const isIOS = Platform.OS === 'ios';
+  const hideNavbarDuplicates = embedded || appMode === 'admin';
+  const visibleSections = hideNavbarDuplicates
+    ? ADMIN_SECTIONS.filter(section => !ADMIN_NAVBAR_SECTION_IDS.has(section.id))
+    : ADMIN_SECTIONS;
+
   return (
     <AdminScreen title="Panel Admin" fallback="/(tabs)/hub" embedded={embedded}>
-      <TourTarget id="#tutorial-admin-panel">
+      <TourTarget id="#tutorial-admin-panel" style={styles.constrainedBlock}>
         <AdminSystemBar />
       </TourTarget>
-      <TourTarget id="#tutorial-admin-tabs">
+      <TourTarget id="#tutorial-admin-tabs" style={styles.constrainedBlock}>
       <View accessibilityLabel="Apartados del panel Admin"
         style={[styles.list, { backgroundColor: colors.card, borderColor: colors.border }, getAppleCardSurfaceStyle(theme, 24)]}>
         {shouldUseContentGlass(theme) && <GlassView pointerEvents="none" glassEffectStyle="regular" colorScheme={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />}
-        {ADMIN_SECTIONS.map(({ id, label, icon: Icon }, index) => {
+        {visibleSections.map(({ id, label, icon: Icon }, index) => {
           const danger = id === 'security';
           const accent = danger ? dark ? '#fca5a5' : '#b91c1c' : colors.tint;
           return <View key={id}>
@@ -40,7 +50,7 @@ export function AdminIndexContent({ embedded = false }: { embedded?: boolean }) 
               }}
               style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.border }]}>
               <View style={[styles.icon, { backgroundColor: accent + '20' }]}><Icon color={dark || danger ? accent : colors.text} size={isIOS ? 18 : 17} /></View>
-              <Text style={[styles.label, { color: colors.text, fontWeight: isIOS ? '600' : '700' }]}>{label}</Text>
+              <Text numberOfLines={1} style={[styles.label, { color: colors.text, fontWeight: isIOS ? '600' : '700' }]}>{label}</Text>
               <View style={styles.trailing}>
                 {id === 'reports' && <ReportCount dark={dark} />}
                 <ChevronRight size={17} color={colors.textSecondary} style={{ opacity: 0.55 }} />
@@ -78,6 +88,7 @@ function ReportCount({ dark }: { dark: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  constrainedBlock: { width: '90%', maxWidth: '90%', alignSelf: 'center' },
   list: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 51, paddingVertical: 7, paddingHorizontal: 14 },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: 60 },

@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react';
 
 export default function MobileSectionList({ id, label, sections, onSelect, tutorialPrefix = 'settings-tab', disableShadow = false }) {
   return (
-    <nav id={id} aria-label={label} className="md:hidden w-full">
+    <nav id={id} aria-label={label} className="md:hidden w-[90%] max-w-[90%] mx-auto">
       <ul className="glass overflow-hidden rounded-2xl divide-y divide-glass-border" style={disableShadow ? { boxShadow: 'none' } : undefined}>
         {sections.map(({ id: section, label: title, icon: Icon, danger, count }) => (
           <li key={section}>
@@ -15,7 +15,7 @@ export default function MobileSectionList({ id, label, sections, onSelect, tutor
               <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${danger ? 'bg-red-500/10 text-red-500' : 'bg-accent/10 text-accent'}`}>
                 <Icon size={16} aria-hidden="true" />
               </span>
-              <span className="flex-1 text-sm font-bold leading-snug">{title}</span>
+              <span className="flex-1 min-w-0 truncate text-sm font-bold leading-snug">{title}</span>
               {count > 0 && <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-bold text-red-500">{count > 99 ? '99+' : count}</span>}
               <ChevronRight size={18} className="shrink-0 text-text-muted" aria-hidden="true" />
             </button>

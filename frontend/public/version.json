@@ -1,8 +1,8 @@
 {
-  "version": "7.19.2",
-  "releaseNotes": "Actualización v7.19.2: cabecera móvil más limpia sin colisiones con los nombres de página, vistas responsive en una sola línea y botón atrás funcional dentro de los chats de entrenador.",
+  "version": "7.19.3",
+  "releaseNotes": "Actualización v7.19.3: vista inicial de Admin depurada (sin duplicar las secciones ya presentes en el navbar) y listas móviles optimizadas al 90% máximo.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.2)",
+    "title": "Novedades Pro Fitness Glass (v7.19.3)",
     "subtitle": "Una experiencia adaptada a tu perfil: Entrenador, Runner/Ciclista, Admin o Vista Normal sin perder ninguna función.",
     "features": [
       {
