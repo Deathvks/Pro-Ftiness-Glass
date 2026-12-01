@@ -754,13 +754,13 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
       case 'physicalProfileEditor': return <PhysicalProfileEditor onDone={() => navigateInternal('settings')} />;
       case 'profile': return <Profile onCancel={handleCancelProfile} navigate={navigateInternal} />;
       case 'adminPanel': return userProfile?.role === 'admin' ? <AdminPanel onCancel={() => navigateInternal('hub')} navigate={navigateInternal} scrollRef={mainContentRef} /> : <Dashboard setView={navigateInternal} />;
-      case 'adminNotifications': return userProfile?.role === 'admin' ? <AdminNotifications /> : <Dashboard setView={navigateInternal} />;
-      case 'securityDashboard': return userProfile?.role === 'admin' ? <SecurityDashboard onBack={() => navigateInternal('adminPanel')} /> : <Dashboard setView={navigateInternal} />;
+      case 'adminNotifications': return userProfile?.role === 'admin' ? <div className="w-full max-w-6xl mx-auto px-4 pt-4 pb-28 md:p-8"><AdminNotifications /></div> : <Dashboard setView={navigateInternal} />;
+      case 'securityDashboard': return userProfile?.role === 'admin' ? <div className="w-full max-w-6xl mx-auto px-4 pt-4 pb-28 md:p-8"><SecurityDashboard onBack={() => navigateInternal('adminPanel')} /></div> : <Dashboard setView={navigateInternal} />;
       case 'trainerPanel': return (userProfile?.role === 'admin' || userProfile?.role === 'trainer') ? <TrainerPanel setView={navigateInternal} /> : <Dashboard setView={navigateInternal} />;
       case 'trainerClients': return (userProfile?.role === 'admin' || userProfile?.role === 'trainer') ? <TrainerPanel setView={navigateInternal} embeddedSection="clients" /> : <Dashboard setView={navigateInternal} />;
       case 'trainerChats': return (userProfile?.role === 'admin' || userProfile?.role === 'trainer') ? <TrainerPanel setView={navigateInternal} embeddedSection="chats" /> : <Dashboard setView={navigateInternal} />;
       case 'trainerRoutines': return (userProfile?.role === 'admin' || userProfile?.role === 'trainer') ? <TrainerPanel setView={navigateInternal} embeddedSection="rutinas" /> : <Dashboard setView={navigateInternal} />;
-      case 'trainerExercises': return (userProfile?.role === 'admin' || userProfile?.role === 'trainer') ? <div className="max-w-5xl mx-auto px-4 pt-6 pb-28 md:p-8"><AdminExercisesPage isTrainerMode={appMode === 'trainer'} /></div> : <Dashboard setView={navigateInternal} />;
+      case 'trainerExercises': return (userProfile?.role === 'admin' || userProfile?.role === 'trainer') ? <div className="w-full max-w-6xl mx-auto px-4 pt-4 pb-28 md:p-8"><AdminExercisesPage isTrainerMode={appMode === 'trainer'} /></div> : <Dashboard setView={navigateInternal} />;
       case 'privacyPolicy': return <PrivacyPolicy onBack={handleBackFromPolicy} />;
       case 'terms': return <TermsPage onBack={handleBackFromPolicy} />;
       case 'legalNotice': return <LegalNoticePage onBack={handleBackFromPolicy} />;

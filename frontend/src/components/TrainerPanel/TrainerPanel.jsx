@@ -765,7 +765,17 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
       <TrainerGuideModal
         isOpen={showGuideModal}
         onClose={() => setShowGuideModal(false)}
-        onNavigateTab={(nextTab) => setActiveTab(nextTab)}
+        onNavigateTab={(nextTab) => {
+          if (embeddedSection && nextTab === 'rutinas') {
+            setView?.('trainerRoutines');
+          } else if (embeddedSection && nextTab === 'chats') {
+            setView?.('trainerChats');
+          } else if (embeddedSection && nextTab === 'ejercicios') {
+            setView?.('trainerExercises');
+          } else {
+            setActiveTab(nextTab);
+          }
+        }}
         onFilterAlerts={() => {
           setActiveTab('activos');
           setAdherenceFilter('alerts');

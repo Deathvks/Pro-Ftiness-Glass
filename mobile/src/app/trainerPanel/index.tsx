@@ -318,7 +318,13 @@ export function TrainerWorkspaceContent({
         {showGuide && (
           <TrainerGuideSheet
             onClose={() => setShowGuide(false)}
-            onNavigateTab={next => setTab(next)}
+            onNavigateTab={next => {
+              if (lockedSection && next === 'routines') {
+                router.navigate('/(tabs)/trainer-routines' as any);
+              } else {
+                setTab(next);
+              }
+            }}
             onFilterAlerts={() => {
               setTab('active');
               setAdherenceFilter('alerts');

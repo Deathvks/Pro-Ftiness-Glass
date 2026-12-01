@@ -31,10 +31,10 @@ export function AdminIndexContent({ embedded = false }: { embedded?: boolean }) 
 
   return (
     <AdminScreen title="Panel Admin" fallback="/(tabs)/hub" embedded={embedded}>
-      <TourTarget id="#tutorial-admin-panel" style={styles.constrainedBlock}>
+      <TourTarget id="#tutorial-admin-panel">
         <AdminSystemBar />
       </TourTarget>
-      <TourTarget id="#tutorial-admin-tabs" style={styles.constrainedBlock}>
+      <TourTarget id="#tutorial-admin-tabs">
       <View accessibilityLabel="Apartados del panel Admin"
         style={[styles.list, { backgroundColor: colors.card, borderColor: colors.border }, getAppleCardSurfaceStyle(theme, 24)]}>
         {shouldUseContentGlass(theme) && <GlassView pointerEvents="none" glassEffectStyle="regular" colorScheme={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />}
@@ -88,7 +88,6 @@ function ReportCount({ dark }: { dark: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  constrainedBlock: { width: '90%', maxWidth: '90%', alignSelf: 'center' },
   list: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 51, paddingVertical: 7, paddingHorizontal: 14 },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: 60 },

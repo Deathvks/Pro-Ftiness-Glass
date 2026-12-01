@@ -961,7 +961,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
 
   return (
     <div id="tutorial-admin-panel" className="w-full max-w-6xl mx-auto px-4 py-2 md:p-6 lg:p-8 animate-[fade-in_0.5s_ease-out]">
-      {showSystemControls && <div className="flex items-center justify-end gap-2 mb-6 sm:mb-8 w-[90%] mx-auto md:w-full md:justify-between md:gap-6">
+      {showSystemControls && <div className="flex items-center justify-end gap-2 mb-6 sm:mb-8 md:justify-between md:gap-6">
         <div className="hidden items-center gap-4 md:flex">
           <button 
             onClick={onCancel} 

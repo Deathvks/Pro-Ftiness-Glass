@@ -1,21 +1,21 @@
 {
-  "version": "7.19.3",
-  "releaseNotes": "Actualización v7.19.3: vista inicial de Admin depurada (sin duplicar las secciones ya presentes en el navbar) y listas móviles optimizadas al 90% máximo.",
+  "version": "7.19.4",
+  "releaseNotes": "Actualización v7.19.4: Modo Runner / Ciclista con analíticas de km, ritmo y rutas GPS, selección completa de volumen semanal, navbar más rápido y mejoras visuales responsive en móvil.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.3)",
-    "subtitle": "Una experiencia adaptada a tu perfil: Entrenador, Runner/Ciclista, Admin o Vista Normal sin perder ninguna función.",
+    "title": "Novedades Pro Fitness Glass (v7.19.4)",
+    "subtitle": "Elige tu enfoque entre Vista Normal o Modo Runner / Ciclista y disfruta de una navegación móvil más rápida y limpia.",
     "features": [
       {
-        "title": "Modos por Rol y Enfoque Deportivo",
-        "description": "Cambia en 1 toque entre Vista Normal, Modo Runner/Ciclista (km, ritmo, velocidad y rutas GPS), Modo Entrenador o todos los modos si eres Admin."
+        "title": "Modo Runner / Ciclista (Cardio & GPS)",
+        "description": "Cambia en 1 toque desde Menú o Perfil a una vista dedicada con tus kilómetros acumulados, ritmo medio, velocidad, marcas y rutas GPS."
       },
       {
-        "title": "Panel de Entrenador y Cardio Dedicados",
-        "description": "Navegación enfocada con clientes, chats, rutinas, ejercicios y dashboard cardio completo en Web, Capacitor y App Nativa."
+        "title": "Volumen Semanal Interactivo",
+        "description": "Elige qué rutinas y ejercicios cuentan en tu volumen semanal de series directamente desde la vista de Rutinas."
       },
       {
-        "title": "Navbar Instantáneo y Volumen Semanal",
-        "description": "Cambio de pestañas sin esperas en Android nativo y selección directa de rutinas y ejercicios desde el recuento semanal."
+        "title": "Diseño Móvil Pulido y Instantáneo",
+        "description": "Cabeceras más limpias en una línea, listas alineadas en toda la app y cambio instantáneo entre pestañas."
       }
     ]
   }
