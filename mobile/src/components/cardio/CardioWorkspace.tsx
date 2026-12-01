@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { GlassView } from 'expo-glass-effect';
 import {
@@ -124,8 +124,12 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
           <Text style={[styles.ctaText, { color: primaryText }]}>Iniciar Cardio / Ruta GPS</Text>
         </GlassButton>
 
-        {/* Chips de disciplina */}
-        <View style={styles.chipsRow}>
+        {/* Chips de disciplina en una línea deslizable */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsRow}
+        >
           {CARDIO_DISCIPLINES.map(disc => {
             const active = cardioDiscipline === disc.id;
             return (
@@ -149,7 +153,7 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
               </TouchableOpacity>
             );
           })}
-        </View>
+        </ScrollView>
 
         {mode === 'dashboard' ? (
           <>
@@ -271,9 +275,11 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
             {/* Gráfico km */}
             <View style={cardStyle}>
               <View style={styles.spreadRow}>
-                <View style={styles.sectionTitleRow}>
+                <View style={[styles.sectionTitleRow, { flex: 1, minWidth: 0 }]}>
                   <TrendingUp size={17} color={colors.tint} />
-                  <Text style={[styles.sectionTitle, { color: colors.text }]}>Volumen (km)</Text>
+                  <Text style={[styles.sectionTitle, { color: colors.text, flexShrink: 1 }]} numberOfLines={1}>
+                    Volumen (km)
+                  </Text>
                 </View>
                 <View style={[styles.segmentWrap, { backgroundColor: controlColors.backgroundColor }]}>
                   <TouchableOpacity
@@ -520,7 +526,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   ctaText: { fontSize: 15, fontWeight: '800' },
-  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chipsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

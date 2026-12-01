@@ -1,8 +1,8 @@
 {
-  "version": "7.19.1",
-  "releaseNotes": "Actualización v7.19.1: corrección de arranque en Web/Capacitor tras introducir los modos por rol y deporte (Entrenador íntegro, Runner/Ciclista Cardio & GPS y Admin multi-modo), además de cambio instantáneo de pestañas y volumen semanal completo.",
+  "version": "7.19.2",
+  "releaseNotes": "Actualización v7.19.2: cabecera móvil más limpia sin colisiones con los nombres de página, vistas responsive en una sola línea y botón atrás funcional dentro de los chats de entrenador.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.1)",
+    "title": "Novedades Pro Fitness Glass (v7.19.2)",
     "subtitle": "Una experiencia adaptada a tu perfil: Entrenador, Runner/Ciclista, Admin o Vista Normal sin perder ninguna función.",
     "features": [
       {

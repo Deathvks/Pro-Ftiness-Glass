@@ -644,7 +644,9 @@ export default function TrainerChats({ onClose }) {
         >
           {onClose &&
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Volver"
             className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-text-primary hover:bg-white/10 transition-colors bg-bg-secondary md:bg-transparent">
             
               <ChevronLeftIcon className="w-6 h-6" />
@@ -906,7 +908,9 @@ export default function TrainerChats({ onClose }) {
               style={{ paddingTop: 'calc(max(var(--safe-top, env(safe-area-inset-top, 0px)), 24px) + 12px)' }}
             >
               <button
+              type="button"
               onClick={() => setSelectedClient(null)}
+              aria-label="Volver a clientes"
               className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-text-primary hover:bg-white/10 transition-colors">
               
                 <ChevronLeftIcon className="w-6 h-6 text-text-primary" />

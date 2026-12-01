@@ -1532,18 +1532,19 @@ export default function MainAppLayout({
                       />
                     </div>
                   </div>
-                  <AppModePill
-                    userProfile={userProfile}
-                    iconOnly={view === 'dashboard'}
-                    compact={view !== 'dashboard'}
-                    onClick={() => setShowModeSwitcher(true)}
-                  />
+                  {view === 'dashboard' && (
+                    <AppModePill
+                      userProfile={userProfile}
+                      iconOnly={true}
+                      onClick={() => setShowModeSwitcher(true)}
+                    />
+                  )}
                 </>
               )}
                 {view !== 'dashboard' && (
                   <span
                     key={mobileTitle}
-                    className={`font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary ml-1 ${activeSection && ['adminPanel', 'progress'].includes(view) ? 'text-xl leading-tight line-clamp-2' : 'text-2xl sm:text-3xl truncate'}`}
+                    className="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary ml-1 text-lg min-[380px]:text-xl sm:text-2xl leading-none truncate whitespace-nowrap"
                   >
                     {mobileTitle}
                   </span>

@@ -202,7 +202,7 @@ export default function GlobalHeader({
                 }}
             >
             {/* Left: Profile or Back Button & Title */}
-            <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: showBackButton ? 12 : 8, flex: 1, marginRight: 8 }}>
+            <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: showBackButton ? 12 : 8, flex: 1, minWidth: 0, marginRight: 8 }}>
                 {showBackButton ? (
                     <GlassButton 
                         onPress={() => {
@@ -234,10 +234,9 @@ export default function GlobalHeader({
                         >
                             <SocialUserAvatar user={userProfile} size={38} openStoryOnPress={false} />
                         </TouchableOpacity>
-                        {!hideRightButtons && (
+                        {!hideRightButtons && isDashboard && !title && (
                             <AppModePill
-                                iconOnly={Boolean(isDashboard && !title)}
-                                compact
+                                iconOnly={true}
                                 onPress={() => setShowModeSwitcher(true)}
                             />
                         )}
@@ -246,9 +245,11 @@ export default function GlobalHeader({
                 {title && (
                     <Text
                         numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
                         style={{
                             color: colors.text,
-                            fontSize: isIOS ? 20 : 22,
+                            fontSize: isIOS ? 19 : 21,
                             fontWeight: isIOS ? '700' : '900',
                             letterSpacing: isIOS ? -0.45 : -0.5,
                             flexShrink: 1,

@@ -312,10 +312,10 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
                 sessionStorage.setItem('admin_active_tab', 'trainers');
                 setView('adminPanel', { section: 'trainers' });
               }}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-accent/15 text-accent border border-accent/25 text-xs sm:text-sm font-bold hover:bg-accent/25 active:scale-95 transition-all w-full md:w-auto"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-accent/15 text-accent border border-accent/25 text-xs sm:text-sm font-bold hover:bg-accent/25 active:scale-95 transition-all w-full md:w-auto whitespace-nowrap"
             >
-              <UserCheck size={16} />
-              <span>Ver paneles de otros entrenadores (Admin)</span>
+              <UserCheck size={16} className="shrink-0" />
+              <span className="truncate">Otros entrenadores (Admin)</span>
             </button>
           )}
         </div>
@@ -380,7 +380,7 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
 
         {/* Tabs */}
         {(!embeddedSection || embeddedSection === 'clients') && (
-        <div className="flex gap-2 overflow-x-auto sm:flex-wrap hide-scrollbar bg-bg-secondary p-2 rounded-2xl ring-1 ring-black/5 dark:ring-white/10 border-none w-fit max-w-full mx-auto md:mx-0">
+        <div className="flex flex-nowrap gap-2 overflow-x-auto hide-scrollbar bg-bg-secondary p-2 rounded-2xl ring-1 ring-black/5 dark:ring-white/10 border-none w-fit max-w-full mx-auto md:mx-0">
           <button
             onClick={() => setActiveTab('activos')}
             className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all ${effectiveTab === 'activos' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
@@ -432,7 +432,15 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
         </div> :
         effectiveTab === 'chats' ?
         <div className="h-[600px] md:h-[600px] mt-4 w-full">
-            <TrainerChats onClose={() => setActiveTab('activos')} />
+            <TrainerChats
+              onClose={() => {
+                if (embeddedSection) {
+                  setView?.('trainerClients');
+                } else {
+                  setActiveTab('activos');
+                }
+              }}
+            />
           </div> :
         <>
         {effectiveTab === 'activos' && alertStats.total > 0 && (

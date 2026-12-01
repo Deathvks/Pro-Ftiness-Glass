@@ -131,8 +131,8 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
             <Gauge className="w-3.5 h-3.5" />
             Modo Runner / Ciclista
           </span>
-          <h1 className="text-2xl md:text-4xl font-extrabold text-text-primary tracking-tight">
-            {mode === 'routes' ? 'Rutas GPS y Sesiones' : 'Rendimiento, Km & Specs'}
+          <h1 className="text-xl min-[380px]:text-2xl md:text-4xl font-extrabold text-text-primary tracking-tight leading-tight">
+            {mode === 'routes' ? 'Rutas GPS y Sesiones' : 'Km, Ritmo & Specs'}
           </h1>
           <p className="text-sm text-text-secondary mt-1">
             {mode === 'routes'
@@ -259,16 +259,17 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
           {/* Arranque rápido GPS por deporte */}
           <GlassCard className="p-5 rounded-3xl">
             <div className="flex items-center justify-between gap-2 mb-3">
-              <h2 className="text-base sm:text-lg font-extrabold text-text-primary flex items-center gap-2">
-                <MapPin className="w-5 h-5 text-accent" />
-                Salida rápida con GPS
+              <h2 className="text-sm sm:text-lg font-extrabold text-text-primary flex items-center gap-2 min-w-0 truncate">
+                <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-accent shrink-0" />
+                <span className="truncate">Salida rápida con GPS</span>
               </h2>
               <button
                 type="button"
                 onClick={() => setView?.('quickCardio')}
-                className="text-xs font-bold text-accent hover:underline"
+                className="text-xs font-bold text-accent hover:underline shrink-0 whitespace-nowrap"
               >
-                Ver las 18 actividades →
+                <span className="sm:hidden">Ver 18 →</span>
+                <span className="hidden sm:inline">Ver las 18 actividades →</span>
               </button>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -295,11 +296,11 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <GlassCard className="p-5 rounded-3xl">
               <div className="flex items-center justify-between gap-2 mb-4">
-                <h2 className="text-base sm:text-lg font-extrabold text-text-primary flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5 text-accent" />
-                  Volumen en Kilómetros
+                <h2 className="text-sm sm:text-lg font-extrabold text-text-primary flex items-center gap-2 min-w-0 truncate">
+                  <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-accent shrink-0" />
+                  <span className="truncate">Volumen (km)</span>
                 </h2>
-                <div className="flex bg-black/5 dark:bg-white/5 p-1 rounded-xl">
+                <div className="flex bg-black/5 dark:bg-white/5 p-1 rounded-xl shrink-0">
                   <button
                     type="button"
                     onClick={() => setChartMode('daily')}
