@@ -40,6 +40,31 @@ const CustomSelect = ({ id, value, onChange, options, placeholder, className = "
     }
   }, [isOpen, disabled]);
 
+  useEffect(() => {
+    if (!isOpen || disabled) return undefined;
+
+    const handlePointerDownOutside = (event) => {
+      const target = event.target;
+      if (buttonRef.current?.contains(target) || dropdownRef.current?.contains(target)) {
+        return;
+      }
+      setIsOpen(false);
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDownOutside, true);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDownOutside, true);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isOpen, disabled]);
+
   const selectedValues = multiple ? (typeof value === 'string' && value ? value.split(',').map(v => v.trim()) : []) : [];
   const selectedOption = !multiple ? options.find(opt => opt.value === value && !opt.isHeader) : null;
 
@@ -90,72 +115,64 @@ const CustomSelect = ({ id, value, onChange, options, placeholder, className = "
 
   const dropdownPortal = isOpen && !disabled
     ? createPortal(
-        <>
-          <div
-            className="fixed inset-0 z-[9998]"
-            onMouseDown={(e) => { e.stopPropagation(); setIsOpen(false); }}
-            onClick={(e) => { e.stopPropagation(); setIsOpen(false); }}
-            onTouchStart={(e) => { e.stopPropagation(); setIsOpen(false); }}
-          />
-          <div
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={(e) => e.stopPropagation()}
-            onTouchStart={(e) => e.stopPropagation()}
-            onTouchMove={(e) => e.stopPropagation()}
-            ref={dropdownRef}
-            style={{
-              position: 'fixed',
-              top: position.top !== undefined ? `${position.top}px` : 'auto',
-              bottom: position.bottom !== undefined ? `${position.bottom}px` : 'auto',
-              left: `${position.left}px`,
-              minWidth: `${position.width}px`,
-              maxWidth: 'calc(100vw - 24px)',
-            }}
-            className={`no-swipe bg-bg-secondary border border-transparent dark:border dark:border-white/10 rounded-xl shadow-lg z-[9999] flex flex-col ${
-              position.bottom !== undefined ? 'animate-[fade-in-down_0.2s_ease_out]' : 'animate-[fade-in-up_0.2s_ease_out]'
-            }`}
-          >
-            {searchable && (
-              <div className="p-2 pb-2 border-b border-black/5 dark:border-white/10 shrink-0 bg-bg-secondary rounded-t-xl">
-                <input
-                  type="text"
-                  autoFocus
-                  placeholder="Buscar..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-black/5 dark:bg-white/5 rounded-lg px-3 py-2 text-sm outline-none text-text-primary focus:ring-1 focus:ring-accent"
-                />
-              </div>
-            )}
-
-            <div className={`max-h-64 overflow-y-auto overscroll-contain flex flex-col gap-1 p-2 ${searchable ? 'pt-1' : ''}`}>
-              {finalOptions.length === 0 ? (
-                <div className="px-3 py-4 text-center text-sm text-text-secondary">Sin resultados</div>
-              ) : (
-                finalOptions.map((option, idx) =>
-                  option.isHeader ? (
-                    <div key={`header-${idx}`} className="px-3 py-1.5 mt-1 text-[10px] font-bold text-text-muted uppercase tracking-wider">
-                      {option.label}
-                    </div>
-                  ) : (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() => handleOptionClick(option.value)}
-                      className={`block w-full text-left px-3 py-2 transition-colors duration-200 rounded-md text-sm shrink-0 ${
-                        isSelected(option.value)
-                          ? 'bg-accent/10 text-accent font-medium'
-                          : 'text-text-primary hover:bg-accent/10 hover:text-accent'
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  )
-                )
-              )}
+        <div
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+          ref={dropdownRef}
+          style={{
+            position: 'fixed',
+            top: position.top !== undefined ? `${position.top}px` : 'auto',
+            bottom: position.bottom !== undefined ? `${position.bottom}px` : 'auto',
+            left: `${position.left}px`,
+            minWidth: `${position.width}px`,
+            maxWidth: 'calc(100vw - 24px)',
+          }}
+          className={`no-swipe bg-bg-secondary border border-transparent dark:border dark:border-white/10 rounded-xl shadow-lg z-[9999] flex flex-col ${
+            position.bottom !== undefined ? 'animate-[fade-in-down_0.2s_ease_out]' : 'animate-[fade-in-up_0.2s_ease_out]'
+          }`}
+        >
+          {searchable && (
+            <div className="p-2 pb-2 border-b border-black/5 dark:border-white/10 shrink-0 bg-bg-secondary rounded-t-xl">
+              <input
+                type="text"
+                autoFocus
+                placeholder="Buscar..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-black/5 dark:bg-white/5 rounded-lg px-3 py-2 text-sm outline-none text-text-primary focus:ring-1 focus:ring-accent"
+              />
             </div>
+          )}
+
+          <div className={`max-h-64 overflow-y-auto overscroll-contain flex flex-col gap-1 p-2 ${searchable ? 'pt-1' : ''}`}>
+            {finalOptions.length === 0 ? (
+              <div className="px-3 py-4 text-center text-sm text-text-secondary">Sin resultados</div>
+            ) : (
+              finalOptions.map((option, idx) =>
+                option.isHeader ? (
+                  <div key={`header-${idx}`} className="px-3 py-1.5 mt-1 text-[10px] font-bold text-text-muted uppercase tracking-wider">
+                    {option.label}
+                  </div>
+                ) : (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => handleOptionClick(option.value)}
+                    className={`block w-full text-left px-3 py-2 transition-colors duration-200 rounded-md text-sm shrink-0 ${
+                      isSelected(option.value)
+                        ? 'bg-accent/10 text-accent font-medium'
+                        : 'text-text-primary hover:bg-accent/10 hover:text-accent'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                )
+              )
+            )}
           </div>
-        </>,
+        </div>,
         document.body
       )
     : null;
@@ -165,7 +182,8 @@ const CustomSelect = ({ id, value, onChange, options, placeholder, className = "
       <button
         id={id}
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((prev) => !prev)}
         className={`w-full flex items-center justify-between gap-2 text-left outline-none transition box-border ${disabled ? 'cursor-not-allowed opacity-50' : ''} ${triggerClassName || 'rounded-xl px-4 py-3 text-text-primary border border-transparent dark:border dark:border-white/10 bg-bg-secondary hover:bg-bg-secondary/80'}`}
         disabled={disabled}
       >
