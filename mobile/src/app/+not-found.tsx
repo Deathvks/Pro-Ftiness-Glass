@@ -8,6 +8,7 @@ import ThemeBackground from '@/components/ThemeBackground';
 import { getAppleCardSurfaceStyle, getThemeBaseBackground } from '@/constants/theme';
 import { useAppColors } from '@/hooks/useAppColors';
 import useAppStore from '@/store/useAppStore';
+import { getInitialTabRouteForMode, useAppMode } from '@/utils/appMode';
 import { getContrastTextColor } from '@/utils/colorUtils';
 
 export default function NotFoundScreen() {
@@ -15,6 +16,9 @@ export default function NotFoundScreen() {
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme) || 'oled';
   const isAuthenticated = useAppStore(state => state.isAuthenticated);
+  const userProfile = useAppStore(state => state.userProfile);
+  const { appMode } = useAppMode(userProfile);
+  const homeRoute = isAuthenticated ? getInitialTabRouteForMode(appMode, userProfile) : '/login';
   const contrastText = getContrastTextColor(colors.tint);
 
   return (
@@ -48,7 +52,7 @@ export default function NotFoundScreen() {
 
         <View style={styles.actionsRow}>
           <TouchableOpacity
-            onPress={() => (router.canGoBack() ? router.back() : router.replace(isAuthenticated ? '/(tabs)' : '/login'))}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace(homeRoute as any))}
             style={[
               getAppleCardSurfaceStyle(theme, 24),
               styles.secondaryBtn,
@@ -60,7 +64,7 @@ export default function NotFoundScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            onPress={() => router.replace((isAuthenticated ? '/(tabs)' : '/login') as any)}
+            onPress={() => router.replace(homeRoute as any)}
             style={[styles.primaryBtn, { backgroundColor: colors.tint }]}
           >
             <Home size={18} color={contrastText} />

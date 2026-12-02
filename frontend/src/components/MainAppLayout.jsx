@@ -32,7 +32,7 @@ import APKUpdater from './APKUpdater';
 import UserAvatar from './UserAvatar';
 import MaintenanceNoticeBanner from './MaintenanceNoticeBanner';
 import AppModeSwitcherModal, { AppModePill } from './AppModeSwitcherModal';
-import { getHomeViewForMode } from '../utils/appMode';
+import { getHomeViewForMode, readStoredAppMode, useAppMode } from '../utils/appMode';
 
 import ConfirmationModal from './ConfirmationModal';
 import WelcomeModal from './WelcomeModal';
@@ -272,13 +272,16 @@ class ViewErrorBoundary extends React.Component {
 
   handleGoHome = () => {
     this.setState({ hasError: false, error: null });
+    const targetHome =
+      this.props.homeView ||
+      getHomeViewForMode(readStoredAppMode(this.props.userProfile), this.props.userProfile);
     try {
-      localStorage.setItem('lastView', 'dashboard');
+      localStorage.setItem('lastView', targetHome);
     } catch {}
     if (this.props.onGoHome) {
       this.props.onGoHome();
     } else if (this.props.navigate) {
-      this.props.navigate('dashboard');
+      this.props.navigate(targetHome);
     } else {
       window.location.replace(window.location.origin + '/');
     }
@@ -477,6 +480,9 @@ export default function MainAppLayout({
     show2FAPromo: state.show2FAPromo,
     tourActive: state.tourActive,
   })));
+
+  const { appMode } = useAppMode(userProfile);
+  const modeHomeView = getHomeViewForMode(appMode, userProfile);
 
   const headerStoryState = React.useMemo(
     () => getFirstAvailableStoryTarget({ userProfile, stories, myStories, socialFriends }),
@@ -1513,7 +1519,7 @@ export default function MainAppLayout({
                 </button>
               ) : ['profile', 'notifications', 'privacyPolicy', 'terms'].includes(view) ? (
                 <button
-                  onClick={() => navigate('dashboard')}
+                  onClick={() => navigate(modeHomeView)}
                   className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-text-primary hover:bg-bg-secondary/50 transition-colors z-20 active:scale-95 duration-200"
                   style={{ WebkitTapHighlightColor: 'transparent' }}
                 >
@@ -1632,8 +1638,8 @@ export default function MainAppLayout({
           )}
 
           <div className="w-full relative">
-            <ViewErrorBoundary view={view} navigate={navigate} onGoHome={() => handleNavClick('dashboard')}>
-            <Suspense fallback={<LoadingFallback onGoHome={() => handleNavClick('dashboard')} />}>
+            <ViewErrorBoundary view={view} navigate={navigate} userProfile={userProfile} homeView={modeHomeView} onGoHome={() => handleNavClick(modeHomeView)}>
+            <Suspense fallback={<LoadingFallback onGoHome={() => handleNavClick(modeHomeView)} />}>
               <React.Fragment key={`${view}-${viewResetKey}`}>
                 {currentViewComponent}
               </React.Fragment>

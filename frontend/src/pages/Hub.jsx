@@ -302,7 +302,7 @@ export default function Hub({ setView }) {
             />
           )}
 
-          {userProfile?.role === 'admin' && (
+          {userProfile?.role === 'admin' && appMode !== 'admin' && (
             <HubButton 
               id="hub-admin-panel"
               onPreload={() => preloadViewChunk('adminPanel')}

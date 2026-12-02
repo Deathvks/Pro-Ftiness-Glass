@@ -1,8 +1,12 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Search, Home, ArrowLeft } from 'lucide-react';
+import useAppStore from '../store/useAppStore';
+import { getHomeViewForMode, readStoredAppMode } from '../utils/appMode';
 
 const NotFoundPage = ({ navigate }) => {
+  const userProfile = useAppStore((state) => state.userProfile);
+  const homeView = getHomeViewForMode(readStoredAppMode(userProfile), userProfile);
   return (
     <>
       <Helmet>
@@ -39,7 +43,7 @@ const NotFoundPage = ({ navigate }) => {
             Volver Atrás
           </button>
           <button
-            onClick={() => navigate('dashboard')}
+            onClick={() => navigate(homeView)}
             className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-4 bg-accent text-accent-contrast rounded-full font-bold shadow-lg shadow-accent/20 hover:scale-[1.02] active:scale-95 transition-all"
           >
             <Home size={20} />

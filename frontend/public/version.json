@@ -1,8 +1,8 @@
 {
-  "version": "7.19.11",
-  "releaseNotes": "Actualización v7.19.11: Sincronización exacta entre la barra de progreso y el deslizador de duración en actividades.",
+  "version": "7.19.12",
+  "releaseNotes": "Actualización v7.19.12: Volver al inicio desde avisos de carga o recuperación respeta ahora la vista/modo activo, y depuración de accesos duplicados en Menú.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.11)",
+    "title": "Novedades Pro Fitness Glass (v7.19.12)",
     "subtitle": "Tutoriales organizados por vistas y modos de la app, nuevos recorridos para Cardio y Rutas GPS, y mayor fluidez visual.",
     "features": [
       {

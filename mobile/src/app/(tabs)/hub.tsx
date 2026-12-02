@@ -563,41 +563,48 @@ export default function Hub() {
               onPress={() => router.push('/support' as any)}
             />
 
-            <TourTarget id="#hub-settings">
-              <HubButton
-                icon={Settings}
-                title="Ajustes"
-                description="Cuenta, privacidad y notificaciones"
-                colors={colors}
-                iosBadgeColor="#8E8E93"
-                isLast={!isTrainer && !isAdmin}
-                onPress={() => router.push('/settings' as any)}
-              />
-            </TourTarget>
+            {(() => {
+              const showAdminButton = isAdmin && appMode !== 'admin';
+              return (
+                <>
+                  <TourTarget id="#hub-settings">
+                    <HubButton
+                      icon={Settings}
+                      title="Ajustes"
+                      description="Cuenta, privacidad y notificaciones"
+                      colors={colors}
+                      iosBadgeColor="#8E8E93"
+                      isLast={!isTrainer && !showAdminButton}
+                      onPress={() => router.push('/settings' as any)}
+                    />
+                  </TourTarget>
 
-            {isTrainer && (
-              <HubButton
-                icon={Users}
-                title="Panel de Entrenador"
-                description="Gestión de clientes y cuestionarios"
-                colors={colors}
-                iosBadgeColor="#5E5CE6"
-                isLast={!isAdmin}
-                onPress={() => router.push('/trainerPanel')}
-              />
-            )}
+                  {isTrainer && (
+                    <HubButton
+                      icon={Users}
+                      title="Panel de Entrenador"
+                      description="Gestión de clientes y cuestionarios"
+                      colors={colors}
+                      iosBadgeColor="#5E5CE6"
+                      isLast={!showAdminButton}
+                      onPress={() => router.push('/trainerPanel')}
+                    />
+                  )}
 
-            {isAdmin && (
-              <HubButton
-                icon={ShieldCheck}
-                title="Panel Admin"
-                description="Gestión de usuarios y sistema"
-                colors={colors}
-                iosBadgeColor="#FF453A"
-                isLast={true}
-                onPress={() => router.push('/admin')}
-              />
-            )}
+                  {showAdminButton && (
+                    <HubButton
+                      icon={ShieldCheck}
+                      title="Panel Admin"
+                      description="Gestión de usuarios y sistema"
+                      colors={colors}
+                      iosBadgeColor="#FF453A"
+                      isLast={true}
+                      onPress={() => router.push('/admin')}
+                    />
+                  )}
+                </>
+              );
+            })()}
 
           </View>
 

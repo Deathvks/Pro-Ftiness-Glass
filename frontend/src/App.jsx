@@ -722,7 +722,7 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
       case 'nutrition': return <Nutrition setView={navigateInternal} navParams={navParams} />;
       case 'social':
         return (
-          <ViewErrorBoundary viewName="Comunidad" onGoHome={() => navigateInternal('dashboard')}>
+          <ViewErrorBoundary viewName="Comunidad" onGoHome={() => navigateInternal(getHomeViewForMode(appMode, userProfile))}>
             <Social setView={navigateInternal} />
           </ViewErrorBoundary>
         );

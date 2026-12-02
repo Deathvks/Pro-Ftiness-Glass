@@ -4,6 +4,9 @@ import { RefreshCw, Home, Users } from 'lucide-react';
 import GlassCard from './GlassCard';
 import { recoverFromChunkError } from '../utils/appRecovery';
 
+import useAppStore from '../store/useAppStore';
+import { getHomeViewForMode, readStoredAppMode } from '../utils/appMode';
+
 class ViewErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -48,8 +51,10 @@ class ViewErrorBoundary extends React.Component {
   };
 
   handleGoHome = () => {
+    const profile = useAppStore.getState()?.userProfile;
+    const homeView = getHomeViewForMode(readStoredAppMode(profile), profile);
     try {
-      localStorage.setItem('lastView', 'dashboard');
+      localStorage.setItem('lastView', homeView);
     } catch {}
     if (this.props.onGoHome) {
       this.props.onGoHome();
