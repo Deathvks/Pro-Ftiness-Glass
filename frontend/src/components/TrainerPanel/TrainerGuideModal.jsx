@@ -170,7 +170,7 @@ export default function TrainerGuideModal({
     <ModalPortal>
       <div
         onClick={onClose}
-        className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+16px)] px-0 sm:px-5 pb-0 sm:pb-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+14px)] bg-black/65 backdrop-blur-sm animate-fade-in"
+        className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+16px)] px-0 sm:px-5 pb-0 sm:pb-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+14px)] bg-black/65 backdrop-blur-sm animate-fade-in"
       >
         <div
           onClick={(e) => e.stopPropagation()}

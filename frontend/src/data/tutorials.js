@@ -18,13 +18,6 @@ export const TUTORIAL_VIEW_MODES = [
     description: 'Km, ritmos, metas por disciplina, rutas GPS y cardio rápido.',
   },
   {
-    id: 'trainer',
-    label: 'Panel Entrenador',
-    badge: 'Coach',
-    roles: ['trainer', 'admin'],
-    description: 'Gestión de clientes, seguimientos, asesorías y librería.',
-  },
-  {
     id: 'admin',
     label: 'Panel Admin',
     badge: 'Admin',
@@ -185,16 +178,6 @@ export const APP_TUTORIALS = [
     steps: [
       { title: 'Tu asesoría', element: '#tutorial-advice-main', description: 'Este espacio conecta tu cuenta con el entrenador que te acompaña.' },
       { title: 'Conversación', element: '#tutorial-advice-conversation', description: 'Consulta los mensajes y usa el campo de respuesta para continuar la conversación.' }
-    ]
-  },
-  {
-    id: 'trainer', title: 'Panel de entrenador', category: 'Vistas y Modos', icon: 'users', view: 'trainerPanel',
-    modeViews: ['trainer'],
-    roles: ['trainer', 'admin'],
-    description: 'Gestiona clientes, alertas de adherencia, chats de asesoría, rutinas y librería desde la vista Coach.',
-    steps: [
-      { title: 'Panel de entrenador', element: null, description: 'Desde aquí gestionas clientes, alertas de adherencia, chats privados, rutinas y ejercicios.' },
-      { title: 'Clientes y herramientas', element: '#tutorial-trainer-panel', description: 'Consulta las fichas de tus clientes, filtra por alertas de actividad o pulsa el icono "?" para ver la guía rápida de Coach.' }
     ]
   },
   {

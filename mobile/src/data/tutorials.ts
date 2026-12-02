@@ -6,7 +6,7 @@ export interface TutorialStep {
   sectionParam?: string;
 }
 
-export type TutorialViewModeId = 'all' | 'normal' | 'cardio' | 'trainer' | 'admin';
+export type TutorialViewModeId = 'all' | 'normal' | 'cardio' | 'admin';
 
 export interface TutorialViewModeMeta {
   id: TutorialViewModeId;
@@ -34,13 +34,6 @@ export const TUTORIAL_VIEW_MODES: TutorialViewModeMeta[] = [
     label: 'Modo Runner / Cardio',
     badge: 'Cardio & GPS',
     description: 'Km, ritmos, metas por disciplina, rutas GPS y cardio rápido.',
-  },
-  {
-    id: 'trainer',
-    label: 'Panel Entrenador',
-    badge: 'Coach',
-    roles: ['trainer', 'admin'],
-    description: 'Gestión de clientes, seguimientos, asesorías y librería.',
   },
   {
     id: 'admin',
@@ -76,7 +69,7 @@ export interface AppTutorial {
     | 'bell';
   view: string;
   route: string;
-  modeViews?: ('normal' | 'cardio' | 'trainer' | 'admin')[];
+  modeViews?: ('normal' | 'cardio' | 'admin')[];
   roles?: string[];
   description: string;
   steps: TutorialStep[];
@@ -599,32 +592,6 @@ export const APP_TUTORIALS: AppTutorial[] = [
         element: '#tutorial-advice-conversation',
         description:
           'Consulta los mensajes y usa el campo de respuesta para continuar la conversación.',
-      },
-    ],
-  },
-  {
-    id: 'trainer',
-    title: 'Panel de entrenador',
-    category: 'Vistas y Modos',
-    icon: 'users',
-    view: 'trainerPanel',
-    route: '/trainerPanel',
-    modeViews: ['trainer'],
-    roles: ['trainer', 'admin'],
-    description:
-      'Gestiona clientes, revisa alertas y accede a las herramientas de seguimiento del modo Coach.',
-    steps: [
-      {
-        title: 'Panel de entrenador',
-        element: null,
-        description:
-          'Desde aquí puedes acceder a las fichas y herramientas de gestión de tus clientes.',
-      },
-      {
-        title: 'Clientes',
-        element: '#tutorial-trainer-panel',
-        description:
-          'Consulta la lista de clientes, abre sus fichas o inicia el flujo para añadir uno nuevo.',
       },
     ],
   },
