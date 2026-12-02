@@ -5,10 +5,35 @@ import {
 import apiClient from '../services/apiClient';
 import ConfirmationModal from '../components/ConfirmationModal';
 import { useToast } from '../hooks/useToast';
+import useAppStore from '../store/useAppStore';
 
 let cachedSecurityStats = null;
 let cachedSecurityLogs = null;
 let cachedBlacklist = null;
+const LOGS_PER_PAGE = 20;
+const BLACKLIST_PER_PAGE = 20;
+const SECURITY_RANGE_KEY = 'admin_security_range_v1';
+const SECURITY_TAB_KEY = 'admin_security_tab_v1';
+const VALID_RANGES = [1, 3, 7, 14, 30];
+const VALID_TABS = ['alerts', 'success', 'blacklist'];
+
+const readStoredRange = () => {
+  try {
+    const val = parseInt(localStorage.getItem(SECURITY_RANGE_KEY) || '30', 10);
+    return VALID_RANGES.includes(val) ? val : 30;
+  } catch {
+    return 30;
+  }
+};
+
+const readStoredTab = () => {
+  try {
+    const val = localStorage.getItem(SECURITY_TAB_KEY);
+    return VALID_TABS.includes(val) ? val : 'alerts';
+  } catch {
+    return 'alerts';
+  }
+};
 
 const isValidIpAddress = (value) => {
   const ip = value.trim();
@@ -26,20 +51,26 @@ const isValidIpAddress = (value) => {
 
 const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false }) => {
   const { addToast } = useToast();
+  const clearAdminSecurityAlerts = useAppStore((state) => state.clearAdminSecurityAlerts);
   const [stats, setStats] = useState(() => cachedSecurityStats || { 
     totalLogs: 0, 
     blockedIps: 0, 
     totalBlockedIps: 0,
     blockedAttempts: 0,
-    failedLogins: 0, 
+    failedLogins: 0,
+    attacks: 0,
     successfulLogins: 0, 
     autoBans: 0, 
     chartData: [] 
   });
   const [logs, setLogs] = useState(() => cachedSecurityLogs || []);
+  const [logsPage, setLogsPage] = useState(1);
+  const [logsTotalPages, setLogsTotalPages] = useState(1);
+  const [logsTotal, setLogsTotal] = useState(0);
   const [blacklist, setBlacklist] = useState(() => cachedBlacklist || []);
-  const [activeTab, setActiveTab] = useState('alerts'); // 'alerts', 'success', 'blacklist'
-  const [timeRange, setTimeRange] = useState(30); // 1, 3, 7, 14, 30
+  const [blacklistPage, setBlacklistPage] = useState(1);
+  const [activeTab, setActiveTab] = useState(readStoredTab); // 'alerts', 'success', 'blacklist'
+  const [timeRange, setTimeRange] = useState(readStoredRange); // 1, 3, 7, 14, 30
   
   const [newIpToBlock, setNewIpToBlock] = useState('');
   const [blockReason, setBlockReason] = useState('');
@@ -48,8 +79,33 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
   const [isUnblocking, setIsUnblocking] = useState(false);
 
   useEffect(() => {
+    clearAdminSecurityAlerts?.();
+  }, [clearAdminSecurityAlerts]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SECURITY_RANGE_KEY, String(timeRange));
+    } catch {}
+  }, [timeRange]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SECURITY_TAB_KEY, activeTab);
+    } catch {}
+  }, [activeTab]);
+
+  useEffect(() => {
     fetchData();
-  }, [timeRange, activeTab]);
+  }, [timeRange, activeTab, logsPage]);
+
+  useEffect(() => {
+    const onSecurityEvent = () => {
+      clearAdminSecurityAlerts?.();
+      fetchData();
+    };
+    window.addEventListener('admin-security-updated', onSecurityEvent);
+    return () => window.removeEventListener('admin-security-updated', onSecurityEvent);
+  }, [timeRange, activeTab, logsPage, clearAdminSecurityAlerts]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -60,13 +116,16 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
 
       const [statsRes, logsRes, blacklistRes] = await Promise.all([
         apiClient("/admin/security/stats?range=" + timeRange),
-        activeTab !== 'blacklist' ? apiClient("/admin/security/logs?limit=100&range=" + timeRange + "&type=" + logType) : Promise.resolve([]),
+        activeTab !== 'blacklist'
+          ? apiClient(`/admin/security/logs?page=${logsPage}&limit=${LOGS_PER_PAGE}&range=${timeRange}&type=${logType}`)
+          : Promise.resolve({ logs: [], total: 0, totalPages: 1 }),
         apiClient('/admin/security/blacklist')
       ]);
       
       cachedSecurityStats = statsRes || { 
         totalLogs: 0, 
-        failedLogins: 0, 
+        failedLogins: 0,
+        attacks: 0,
         successfulLogins: 0, 
         autoBans: 0, 
         blockedIps: 0, 
@@ -77,12 +136,18 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
       setStats(cachedSecurityStats);
       if (activeTab !== 'blacklist') {
         const fetchedLogs = Array.isArray(logsRes) ? logsRes : (Array.isArray(logsRes?.logs) ? logsRes.logs : []);
+        const total = Number(logsRes?.total);
+        const totalPages = Number(logsRes?.totalPages);
         cachedSecurityLogs = fetchedLogs;
         setLogs(fetchedLogs);
+        setLogsTotal(Number.isFinite(total) ? total : fetchedLogs.length);
+        setLogsTotalPages(Number.isFinite(totalPages) && totalPages > 0 ? totalPages : 1);
       }
       const fetchedBlacklist = Array.isArray(blacklistRes) ? blacklistRes : [];
       cachedBlacklist = fetchedBlacklist;
       setBlacklist(fetchedBlacklist);
+      const maxBlPage = Math.max(1, Math.ceil(fetchedBlacklist.length / BLACKLIST_PER_PAGE));
+      setBlacklistPage(prev => Math.min(prev, maxBlPage));
     } catch (error) {
       console.error('Error fetching security data', error);
       if (activeTab !== 'blacklist') setLogs([]);
@@ -175,7 +240,7 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
               key={days}
               role="button"
               tabIndex={0}
-              onClick={() => setTimeRange(days)}
+              onClick={() => { setLogsPage(1); setTimeRange(days); }}
               className={"px-4 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ring-1 flex items-center justify-center cursor-pointer " + (timeRange === days ? 'bg-accent text-accent-contrast ring-accent' : 'bg-black/5 dark:bg-white/5 ring-black/5 dark:ring-white/10 text-text-secondary hover:bg-black/10 dark:hover:bg-white/10')}
             >
               {days === 1 ? '24h' : days + ' Días'}
@@ -185,10 +250,16 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
       </div>
 
       <div id="tutorial-security-tiles" className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <div className="bg-black/5 dark:bg-white/5 p-4 rounded-2xl flex flex-col items-center justify-center ring-1 ring-black/5 dark:ring-white/10">
+        <div
+          className="bg-black/5 dark:bg-white/5 p-4 rounded-2xl flex flex-col items-center justify-center ring-1 ring-black/5 dark:ring-white/10"
+          title="Incluye logins fallidos, escaneos honeypot e intentos desde IPs bloqueadas"
+        >
           <i className="fa-solid fa-triangle-exclamation text-red text-xl mb-1.5"></i>
-          <span className="text-2xl font-black text-text-primary">{stats.failedLogins ?? 0}</span>
+          <span className="text-2xl font-black text-text-primary">{stats.attacks ?? stats.failedLogins ?? 0}</span>
           <span className="text-[10px] text-text-secondary text-center uppercase tracking-wider font-bold">Ataques</span>
+          <span className="text-[9px] text-text-secondary text-center font-medium mt-1">
+            {stats.failedLogins ?? 0} login · {stats.blockedAttempts ?? 0} bloqueos/escaneos
+          </span>
         </div>
         <div className="bg-black/5 dark:bg-white/5 p-4 rounded-2xl flex flex-col items-center justify-center ring-1 ring-black/5 dark:ring-white/10">
           <i className="fa-solid fa-circle-check text-green-500 text-xl mb-1.5"></i>
@@ -237,19 +308,19 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
 
       <div className="flex bg-black/5 dark:bg-white/5 p-1 rounded-full mb-2 ring-1 ring-black/5 dark:ring-white/10">
         <button
-          onClick={() => setActiveTab('alerts')}
+          onClick={() => { setLogsPage(1); setActiveTab('alerts'); }}
           className={"flex-1 py-2 rounded-full text-sm font-bold transition-all " + (activeTab === 'alerts' ? 'bg-red text-white shadow-lg shadow-red/20' : 'text-text-secondary hover:text-text-primary')}
         >
           Alertas
         </button>
         <button
-          onClick={() => setActiveTab('success')}
+          onClick={() => { setLogsPage(1); setActiveTab('success'); }}
           className={"flex-1 py-2 rounded-full text-sm font-bold transition-all " + (activeTab === 'success' ? 'bg-accent text-accent-contrast shadow-lg shadow-accent/20' : 'text-text-secondary hover:text-text-primary')}
         >
           Auditoría
         </button>
         <button
-          onClick={() => setActiveTab('blacklist')}
+          onClick={() => { setBlacklistPage(1); setActiveTab('blacklist'); }}
           className={"flex-1 py-2 rounded-full text-sm font-bold transition-all " + (activeTab === 'blacklist' ? 'bg-accent text-accent-contrast shadow-lg shadow-accent/20' : 'text-text-secondary hover:text-text-primary')}
         >
           Lista Negra {stats.totalBlockedIps ? `(${stats.totalBlockedIps})` : (blacklist.length ? `(${blacklist.length})` : '')}
@@ -304,6 +375,30 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
               </div>
             ))
           )}
+
+          {logsTotalPages > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-black/5 dark:border-white/10">
+              <button
+                type="button"
+                onClick={() => setLogsPage((p) => Math.max(1, p - 1))}
+                disabled={logsPage <= 1}
+                className="px-4 py-2 rounded-xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-primary disabled:opacity-35 hover:bg-accent hover:text-accent-contrast transition-colors"
+              >
+                Anterior
+              </button>
+              <span className="text-xs font-bold text-text-secondary uppercase tracking-wider">
+                Página <span className="text-accent">{logsPage}</span> de {logsTotalPages} · {logsTotal} registros
+              </span>
+              <button
+                type="button"
+                onClick={() => setLogsPage((p) => Math.min(logsTotalPages, p + 1))}
+                disabled={logsPage >= logsTotalPages}
+                className="px-4 py-2 rounded-xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-primary disabled:opacity-35 hover:bg-accent hover:text-accent-contrast transition-colors"
+              >
+                Siguiente
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -351,7 +446,9 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
             {blacklist.length === 0 ? (
               <p className="text-center text-text-secondary py-4 font-medium text-sm">No hay IPs bloqueadas actualmente.</p>
             ) : (
-              blacklist.map(item => {
+              blacklist
+                .slice((blacklistPage - 1) * BLACKLIST_PER_PAGE, blacklistPage * BLACKLIST_PER_PAGE)
+                .map(item => {
                 const isExpired = item.expiresAt && new Date(item.expiresAt) < new Date();
                 return (
                   <div key={item.id} className="bg-black/5 dark:bg-white/5 p-4 rounded-2xl flex justify-between items-center ring-1 ring-black/5 dark:ring-white/10">
@@ -386,6 +483,33 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
               })
             )}
           </div>
+
+          {blacklist.length > BLACKLIST_PER_PAGE && (() => {
+            const blTotalPages = Math.ceil(blacklist.length / BLACKLIST_PER_PAGE);
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-black/5 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setBlacklistPage((p) => Math.max(1, p - 1))}
+                  disabled={blacklistPage <= 1}
+                  className="px-4 py-2 rounded-xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-primary disabled:opacity-35 hover:bg-accent hover:text-accent-contrast transition-colors"
+                >
+                  Anterior
+                </button>
+                <span className="text-xs font-bold text-text-secondary uppercase tracking-wider">
+                  Página <span className="text-accent">{blacklistPage}</span> de {blTotalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setBlacklistPage((p) => Math.min(blTotalPages, p + 1))}
+                  disabled={blacklistPage >= blTotalPages}
+                  className="px-4 py-2 rounded-xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-primary disabled:opacity-35 hover:bg-accent hover:text-accent-contrast transition-colors"
+                >
+                  Siguiente
+                </button>
+              </div>
+            );
+          })()}
         </div>
       )}
 

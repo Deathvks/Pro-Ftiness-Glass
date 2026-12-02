@@ -112,13 +112,65 @@ const HubBadgeDot = memo(function HubBadgeDot({ color, borderColor }: { color: s
   const userProfile = useAppStore(state => state.userProfile);
   const unlockedBadges = useAppStore(state => state.gamification?.unlockedBadges || []);
   const christmasMissionSeen = useAppStore(state => Boolean((state as any).christmasMissionSeen));
+  const adminReportsCount = useAppStore(state => (state as any).adminReportsCount || 0);
+  const adminSecurityAlertCount = useAppStore(state => (state as any).adminSecurityAlertCount || 0);
+  const notifications = useAppStore(state => (state as any).notifications || []);
+  const hasAdminAlert =
+    userProfile?.role === 'admin' &&
+    (adminReportsCount > 0 ||
+      adminSecurityAlertCount > 0 ||
+      notifications.some((n: any) => !n.is_read && n.type === 'security'));
 
   const visible =
     Number(unreadChats) > 0 ||
+    hasAdminAlert ||
     hasUnseenChristmasMission(userProfile, unlockedBadges, christmasMissionSeen);
 
   if (!visible) return null;
 
+  return <View style={[styles.badgeDot, { backgroundColor: color, borderColor }]} />;
+});
+
+const AdminSecurityBadgeDot = memo(function AdminSecurityBadgeDot({
+  color,
+  borderColor,
+}: {
+  color: string;
+  borderColor: string;
+}) {
+  const userProfile = useAppStore(state => state.userProfile);
+  const adminSecurityAlertCount = useAppStore(state => (state as any).adminSecurityAlertCount || 0);
+  const notifications = useAppStore(state => (state as any).notifications || []);
+  if (userProfile?.role !== 'admin') return null;
+  const visible =
+    adminSecurityAlertCount > 0 ||
+    notifications.some((n: any) => !n.is_read && n.type === 'security');
+  if (!visible) return null;
+  return <View style={[styles.badgeDot, { backgroundColor: color, borderColor }]} />;
+});
+
+const AdminPanelBadgeDot = memo(function AdminPanelBadgeDot({
+  color,
+  borderColor,
+}: {
+  color: string;
+  borderColor: string;
+}) {
+  const userProfile = useAppStore(state => state.userProfile);
+  const adminReportsCount = useAppStore(state => (state as any).adminReportsCount || 0);
+  if (userProfile?.role !== 'admin' || adminReportsCount <= 0) return null;
+  return <View style={[styles.badgeDot, { backgroundColor: color, borderColor }]} />;
+});
+
+const AdminNotificationsBadgeDot = memo(function AdminNotificationsBadgeDot({
+  color,
+  borderColor,
+}: {
+  color: string;
+  borderColor: string;
+}) {
+  const unreadCount = useAppStore(state => state.unreadCount || 0);
+  if (!(unreadCount > 0)) return null;
   return <View style={[styles.badgeDot, { backgroundColor: color, borderColor }]} />;
 });
 
@@ -206,6 +258,9 @@ const TabItem = memo(function TabItem({
         </Animated.View>
         {name === 'social' && <SocialBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
         {name === 'trainer-chats' && <TrainerChatsBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
+        {name === 'admin-panel' && <AdminPanelBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
+        {name === 'admin-notifications' && <AdminNotificationsBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
+        {name === 'admin-security' && <AdminSecurityBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
         {name === 'hub' && <HubBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
       </View>
     </Pressable>

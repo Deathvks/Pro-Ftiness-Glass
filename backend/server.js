@@ -51,6 +51,7 @@ import { seedInitialNewsIfEmpty, getSitemapNews, getRSSNews, serveDynamicNewsHtm
 import { scheduleNewsPrerender } from './services/newsPrerenderService.js';
 import { checkBlacklist, sniffingDetector } from './middleware/securityMonitor.js';
 import { startCronJobs } from './services/cronService.js';
+import { setIO } from './services/socketBus.js';
 import { publicApiOrigin } from './config/mailContacts.js';
 
 const app = express();
@@ -162,6 +163,7 @@ io.on('connection', (socket) => {
 });
 
 app.set('io', io);
+setIO(io);
 
 // Headers de seguridad
 app.use((req, res, next) => {

@@ -245,6 +245,14 @@ export default function Hub() {
 
   const unreadChats = useAppStore(state => state.unreadChats);
   const fetchUnreadChats = useAppStore(state => state.fetchUnreadChats);
+  const adminReportsCount = useAppStore((state: any) => state.adminReportsCount || 0);
+  const adminSecurityAlertCount = useAppStore((state: any) => state.adminSecurityAlertCount || 0);
+  const notifications = useAppStore((state: any) => state.notifications || []);
+  const hasAdminAlert =
+    isAdmin &&
+    (adminReportsCount > 0 ||
+      adminSecurityAlertCount > 0 ||
+      notifications.some((n: any) => !n.is_read && n.type === 'security'));
   const unlockedBadges = useAppStore(state => state.gamification?.unlockedBadges || []);
   const christmasMissionSeen = useAppStore(state => Boolean((state as any).christmasMissionSeen));
   const syncChristmasMissionSeen = useAppStore(state => (state as any).syncChristmasMissionSeen);
@@ -598,6 +606,7 @@ export default function Hub() {
                       description="Gestión de usuarios y sistema"
                       colors={colors}
                       iosBadgeColor="#FF453A"
+                      badge={hasAdminAlert}
                       isLast={true}
                       onPress={() => router.push('/admin')}
                     />

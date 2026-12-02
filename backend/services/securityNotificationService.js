@@ -1,5 +1,6 @@
 import models from '../models/index.js';
 import { createNotification } from './notificationService.js';
+import { emitToAdmins } from './socketBus.js';
 
 const { User } = models;
 
@@ -28,6 +29,14 @@ export const sendTelegramAlert = async (text) => {
 
 export const notifyAdminsOfIpBlock = async ({ ipAddress, reason }) => {
   try {
+    emitToAdmins('admin_security_event', {
+      eventType: 'IP_BLOCKED',
+      ipAddress,
+      reason,
+      severity: 'high',
+      createdAt: new Date().toISOString(),
+    });
+
     // 1. Notificación interna en la base de datos
     const admins = await User.findAll({
       where: { role: 'admin' },

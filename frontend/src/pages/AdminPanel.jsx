@@ -348,13 +348,35 @@ const StatusIndicator = ({ lastSeen }) => {
   );
 };
 
+const readStoredAdminPref = (key, fallback, allowedValues) => {
+  try {
+    const val = localStorage.getItem(key);
+    if (!val) return fallback;
+    if (Array.isArray(allowedValues) && !allowedValues.includes(val)) return fallback;
+    return val;
+  } catch {
+    return fallback;
+  }
+};
+
 const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
   const { showToast: addToast } = useToast();
-  const { userProfile, token, setUserProfile, setGamificationData } = useAppStore(useShallow(state => ({
+  const {
+    userProfile,
+    token,
+    setUserProfile,
+    setGamificationData,
+    adminReportsCount,
+    setAdminReportsCount,
+    fetchAdminReportsCount,
+  } = useAppStore(useShallow(state => ({
     userProfile: state.userProfile,
     token: state.token,
     setUserProfile: state.setUserProfile,
-    setGamificationData: state.setGamificationData
+    setGamificationData: state.setGamificationData,
+    adminReportsCount: state.adminReportsCount || 0,
+    setAdminReportsCount: state.setAdminReportsCount,
+    fetchAdminReportsCount: state.fetchAdminReportsCount,
   })));
 
   const { appMode } = useAppMode(userProfile);
@@ -369,14 +391,14 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
   const REPORTS_PER_PAGE = 20;
 
   const [reports, setReports] = useState([]);
-  const [roleFilter, setRoleFilter] = useState('ALL');
-  const [platformFilter, setPlatformFilter] = useState('ALL');
-  const [versionFilter, setVersionFilter] = useState('ALL');
-  const [levelFilter, setLevelFilter] = useState('ALL');
-  const [funnelRange, setFunnelRange] = useState('30d'); // '7d' | '30d' | 'all'
-  const [funnelStageFilter, setFunnelStageFilter] = useState('ALL'); // 'ALL' | 'STUCK_PROFILE' | 'STUCK_ROUTINE' | 'STUCK_WORKOUT1' | 'STUCK_WORKOUT2' | 'STUCK_NUTRITION'
-  const [consentFilter, setConsentFilter] = useState('ALL'); // 'ALL' | 'ANY_VOLUNTARY' | 'VOLUNTARY_PUSH' | 'VOLUNTARY_EMAIL' | 'ONLY_MANDATORY'
-  const [christmasFilter, setChristmasFilter] = useState('ALL'); // 'ALL' | 'HAS_CHRISTMAS' | 'CLAIMED' | 'NO_CHRISTMAS'
+  const [roleFilter, setRoleFilter] = useState(() => readStoredAdminPref('admin_filter_role', 'ALL'));
+  const [platformFilter, setPlatformFilter] = useState(() => readStoredAdminPref('admin_filter_platform', 'ALL'));
+  const [versionFilter, setVersionFilter] = useState(() => readStoredAdminPref('admin_filter_version', 'ALL'));
+  const [levelFilter, setLevelFilter] = useState(() => readStoredAdminPref('admin_filter_level', 'ALL'));
+  const [funnelRange, setFunnelRange] = useState(() => readStoredAdminPref('admin_funnel_range', '30d', ['7d', '30d', 'all'])); // '7d' | '30d' | 'all'
+  const [funnelStageFilter, setFunnelStageFilter] = useState(() => readStoredAdminPref('admin_filter_funnel_stage', 'ALL'));
+  const [consentFilter, setConsentFilter] = useState(() => readStoredAdminPref('admin_filter_consent', 'ALL'));
+  const [christmasFilter, setChristmasFilter] = useState(() => readStoredAdminPref('admin_filter_christmas', 'ALL'));
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState(() => localStorage.getItem('admin_users_sort') || 'default');
 
@@ -502,6 +524,23 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
     localStorage.setItem('admin_users_sort', sortBy);
   }, [sortBy]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('admin_filter_role', roleFilter);
+      localStorage.setItem('admin_filter_platform', platformFilter);
+      localStorage.setItem('admin_filter_version', versionFilter);
+      localStorage.setItem('admin_filter_level', levelFilter);
+      localStorage.setItem('admin_funnel_range', funnelRange);
+      localStorage.setItem('admin_filter_funnel_stage', funnelStageFilter);
+      localStorage.setItem('admin_filter_consent', consentFilter);
+      localStorage.setItem('admin_filter_christmas', christmasFilter);
+    } catch {}
+  }, [roleFilter, platformFilter, versionFilter, levelFilter, funnelRange, funnelStageFilter, consentFilter, christmasFilter]);
+
+  useEffect(() => {
+    void fetchAdminReportsCount?.();
+  }, [fetchAdminReportsCount]);
+
   const fetchSystemStats = useCallback(async () => {
     try {
       const response = await getSystemStats();
@@ -549,13 +588,14 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         return new Date(b.created_at) - new Date(a.created_at);
       });
       setReports(sortedData);
+      setAdminReportsCount?.(sortedData.length);
     } catch (error) {
       addToast('Error al cargar reportes de bugs', 'error');
       console.error(error);
     } finally {
       setIsLoading(false);
     }
-  }, [addToast]);
+  }, [addToast, setAdminReportsCount]);
 
   useEffect(() => {
     if (activeTab === 'users') {
@@ -656,7 +696,9 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
     setIsUpdating(true);
     try {
       await deleteBugReport(reportToDelete.id);
-      setReports(reports.filter(r => r.id !== reportToDelete.id));
+      const nextReports = reports.filter(r => r.id !== reportToDelete.id);
+      setReports(nextReports);
+      setAdminReportsCount?.(nextReports.length);
       addToast('Reporte marcado como resuelto', 'success');
       setReportToDelete(null);
     } catch (error) {
@@ -999,13 +1041,15 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         <MobileSectionList
           id="tutorial-admin-tabs"
           label="Apartados del panel Admin"
-          sections={visibleAdminSections.map(tab => tab.id === 'reports' ? { ...tab, count: reports.length } : tab)}
+          sections={visibleAdminSections.map(tab => tab.id === 'reports' ? { ...tab, count: activeTab === 'reports' ? reports.length : adminReportsCount } : tab)}
           onSelect={setActiveTab}
         />
       )}
       {!isMobile && (
         <nav id="tutorial-admin-tabs" aria-label="Apartados del panel Admin" className="hidden flex-wrap gap-3 mb-8 px-1 pt-2 pb-4 md:flex">
-          {visibleAdminSections.map(({ id, label, icon: Icon, danger }) => (
+          {visibleAdminSections.map(({ id, label, icon: Icon, danger }) => {
+            const reportCountVal = activeTab === 'reports' ? reports.length : adminReportsCount;
+            return (
             <button
               key={id}
               type="button"
@@ -1017,13 +1061,14 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
               {label}
-              {id === 'reports' && reports.length > 0 && (
+              {id === 'reports' && reportCountVal > 0 && (
                 <span className={`min-w-5 h-5 px-1.5 flex items-center justify-center text-[11px] font-black rounded-full ml-0.5 ${activeTab === id ? 'bg-black/20 dark:bg-white/20 text-inherit' : 'bg-red text-white shadow-sm'}`}>
-                  {reports.length > 99 ? '99+' : reports.length}
+                  {reportCountVal > 99 ? '99+' : reportCountVal}
                 </span>
               )}
             </button>
-          ))}
+            );
+          })}
         </nav>
       )}
 

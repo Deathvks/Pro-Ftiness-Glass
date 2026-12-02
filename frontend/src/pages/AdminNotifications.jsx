@@ -28,9 +28,25 @@ const AdminNotifications = () => {
   const [loadingLogs, setLoadingLogs] = useState(() => !cachedPushLogs);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(() => cachedPushTotalPages);
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState(() => {
+    try { return localStorage.getItem('admin_notif_status') || 'all'; } catch { return 'all'; }
+  });
   const [titleFilter, setTitleFilter] = useState('');
-  const [timeRange, setTimeRange] = useState(30);
+  const [timeRange, setTimeRange] = useState(() => {
+    try {
+      const val = parseInt(localStorage.getItem('admin_notif_range') || '30', 10);
+      return Number.isFinite(val) && val > 0 ? val : 30;
+    } catch {
+      return 30;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('admin_notif_status', statusFilter);
+      localStorage.setItem('admin_notif_range', String(timeRange));
+    } catch {}
+  }, [statusFilter, timeRange]);
   
   // Send State
   const [users, setUsers] = useState([]);

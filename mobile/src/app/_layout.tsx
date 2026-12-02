@@ -3,7 +3,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname, useRouter, 
 import * as SplashScreen from 'expo-splash-screen';
 import * as Notifications from 'expo-notifications';
 import * as Linking from 'expo-linking';
-import { Appearance, AppState, Platform } from 'react-native';
+import { Appearance, AppState, DeviceEventEmitter, Platform } from 'react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -376,19 +376,82 @@ export default function RootLayout() {
       }
     };
 
-    const handleNewNotification = () => {
+    const recentSecurityToasts = new Map<string, number>();
+    const isAdminUser = userProfile?.role === 'admin';
+
+    const handleNewNotification = (payload?: any) => {
       const store: any = useAppStore.getState();
       if (store.isAuthenticated) {
         store.incrementUnreadCount?.();
         void store.fetchNotifications?.(1);
+        if (isAdminUser && payload?.type === 'security') {
+          store.bumpAdminSecurityAlert?.();
+          useToastStore.getState().showToast(
+            payload.message || payload.title || 'Evento de seguridad detectado',
+            'warning',
+            6000,
+          );
+        }
       }
     };
+
+    const handleAdminSecurityEvent = (payload: any) => {
+      if (!isAdminUser || !payload) return;
+      const store: any = useAppStore.getState();
+      store.bumpAdminSecurityAlert?.();
+      DeviceEventEmitter.emit('admin-security-updated', payload);
+
+      const ip = String(payload.ipAddress || 'desconocida');
+      const type = String(payload.eventType || 'SECURITY');
+      const dedupeKey = `${type}:${ip}`;
+      const now = Date.now();
+      const lastTs = recentSecurityToasts.get(dedupeKey) || 0;
+      if (now - lastTs < 8000) return;
+      recentSecurityToasts.set(dedupeKey, now);
+
+      if (type === 'IP_BLOCKED' || type === 'AUTO_BAN' || type === 'AUTO_BAN_SNIFFING' || type === 'ADMIN_MANUAL_BLOCK') {
+        useToastStore.getState().showToast(
+          `IP bloqueada (${ip}): ${payload.reason || payload.details || 'Regla de seguridad'}`,
+          'error',
+          6500,
+        );
+      } else if (type === 'BLOCKED_ACCESS_ATTEMPT') {
+        useToastStore.getState().showToast(`Intento bloqueado desde IP ${ip}`, 'warning', 5000);
+      } else if (type === 'LOGIN_FAILED') {
+        useToastStore.getState().showToast(`Intento de acceso fallido (${ip})`, 'warning', 4500);
+      }
+    };
+
+    const handleAdminReportsUpdated = (payload: any) => {
+      if (!isAdminUser) return;
+      const store: any = useAppStore.getState();
+      if (typeof payload?.total === 'number') {
+        store.setAdminReportsCount?.(payload.total);
+      } else {
+        void store.fetchAdminReportsCount?.();
+      }
+      if (payload?.action === 'created') {
+        useToastStore.getState().showToast(
+          `Nuevo reporte: ${payload.subject || 'Feedback de usuario'}`,
+          'info',
+          5500,
+        );
+      }
+    };
+
+    if (isAdminUser) {
+      void (useAppStore.getState() as any).fetchAdminReportsCount?.();
+    }
 
     const timer = setTimeout(() => {
       activeSocket = initSocket();
       if (!activeSocket) return;
       activeSocket.on('GAMIFICATION_EVENT', handleGamificationSocket);
       activeSocket.on('new_notification', handleNewNotification);
+      if (isAdminUser) {
+        activeSocket.on('admin_security_event', handleAdminSecurityEvent);
+        activeSocket.on('admin_reports_updated', handleAdminReportsUpdated);
+      }
     }, 450);
 
     return () => {
@@ -396,9 +459,11 @@ export default function RootLayout() {
       if (activeSocket) {
         activeSocket.off('GAMIFICATION_EVENT', handleGamificationSocket);
         activeSocket.off('new_notification', handleNewNotification);
+        activeSocket.off('admin_security_event', handleAdminSecurityEvent);
+        activeSocket.off('admin_reports_updated', handleAdminReportsUpdated);
       }
     };
-  }, [isReady, isAuthenticated, userProfile?.id]);
+  }, [isReady, isAuthenticated, userProfile?.id, userProfile?.role]);
 
   // Listeners nativos de notificaciones recibidas y pulsadas
   const trackedResponseIdsRef = useRef(new Set<string>());

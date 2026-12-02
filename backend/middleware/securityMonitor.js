@@ -2,6 +2,30 @@ import models from '../models/index.js';
 const { SecurityLog, IpBlacklist } = models;
 import { Op } from 'sequelize';
 import { notifyAdminsOfIpBlock } from '../services/securityNotificationService.js';
+import { emitToAdmins } from '../services/socketBus.js';
+
+const BLOCKED_EMIT_THROTTLE_MS = 60 * 1000;
+const recentBlockedEmits = new Map();
+
+const emitBlockedAttemptThrottled = (ip, url) => {
+  const now = Date.now();
+  const prev = recentBlockedEmits.get(ip) || 0;
+  if (now - prev < BLOCKED_EMIT_THROTTLE_MS) return;
+  recentBlockedEmits.set(ip, now);
+  if (recentBlockedEmits.size > 500) {
+    const cutoff = now - BLOCKED_EMIT_THROTTLE_MS;
+    for (const [k, ts] of recentBlockedEmits.entries()) {
+      if (ts < cutoff) recentBlockedEmits.delete(k);
+    }
+  }
+  emitToAdmins('admin_security_event', {
+    eventType: 'BLOCKED_ACCESS_ATTEMPT',
+    ipAddress: ip,
+    details: `Intento de acceso a ${url} desde IP bloqueada.`,
+    severity: 'medium',
+    createdAt: new Date(now).toISOString(),
+  });
+};
 
 // Helper universal para extraer la IP limpia del cliente (evita listas proxy y espacios)
 export const getClientIp = (req) => {
@@ -39,6 +63,7 @@ export const checkBlacklist = async (req, res, next) => {
         userAgent: req.headers['user-agent'] || 'Unknown',
         details: `Intento de acceso a ${req.originalUrl} desde IP bloqueada.`
       });
+      emitBlockedAttemptThrottled(ip, req.originalUrl);
       return res.status(403).json({ error: 'Tu dirección IP ha sido bloqueada temporalmente por motivos de seguridad.' });
     }
 
@@ -88,6 +113,19 @@ export const logSecurityEvent = async ({ eventType, ipAddress, userId, userAgent
       country,
       city
     });
+
+    if (['AUTO_BAN', 'AUTO_BAN_SNIFFING', 'ADMIN_MANUAL_BLOCK', 'LOGIN_FAILED'].includes(eventType)) {
+      emitToAdmins('admin_security_event', {
+        eventType,
+        ipAddress: targetIp,
+        userId: userId || null,
+        details,
+        country,
+        city,
+        severity: eventType === 'LOGIN_FAILED' ? 'medium' : 'high',
+        createdAt: new Date().toISOString(),
+      });
+    }
 
     // AUTO-BAN LÓGICA (Si es LOGIN_FAILED)
     if (eventType === 'LOGIN_FAILED') {

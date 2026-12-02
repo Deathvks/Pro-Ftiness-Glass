@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { hasPushConsent, PUSH_PURPOSES } from '../config/pushConsent.js';
 import { getPushContent } from '../config/pushContent.js';
+import { emitToUser } from './socketBus.js';
 
 // 1. Inicializar Firebase Admin (Solo una vez)
 try {
@@ -53,6 +54,15 @@ export const createNotification = async (userId, { type = 'info', title, message
       updated_at: now
     });
     inAppSaved = true;
+
+    emitToUser(userId, 'new_notification', {
+      id: notice.id,
+      type,
+      title,
+      message,
+      data,
+      created_at: now,
+    });
 
     if (!pushPurpose) return { inAppSaved, pushStatus: 'skipped' };
     if (pushPurpose !== 'service') {

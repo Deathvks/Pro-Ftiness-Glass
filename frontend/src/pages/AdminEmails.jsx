@@ -16,8 +16,24 @@ const AdminEmails = () => {
   const [loading, setLoading] = useState(() => !cachedEmailLogs);
   const { addToast } = useToast();
 
-  const [filterStatus, setFilterStatus] = useState('all');
-  const [filterRange, setFilterRange] = useState(30);
+  const [filterStatus, setFilterStatus] = useState(() => {
+    try { return localStorage.getItem('admin_email_status') || 'all'; } catch { return 'all'; }
+  });
+  const [filterRange, setFilterRange] = useState(() => {
+    try {
+      const val = parseInt(localStorage.getItem('admin_email_range') || '30', 10);
+      return Number.isFinite(val) && val > 0 ? val : 30;
+    } catch {
+      return 30;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('admin_email_status', filterStatus);
+      localStorage.setItem('admin_email_range', String(filterRange));
+    } catch {}
+  }, [filterStatus, filterRange]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(() => cachedEmailTotalPages);
 

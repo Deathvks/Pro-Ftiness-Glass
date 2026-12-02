@@ -21,6 +21,9 @@ export function AdminIndexContent({ embedded = false }: { embedded?: boolean }) 
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme);
   const userProfile = useAppStore(state => state.userProfile);
+  const fetchAdminReportsCount = useAppStore((state: any) => state.fetchAdminReportsCount);
+  const adminSecurityAlertCount = useAppStore((state: any) => state.adminSecurityAlertCount || 0);
+  const notifications = useAppStore((state: any) => state.notifications || []);
   const { appMode } = useAppMode(userProfile);
   const dark = getThemeSurfaceMode(theme) !== 'light';
   const isIOS = Platform.OS === 'ios';
@@ -28,6 +31,15 @@ export function AdminIndexContent({ embedded = false }: { embedded?: boolean }) 
   const visibleSections = hideNavbarDuplicates
     ? ADMIN_SECTIONS.filter(section => !ADMIN_NAVBAR_SECTION_IDS.has(section.id))
     : ADMIN_SECTIONS;
+
+  const hasSecurityAlert =
+    adminSecurityAlertCount > 0 || notifications.some((n: any) => !n.is_read && n.type === 'security');
+
+  useFocusEffect(
+    useCallback(() => {
+      void fetchAdminReportsCount?.();
+    }, [fetchAdminReportsCount]),
+  );
 
   return (
     <AdminScreen title="Panel Admin" fallback="/(tabs)/hub" embedded={embedded}>
@@ -53,6 +65,9 @@ export function AdminIndexContent({ embedded = false }: { embedded?: boolean }) 
               <Text numberOfLines={1} style={[styles.label, { color: colors.text, fontWeight: isIOS ? '600' : '700' }]}>{label}</Text>
               <View style={styles.trailing}>
                 {id === 'reports' && <ReportCount dark={dark} />}
+                {id === 'security' && hasSecurityAlert && (
+                  <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.tint }} />
+                )}
                 <ChevronRight size={17} color={colors.textSecondary} style={{ opacity: 0.55 }} />
               </View>
             </Pressable>
@@ -69,15 +84,7 @@ export default function AdminIndex() {
 }
 
 function ReportCount({ dark }: { dark: boolean }) {
-  const [count, setCount] = useState(0);
-  useFocusEffect(useCallback(() => {
-    let active = true;
-    void apiClient('/admin/reports').then(
-      reports => { if (active && Array.isArray(reports)) setCount(reports.length); },
-      () => {},
-    );
-    return () => { active = false; };
-  }, []));
+  const count = useAppStore((state: any) => Number(state.adminReportsCount) || 0);
   if (count === 0) return null;
   return (
     <View accessible accessibilityLabel={`${count} reportes pendientes`}

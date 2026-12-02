@@ -75,6 +75,12 @@ export default function Hub({ setView }) {
   const userProfile = useAppStore(state => state.userProfile);
   const unlockedBadges = useAppStore(state => state.gamification?.unlockedBadges || []);
   const unreadChats = useAppStore(state => state.unreadChats);
+  const adminReportsCount = useAppStore(state => state.adminReportsCount || 0);
+  const adminSecurityAlertCount = useAppStore(state => state.adminSecurityAlertCount || 0);
+  const notifications = useAppStore(state => state.notifications || []);
+  const hasAdminSecurityAlert =
+    userProfile?.role === 'admin' &&
+    (adminSecurityAlertCount > 0 || notifications.some(n => !n.is_read && n.type === 'security'));
   const [visitedChallenges, setVisitedChallenges] = React.useState(true);
   const [visitedAsesoria, setVisitedAsesoria] = React.useState(true);
   const [showChristmasMissionDot, setShowChristmasMissionDot] = useState(false);
@@ -310,6 +316,7 @@ export default function Hub({ setView }) {
               title="Panel Admin"
               description="Gestión de usuarios y sistema"
               onClick={() => setView('adminPanel')}
+              badge={hasAdminSecurityAlert || adminReportsCount > 0}
             />
           )}
 

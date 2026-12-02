@@ -267,6 +267,9 @@ export default function App() {
     checkWelcomeModal,
     workoutLogCount,
     unlockedBadges,
+    adminReportsCount,
+    adminSecurityAlertCount,
+    notifications,
   } = useAppStore(useShallow(state => ({
     isAuthenticated: state.isAuthenticated,
     userProfile: state.userProfile,
@@ -286,6 +289,9 @@ export default function App() {
     checkWelcomeModal: state.checkWelcomeModal,
     workoutLogCount: Array.isArray(state.workoutLog) ? state.workoutLog.length : 0,
     unlockedBadges: state.gamification?.unlockedBadges || [],
+    adminReportsCount: state.adminReportsCount || 0,
+    adminSecurityAlertCount: state.adminSecurityAlertCount || 0,
+    notifications: state.notifications || [],
   })));
 
   const { appMode } = useAppMode(userProfile);
@@ -835,23 +841,34 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
     }
   }, [isAuthenticated, userProfile, appMode, view, navigateInternal]);
 
+  const hasAdminSecurityAlert = useMemo(() => {
+    if (userProfile?.role !== 'admin') return false;
+    return adminSecurityAlertCount > 0 || (notifications || []).some(n => !n.is_read && n.type === 'security');
+  }, [userProfile?.role, adminSecurityAlertCount, notifications]);
+
+  const unreadNotificationsCount = useMemo(
+    () => (notifications || []).filter(n => !n.is_read).length,
+    [notifications]
+  );
+
   const navItems = useMemo(() => {
+    const hasAdminHubAlert = userProfile?.role === 'admin' && (hasAdminSecurityAlert || adminReportsCount > 0);
     if (appMode === 'trainer' && (userProfile?.role === 'trainer' || userProfile?.role === 'admin')) {
       return [
         { id: 'trainerClients', label: 'Clientes', icon: <FaChalkboardUser className="w-5 h-5" /> },
         { id: 'trainerChats', label: 'Asesorías', badge: unreadChats > 0, icon: <FaComments className="w-5 h-5" /> },
         { id: 'trainerRoutines', label: 'Rutinas', icon: <FaDumbbell className="w-5 h-5" /> },
         { id: 'trainerExercises', label: 'Ejercicios', icon: <FaBookOpen className="w-5 h-5" /> },
-        { id: 'hub', label: 'Menú', badge: !visitedHub || (unreadChats > 0), icon: <FaCompass className="w-5 h-5" /> },
+        { id: 'hub', label: 'Menú', badge: !visitedHub || unreadChats > 0 || hasAdminHubAlert, icon: <FaCompass className="w-5 h-5" /> },
       ];
     }
     if (appMode === 'admin' && userProfile?.role === 'admin') {
       return [
-        { id: 'adminPanel', label: 'Admin', icon: <FaShieldHalved className="w-5 h-5" /> },
-        { id: 'adminNotifications', label: 'Alertas', icon: <FaBell className="w-5 h-5" /> },
-        { id: 'securityDashboard', label: 'Seguridad', icon: <FaShieldHalved className="w-5 h-5" /> },
+        { id: 'adminPanel', label: 'Admin', badge: adminReportsCount > 0, icon: <FaShieldHalved className="w-5 h-5" /> },
+        { id: 'adminNotifications', label: 'Alertas', badge: unreadNotificationsCount > 0, icon: <FaBell className="w-5 h-5" /> },
+        { id: 'securityDashboard', label: 'Seguridad', badge: hasAdminSecurityAlert, icon: <FaShieldHalved className="w-5 h-5" /> },
         { id: 'trainerExercises', label: 'Ejercicios', icon: <FaBookOpen className="w-5 h-5" /> },
-        { id: 'hub', label: 'Menú', badge: !visitedHub || (unreadChats > 0), icon: <FaCompass className="w-5 h-5" /> },
+        { id: 'hub', label: 'Menú', badge: !visitedHub || unreadChats > 0, icon: <FaCompass className="w-5 h-5" /> },
       ];
     }
     if (appMode === 'cardio') {
@@ -860,7 +877,7 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
         { id: 'quickCardio', label: 'Cardio', icon: <FaPersonRunning className="w-5 h-5" /> },
         { id: 'cardioRoutes', label: 'Rutas', icon: <FaRoute className="w-5 h-5" /> },
         { id: 'nutrition', label: t('Nutrición', { defaultValue: 'Nutrición' }), icon: <FaUtensils className="w-5 h-5" /> },
-        { id: 'hub', label: t('Menú', { defaultValue: 'Menú' }), badge: !visitedHub || (unreadChats > 0), icon: <FaCompass className="w-5 h-5" /> },
+        { id: 'hub', label: t('Menú', { defaultValue: 'Menú' }), badge: !visitedHub || unreadChats > 0 || hasAdminHubAlert, icon: <FaCompass className="w-5 h-5" /> },
       ];
     }
     return [
@@ -868,9 +885,9 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
       { id: 'social', label: t('Comunidad', { defaultValue: 'Comunidad' }), icon: <FaUsers className="w-5 h-5" /> },
       { id: 'nutrition', label: t('Nutrición', { defaultValue: 'Nutrición' }), icon: <FaUtensils className="w-5 h-5" /> },
       { id: 'routines', label: t('Rutinas', { defaultValue: 'Rutinas' }), icon: <FaDumbbell className="w-5 h-5" /> },
-      { id: 'hub', label: t('Menú', { defaultValue: 'Menú' }), badge: !visitedHub || (unreadChats > 0), icon: <FaCompass className="w-5 h-5" /> },
+      { id: 'hub', label: t('Menú', { defaultValue: 'Menú' }), badge: !visitedHub || unreadChats > 0 || hasAdminHubAlert, icon: <FaCompass className="w-5 h-5" /> },
     ];
-  }, [appMode, userProfile?.role, t, visitedHub, unreadChats]);
+  }, [appMode, userProfile?.role, t, visitedHub, unreadChats, adminReportsCount, hasAdminSecurityAlert, unreadNotificationsCount]);
 
   // Auto-recuperar perfil si el usuario está autenticado pero userProfile aún no tiene 'role' (ej: viniendo de noticias públicas o tras reload)
   const recoveryAttemptedRef = useRef(false);

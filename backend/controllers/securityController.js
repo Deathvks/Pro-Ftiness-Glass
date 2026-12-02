@@ -4,6 +4,10 @@ import { Op } from 'sequelize';
 import sequelize from '../db.js';
 import { getClientIp } from '../middleware/securityMonitor.js';
 import { notifyAdminsOfIpBlock } from '../services/securityNotificationService.js';
+import { emitToAdmins } from '../services/socketBus.js';
+
+const ATTACK_EVENT_TYPES = ['LOGIN_FAILED', 'AUTO_BAN_SNIFFING', 'AUTO_BAN', 'BLOCKED_ACCESS_ATTEMPT'];
+const SUCCESS_EVENT_TYPES = ['LOGIN_SUCCESS', 'REGISTER_SUCCESS'];
 
 export const getSecurityStats = async (req, res) => {
   try {
@@ -31,6 +35,7 @@ export const getSecurityStats = async (req, res) => {
       blacklistCreatedInRange,
       blockedAttempts,
       failedLogins,
+      attacks,
       successfulLogins,
       autoBans,
       chartDataRaw
@@ -71,7 +76,10 @@ export const getSecurityStats = async (req, res) => {
         where: { eventType: 'LOGIN_FAILED', createdAt: { [Op.gte]: startDate } }
       }),
       SecurityLog.count({
-        where: { eventType: { [Op.in]: ['LOGIN_SUCCESS', 'REGISTER_SUCCESS'] }, createdAt: { [Op.gte]: startDate } }
+        where: { eventType: { [Op.in]: ATTACK_EVENT_TYPES }, createdAt: { [Op.gte]: startDate } }
+      }),
+      SecurityLog.count({
+        where: { eventType: { [Op.in]: SUCCESS_EVENT_TYPES }, createdAt: { [Op.gte]: startDate } }
       }),
       SecurityLog.count({
         where: {
@@ -87,7 +95,7 @@ export const getSecurityStats = async (req, res) => {
         ],
         where: {
           createdAt: { [Op.gte]: startDate },
-          eventType: { [Op.in]: ['LOGIN_FAILED', 'LOGIN_SUCCESS', 'REGISTER_SUCCESS'] }
+          eventType: { [Op.in]: [...ATTACK_EVENT_TYPES, ...SUCCESS_EVENT_TYPES] }
         },
         group: [sequelize.fn('DATE', sequelize.col('createdAt')), 'eventType'],
         raw: true
@@ -107,10 +115,10 @@ export const getSecurityStats = async (req, res) => {
       const dateStr = row.date;
       if (!chartMap[dateStr]) chartMap[dateStr] = { date: dateStr, success: 0, failure: 0 };
       
-      if (row.eventType === 'LOGIN_SUCCESS' || row.eventType === 'REGISTER_SUCCESS') {
+      if (SUCCESS_EVENT_TYPES.includes(row.eventType)) {
         chartMap[dateStr].success += parseInt(row.count, 10);
       }
-      else if (row.eventType === 'LOGIN_FAILED') {
+      else if (ATTACK_EVENT_TYPES.includes(row.eventType)) {
         chartMap[dateStr].failure += parseInt(row.count, 10);
       }
     });
@@ -127,6 +135,7 @@ export const getSecurityStats = async (req, res) => {
       totalBlockedIps: activeBlacklistTotal,
       blockedAttempts,
       failedLogins,
+      attacks,
       successfulLogins,
       autoBans,
       chartData
@@ -139,23 +148,48 @@ export const getSecurityStats = async (req, res) => {
 
 export const getLogs = async (req, res) => {
   try {
-    const { limit = 100, offset = 0, range = 30, type = 'ALL' } = req.query;
+    const { limit = 20, offset, page, range = 30, type = 'ALL' } = req.query;
+    const days = Math.max(1, parseInt(range, 10) || 30);
+    const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
+    const hasPageParam = page !== undefined;
+    const parsedPage = hasPageParam ? Math.max(1, parseInt(page, 10) || 1) : 1;
+    const resolvedOffset = hasPageParam
+      ? (parsedPage - 1) * parsedLimit
+      : Math.max(0, parseInt(offset, 10) || 0);
+
     const startDate = new Date();
-    startDate.setDate(startDate.getDate() - parseInt(range, 10));
-    
+    startDate.setDate(startDate.getDate() - days);
+    startDate.setHours(0, 0, 0, 0);
+
     const whereClause = { createdAt: { [Op.gte]: startDate } };
-    
+
     if (type === 'SUCCESS') {
-      whereClause.eventType = { [Op.in]: ['LOGIN_SUCCESS', 'REGISTER_SUCCESS'] };
+      whereClause.eventType = { [Op.in]: SUCCESS_EVENT_TYPES };
     } else if (type === 'ALERTS') {
-      whereClause.eventType = { [Op.notIn]: ['LOGIN_SUCCESS', 'REGISTER_SUCCESS'] };
+      whereClause.eventType = { [Op.notIn]: SUCCESS_EVENT_TYPES };
+    }
+
+    if (hasPageParam) {
+      const { rows, count } = await SecurityLog.findAndCountAll({
+        where: whereClause,
+        order: [['createdAt', 'DESC']],
+        limit: parsedLimit,
+        offset: resolvedOffset
+      });
+      return res.json({
+        logs: rows,
+        total: count,
+        page: parsedPage,
+        limit: parsedLimit,
+        totalPages: Math.max(1, Math.ceil(count / parsedLimit))
+      });
     }
 
     const logs = await SecurityLog.findAll({
       where: whereClause,
       order: [['createdAt', 'DESC']],
-      limit: parseInt(limit, 10),
-      offset: parseInt(offset, 10)
+      limit: Math.min(200, Math.max(1, parseInt(limit, 10) || 100)),
+      offset: resolvedOffset
     });
     res.json(logs);
   } catch (error) {
@@ -200,6 +234,13 @@ export const blockIp = async (req, res) => {
       userId: req.user?.id || null,
       userAgent: req.headers['user-agent'] || 'Unknown',
       details: `Admin bloqueó la IP: ${ipAddress}`
+    });
+    emitToAdmins('admin_security_event', {
+      eventType: 'ADMIN_MANUAL_BLOCK',
+      ipAddress,
+      details: `Admin bloqueó la IP: ${ipAddress}`,
+      severity: 'high',
+      createdAt: new Date().toISOString(),
     });
 
     res.json({ message: 'IP bloqueada con éxito' });

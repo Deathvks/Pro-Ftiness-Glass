@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import sharp from 'sharp';
 import { createNotification } from '../services/notificationService.js';
 import { sendBugReportResolvedEmail } from '../services/emailService.js';
+import { emitToAdmins } from '../services/socketBus.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -72,10 +73,27 @@ export const createReport = async (req, res) => {
             status: 'open'
         });
 
+        const total = await BugReport.count().catch(() => null);
+        emitToAdmins('admin_reports_updated', {
+            action: 'created',
+            subject: newReport.subject,
+            total,
+        });
+
         res.status(201).json(newReport);
     } catch (error) {
         console.error('Error al crear reporte:', error);
         res.status(500).json({ error: 'Error interno al guardar el reporte' });
+    }
+};
+
+export const getReportsCount = async (req, res) => {
+    try {
+        const count = await BugReport.count();
+        res.json({ count });
+    } catch (error) {
+        console.error('Error al contar reportes:', error);
+        res.status(500).json({ error: 'Error al contar los reportes' });
     }
 };
 
@@ -170,6 +188,12 @@ export const deleteReport = async (req, res) => {
         }
 
         await report.destroy();
+        const total = await BugReport.count().catch(() => null);
+        emitToAdmins('admin_reports_updated', {
+            action: 'resolved',
+            id: report.id,
+            total,
+        });
         res.json({ message: 'Resuelto correctamente' });
     } catch (error) {
         res.status(500).json({ error: 'Error al eliminar' });

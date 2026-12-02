@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Linking, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Activity, Clock, Cpu, Database, FileCheck, FileWarning, HardDrive, Info, Layers, Radio, RefreshCw, Star, Users, X, Zap } from 'lucide-react-native';
@@ -42,9 +42,14 @@ export function AdminReports() {
   const { busy, run } = useAdminAction();
   const insets = useSafeAreaInsets();
   const token = useAppStore((state: { token?: string | null }) => state.token);
+  const setAdminReportsCount = useAppStore((state: any) => state.setAdminReportsCount);
   const [previewSource, setPreviewSource] = useState<{ uri: string; headers?: Record<string, string> } | null>(null);
 
-  return <AdminLoad<Report[]> load={loadReports}>{(reports, reload) => <>
+  return <AdminLoad<Report[]> load={async () => {
+    const res = await loadReports();
+    if (Array.isArray(res)) setAdminReportsCount?.(res.length);
+    return res;
+  }}>{(reports, reload) => <>
     <AdminCard><View style={styles.toggle}>
       <AdminBadge tone="danger" style={{ alignSelf: 'center' }}>{reports.length} reportes pendientes</AdminBadge>
       <AdminIconButton icon={RefreshCw} label="Actualizar reportes" onPress={reload} />
@@ -70,7 +75,7 @@ export function AdminReports() {
             </View>
           );
         })}</View>}
-        <AdminButton label="Resolver" variant="primary" disabled={busy} onPress={() => confirmAdmin('Resolver reporte', 'El reporte se retirará de la lista de pendientes.', () => void run(() => adminWrite(`/admin/reports/${report.id}`, 'DELETE'), 'Reporte resuelto.', reload), 'Resolver')} />
+        <AdminButton label="Resolver" variant="primary" disabled={busy} onPress={() => confirmAdmin('Resolver reporte', 'El reporte se retirará de la lista de pendientes.', () => void run(() => adminWrite(`/admin/reports/${report.id}`, 'DELETE'), 'Reporte resuelto.', () => { setAdminReportsCount?.(Math.max(0, reports.length - 1)); reload(); }), 'Resolver')} />
       </AdminCard>
     )} />
     <Modal visible={!!previewSource} transparent animationType="fade" onRequestClose={() => setPreviewSource(null)}>
@@ -236,11 +241,28 @@ type MetricInfoKey = keyof typeof METRIC_EXPLANATIONS;
 
 export function AdminServer() {
   const { busy, run } = useAdminAction();
-  const [auto, setAuto] = useState(true);
+  const [auto, setAuto] = useState(() => {
+    try { return localStorage.getItem('admin_server_autorefresh') !== 'false'; } catch { return true; }
+  });
+  const [refreshMs, setRefreshMs] = useState(() => {
+    try {
+      const val = parseInt(localStorage.getItem('admin_server_refresh_ms') || '5000', 10);
+      return [5000, 10000, 30000, 60000].includes(val) ? val : 5000;
+    } catch {
+      return 5000;
+    }
+  });
   const [infoKey, setInfoKey] = useState<MetricInfoKey | null>(null);
   const activeInfo = infoKey ? METRIC_EXPLANATIONS[infoKey] : null;
 
-  return <AdminLoad<ServerData> load={loadServer} refreshMs={auto ? 5000 : undefined}>{({ server, process, database, timestamp }, reload) => <>
+  useEffect(() => {
+    try {
+      localStorage.setItem('admin_server_autorefresh', String(auto));
+      localStorage.setItem('admin_server_refresh_ms', String(refreshMs));
+    } catch {}
+  }, [auto, refreshMs]);
+
+  return <AdminLoad<ServerData> load={loadServer} refreshMs={auto ? refreshMs : undefined}>{({ server, process, database, timestamp }, reload) => <>
     <AdminCard title="Recursos del servidor">
       <View style={styles.actions}>
         <AdminBadge tone="positive">{server.hostname}</AdminBadge>
@@ -248,7 +270,11 @@ export function AdminServer() {
       </View>
       <AdminText secondary>{server.platform} {server.arch ? `(${server.arch}) ` : ''}{server.release} · {adminDate(new Date(timestamp).toISOString())}</AdminText>
       <View style={styles.actions}>
-        <AdminButton icon={Radio} label={auto ? 'Auto (5 s) activo' : 'Auto (5 s)'} variant={auto ? 'primary' : 'plain'} onPress={() => setAuto(value => !value)} />
+        <AdminButton icon={Radio} label={auto ? `Auto (${Math.round(refreshMs / 1000)} s) activo` : `Auto (${Math.round(refreshMs / 1000)} s)`} variant={auto ? 'primary' : 'plain'} onPress={() => setAuto(value => !value)} />
+        <AdminButton icon={Clock} label={`Intervalo: ${Math.round(refreshMs / 1000)}s`} onPress={() => {
+          const opts = [5000, 10000, 30000, 60000];
+          setRefreshMs(opts[(opts.indexOf(refreshMs) + 1) % opts.length]);
+        }} />
         <AdminButton icon={RefreshCw} label="Refrescar" onPress={reload} />
       </View>
     </AdminCard>

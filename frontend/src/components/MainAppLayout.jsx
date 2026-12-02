@@ -1356,11 +1356,68 @@ export default function MainAppLayout({
       if (fetchUnreadChats) fetchUnreadChats();
     };
 
+    const recentSecurityToasts = new Map();
+    const isAdminUser = userProfile?.role === 'admin';
+
+    const handleNewNotification = (payload) => {
+      const store = useAppStore.getState();
+      if (store.fetchNotifications) void store.fetchNotifications(1);
+      if (isAdminUser && payload?.type === 'security') {
+        store.bumpAdminSecurityAlert?.();
+        addToast(payload.message || payload.title || 'Evento de seguridad detectado', 'warning', 6000);
+      }
+    };
+
+    const handleAdminSecurityEvent = (payload) => {
+      if (!isAdminUser || !payload) return;
+      const store = useAppStore.getState();
+      store.bumpAdminSecurityAlert?.();
+      window.dispatchEvent(new CustomEvent('admin-security-updated', { detail: payload }));
+
+      const ip = payload.ipAddress || 'desconocida';
+      const type = payload.eventType || 'SECURITY';
+      const dedupeKey = `${type}:${ip}`;
+      const now = Date.now();
+      const lastTs = recentSecurityToasts.get(dedupeKey) || 0;
+      if (now - lastTs < 8000) return;
+      recentSecurityToasts.set(dedupeKey, now);
+
+      if (type === 'IP_BLOCKED' || type === 'AUTO_BAN' || type === 'AUTO_BAN_SNIFFING' || type === 'ADMIN_MANUAL_BLOCK') {
+        addToast(`IP bloqueada (${ip}): ${payload.reason || payload.details || 'Regla de seguridad'}`, 'error', 6500);
+      } else if (type === 'BLOCKED_ACCESS_ATTEMPT') {
+        addToast(`Intento bloqueado desde IP ${ip}`, 'warning', 5000);
+      } else if (type === 'LOGIN_FAILED') {
+        addToast(`Intento de acceso fallido (${ip})`, 'warning', 4500);
+      }
+    };
+
+    const handleAdminReportsUpdated = (payload) => {
+      if (!isAdminUser) return;
+      const store = useAppStore.getState();
+      if (typeof payload?.total === 'number') {
+        store.setAdminReportsCount?.(payload.total);
+      } else {
+        void store.fetchAdminReportsCount?.();
+      }
+      if (payload?.action === 'created') {
+        addToast(`Nuevo reporte: ${payload.subject || 'Feedback de usuario'}`, 'info', 5500);
+      }
+    };
+
+    if (isAdminUser) {
+      void useAppStore.getState().fetchAdminReportsCount?.();
+    }
+
     const timerId = setTimeout(() => {
       activeSocket = initSocket();
       if (!activeSocket) return;
       activeSocket.on('GAMIFICATION_EVENT', handleGamificationEvent);
       activeSocket.on('chat_message', handleChatEvent);
+      activeSocket.on('new_notification', handleNewNotification);
+      if (isAdminUser) {
+        activeSocket.on('admin_security_event', handleAdminSecurityEvent);
+        activeSocket.on('admin_reports_updated', handleAdminReportsUpdated);
+      }
       subscribeToSocialEvents();
     }, 450);
 
@@ -1369,9 +1426,12 @@ export default function MainAppLayout({
       if (activeSocket) {
         activeSocket.off('GAMIFICATION_EVENT', handleGamificationEvent);
         activeSocket.off('chat_message', handleChatEvent);
+        activeSocket.off('new_notification', handleNewNotification);
+        activeSocket.off('admin_security_event', handleAdminSecurityEvent);
+        activeSocket.off('admin_reports_updated', handleAdminReportsUpdated);
       }
     };
-  }, [userProfile?.id, addToast, setGamificationData, subscribeToSocialEvents]);
+  }, [userProfile?.id, userProfile?.role, addToast, setGamificationData, subscribeToSocialEvents]);
 
   useEffect(() => {
     if (userProfile && userProfile.email && userProfile.email.endsWith('@x-auth.local')) {

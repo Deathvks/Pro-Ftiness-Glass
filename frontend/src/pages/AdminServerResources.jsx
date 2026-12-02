@@ -65,11 +65,28 @@ export default function AdminServerResources({ onBack }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [autoRefresh, setAutoRefresh] = useState(() => {
+    try { return localStorage.getItem('admin_server_autorefresh') !== 'false'; } catch { return true; }
+  });
+  const [refreshIntervalMs, setRefreshIntervalMs] = useState(() => {
+    try {
+      const val = parseInt(localStorage.getItem('admin_server_refresh_ms') || '5000', 10);
+      return [5000, 10000, 30000, 60000].includes(val) ? val : 5000;
+    } catch {
+      return 5000;
+    }
+  });
   const [lastUpdated, setLastUpdated] = useState(null);
   const [activeInfoKey, setActiveInfoKey] = useState(null);
   const { addToast } = useToast();
   const timerRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('admin_server_autorefresh', String(autoRefresh));
+      localStorage.setItem('admin_server_refresh_ms', String(refreshIntervalMs));
+    } catch {}
+  }, [autoRefresh, refreshIntervalMs]);
 
   const fetchResources = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
@@ -100,12 +117,12 @@ export default function AdminServerResources({ onBack }) {
     }
     timerRef.current = setInterval(() => {
       fetchResources(false);
-    }, 5000);
+    }, refreshIntervalMs);
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [autoRefresh, fetchResources]);
+  }, [autoRefresh, refreshIntervalMs, fetchResources]);
 
 
   const formatSeconds = (totalSeconds) => {
@@ -220,10 +237,24 @@ export default function AdminServerResources({ onBack }) {
                 ? 'bg-accent/10 text-accent ring-accent/30' 
                 : 'bg-black/5 dark:bg-white/5 text-text-muted ring-black/5 dark:ring-white/10 hover:text-text-primary'
             }`}
-            title="Activar/desactivar refresco automático cada 5 segundos"
+            title="Activar/desactivar refresco automático"
           >
             <Radio size={12} className={autoRefresh ? 'animate-pulse text-accent shrink-0' : 'shrink-0'} />
-            <span className="truncate">Auto (5s)</span>
+            <span className="truncate">Auto ({Math.round(refreshIntervalMs / 1000)}s)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const opts = [5000, 10000, 30000, 60000];
+              const idx = opts.indexOf(refreshIntervalMs);
+              setRefreshIntervalMs(opts[(idx + 1) % opts.length]);
+            }}
+            className="flex items-center justify-center gap-1 px-2.5 sm:px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary hover:text-text-primary text-[11px] sm:text-xs font-bold transition-all active:scale-95"
+            title="Cambiar intervalo de refresco"
+          >
+            <Clock size={12} className="shrink-0" />
+            <span>{Math.round(refreshIntervalMs / 1000)}s</span>
           </button>
 
           {/* Botón Refrescar */}

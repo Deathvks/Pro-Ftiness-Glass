@@ -159,6 +159,10 @@ function NativeAppTabs() {
   const unlockedBadges = useAppStore(state => state.gamification?.unlockedBadges || []);
   const christmasMissionSeen = useAppStore(state => Boolean((state as any).christmasMissionSeen));
   const unreadChats = useAppStore(state => state.unreadChats);
+  const unreadCount = useAppStore(state => state.unreadCount || 0);
+  const adminReportsCount = useAppStore(state => (state as any).adminReportsCount || 0);
+  const adminSecurityAlertCount = useAppStore(state => (state as any).adminSecurityAlertCount || 0);
+  const notifications = useAppStore(state => (state as any).notifications || []);
   const token = useAppStore(state => state.token);
   const storyViewerId = useAppStore(state => state.storyViewerId);
   const storiesState = useAppStore(state => state.stories);
@@ -175,8 +179,14 @@ function NativeAppTabs() {
       }).hasUnseen,
     [token, userProfile, storyViewerId, storiesState, myStoriesState]
   );
+  const showAdminSecurityBadge =
+    userProfile?.role === 'admin' &&
+    (adminSecurityAlertCount > 0 || notifications.some((n: any) => !n.is_read && n.type === 'security'));
+  const showAdminPanelBadge = userProfile?.role === 'admin' && adminReportsCount > 0;
+  const showAdminNotifBadge = unreadCount > 0;
   const showHubBadge =
     Number(unreadChats) > 0 ||
+    (appMode !== 'admin' && (showAdminSecurityBadge || showAdminPanelBadge)) ||
     hasUnseenChristmasMission(userProfile, unlockedBadges, christmasMissionSeen);
   const showSocialBadge =
     Boolean(hasUnseenStories) || (socialRequests?.received?.length || 0) > 0;
@@ -264,16 +274,19 @@ function NativeAppTabs() {
       <NativeTabs.Trigger name="admin-panel" hidden={!visibleSet.has('admin-panel')}>
         <NativeTabs.Trigger.Label>Admin</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "shield.lefthalf.filled", selected: "shield.lefthalf.filled" }} md="admin_panel_settings" />
+        <NativeTabs.Trigger.Badge hidden={!showAdminPanelBadge} selectedBackgroundColor={colors.tint}>•</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="admin-notifications" hidden={!visibleSet.has('admin-notifications')}>
         <NativeTabs.Trigger.Label>Alertas</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "bell", selected: "bell" }} md="notifications" />
+        <NativeTabs.Trigger.Badge hidden={!showAdminNotifBadge} selectedBackgroundColor={colors.tint}>•</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="admin-security" hidden={!visibleSet.has('admin-security')}>
         <NativeTabs.Trigger.Label>Seguridad</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "lock.shield", selected: "lock.shield" }} md="security" />
+        <NativeTabs.Trigger.Badge hidden={!showAdminSecurityBadge} selectedBackgroundColor={colors.tint}>•</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="trainer-exercises" hidden={!visibleSet.has('trainer-exercises')}>

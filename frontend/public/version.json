@@ -1,21 +1,21 @@
 {
-  "version": "7.19.15",
-  "releaseNotes": "Actualización v7.19.15: Validación con notificación toast al guardar sesiones (como natación sin metros/largos o campos de Modo Pro) y botón para eliminar registros desde Rutas GPS y Sesiones.",
+  "version": "7.19.16",
+  "releaseNotes": "Actualización v7.19.16: Mejoras de estabilidad en tiempo real, notificaciones instantáneas y gestión de reportes.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.15)",
-    "subtitle": "Tus últimas rutas GPS en el panel, mejor lectura en temas oscuros, validación en modales y gestión completa de registros.",
+    "title": "Novedades Pro Fitness Glass (v7.19.16)",
+    "subtitle": "Tus últimas rutas GPS en el panel, modos Hobby y Pro por deporte, validación en modales y avisos en tiempo real.",
     "features": [
       {
-        "title": "Últimas Rutas y Eliminación Segura",
+        "title": "Últimas Rutas y Gestión Completa",
         "description": "Visualiza tus últimas salidas GPS con mapa real en Km, Ritmo & Specs y elimina cualquier sesión o ruta desde el historial cuando quieras."
       },
       {
         "title": "Actividades Modo Hobby y Pro Validadas",
-        "description": "Adapta boxeo, natación, running, ciclismo o remo con cálculo de ritmo en vivo y avisos toast si falta algún dato clave."
+        "description": "Adapta boxeo, natación, running, ciclismo o remo con cálculo de ritmo en vivo y avisos claros antes de guardar."
       },
       {
-        "title": "Campos Oscuros Corregidos",
-        "description": "Distancia en kilómetros, largos y calorías personalizadas se integran con contraste limpio en todos los temas oscuros."
+        "title": "Notificaciones y Temas Pulidos",
+        "description": "Entrega instantánea de notificaciones y contraste limpio en todos los campos de los temas oscuros."
       }
     ]
   }
