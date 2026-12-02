@@ -93,7 +93,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
   };
 
   return (
-    <SwipeableBottomSheet visible onClose={onClose} scrollable isDark={isDark} backgroundColor={colors.card}>
+    <SwipeableBottomSheet visible onClose={onClose} scrollable avoidKeyboard isDark={isDark} backgroundColor={colors.card}>
       <View style={styles.sheetHeroWrap}>
         <Image source={activity.image} contentFit="cover" style={StyleSheet.absoluteFill} />
         <LinearGradient

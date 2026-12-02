@@ -1,8 +1,8 @@
 {
-  "version": "7.19.8",
-  "releaseNotes": "Actualización v7.19.8: Nuevo espacio por Vistas y Modos en Tutoriales, tours interactivos para Modo Runner / Cardio y Rutas GPS, desplazamiento mejorado en los tutoriales web y optimización visual en filtros y listados.",
+  "version": "7.19.9",
+  "releaseNotes": "Actualización v7.19.9: Modales de actividades cardio y rutas optimizados como hojas inferiores en móvil sin chocar con el navbar ni el área segura superior.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.8)",
+    "title": "Novedades Pro Fitness Glass (v7.19.9)",
     "subtitle": "Tutoriales organizados por vistas y modos de la app, nuevos recorridos para Cardio y Rutas GPS, y mayor fluidez visual.",
     "features": [
       {

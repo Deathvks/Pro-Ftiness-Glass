@@ -1,11 +1,12 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { Share2 } from 'lucide-react-native';
 import { LiquidCloseButton } from '@/components/ui/GlassButton';
+import { SwipeableBottomSheet } from '@/components/ui/SwipeableBottomSheet';
 import { useAppColors } from '@/hooks/useAppColors';
 import useAppStore from '@/store/useAppStore';
 import { getContrastTextColor } from '@/utils/routineHelpers';
@@ -58,6 +59,8 @@ export function CardioShareModal({
   const cardRef = useRef<any>(null);
   const [busy, setBusy] = useState(false);
   const colors = useAppColors();
+  const theme = useAppStore(state => state.theme) || 'oled';
+  const isDark = !['light', 'ocean', 'desert'].includes(theme);
   const userProfile = useAppStore(state => state.userProfile);
   const primaryText = getContrastTextColor(colors.tint);
 
@@ -125,111 +128,102 @@ export function CardioShareModal({
   };
 
   return (
-    <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={styles.sheet}>
-          <View style={styles.topRow}>
-            <Text style={styles.modalTitle} numberOfLines={1}>
-              Compartir sesión
-            </Text>
-            <LiquidCloseButton onPress={onClose} accessibilityLabel="Cerrar" iconColor="#fff" style={styles.closeBtn} />
-          </View>
-
-          <View ref={cardRef} collapsable={false} style={styles.card}>
-            <LinearGradient
-              colors={['#0b1220', '#111827', '#090d16']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={StyleSheet.absoluteFill}
-            />
-            <View style={styles.cardHeader}>
-              <Text style={styles.brand}>PRO FITNESS GLASS</Text>
-              <Text style={styles.date}>{dateText}</Text>
-            </View>
-
-            <Text style={[styles.handle, { color: colors.tint }]} numberOfLines={1}>
-              {username}
-            </Text>
-            <Text style={styles.sessionTitle} numberOfLines={1}>
-              {session.name}
-            </Text>
-
-            {routeSvg ? (
-              <View style={styles.mapBox}>
-                <Svg width="100%" height={140} viewBox="0 0 280 140">
-                  <Polyline
-                    points={routeSvg.points}
-                    fill="none"
-                    stroke={colors.tint}
-                    strokeWidth={4}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <Circle cx={routeSvg.start[0]} cy={routeSvg.start[1]} r={5} fill="#38bdf8" />
-                  <Circle cx={routeSvg.end[0]} cy={routeSvg.end[1]} r={5.5} fill={colors.tint} stroke="#fff" strokeWidth={2} />
-                </Svg>
-              </View>
-            ) : (
-              <View style={styles.heroStatBox}>
-                <Text style={styles.heroStatLabel}>{primaryLabel.toUpperCase()}</Text>
-                <Text style={[styles.heroStatVal, { color: colors.tint }]}>{primaryVal}</Text>
-              </View>
-            )}
-
-            <View style={styles.metricsRow}>
-              <View style={styles.metricCell}>
-                <Text style={styles.metricLabel} numberOfLines={1}>
-                  {primaryLabel}
-                </Text>
-                <Text style={styles.metricVal} numberOfLines={1}>
-                  {primaryVal}
-                </Text>
-              </View>
-              <View style={styles.metricCell}>
-                <Text style={styles.metricLabel} numberOfLines={1}>
-                  {secondaryLabel}
-                </Text>
-                <Text style={[styles.metricVal, { color: colors.tint }]} numberOfLines={1}>
-                  {secondaryVal}
-                </Text>
-              </View>
-              <View style={styles.metricCell}>
-                <Text style={styles.metricLabel} numberOfLines={1}>
-                  Tiempo
-                </Text>
-                <Text style={styles.metricVal} numberOfLines={1}>
-                  {formatDurationShort(session.durationSeconds)}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <TouchableOpacity
-            onPress={() => void handleShare()}
-            disabled={busy}
-            activeOpacity={0.82}
-            style={[styles.shareBtn, { backgroundColor: colors.tint, opacity: busy ? 0.65 : 1 }]}
-          >
-            {busy ? <ActivityIndicator color={primaryText} /> : <Share2 size={17} color={primaryText} />}
-            <Text style={[styles.shareBtnText, { color: primaryText }]}>Compartir tarjeta</Text>
-          </TouchableOpacity>
+    <SwipeableBottomSheet visible onClose={onClose} scrollable isDark={isDark} backgroundColor={colors.card}>
+      <View style={styles.sheet}>
+        <View style={styles.topRow}>
+          <Text style={[styles.modalTitle, { color: colors.text }]} numberOfLines={1}>
+            Compartir sesión
+          </Text>
+          <LiquidCloseButton onPress={onClose} accessibilityLabel="Cerrar" iconColor={colors.textSecondary} style={styles.closeBtn} />
         </View>
+
+        <View ref={cardRef} collapsable={false} style={styles.card}>
+          <LinearGradient
+            colors={['#0b1220', '#111827', '#090d16']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.cardHeader}>
+            <Text style={styles.brand}>PRO FITNESS GLASS</Text>
+            <Text style={styles.date}>{dateText}</Text>
+          </View>
+
+          <Text style={[styles.handle, { color: colors.tint }]} numberOfLines={1}>
+            {username}
+          </Text>
+          <Text style={styles.sessionTitle} numberOfLines={1}>
+            {session.name}
+          </Text>
+
+          {routeSvg ? (
+            <View style={styles.mapBox}>
+              <Svg width="100%" height={140} viewBox="0 0 280 140">
+                <Polyline
+                  points={routeSvg.points}
+                  fill="none"
+                  stroke={colors.tint}
+                  strokeWidth={4}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <Circle cx={routeSvg.start[0]} cy={routeSvg.start[1]} r={5} fill="#38bdf8" />
+                <Circle cx={routeSvg.end[0]} cy={routeSvg.end[1]} r={5.5} fill={colors.tint} stroke="#fff" strokeWidth={2} />
+              </Svg>
+            </View>
+          ) : (
+            <View style={styles.heroStatBox}>
+              <Text style={styles.heroStatLabel}>{primaryLabel.toUpperCase()}</Text>
+              <Text style={[styles.heroStatVal, { color: colors.tint }]}>{primaryVal}</Text>
+            </View>
+          )}
+
+          <View style={styles.metricsRow}>
+            <View style={styles.metricCell}>
+              <Text style={styles.metricLabel} numberOfLines={1}>
+                {primaryLabel}
+              </Text>
+              <Text style={styles.metricVal} numberOfLines={1}>
+                {primaryVal}
+              </Text>
+            </View>
+            <View style={styles.metricCell}>
+              <Text style={styles.metricLabel} numberOfLines={1}>
+                {secondaryLabel}
+              </Text>
+              <Text style={[styles.metricVal, { color: colors.tint }]} numberOfLines={1}>
+                {secondaryVal}
+              </Text>
+            </View>
+            <View style={styles.metricCell}>
+              <Text style={styles.metricLabel} numberOfLines={1}>
+                Tiempo
+              </Text>
+              <Text style={styles.metricVal} numberOfLines={1}>
+                {formatDurationShort(session.durationSeconds)}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <TouchableOpacity
+          onPress={() => void handleShare()}
+          disabled={busy}
+          activeOpacity={0.82}
+          style={[styles.shareBtn, { backgroundColor: colors.tint, opacity: busy ? 0.65 : 1 }]}
+        >
+          {busy ? <ActivityIndicator color={primaryText} /> : <Share2 size={17} color={primaryText} />}
+          <Text style={[styles.shareBtnText, { color: primaryText }]}>Compartir tarjeta</Text>
+        </TouchableOpacity>
       </View>
-    </Modal>
+    </SwipeableBottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.78)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  sheet: { width: '100%', maxWidth: 340, gap: 14 },
+  sheet: { width: '100%', paddingHorizontal: 18, paddingBottom: 14, gap: 14 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  modalTitle: { fontSize: 17, fontWeight: '800', color: '#fff', flex: 1 },
+  modalTitle: { fontSize: 17, fontWeight: '800', flex: 1 },
   closeBtn: { width: 36, height: 36 },
   card: {
     borderRadius: 26,

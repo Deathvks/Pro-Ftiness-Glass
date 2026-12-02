@@ -865,13 +865,16 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
       {selectedRoute && (
         <ModalPortal>
           <div
-            className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 backdrop-blur-md p-4"
+            className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-md p-0 !pt-[calc(1rem+var(--safe-top,env(safe-area-inset-top,0px)))] sm:p-4 animate-[fade-in_0.2s_ease-out]"
             onClick={() => setSelectedRoute(null)}
           >
             <div
-              className="bg-bg-primary rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl ring-1 ring-white/15 p-5 space-y-4"
+              className="bg-bg-primary mt-auto sm:mt-0 w-full sm:max-w-2xl max-h-[calc(100dvh-var(--safe-top,env(safe-area-inset-top,0px))-1rem)] sm:max-h-[90vh] overflow-y-auto rounded-t-[32px] rounded-b-none sm:rounded-[32px] shadow-2xl ring-1 ring-white/15 p-5 pb-[calc(1.5rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] sm:pb-5 space-y-4 animate-[slide-up_0.28s_ease-out] sm:animate-[scale-in_0.2s_ease-out]"
               onClick={(e) => e.stopPropagation()}
             >
+              <div className="flex justify-center sm:hidden -mt-1">
+                <span className="h-1.5 w-12 rounded-full bg-black/15 dark:bg-white/25" />
+              </div>
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <h3 className="text-lg font-extrabold text-text-primary truncate">{selectedRoute.name}</h3>

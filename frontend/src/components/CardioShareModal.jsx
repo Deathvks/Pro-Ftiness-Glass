@@ -178,14 +178,17 @@ export default function CardioShareModal({ session, onClose }) {
   return (
     <ModalPortal>
       <div
-        className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-md p-0 sm:p-4 animate-[fade-in_0.2s_ease-out]"
+        className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-md p-0 !pt-[calc(1rem+var(--safe-top,env(safe-area-inset-top,0px)))] sm:p-4 animate-[fade-in_0.2s_ease-out]"
         onClick={onClose}
       >
         <div
-          className="bg-bg-primary w-full sm:max-w-md rounded-t-[32px] sm:rounded-[32px] ring-1 ring-white/15 shadow-2xl overflow-hidden animate-[slide-up_0.25s_ease-out]"
+          className="bg-bg-primary mt-auto sm:mt-0 w-full sm:max-w-md max-h-[calc(100dvh-var(--safe-top,env(safe-area-inset-top,0px))-1rem)] sm:max-h-[92vh] overflow-y-auto rounded-t-[32px] rounded-b-none sm:rounded-[32px] ring-1 ring-white/15 shadow-2xl animate-[slide-up_0.25s_ease-out] sm:animate-[scale-in_0.2s_ease-out]"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="px-5 py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-3">
+          <div className="pt-3 flex justify-center sm:hidden">
+            <span className="h-1.5 w-12 rounded-full bg-black/15 dark:bg-white/25" />
+          </div>
+          <div className="px-5 py-3 sm:py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-3">
             <h3 className="text-base font-black text-text-primary truncate">Compartir sesión</h3>
             <button
               type="button"
@@ -197,7 +200,7 @@ export default function CardioShareModal({ session, onClose }) {
             </button>
           </div>
 
-          <div className="p-5 flex flex-col items-center gap-4">
+          <div className="p-5 pb-[calc(1.5rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] sm:pb-5 flex flex-col items-center gap-4">
             <div
               ref={cardRef}
               className="w-full max-w-[330px] rounded-[28px] overflow-hidden p-5 text-white relative border border-white/15 shadow-xl"

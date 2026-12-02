@@ -10,6 +10,8 @@ import { useToast } from '../hooks/useToast';
 import GlassCard from '../components/GlassCard';
 import Spinner from '../components/Spinner';
 import CustomSelect from '../components/CustomSelect';
+import ModalPortal from '../components/ModalPortal';
+import useModalLock from '../hooks/useModalLock';
 
 const INTENSITY_OPTIONS = [
   { value: 'all', label: 'Todas' },
@@ -32,6 +34,7 @@ const SWIMMING_IDS = new Set(['swimming']);
 const ROWING_IDS = new Set(['rowing']);
 
 const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) => {
+  useModalLock(Boolean(activity));
   const [duration, setDuration] = useState(30);
   const [distanceKm, setDistanceKm] = useState('');
   const [poolLength, setPoolLength] = useState(25);
@@ -93,25 +96,35 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
   if (!activity) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md p-4 animate-[fade-in_0.2s_ease-out]">
-      <div className="absolute inset-0" onClick={onClose} />
-      <GlassCard className="glass w-full max-w-md p-0 flex flex-col max-h-[90vh] overflow-hidden shadow-2xl animate-[slide-up_0.3s_ease-out] relative rounded-[32px] border-none ring-1 ring-black/5 dark:ring-white/10 z-10 bg-bg-primary">
-
-        <div className="relative h-44 sm:h-48 shrink-0 overflow-hidden rounded-t-[32px] bg-black/20">
-          {activity.image && (
-            <img
-              src={activity.image}
-              alt={activity.name}
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
-          <button
-            onClick={onClose}
-            className="absolute top-4 right-4 p-2 rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-md transition-colors z-10"
-          >
-            <X size={20} />
-          </button>
+    <ModalPortal>
+      <div
+        className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-md p-0 !pt-[calc(1rem+var(--safe-top,env(safe-area-inset-top,0px)))] sm:p-4 animate-[fade-in_0.2s_ease-out]"
+        onClick={onClose}
+      >
+        <GlassCard
+          onClick={(e) => e.stopPropagation()}
+          className="glass mt-auto sm:mt-0 w-full sm:max-w-md p-0 flex flex-col max-h-[calc(100dvh-var(--safe-top,env(safe-area-inset-top,0px))-1rem)] sm:max-h-[90vh] overflow-hidden shadow-2xl animate-[slide-up_0.3s_ease-out] sm:animate-[scale-in_0.2s_ease-out] relative rounded-t-[32px] rounded-b-none sm:rounded-[32px] border-none ring-1 ring-black/5 dark:ring-white/10 z-10 bg-bg-primary"
+        >
+          <div className="relative h-44 sm:h-48 shrink-0 overflow-hidden rounded-t-[32px] bg-black/20">
+            {activity.image && (
+              <img
+                src={activity.image}
+                alt={activity.name}
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
+            <div className="absolute top-2.5 inset-x-0 flex justify-center sm:hidden pointer-events-none z-20">
+              <span className="h-1.5 w-12 rounded-full bg-white/45" />
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar"
+              className="absolute top-4 right-4 p-2.5 rounded-full bg-black/45 hover:bg-black/65 text-white backdrop-blur-md transition-colors z-20 cursor-pointer"
+            >
+              <X size={20} />
+            </button>
 
           <div className="relative z-10 h-full flex flex-col justify-end p-5 sm:p-6">
             <div className="flex items-center gap-3">
@@ -370,7 +383,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
         </div>
 
         {/* BOTÓN GUARDAR (Footer) */}
-        <div className="p-6 shrink-0 border-t border-black/5 dark:border-white/10 bg-black/5 dark:bg-white/5 rounded-b-[32px]">
+        <div className="p-5 sm:p-6 pb-[calc(1.25rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] sm:pb-6 shrink-0 border-t border-black/5 dark:border-white/10 bg-black/5 dark:bg-white/5 sm:rounded-b-[32px]">
             <button
               onClick={handleSaveInternal}
               disabled={isSubmitting}
@@ -390,7 +403,8 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
         </div>
 
       </GlassCard>
-    </div>
+      </div>
+    </ModalPortal>
   );
 };
 
