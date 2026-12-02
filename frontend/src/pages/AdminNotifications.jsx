@@ -1,39 +1,21 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Bell, History, Send, Clock, CheckCircle2, XCircle, 
   Search, Users, MessageSquare, Link, ChevronLeft, ChevronRight, Activity, Globe, User, RefreshCw,
-  Home, Dumbbell, TrendingUp, Utensils, Trophy, Play, Inbox, CheckCheck, Trash2, X, ShieldAlert, Eye
+  Home, Dumbbell, TrendingUp, Utensils, Trophy, Play, X, Eye
 } from 'lucide-react';
 import { getAllUsers, getPushLogs, sendCustomPush, getCronJobs, testCronJob } from '../services/adminService';
 import { useToast } from '../hooks/useToast';
 import CustomSelect from '../components/CustomSelect';
 import UserAvatar from '../components/UserAvatar';
 import ModalPortal from '../components/ModalPortal';
-import useAppStore from '../store/useAppStore';
-import { useShallow } from 'zustand/react/shallow';
 
 let cachedPushLogs = null;
 let cachedPushTotalPages = 1;
 
-const VALID_NOTIF_TABS = ['inbox', 'history', 'send', 'cron'];
+const VALID_NOTIF_TABS = ['history', 'send', 'cron'];
 
 const AdminNotifications = () => {
-  const {
-    notifications,
-    unreadCount,
-    fetchNotifications,
-    markNotificationAsRead,
-    markAllNotificationsAsRead,
-    removeNotification,
-  } = useAppStore(useShallow(state => ({
-    notifications: state.notifications || [],
-    unreadCount: state.unreadCount || 0,
-    fetchNotifications: state.fetchNotifications,
-    markNotificationAsRead: state.markNotificationAsRead,
-    markAllNotificationsAsRead: state.markAllNotificationsAsRead,
-    removeNotification: state.removeNotification,
-  })));
-
   const [activeTab, setActiveTab] = useState(() => {
     try {
       const saved = localStorage.getItem('adminNotificationsTab');
@@ -47,10 +29,6 @@ const AdminNotifications = () => {
   }, [activeTab]);
 
   const { showToast } = useToast();
-
-  // Bandeja admin state
-  const [inboxFilter, setInboxFilter] = useState('unread'); // 'unread' | 'all'
-  const [selectedNotice, setSelectedNotice] = useState(null);
 
   // History State con caché SWR en memoria
   const [logs, setLogs] = useState(() => cachedPushLogs || []);
@@ -86,11 +64,6 @@ const AdminNotifications = () => {
       localStorage.setItem('admin_notif_range', String(timeRange));
     } catch {}
   }, [statusFilter, typeFilter, timeRange]);
-
-  const visibleInboxItems = useMemo(() => {
-    const list = Array.isArray(notifications) ? notifications : [];
-    return inboxFilter === 'unread' ? list.filter(n => !n.is_read) : list;
-  }, [notifications, inboxFilter]);
   
   // Send State
   const [users, setUsers] = useState([]);
@@ -110,12 +83,6 @@ const AdminNotifications = () => {
       fetchUsers();
     }
   }, [activeTab, users.length]);
-
-  useEffect(() => {
-    if (activeTab === 'inbox') {
-      void fetchNotifications?.(1);
-    }
-  }, [activeTab, fetchNotifications]);
 
   useEffect(() => {
     let interval;
@@ -238,54 +205,8 @@ const AdminNotifications = () => {
   return (
     <div className="animate-[fade-in_0.3s_ease-out]">
       
-      {unreadCount > 0 && activeTab !== 'inbox' && (
-        <div className="mb-4 p-3.5 rounded-2xl bg-accent/10 border border-accent/30 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-2.5 h-2.5 rounded-full bg-accent animate-ping shrink-0" />
-            <span className="text-xs sm:text-sm font-bold text-text-primary truncate">
-              Tienes {unreadCount} {unreadCount === 1 ? 'alerta sin leer' : 'alertas sin leer'} en tu bandeja admin
-            </span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveTab('inbox')}
-              className="px-3 py-1.5 rounded-xl bg-accent text-accent-contrast text-xs font-extrabold whitespace-nowrap"
-            >
-              Ver bandeja
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                void markAllNotificationsAsRead?.();
-                showToast('Notificaciones marcadas como leídas', 'success');
-              }}
-              className="px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/10 text-text-primary text-xs font-bold whitespace-nowrap"
-            >
-              Marcar leídas
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Contenedor de Pestañas (Scrollable en móviles) */}
       <div className="flex overflow-x-auto no-scrollbar gap-2 mb-6 snap-x p-1">
-        <button
-          onClick={() => setActiveTab('inbox')}
-          className={`flex-1 min-w-[125px] py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all whitespace-nowrap snap-center ${
-            activeTab === 'inbox'
-            ? 'bg-accent shadow-lg shadow-accent/20 text-accent-contrast'
-            : 'bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary hover:bg-black/10 dark:hover:bg-white/10'
-          }`}
-        >
-          <Inbox size={16} />
-          <span>Bandeja</span>
-          {unreadCount > 0 && (
-            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${activeTab === 'inbox' ? 'bg-black/20 text-inherit' : 'bg-accent text-accent-contrast'}`}>
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
-          )}
-        </button>
         <button
           onClick={() => setActiveTab('history')}
           className={`flex-1 min-w-[120px] py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all whitespace-nowrap snap-center ${
@@ -294,7 +215,7 @@ const AdminNotifications = () => {
             : 'bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary hover:bg-black/10 dark:hover:bg-white/10'
           }`}
         >
-          <History size={16} /> Logs Push
+          <History size={16} /> Historial
         </button>
         <button
           onClick={() => setActiveTab('send')}
@@ -317,123 +238,6 @@ const AdminNotifications = () => {
           <Clock size={16} /> Programadas
         </button>
       </div>
-
-      {/* BANDEJA ADMIN TAB */}
-      {activeTab === 'inbox' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setInboxFilter('unread')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors whitespace-nowrap ${
-                  inboxFilter === 'unread' ? 'bg-accent text-accent-contrast' : 'bg-black/5 dark:bg-white/5 text-text-secondary'
-                }`}
-              >
-                Sin leer ({unreadCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setInboxFilter('all')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors whitespace-nowrap ${
-                  inboxFilter === 'all' ? 'bg-accent text-accent-contrast' : 'bg-black/5 dark:bg-white/5 text-text-secondary'
-                }`}
-              >
-                Todas ({notifications.length})
-              </button>
-            </div>
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  void markAllNotificationsAsRead?.();
-                  showToast('Todas las notificaciones marcadas como leídas', 'success');
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-accent/15 text-accent hover:bg-accent/25 text-xs font-extrabold transition-colors whitespace-nowrap"
-              >
-                <CheckCheck size={14} /> Marcar todas leídas
-              </button>
-            )}
-          </div>
-
-          {visibleInboxItems.length === 0 ? (
-            <div className="text-center py-12 bg-black/5 dark:bg-white/5 rounded-2xl ring-1 ring-black/5 dark:ring-white/10">
-              <Bell size={32} className="mx-auto mb-2 text-text-muted opacity-60" />
-              <p className="text-sm font-bold text-text-primary">
-                {inboxFilter === 'unread' ? 'No tienes alertas sin leer' : 'Bandeja vacía'}
-              </p>
-              <p className="text-xs text-text-secondary mt-1">
-                {inboxFilter === 'unread' ? 'Todo revisado por ahora.' : 'Aquí aparecerán avisos de seguridad y alertas del sistema.'}
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {visibleInboxItems.map(item => (
-                <div
-                  key={item.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => {
-                    if (!item.is_read) void markNotificationAsRead?.(item.id);
-                    setSelectedNotice(item);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      if (!item.is_read) void markNotificationAsRead?.(item.id);
-                      setSelectedNotice(item);
-                    }
-                  }}
-                  className={`p-4 rounded-2xl ring-1 transition-all cursor-pointer flex items-start justify-between gap-3 ${
-                    !item.is_read
-                      ? 'bg-accent/10 ring-accent/35 hover:bg-accent/15'
-                      : 'bg-black/5 dark:bg-white/5 ring-black/5 dark:ring-white/10 hover:bg-black/10 dark:hover:bg-white/10'
-                  }`}
-                >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {!item.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-black/10 dark:bg-white/10 text-text-secondary">
-                        {item.type || 'info'}
-                      </span>
-                      <span className="text-[11px] text-text-muted font-mono">
-                        {item.created_at ? new Date(item.created_at).toLocaleString() : ''}
-                      </span>
-                    </div>
-                    <p className="text-sm font-extrabold text-text-primary">{item.title || 'Notificación'}</p>
-                    <p className="text-xs text-text-secondary line-clamp-2">{item.message}</p>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {!item.is_read && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void markNotificationAsRead?.(item.id);
-                        }}
-                        title="Marcar como leída"
-                        className="p-2 rounded-xl bg-accent/15 text-accent hover:bg-accent/25"
-                      >
-                        <CheckCircle2 size={15} />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void removeNotification?.(item.id);
-                      }}
-                      title="Eliminar"
-                      className="p-2 rounded-xl bg-red-500/10 text-red-500 hover:bg-red-500/20"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
 
       {/* HISTORIAL TAB */}
       {activeTab === 'history' && (
@@ -922,59 +726,6 @@ const AdminNotifications = () => {
                   Cerrar
                 </button>
               </div>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
-
-      {selectedNotice && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-md p-0 !pt-[calc(1rem+var(--safe-top,env(safe-area-inset-top,0px)))] sm:p-4 animate-[fade-in_0.2s_ease-out]"
-            onClick={() => setSelectedNotice(null)}
-          >
-            <div
-              className="bg-bg-primary mt-auto sm:mt-0 w-full sm:max-w-lg max-h-[85vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] shadow-2xl ring-1 ring-white/15 p-5 space-y-4 animate-[slide-up_0.25s_ease-out]"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-accent/15 text-accent uppercase">
-                    {selectedNotice.type || 'info'}
-                  </span>
-                  <h3 className="text-lg font-extrabold text-text-primary mt-1 break-words">{selectedNotice.title || 'Notificación'}</h3>
-                  <p className="text-xs text-text-muted font-mono mt-0.5">
-                    {selectedNotice.created_at ? new Date(selectedNotice.created_at).toLocaleString() : ''}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedNotice(null)}
-                  className="p-2 rounded-full bg-black/5 dark:bg-white/10 text-text-primary shrink-0"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10">
-                <p className="text-sm text-text-primary whitespace-pre-wrap break-words">{selectedNotice.message}</p>
-              </div>
-              {selectedNotice.data && (
-                <div className="p-3.5 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 space-y-1 text-xs">
-                  {selectedNotice.data.ipAddress && (
-                    <p className="font-mono text-text-secondary">IP: <strong className="text-text-primary">{selectedNotice.data.ipAddress}</strong></p>
-                  )}
-                  {selectedNotice.data.reason && (
-                    <p className="text-text-secondary">Motivo: <strong className="text-text-primary">{selectedNotice.data.reason}</strong></p>
-                  )}
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => setSelectedNotice(null)}
-                className="w-full py-2.5 px-4 rounded-xl bg-accent text-accent-contrast font-bold text-xs"
-              >
-                Cerrar
-              </button>
             </div>
           </div>
         </ModalPortal>

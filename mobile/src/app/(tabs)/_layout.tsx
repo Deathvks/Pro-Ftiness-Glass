@@ -159,7 +159,6 @@ function NativeAppTabs() {
   const unlockedBadges = useAppStore(state => state.gamification?.unlockedBadges || []);
   const christmasMissionSeen = useAppStore(state => Boolean((state as any).christmasMissionSeen));
   const unreadChats = useAppStore(state => state.unreadChats);
-  const unreadCount = useAppStore(state => state.unreadCount || 0);
   const adminReportsCount = useAppStore(state => (state as any).adminReportsCount || 0);
   const adminSecurityAlertCount = useAppStore(state => (state as any).adminSecurityAlertCount || 0);
   const notifications = useAppStore(state => (state as any).notifications || []);
@@ -183,7 +182,6 @@ function NativeAppTabs() {
     userProfile?.role === 'admin' &&
     (adminSecurityAlertCount > 0 || notifications.some((n: any) => !n.is_read && n.type === 'security'));
   const showAdminPanelBadge = userProfile?.role === 'admin' && adminReportsCount > 0;
-  const showAdminNotifBadge = unreadCount > 0;
   const showHubBadge =
     Number(unreadChats) > 0 ||
     (appMode !== 'admin' && (showAdminSecurityBadge || showAdminPanelBadge)) ||
@@ -280,7 +278,6 @@ function NativeAppTabs() {
       <NativeTabs.Trigger name="admin-notifications" hidden={!visibleSet.has('admin-notifications')}>
         <NativeTabs.Trigger.Label>Alertas</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "bell", selected: "bell" }} md="notifications" />
-        <NativeTabs.Trigger.Badge hidden={!showAdminNotifBadge} selectedBackgroundColor={colors.tint}>•</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="admin-security" hidden={!visibleSet.has('admin-security')}>

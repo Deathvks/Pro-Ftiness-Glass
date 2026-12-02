@@ -846,11 +846,6 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
     return adminSecurityAlertCount > 0 || (notifications || []).some(n => !n.is_read && n.type === 'security');
   }, [userProfile?.role, adminSecurityAlertCount, notifications]);
 
-  const unreadNotificationsCount = useMemo(
-    () => (notifications || []).filter(n => !n.is_read).length,
-    [notifications]
-  );
-
   const navItems = useMemo(() => {
     const hasAdminHubAlert = userProfile?.role === 'admin' && (hasAdminSecurityAlert || adminReportsCount > 0);
     if (appMode === 'trainer' && (userProfile?.role === 'trainer' || userProfile?.role === 'admin')) {
@@ -865,7 +860,7 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
     if (appMode === 'admin' && userProfile?.role === 'admin') {
       return [
         { id: 'adminPanel', label: 'Admin', badge: adminReportsCount > 0, icon: <FaShieldHalved className="w-5 h-5" /> },
-        { id: 'adminNotifications', label: 'Alertas', badge: unreadNotificationsCount > 0, icon: <FaBell className="w-5 h-5" /> },
+        { id: 'adminNotifications', label: 'Alertas', icon: <FaBell className="w-5 h-5" /> },
         { id: 'securityDashboard', label: 'Seguridad', badge: hasAdminSecurityAlert, icon: <FaShieldHalved className="w-5 h-5" /> },
         { id: 'trainerExercises', label: 'Ejercicios', icon: <FaBookOpen className="w-5 h-5" /> },
         { id: 'hub', label: 'Menú', badge: !visitedHub || unreadChats > 0, icon: <FaCompass className="w-5 h-5" /> },
@@ -887,7 +882,7 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
       { id: 'routines', label: t('Rutinas', { defaultValue: 'Rutinas' }), icon: <FaDumbbell className="w-5 h-5" /> },
       { id: 'hub', label: t('Menú', { defaultValue: 'Menú' }), badge: !visitedHub || unreadChats > 0 || hasAdminHubAlert, icon: <FaCompass className="w-5 h-5" /> },
     ];
-  }, [appMode, userProfile?.role, t, visitedHub, unreadChats, adminReportsCount, hasAdminSecurityAlert, unreadNotificationsCount]);
+  }, [appMode, userProfile?.role, t, visitedHub, unreadChats, adminReportsCount, hasAdminSecurityAlert]);
 
   // Auto-recuperar perfil si el usuario está autenticado pero userProfile aún no tiene 'role' (ej: viniendo de noticias públicas o tras reload)
   const recoveryAttemptedRef = useRef(false);

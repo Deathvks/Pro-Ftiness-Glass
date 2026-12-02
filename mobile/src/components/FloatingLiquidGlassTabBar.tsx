@@ -162,18 +162,6 @@ const AdminPanelBadgeDot = memo(function AdminPanelBadgeDot({
   return <View style={[styles.badgeDot, { backgroundColor: color, borderColor }]} />;
 });
 
-const AdminNotificationsBadgeDot = memo(function AdminNotificationsBadgeDot({
-  color,
-  borderColor,
-}: {
-  color: string;
-  borderColor: string;
-}) {
-  const unreadCount = useAppStore(state => state.unreadCount || 0);
-  if (!(unreadCount > 0)) return null;
-  return <View style={[styles.badgeDot, { backgroundColor: color, borderColor }]} />;
-});
-
 const TrainerChatsBadgeDot = memo(function TrainerChatsBadgeDot({
   color,
   borderColor,
@@ -259,7 +247,6 @@ const TabItem = memo(function TabItem({
         {name === 'social' && <SocialBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
         {name === 'trainer-chats' && <TrainerChatsBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
         {name === 'admin-panel' && <AdminPanelBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
-        {name === 'admin-notifications' && <AdminNotificationsBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
         {name === 'admin-security' && <AdminSecurityBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
         {name === 'hub' && <HubBadgeDot color={tintColor} borderColor={badgeBorderColor} />}
       </View>

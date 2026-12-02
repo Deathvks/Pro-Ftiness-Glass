@@ -1,9 +1,9 @@
 {
-  "version": "7.19.17",
-  "releaseNotes": "Actualización v7.19.17: Mejoras en el historial y filtrado de notificaciones, vista de detalle y lectura instantánea de alertas.",
+  "version": "7.19.18",
+  "releaseNotes": "Actualización v7.19.18: Limpieza en el panel de logs push y separación respecto a tus avisos personales de la aplicación.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.17)",
-    "subtitle": "Tus últimas rutas GPS en el panel, modos Hobby y Pro por deporte, validación en modales y avisos en tiempo real.",
+    "title": "Novedades Pro Fitness Glass (v7.19.18)",
+    "subtitle": "Tus últimas rutas GPS en el panel, modos Hobby y Pro por deporte, validación en modales y avisos más claros.",
     "features": [
       {
         "title": "Últimas Rutas y Gestión Completa",

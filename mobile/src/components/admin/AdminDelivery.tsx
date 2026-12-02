@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Bell, CheckCheck, CircleCheck, CircleX, Clock, ExternalLink, Inbox, Mail, RefreshCw, Search, Send, Trash2 } from 'lucide-react-native';
+import { Bell, CircleCheck, CircleX, Clock, ExternalLink, Mail, RefreshCw, Search, Send } from 'lucide-react-native';
 import apiClient from '@/services/apiClient';
 import { adminWrite, getAllUsers, getCronJobs, getPushLogs, sendCustomPush, testCronJob } from '@/services/adminService';
 import { PUSH_OPTIONS } from '@/config/settingsSections';
-import useAppStore from '@/store/useAppStore';
 import { AdminButton, AdminCard, AdminChoices, AdminEditor, AdminInput, AdminLoad, AdminMetrics, AdminPager, AdminRecords, AdminText, adminDate, adminSearch, confirmAdmin, styles, useAdminAction } from './AdminUI';
 import { AdminBadge, AdminIconButton, AdminSegments, AdminSelect, AdminTiles } from './AdminControls';
 
@@ -173,117 +172,21 @@ export function AdminEmails() {
 }
 
 export function AdminNotifications() {
-  const [tab, setTab] = useState(() => readStoredStr('adminNotificationsTab', 'history'));
+  const [tab, setTab] = useState(() => {
+    const saved = readStoredStr('adminNotificationsTab', 'history');
+    return ['history', 'send', 'cron'].includes(saved) ? saved : 'history';
+  });
   const [historyFilterTitle, setHistoryFilterTitle] = useState('');
-  const unreadCount = useAppStore(state => state.unreadCount || 0);
-  const notifications = useAppStore((state: any) => state.notifications || []);
-  const fetchNotifications = useAppStore((state: any) => state.fetchNotifications);
-  const markNotificationAsRead = useAppStore((state: any) => state.markNotificationAsRead);
-  const markAllNotificationsAsRead = useAppStore((state: any) => state.markAllNotificationsAsRead);
-  const removeNotification = useAppStore((state: any) => state.removeNotification);
 
   useEffect(() => {
     try { localStorage.setItem('adminNotificationsTab', tab); } catch {}
-    if (tab === 'inbox') void fetchNotifications?.(1);
-  }, [tab, fetchNotifications]);
+  }, [tab]);
 
   return <>
-    {unreadCount > 0 && tab !== 'inbox' && (
-      <AdminCard title={`Tienes ${unreadCount} alerta${unreadCount === 1 ? '' : 's'} sin leer`}>
-        <View style={styles.actions}>
-          <AdminButton icon={Inbox} label="Ver bandeja" variant="primary" onPress={() => setTab('inbox')} />
-          <AdminButton icon={CheckCheck} label="Marcar leídas" onPress={() => void markAllNotificationsAsRead?.()} />
-        </View>
-      </AdminCard>
-    )}
-    <AdminSegments
-      options={[
-        ['inbox', unreadCount > 0 ? `Bandeja (${unreadCount})` : 'Bandeja'],
-        ['history', 'Logs Push'],
-        ['send', 'Enviar nueva'],
-        ['cron', 'Programadas'],
-      ]}
-      value={tab}
-      onChange={setTab}
-    />
-    {tab === 'inbox' && (
-      <AdminInbox
-        notifications={notifications}
-        unreadCount={unreadCount}
-        onRefresh={() => void fetchNotifications?.(1)}
-        onMarkRead={(id) => void markNotificationAsRead?.(id)}
-        onMarkAllRead={() => void markAllNotificationsAsRead?.()}
-        onDelete={(id) => void removeNotification?.(id)}
-      />
-    )}
+    <AdminSegments options={[[ 'history', 'Historial'], ['send', 'Enviar nueva'], ['cron', 'Programadas']]} value={tab} onChange={setTab} />
     {tab === 'history' && <DeliveryHistory key={`push-hist-${historyFilterTitle}`} initialTitle={historyFilterTitle} />}
     {tab === 'send' && <AdminLoad<Recipient[]> load={getAllUsers}>{users => <PushForm users={users} />}</AdminLoad>}
     {tab === 'cron' && <ScheduledNotifications onInspectHistory={pushTitle => { setHistoryFilterTitle(pushTitle); setTab('history'); }} />}
-  </>;
-}
-
-function AdminInbox({
-  notifications,
-  unreadCount,
-  onRefresh,
-  onMarkRead,
-  onMarkAllRead,
-  onDelete,
-}: {
-  notifications: any[];
-  unreadCount: number;
-  onRefresh: () => void;
-  onMarkRead: (id: number) => void;
-  onMarkAllRead: () => void;
-  onDelete: (id: number) => void;
-}) {
-  const [filter, setFilter] = useState<'unread' | 'all'>('unread');
-  const [selectedNotice, setSelectedNotice] = useState<any | null>(null);
-  const items = filter === 'unread' ? notifications.filter(n => !n.is_read) : notifications;
-
-  return <>
-    <AdminCard>
-      <View style={styles.toggle}>
-        <AdminText strong>{`Bandeja de alertas (${unreadCount} sin leer)`}</AdminText>
-        <AdminIconButton icon={RefreshCw} label="Actualizar bandeja" onPress={onRefresh} />
-      </View>
-      <AdminSegments options={[['unread', `Sin leer (${unreadCount})`], ['all', `Todas (${notifications.length})`]]} value={filter} onChange={setFilter} />
-      {unreadCount > 0 && (
-        <AdminButton icon={CheckCheck} label="Marcar todas como leídas" variant="primary" onPress={onMarkAllRead} />
-      )}
-    </AdminCard>
-    {items.length === 0 ? (
-      <AdminCard title={filter === 'unread' ? 'No tienes alertas sin leer' : 'Bandeja vacía'}>
-        <AdminText secondary>{filter === 'unread' ? 'Todo revisado por ahora.' : 'Aquí aparecerán avisos de seguridad y alertas del sistema.'}</AdminText>
-      </AdminCard>
-    ) : (
-      <AdminRecords items={items} keyFor={item => String(item.id)} render={item => (
-        <Pressable onPress={() => { if (!item.is_read) onMarkRead(item.id); setSelectedNotice(item); }}>
-          <AdminCard title={item.title || 'Notificación'}>
-            <View style={styles.actions}>
-              {!item.is_read && <AdminBadge tone="accent">Sin leer</AdminBadge>}
-              <AdminBadge tone="neutral">{item.type || 'info'}</AdminBadge>
-              <AdminText secondary>{adminDate(item.created_at)}</AdminText>
-            </View>
-            <AdminText numberOfLines={3}>{item.message}</AdminText>
-            <View style={styles.actions}>
-              {!item.is_read && <AdminButton icon={CircleCheck} label="Marcar leída" onPress={() => onMarkRead(item.id)} />}
-              <AdminButton icon={Trash2} label="Eliminar" variant="danger" onPress={() => onDelete(item.id)} />
-            </View>
-          </AdminCard>
-        </Pressable>
-      )} />
-    )}
-    {!!selectedNotice && (
-      <AdminEditor title={selectedNotice.title || 'Detalle'} onClose={() => setSelectedNotice(null)} showCloseButton>
-        <AdminBadge tone="accent">{selectedNotice.type || 'info'}</AdminBadge>
-        <AdminText secondary>{adminDate(selectedNotice.created_at)}</AdminText>
-        <AdminText>{selectedNotice.message}</AdminText>
-        {!!selectedNotice.data?.ipAddress && <AdminText secondary>{`IP: ${selectedNotice.data.ipAddress}`}</AdminText>}
-        {!!selectedNotice.data?.reason && <AdminText secondary>{`Motivo: ${selectedNotice.data.reason}`}</AdminText>}
-        <AdminButton label="Cerrar" variant="primary" onPress={() => setSelectedNotice(null)} />
-      </AdminEditor>
-    )}
   </>;
 }
 
