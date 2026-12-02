@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import useAppStore from '../store/useAppStore';
+import { scrollDriverTarget } from '../utils/tutorialScroll';
 import { useShallow } from 'zustand/react/shallow';
 
 const TourGuide = () => {
@@ -65,13 +66,9 @@ const TourGuide = () => {
         });
       },
       
-      // FIX SCROLL: Forzamos el scroll sobre tu nuevo MainAppLayout
-      onHighlightStarted: (element) => {
-        if (!element) return;
-        const node = element.node || document.querySelector(element.element);
-        if (node && typeof node.scrollIntoView === 'function') {
-          node.scrollIntoView({ behavior: 'instant', block: 'center' });
-        }
+      // FIX SCROLL: Forzamos el scroll sobre el contenedor activo y resincronizamos driver.js
+      onHighlightStarted: (element, step) => {
+        scrollDriverTarget(element, step, driverRef);
       },
 
       steps: [

@@ -374,6 +374,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
         </div>
 
         <button
+          id="tutorial-cardio-start"
           type="button"
           onClick={() => setView?.('quickCardio')}
           className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-accent text-accent-contrast font-bold text-sm shadow-lg shadow-accent/20 hover:scale-[1.02] active:scale-95 transition-all shrink-0 whitespace-nowrap"
@@ -384,7 +385,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
       </div>
 
       {/* Filtro de disciplina en una línea deslizable */}
-      <div className="flex items-center gap-2 overflow-x-auto overflow-y-hidden hide-scrollbar py-2 px-1 -mx-1 touch-pan-x">
+      <div id="tutorial-cardio-disciplines" className="flex items-center gap-2 overflow-x-auto overflow-y-hidden hide-scrollbar py-2 px-1 touch-pan-x">
         {CARDIO_DISCIPLINES.map((disc) => {
           const active = cardioDiscipline === disc.id;
           return (
@@ -398,7 +399,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-colors shrink-0 ${
                 active
                   ? 'bg-accent text-accent-contrast shadow-sm shadow-accent/20'
-                  : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary'
+                  : 'border border-transparent bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary'
               }`}
             >
               <DisciplineIcon id={disc.id} className="w-4 h-4 shrink-0" />
@@ -411,7 +412,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
       {mode === 'dashboard' ? (
         <>
           {/* Tarjeta principal + Meta semanal */}
-          <GlassCard className="p-5 sm:p-6 rounded-3xl">
+          <GlassCard id="tutorial-cardio-hero" className="p-5 sm:p-6 rounded-3xl">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-wider text-text-secondary truncate">
@@ -530,7 +531,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
           </GlassCard>
 
           {/* Grid de Specs */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div id="tutorial-cardio-specs" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {specTiles.map((tile) => {
               const Icon = tile.icon;
               return (
@@ -547,7 +548,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
           </div>
 
           {/* Arranque rápido GPS por deporte */}
-          <GlassCard className="p-5 rounded-3xl">
+          <GlassCard id="tutorial-cardio-quickgps" className="p-5 rounded-3xl">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-sm sm:text-lg font-extrabold text-text-primary flex items-center gap-2 min-w-0 truncate">
                 <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-accent shrink-0" />
@@ -583,7 +584,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
           </GlassCard>
 
           {/* Gráfico Diario / Semanal + Desglose por Disciplina */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div id="tutorial-cardio-chart" className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <GlassCard className="p-5 rounded-3xl">
               <div className="flex items-center justify-between gap-2 mb-4">
                 <h2 className="text-sm sm:text-lg font-extrabold text-text-primary flex items-center gap-2 min-w-0 truncate">
@@ -726,7 +727,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
       ) : (
         /* Vista de Rutas e Historial Cardio */
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-2 overflow-x-auto hide-scrollbar py-1">
+          <div id="tutorial-cardio-routes-filter" className="flex items-center justify-between gap-2 overflow-x-auto overflow-y-hidden hide-scrollbar py-2 px-1 touch-pan-x">
             <div className="flex items-center gap-2 shrink-0">
               {[
                 { id: 'all', label: `Todas (${analytics.sessions.length})` },
@@ -739,7 +740,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
                     routesFilter === chip.id
                       ? 'bg-accent text-accent-contrast'
-                      : 'bg-black/5 dark:bg-white/5 text-text-secondary'
+                      : 'border border-transparent bg-black/5 dark:bg-white/5 text-text-secondary'
                   }`}
                 >
                   {chip.label}
@@ -748,6 +749,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
             </div>
           </div>
 
+          <div id="tutorial-cardio-routes-list">
           {visibleRoutes.length === 0 ? (
             <GlassCard className="p-8 rounded-3xl text-center">
               <Route className="w-10 h-10 text-text-muted mx-auto mb-3" />
@@ -855,6 +857,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
               ))}
             </div>
           )}
+          </div>
         </div>
       )}
 

@@ -24,7 +24,7 @@ const isValidIpAddress = (value) => {
   }
 };
 
-const SecurityDashboard = ({ onBack, hideMobileTitle = false }) => {
+const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false }) => {
   const { addToast } = useToast();
   const [stats, setStats] = useState(() => cachedSecurityStats || { 
     totalLogs: 0, 
@@ -159,15 +159,17 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false }) => {
   return (
     <div className="w-full animate-[fade-in_0.3s_ease-out]">
       <div className="flex flex-col gap-4 mb-6 w-full min-w-0">
-        <div className="flex flex-col gap-1">
-          <h2 className={`text-xl md:text-2xl font-bold whitespace-nowrap tracking-tight items-center gap-2.5 text-text-primary ${hideMobileTitle ? 'hidden md:flex' : 'flex'}`}>
-            <i className="fa-solid fa-shield-halved text-accent text-2xl"></i>
-            Ciberseguridad Avanzada
-          </h2>
-          <p className="text-sm text-text-secondary">Inteligencia de amenazas, auditoría y bloqueos.</p>
-        </div>
+        {!hideTitle && (
+          <div className="flex flex-col gap-1">
+            <h2 className={`text-xl md:text-2xl font-bold whitespace-nowrap tracking-tight items-center gap-2.5 text-text-primary ${hideMobileTitle ? 'hidden md:flex' : 'flex'}`}>
+              <i className="fa-solid fa-shield-halved text-accent text-2xl"></i>
+              Ciberseguridad Avanzada
+            </h2>
+            <p className="text-sm text-text-secondary">Inteligencia de amenazas, auditoría y bloqueos.</p>
+          </div>
+        )}
         
-        <div className="flex gap-2 w-full min-w-0 overflow-x-auto hide-scrollbar py-2 px-1">
+        <div id="tutorial-security-filters" className="flex gap-2 w-full min-w-0 overflow-x-auto hide-scrollbar py-2 px-1">
           {[1, 3, 7, 14, 30].map(days => (
             <div
               key={days}
@@ -182,7 +184,7 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false }) => {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+      <div id="tutorial-security-tiles" className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <div className="bg-black/5 dark:bg-white/5 p-4 rounded-2xl flex flex-col items-center justify-center ring-1 ring-black/5 dark:ring-white/10">
           <i className="fa-solid fa-triangle-exclamation text-red text-xl mb-1.5"></i>
           <span className="text-2xl font-black text-text-primary">{stats.failedLogins ?? 0}</span>

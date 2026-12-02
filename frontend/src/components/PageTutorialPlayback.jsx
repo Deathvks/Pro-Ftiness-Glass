@@ -3,6 +3,7 @@ import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import useAppStore from '../store/useAppStore';
 import { APP_TUTORIALS } from '../data/tutorials';
+import { findVisibleTutorialElement, scrollDriverTarget } from '../utils/tutorialScroll';
 
 const PageTutorialPlayback = ({ view, navParams, setView }) => {
   const driverRef = useRef(null);
@@ -33,9 +34,9 @@ const PageTutorialPlayback = ({ view, navParams, setView }) => {
       if (cancelled) return;
       const steps = tutorial.steps.map(step => {
         const selector = typeof step.element === 'function' ? step.element() : step.element;
-        if (selector && !document.querySelector(selector)) return null;
+        if (selector && !findVisibleTutorialElement(selector)) return null;
         return {
-          ...(selector ? { element: selector } : {}),
+          ...(selector ? { element: () => findVisibleTutorialElement(selector) } : {}),
           popover: {
             title: step.title,
             description: step.description,
@@ -60,9 +61,8 @@ const PageTutorialPlayback = ({ view, navParams, setView }) => {
         doneBtnText: 'Terminar tutorial',
         progressText: '{{current}} de {{total}}',
         steps,
-        onHighlightStarted: element => {
-          const node = element?.node || (element?.element && document.querySelector(element.element));
-          node?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+        onHighlightStarted: (element, step) => {
+          scrollDriverTarget(element, step, driverRef);
         },
         onPopoverRender: (popover, { config, state }) => {
           const handleAction = (button, action) => {

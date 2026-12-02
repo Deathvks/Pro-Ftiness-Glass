@@ -67,7 +67,7 @@ export default function AdminExercises({ trainerMode = false }: { trainerMode?: 
           <Pressable accessible={false} onPress={() => setDetail(row)}
             style={({ pressed }) => pressed && exerciseStyles.pressed}>
             <View pointerEvents="none" style={[exerciseStyles.cover, { aspectRatio: mediaAspect(row), backgroundColor: colors.border }]}>
-              <ExerciseMediaPreview item={row} forceImageMode fitMode="cover" showImageCounter={false} />
+              <ExerciseMediaPreview item={row} forceImageMode thumbnailOnly fitMode="cover" showImageCounter={false} />
               <View style={exerciseStyles.coverTags}>
                 {muscleGroups(row).map((group, index) => <Text key={index} style={exerciseStyles.coverTag}>{group}</Text>)}
                 {isShort(row) && <Text style={[exerciseStyles.coverTag, exerciseStyles.shortTag]}>Short</Text>}

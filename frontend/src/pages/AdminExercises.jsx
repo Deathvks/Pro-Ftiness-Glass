@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
 import { createPortal } from 'react-dom';
 import ModalPortal from '../components/ModalPortal';
 import { Youtube, Search, Edit, Trash2, Check, X, Loader2, Maximize, Play, Video, GripHorizontal } from 'lucide-react';
@@ -140,33 +140,39 @@ const SortableImageItem = ({ img, idx, onRemove, onCrop }) => {
   );
 };
 
-// Componente para animar múltiples fotos (Optimizado)
-const ImageSlideshow = ({ ex, isShort }) => {
+// Componente para animar múltiples fotos (Optimizado: solo 1 nodo <img> activo + lazy/async)
+const ImageSlideshow = memo(({ ex, isShort }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isVisible, setIsVisible] = useState(false);
   const containerRef = useRef(null);
-  
-  let images = [];
-  if (ex.images && Array.isArray(ex.images) && ex.images.length > 0) {
-    images = ex.images;
-  } else if (ex.image_url_start || ex.image_url_end) {
-    if (ex.image_url_start) images.push(ex.image_url_start);
-    if (ex.image_url_end) images.push(ex.image_url_end);
-  }
+
+  const images = useMemo(() => {
+    if (ex.images && Array.isArray(ex.images) && ex.images.length > 0) {
+      return ex.images;
+    }
+    const fallback = [];
+    if (ex.image_url_start) fallback.push(ex.image_url_start);
+    if (ex.image_url_end) fallback.push(ex.image_url_end);
+    return fallback;
+  }, [ex.images, ex.image_url_start, ex.image_url_end]);
 
   // Ajustar la velocidad en base a la cantidad de imágenes
-  const delayMs = Math.max(1500, 3000 - (images.length * 200)); 
+  const delayMs = Math.max(1500, 3000 - (images.length * 200));
 
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => {
       setIsVisible(entry.isIntersecting);
-    }, { rootMargin: '100px' });
-    
+    }, { rootMargin: '120px' });
+
     if (containerRef.current) {
       observer.observe(containerRef.current);
     }
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    setCurrentIndex(0);
+  }, [ex.id]);
 
   useEffect(() => {
     if (images.length > 1 && isVisible) {
@@ -181,16 +187,17 @@ const ImageSlideshow = ({ ex, isShort }) => {
     if (ex.video_url && (ex.video_url.includes('youtube') || ex.video_url?.includes('youtu.be'))) {
       const vidId = getVidId(ex.video_url);
       return (
-        <img 
-          src={`https://img.youtube.com/vi/${vidId}/maxresdefault.jpg`} 
-          alt="Thumbnail" 
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
-          onError={(e) => { e.target.src = `https://img.youtube.com/vi/${vidId}/hqdefault.jpg`; }}
+        <img
+          src={`https://img.youtube.com/vi/${vidId}/hqdefault.jpg`}
+          alt="Thumbnail"
+          loading="lazy"
+          decoding="async"
+          className="w-full h-full object-cover md:group-hover:scale-105 transition-transform duration-500"
         />
       );
     }
     return (
-      <div className="w-full h-full flex items-center justify-center bg-black/5 dark:bg-white/5 group-hover:scale-105 transition-transform duration-700">
+      <div className="w-full h-full flex items-center justify-center bg-black/5 dark:bg-white/5 md:group-hover:scale-105 transition-transform duration-500">
         <Video size={32} className="text-black/10 dark:text-white/10" />
       </div>
     );
@@ -199,26 +206,27 @@ const ImageSlideshow = ({ ex, isShort }) => {
   const getBestImageUrl = (url) => {
     if (!url || typeof url !== 'string' || url.trim() === '') return '';
     if (url.startsWith('http')) return url;
-    
+
     const cleanUrl = url.startsWith('/') ? url.substring(1) : url;
     return `${SERVER_URL}/${cleanUrl}`;
   };
 
+  const activeUrl = getBestImageUrl(images[currentIndex % images.length]);
+
   return (
     <div ref={containerRef} className="absolute inset-0 w-full h-full">
-      {images.map((url, idx) => (
-        <img 
-          key={idx}
-          src={getBestImageUrl(url)} 
-          alt={`Slide ${idx}`} 
-          className={`absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-all duration-1000 ease-in-out ${
-            idx === currentIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
-          }`} 
+      {activeUrl && (
+        <img
+          src={activeUrl}
+          alt={ex.name || 'Ejercicio'}
+          loading="lazy"
+          decoding="async"
+          className="w-full h-full object-cover md:group-hover:scale-105 transition-transform duration-500"
         />
-      ))}
+      )}
     </div>
   );
-};
+});
 
 const getVidId = (url) => {
   if (!url) return '';
@@ -227,6 +235,75 @@ const getVidId = (url) => {
   if (url.includes('youtu.be/')) return url.split('youtu.be/')[1]?.split('?')[0];
   return '';
 };
+
+const EXERCISES_PAGE_SIZE = 24;
+
+const ExerciseGridCard = memo(({ ex, isTrainerMode, onOpen, onDelete }) => {
+  const isShort = (ex.video_url && ex.video_url.toLowerCase().includes('shorts')) || (ex.name && ex.name.toLowerCase().includes('short'));
+  const hasImages = Boolean(ex.images?.length > 0 || ex.image_url_start || ex.image_url_end);
+
+  return (
+    <div
+      style={{ contentVisibility: 'auto', containIntrinsicSize: '280px 360px' }}
+      className="bg-black/5 dark:bg-white/5 rounded-[24px] ring-1 ring-black/5 dark:ring-white/10 overflow-hidden flex flex-col group cursor-pointer hover:shadow-lg transition-shadow bg-bg-primary"
+      onClick={() => onOpen(ex)}
+    >
+      {/* Imagen/Miniatura */}
+      <div
+        className="w-full relative bg-black/10 dark:bg-white/10 flex items-center justify-center overflow-hidden"
+        style={{ aspectRatio: hasImages ? '4/5' : (isShort ? '9/16' : '16/9') }}
+      >
+        <ImageSlideshow ex={ex} isShort={isShort} />
+
+        {/* Capa oscura superpuesta en hover de escritorio */}
+        <div className="hidden md:flex absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors items-center justify-center z-10 pointer-events-none">
+          <div className="w-14 h-14 rounded-full bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all transform scale-75 group-hover:scale-100 drop-shadow-xl">
+            <Play className="text-white ml-1" size={24} fill="currentColor" />
+          </div>
+        </div>
+
+        {/* Badge de músculo y Short superpuesto (sin backdrop-blur por tarjeta para no saturar scroll) */}
+        <div className="absolute top-3 left-3 z-20 flex flex-wrap gap-1.5 pointer-events-none">
+          {(ex.muscle_group || 'Otro').split(',').map((muscle, idx) => (
+            <span key={idx} className="bg-black/75 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm">
+              {muscle.trim()}
+            </span>
+          ))}
+          {isShort && (
+            <span className="bg-[#FF0000] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
+              <Youtube size={10} /> Short
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Información abajo */}
+      <div className="p-4 flex flex-col gap-1.5 relative">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="font-extrabold text-text-primary text-[15px] leading-tight group-hover:text-accent transition-colors flex-1 break-words">
+            {ex.name.replace(/#shorts?/gi, '').trim()}
+          </h3>
+
+          {!isTrainerMode && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onDelete(ex); }}
+              className="shrink-0 p-2 text-red/70 hover:text-red bg-black/5 dark:bg-white/5 hover:bg-red/10 rounded-full transition-colors active:scale-95 -mt-1 -mr-1"
+              title="Eliminar Ejercicio"
+            >
+              <Trash2 size={16} />
+            </button>
+          )}
+        </div>
+
+        {ex.equipment && (
+          <p className="text-text-secondary text-[11px] font-bold uppercase tracking-wider truncate">
+            {ex.equipment}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+});
 
 const AdminExercises = ({ isTrainerMode = false }) => {
   const { showToast: addToast } = useToast();
@@ -447,7 +524,7 @@ const AdminExercises = ({ isTrainerMode = false }) => {
     }
   };
 
-  const openDetailModal = (ex) => {
+  const openDetailModal = useCallback((ex) => {
     setSelectedExercise(ex);
     const isShort = (ex.video_url && ex.video_url.toLowerCase().includes('shorts')) || (ex.name && ex.name.toLowerCase().includes('short'));
     
@@ -474,7 +551,11 @@ const AdminExercises = ({ isTrainerMode = false }) => {
       video_url: ex.video_url || '',
       is_short: isShort
     });
-  };
+  }, []);
+
+  const handleRequestDelete = useCallback((ex) => {
+    setExerciseToDelete(ex);
+  }, []);
 
   const closeDetailModal = () => {
     setSelectedExercise(null);
@@ -624,21 +705,57 @@ const AdminExercises = ({ isTrainerMode = false }) => {
     ];
   }, [exercises]);
 
+  const [visibleCount, setVisibleCount] = useState(EXERCISES_PAGE_SIZE);
+  const loadMoreRef = useRef(null);
+
   // Función auxiliar para búsqueda insensible a acentos
-  const normalizeString = (str) => {
+  const normalizeString = useCallback((str) => {
     if (!str) return '';
     return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  };
+  }, []);
 
-  const filteredExercises = exercises.filter(ex => {
-    const matchesSearch = 
-      normalizeString(ex.name).includes(normalizeString(searchQuery)) || 
-      normalizeString(ex.muscle_group).includes(normalizeString(searchQuery));
-    
-    const matchesGroup = selectedGroupFilter === 'all' || ex.muscle_group === selectedGroupFilter;
-    
-    return matchesSearch && matchesGroup;
-  }).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  const filteredExercises = useMemo(() => {
+    const queryNorm = normalizeString(searchQuery);
+    return exercises
+      .filter(ex => {
+        const matchesSearch =
+          !queryNorm ||
+          normalizeString(ex.name).includes(queryNorm) ||
+          normalizeString(ex.muscle_group).includes(queryNorm);
+
+        const matchesGroup = selectedGroupFilter === 'all' || ex.muscle_group === selectedGroupFilter;
+
+        return matchesSearch && matchesGroup;
+      })
+      .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  }, [exercises, searchQuery, selectedGroupFilter, normalizeString]);
+
+  useEffect(() => {
+    setVisibleCount(EXERCISES_PAGE_SIZE);
+  }, [searchQuery, selectedGroupFilter]);
+
+  const hasMoreExercises = visibleCount < filteredExercises.length;
+
+  useEffect(() => {
+    if (!hasMoreExercises) return;
+    const target = loadMoreRef.current;
+    if (!target) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisibleCount(prev => Math.min(prev + EXERCISES_PAGE_SIZE, filteredExercises.length));
+        }
+      },
+      { rootMargin: '360px 0px' }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMoreExercises, filteredExercises.length]);
+
+  const displayedExercises = useMemo(
+    () => filteredExercises.slice(0, visibleCount),
+    [filteredExercises, visibleCount]
+  );
 
   return (
     <div className="flex flex-col gap-8 animate-[fade-in_0.3s_ease-out]">
@@ -712,74 +829,30 @@ const AdminExercises = ({ isTrainerMode = false }) => {
             No hay ejercicios que coincidan con la búsqueda.
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 items-start">
-            {filteredExercises.map(ex => {
-              const isShort = (ex.video_url && ex.video_url.toLowerCase().includes('shorts')) || (ex.name && ex.name.toLowerCase().includes('short'));
-              
-              return (
-              <div 
-                key={ex.id} 
-                className="bg-black/5 dark:bg-white/5 rounded-[24px] ring-1 ring-black/5 dark:ring-white/10 overflow-hidden flex flex-col group cursor-pointer hover:shadow-lg transition-shadow bg-bg-primary"
-                onClick={() => openDetailModal(ex)}
-              >
-                {/* Imagen/Miniatura gigante arriba */}
-                <div 
-                  className="w-full relative bg-black/10 dark:bg-white/10 flex items-center justify-center overflow-hidden" 
-                  style={{ aspectRatio: (ex.images?.length > 0 || ex.image_url_start || ex.image_url_end) ? '4/5' : (isShort ? '9/16' : '16/9') }}
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 items-start">
+              {displayedExercises.map(ex => (
+                <ExerciseGridCard
+                  key={ex.id}
+                  ex={ex}
+                  isTrainerMode={isTrainerMode}
+                  onOpen={openDetailModal}
+                  onDelete={handleRequestDelete}
+                />
+              ))}
+            </div>
+            {hasMoreExercises && (
+              <div ref={loadMoreRef} className="mt-6 flex flex-col items-center gap-2 py-2">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount(prev => Math.min(prev + EXERCISES_PAGE_SIZE, filteredExercises.length))}
+                  className="px-5 py-2.5 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-xs font-extrabold text-text-primary ring-1 ring-black/10 dark:ring-white/10 transition-colors cursor-pointer"
                 >
-                  <ImageSlideshow ex={ex} isShort={isShort} />
-                  
-                  {/* Capa oscura superpuesta al hacer hover (BOTÓN PLAY MODERNO) */}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center z-10">
-                    <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all transform scale-75 group-hover:scale-100 drop-shadow-xl">
-                      <Play className="text-white ml-1" size={24} fill="currentColor" />
-                    </div>
-                  </div>
-                  
-                  {/* Badge de músculo y Short superpuesto */}
-                  <div className="absolute top-3 left-3 z-20 flex flex-wrap gap-2">
-                    {(ex.muscle_group || 'Otro').split(',').map((muscle, idx) => (
-                      <span key={idx} className="bg-black/60 backdrop-blur-md text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm">
-                        {muscle.trim()}
-                      </span>
-                    ))}
-                    {isShort && (
-                      <span className="bg-[#FF0000] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
-                        <Youtube size={10} /> Short
-                      </span>
-                    )}
-                  </div>
-                </div>
-                
-                {/* Información abajo */}
-                <div className="p-4 flex flex-col gap-1.5 relative">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-extrabold text-text-primary text-[15px] leading-tight group-hover:text-accent transition-colors flex-1 break-words">
-                      {ex.name.replace(/#shorts?/gi, '').trim()}
-                    </h3>
-                    
-                    {/* Botón de eliminar, perfectamente alineado con el texto */}
-                    {!isTrainerMode && (
-                      <button 
-                        onClick={(e) => { e.stopPropagation(); setExerciseToDelete(ex); }}
-                        className="shrink-0 p-2 text-red/70 hover:text-red bg-black/5 dark:bg-white/5 hover:bg-red/10 rounded-full transition-colors active:scale-95 -mt-1 -mr-1"
-                        title="Eliminar Ejercicio"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    )}
-                  </div>
-                  
-                  {ex.equipment && (
-                    <p className="text-text-secondary text-[11px] font-bold uppercase tracking-wider truncate">
-                      {ex.equipment}
-                    </p>
-                  )}
-                </div>
+                  Cargar más ({filteredExercises.length - visibleCount} restantes)
+                </button>
               </div>
-              );
-            })}
-          </div>
+            )}
+          </>
         )}
       </div>
 

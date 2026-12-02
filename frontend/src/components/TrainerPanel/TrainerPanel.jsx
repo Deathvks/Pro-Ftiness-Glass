@@ -494,7 +494,7 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
             )}
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1 sm:pb-0">
+              <div className="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden hide-scrollbar py-1.5 px-1">
                 {[
                   { id: 'all', label: `Todos (${alertStats.total})` },
                   { id: 'alerts', label: `Con alertas (${alertStats.anyAlert})` },

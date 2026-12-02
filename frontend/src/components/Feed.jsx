@@ -568,6 +568,7 @@ export default function Feed({ setView, visibleStories = [], myStories = [] }) {
 
             {/* Selector Rápido Deslizable: Global / Mi Gimnasio / Amigos */}
             <div
+                id="social-feed-scopes"
                 role="tablist"
                 aria-label="Filtro del Muro de Comunidad"
                 className="flex overflow-x-auto no-scrollbar items-center gap-2.5 py-1.5 px-1 -mx-1 sm:justify-center mask-linear-fade"

@@ -39,7 +39,7 @@ import {
 import useAppStore from '@/store/useAppStore';
 import { useAppColors } from '@/hooks/useAppColors';
 import { getAppleCardSurfaceStyle, getThemeBaseBackground, shouldUseContentGlass } from '@/constants/theme';
-import { APP_TUTORIALS, AppTutorial } from '@/data/tutorials';
+import { APP_TUTORIALS, AppTutorial, TutorialViewModeId, getAllowedTutorialViewModes } from '@/data/tutorials';
 
 const ICONS: Record<string, any> = {
   activity: Activity,
@@ -94,11 +94,22 @@ const CATEGORY_META: Record<string, { description: string; icon: any }> = {
     description: 'Asesorías, clientes y gestión avanzada',
     icon: UserRound,
   },
+  'Vistas y Modos': {
+    description: 'Guías dedicadas a Runner/Cardio, Entrenador y Admin',
+    icon: Sparkles,
+  },
+};
+
+const matchesViewMode = (tutorial: AppTutorial, viewModeId: TutorialViewModeId) => {
+  if (!viewModeId || viewModeId === 'all') return true;
+  const views = tutorial.modeViews && tutorial.modeViews.length > 0 ? tutorial.modeViews : ['normal'];
+  return views.includes(viewModeId);
 };
 
 interface TutorialsCenterModalProps {
   visible: boolean;
   userRole?: string;
+  currentMode?: string;
   onClose: () => void;
   onStart: (tutorial: AppTutorial) => void;
 }
@@ -106,6 +117,7 @@ interface TutorialsCenterModalProps {
 export function TutorialsCenterModal({
   visible,
   userRole,
+  currentMode = 'normal',
   onClose,
   onStart,
 }: TutorialsCenterModalProps) {
@@ -117,19 +129,21 @@ export function TutorialsCenterModal({
   const themedCardBg = getThemedModalCardColor(theme);
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedViewMode, setSelectedViewMode] = useState<TutorialViewModeId>('all');
   const [search, setSearch] = useState('');
   const scrollRef = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
     if (!visible) {
       setSelectedCategory(null);
+      setSelectedViewMode('all');
       setSearch('');
     }
   }, [visible]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [selectedCategory, search]);
+  }, [selectedCategory, selectedViewMode, search]);
 
   const availableTutorials = useMemo(
     () =>
@@ -139,27 +153,39 @@ export function TutorialsCenterModal({
     [userRole],
   );
 
+  const allowedViewModes = useMemo(
+    () => getAllowedTutorialViewModes(userRole),
+    [userRole],
+  );
+
+  const activeViewMeta = useMemo(
+    () => allowedViewModes.find(m => m.id === selectedViewMode) || allowedViewModes[0],
+    [allowedViewModes, selectedViewMode],
+  );
+
   const categories = useMemo(
     () => ['Todos', ...new Set(availableTutorials.map(t => t.category))],
     [availableTutorials],
   );
 
   const hasSearch = search.trim().length > 0;
-  const effectiveCategory = hasSearch ? 'Todos' : selectedCategory || 'Todos';
+  const hasViewFilter = selectedViewMode !== 'all';
+  const effectiveCategory = hasSearch || hasViewFilter ? 'Todos' : selectedCategory || 'Todos';
 
   const visibleTutorials = useMemo(() => {
     const query = search.trim().toLowerCase();
     return availableTutorials.filter(tutorial => {
       const matchesCategory =
         effectiveCategory === 'Todos' || tutorial.category === effectiveCategory;
+      const matchesView = hasSearch ? true : matchesViewMode(tutorial, selectedViewMode);
       const matchesSearch =
         !query ||
         `${tutorial.title} ${tutorial.description} ${tutorial.category}`
           .toLowerCase()
           .includes(query);
-      return matchesCategory && matchesSearch;
+      return matchesCategory && matchesView && matchesSearch;
     });
-  }, [availableTutorials, effectiveCategory, search]);
+  }, [availableTutorials, effectiveCategory, hasSearch, selectedViewMode, search]);
 
   const sheetBg =
     colors.background === 'transparent' ? getThemeBaseBackground(theme) : colors.background;
@@ -276,7 +302,123 @@ export function TutorialsCenterModal({
               { paddingBottom: Math.max(24, insets.bottom + 18) },
             ]}
           >
-            {selectedCategory === null && !hasSearch ? (
+            {!hasSearch && (
+              <View
+                style={[
+                  styles.viewsSectionBox,
+                  {
+                    backgroundColor: colors.tint + '0D',
+                    borderColor: colors.tint + '33',
+                  },
+                ]}
+              >
+                <View style={styles.sectionMetaRow}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Sparkles size={14} color={colors.tint} />
+                    <Text style={[styles.sectionMetaLabel, { color: colors.text }]}>
+                      TUTORIALES POR VISTA Y MODO
+                    </Text>
+                  </View>
+                  {hasViewFilter && (
+                    <TouchableOpacity
+                      onPress={() => {
+                        try {
+                          Haptics.selectionAsync();
+                        } catch {}
+                        setSelectedViewMode('all');
+                      }}
+                    >
+                      <Text style={[styles.resetViewText, { color: colors.tint }]}>Ver todas</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.viewsChipsRow}
+                >
+                  {allowedViewModes.map(mode => {
+                    const count =
+                      mode.id === 'all'
+                        ? availableTutorials.length
+                        : availableTutorials.filter(t => matchesViewMode(t, mode.id)).length;
+                    const active = selectedViewMode === mode.id;
+                    const isCurrent = mode.id !== 'all' && mode.id === currentMode;
+                    return (
+                      <TouchableOpacity
+                        key={mode.id}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          try {
+                            Haptics.selectionAsync();
+                          } catch {}
+                          setSelectedViewMode(mode.id);
+                          if (mode.id !== 'all') {
+                            setSelectedCategory(null);
+                          }
+                        }}
+                        style={[
+                          styles.viewModeCard,
+                          {
+                            backgroundColor: active ? colors.tint : themedCardBg,
+                            borderColor: active
+                              ? colors.tint
+                              : isDark
+                              ? 'rgba(255,255,255,0.08)'
+                              : 'rgba(0,0,0,0.06)',
+                          },
+                        ]}
+                      >
+                        <View style={styles.viewModeTopRow}>
+                          <View
+                            style={[
+                              styles.viewBadgePill,
+                              {
+                                backgroundColor: active ? 'rgba(0,0,0,0.22)' : colors.tint + '1F',
+                              },
+                            ]}
+                          >
+                            <Text
+                              numberOfLines={1}
+                              style={[
+                                styles.viewBadgeText,
+                                { color: active ? '#ffffff' : colors.tint },
+                              ]}
+                            >
+                              {isCurrent ? 'Vista actual' : mode.badge}
+                            </Text>
+                          </View>
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              styles.viewCountText,
+                              { color: active ? 'rgba(255,255,255,0.85)' : colors.textSecondary },
+                            ]}
+                          >
+                            {count} {count === 1 ? 'guía' : 'guías'}
+                          </Text>
+                        </View>
+                        <Text
+                          numberOfLines={1}
+                          style={[styles.viewModeTitle, { color: active ? '#ffffff' : colors.text }]}
+                        >
+                          {mode.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+
+                {hasViewFilter && activeViewMeta?.description && (
+                  <Text style={[styles.viewModeDesc, { color: colors.textSecondary }]}>
+                    {activeViewMeta.description}
+                  </Text>
+                )}
+              </View>
+            )}
+
+            {selectedCategory === null && !hasSearch && !hasViewFilter ? (
               <View style={styles.listGap}>
                 <View style={styles.sectionMetaRow}>
                   <Text style={[styles.sectionMetaLabel, { color: colors.textMuted || colors.textSecondary }]}>
@@ -355,6 +497,7 @@ export function TutorialsCenterModal({
                           Haptics.selectionAsync();
                         } catch {}
                         setSelectedCategory(null);
+                        setSelectedViewMode('all');
                       }}
                       activeOpacity={0.75}
                       style={[
@@ -374,7 +517,7 @@ export function TutorialsCenterModal({
 
                     <View style={[styles.countPill, { backgroundColor: colors.tint + '1A' }]}>
                       <Text style={[styles.countPillText, { color: colors.tint }]}>
-                        {selectedCategory}
+                        {hasViewFilter ? activeViewMeta?.label : selectedCategory}
                       </Text>
                     </View>
                   </View>
@@ -762,5 +905,60 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '600',
     textAlign: 'center',
+  },
+  viewsSectionBox: {
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 12,
+    marginBottom: 14,
+  },
+  resetViewText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  viewsChipsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingVertical: 4,
+    paddingHorizontal: 2,
+  },
+  viewModeCard: {
+    width: 170,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    justifyContent: 'space-between',
+  },
+  viewModeTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  viewBadgePill: {
+    borderRadius: 999,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    maxWidth: 96,
+  },
+  viewBadgeText: {
+    fontSize: 9,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+  },
+  viewCountText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  viewModeTitle: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    marginTop: 7,
+  },
+  viewModeDesc: {
+    fontSize: 11.5,
+    lineHeight: 16,
+    marginTop: 8,
   },
 });

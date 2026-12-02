@@ -27,7 +27,7 @@ import { preloadViewChunk } from '../App';
 import { TUTORIAL_COMPLETION_ACTIONS } from '../data/tutorials';
 import { hasUnseenChristmasMission } from '../utils/christmasTheme';
 import AppModeSwitcherModal from '../components/AppModeSwitcherModal';
-import { APP_MODES, getHomeViewForMode, useAppMode } from '../utils/appMode';
+import { APP_MODES, getHomeViewForMode, isModeAllowedForUser, useAppMode } from '../utils/appMode';
 const CoachingPromoModal = lazy(() => import('../components/CoachingPromoModal'));
 
 const HubButton = ({ id, icon: Icon, title, description, onClick, onPreload, isComingSoon, badge, highlight = false }) => (
@@ -83,7 +83,7 @@ export default function Hub({ setView }) {
   const [showTutorials, setShowTutorials] = useState(false);
   const [hasOpenedTutorials, setHasOpenedTutorials] = useState(false);
   const [showModeSwitcher, setShowModeSwitcher] = useState(false);
-  const { appMode, allowedModes } = useAppMode(userProfile);
+  const { appMode, allowedModes, setAppMode } = useAppMode(userProfile);
 
   useEffect(() => {
     if (!userProfile?.id) return;
@@ -113,6 +113,10 @@ export default function Hub({ setView }) {
     if (tutorial.id === 'routines') {
       localStorage.setItem('routinesForceTab', 'myRoutines');
       localStorage.setItem('routinesSelectedFolder', 'all');
+    }
+    if (Array.isArray(tutorial.modeViews) && tutorial.modeViews.length > 0 && !tutorial.modeViews.includes(appMode)) {
+      const targetMode = tutorial.modeViews.find((m) => isModeAllowedForUser(m, userProfile));
+      if (targetMode) setAppMode(targetMode);
     }
     setShowTutorials(false);
     setView(tutorial.view, { tutorialId: tutorial.id, returnToHub: true });
@@ -341,6 +345,7 @@ export default function Hub({ setView }) {
         {showTutorials && (
           <TutorialsCenter
             userRole={userProfile?.role}
+            currentMode={appMode}
             onClose={() => setShowTutorials(false)}
             onStart={startTutorial}
           />

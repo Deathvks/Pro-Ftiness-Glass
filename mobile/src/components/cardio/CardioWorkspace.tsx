@@ -37,6 +37,7 @@ import AnimatedScreen from '@/components/AnimatedScreen';
 import GlobalHeader from '@/components/GlobalHeader';
 import { CardioMap } from '@/components/CardioMap';
 import { CardioShareModal } from '@/components/cardio/CardioShareModal';
+import { TourTarget } from '@/components/tutorials/TourTarget';
 import { GlassButton, LiquidCloseButton } from '@/components/ui/GlassButton';
 import { SwipeableBottomSheet } from '@/components/ui/SwipeableBottomSheet';
 import {
@@ -356,6 +357,7 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
     >
       <View style={styles.stack}>
         {/* CTA rápido GPS */}
+        <TourTarget id="#tutorial-cardio-start">
         <GlassButton
           theme={theme}
           color={colors.tint}
@@ -367,8 +369,10 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
             Iniciar Cardio / Ruta GPS
           </Text>
         </GlassButton>
+        </TourTarget>
 
         {/* Chips de disciplina en una línea deslizable */}
+        <TourTarget id="#tutorial-cardio-disciplines">
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -402,10 +406,12 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
             );
           })}
         </ScrollView>
+        </TourTarget>
 
         {mode === 'dashboard' ? (
           <>
             {/* Hero principal + Meta Semanal */}
+            <TourTarget id="#tutorial-cardio-hero">
             <View style={cardStyle}>
               {useGlass && (
                 <GlassView
@@ -483,8 +489,10 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                 </View>
               </View>
             </View>
+            </TourTarget>
 
             {/* Grid Specs 2x2 adaptado por disciplina */}
+            <TourTarget id="#tutorial-cardio-specs">
             <View style={styles.specsGrid}>
               {specTiles.map(tile => {
                 const Icon = tile.icon;
@@ -506,8 +514,10 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                 );
               })}
             </View>
+            </TourTarget>
 
             {/* Arranque GPS rápido */}
+            <TourTarget id="#tutorial-cardio-quickgps">
             <View style={cardStyle}>
               <View style={styles.sectionTitleRow}>
                 <MapPin size={17} color={colors.tint} />
@@ -541,8 +551,10 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                 })}
               </View>
             </View>
+            </TourTarget>
 
             {/* Gráfico Volumen adaptado */}
+            <TourTarget id="#tutorial-cardio-chart">
             <View style={cardStyle}>
               <View style={styles.spreadRow}>
                 <View style={[styles.sectionTitleRow, { flex: 1, minWidth: 0 }]}>
@@ -685,10 +697,12 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                 })}
               </View>
             </View>
+            </TourTarget>
           </>
         ) : (
           /* Rutas e Historial */
           <>
+            <TourTarget id="#tutorial-cardio-routes-filter">
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -723,7 +737,9 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                 );
               })}
             </ScrollView>
+            </TourTarget>
 
+            <TourTarget id="#tutorial-cardio-routes-list" style={{ gap: 12 }}>
             {visibleRoutes.length === 0 ? (
               <View style={[...cardStyle, { alignItems: 'center', paddingVertical: 32 }]}>
                 <Route size={34} color={colors.textMuted} />
@@ -831,6 +847,7 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                 </View>
               ))
             )}
+            </TourTarget>
           </>
         )}
       </View>
@@ -985,7 +1002,7 @@ const styles = StyleSheet.create({
   },
   ctaText: { fontSize: 15, fontWeight: '800' },
   chipsScroll: { flexGrow: 0 },
-  chipsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  chipsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 4 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

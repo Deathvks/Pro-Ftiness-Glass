@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Linking,
 } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
 import { WebView } from 'react-native-webview';
 import YoutubePlayer from 'react-native-youtube-iframe';
 import { Play, Dumbbell, ExternalLink } from 'lucide-react-native';
@@ -25,6 +26,7 @@ interface ExerciseMediaPreviewProps {
   fitMode?: 'cover' | 'contain';
   playYouTube?: boolean;
   forceImageMode?: boolean;
+  thumbnailOnly?: boolean;
   showImageCounter?: boolean;
   roundedRadius?: number;
   previewColors?: { background: string; placeholder: string };
@@ -109,7 +111,7 @@ const isNonEmptyMedia = (val: any): boolean => {
   return false;
 };
 
-export const ExerciseMediaPreview: React.FC<ExerciseMediaPreviewProps> = ({
+const ExerciseMediaPreviewComponent: React.FC<ExerciseMediaPreviewProps> = ({
   item,
   details,
   getImageUrl,
@@ -117,6 +119,7 @@ export const ExerciseMediaPreview: React.FC<ExerciseMediaPreviewProps> = ({
   fitMode = 'contain',
   playYouTube = false,
   forceImageMode = false,
+  thumbnailOnly = false,
   showImageCounter = true,
   roundedRadius,
   previewColors,
@@ -155,9 +158,18 @@ export const ExerciseMediaPreview: React.FC<ExerciseMediaPreviewProps> = ({
 
   const rawTarget = details || item || {};
   const rawSubDetails = rawTarget.exercise_details || rawTarget.exercise || {};
+  const hasDirectMedia = Boolean(
+    (Array.isArray(rawTarget.images) && rawTarget.images.length > 0) ||
+    rawTarget.image_url_start ||
+    rawTarget.image_url_end ||
+    rawTarget.image_url ||
+    rawTarget.image ||
+    rawTarget.video_url
+  );
 
-  // Buscar siempre en el catálogo para completar imágenes GIF o vídeo de YouTube si faltan
+  // Buscar siempre en el catálogo para completar imágenes GIF o vídeo de YouTube si faltan (omitir en modo miniatura cuando ya trae medios)
   const matchedFromStore = useMemo(() => {
+    if (thumbnailOnly && hasDirectMedia) return null;
     if (!allExercises || allExercises.length === 0) return null;
 
     const catalogId =
@@ -396,14 +408,15 @@ export const ExerciseMediaPreview: React.FC<ExerciseMediaPreviewProps> = ({
     setCurrentIndex(0);
   }, [imagesKey]);
 
-  // Precargar todos los fotogramas para evitar parpadeos en negro al alternar
+  // Precargar todos los fotogramas para evitar parpadeos en negro al alternar (omitir en miniaturas de cuadrícula)
   useEffect(() => {
+    if (thumbnailOnly) return;
     images.forEach(uri => {
       if (uri && uri.startsWith('http')) {
         Image.prefetch(uri).catch(() => {});
       }
     });
-  }, [imagesKey]);
+  }, [imagesKey, thumbnailOnly]);
 
   useEffect(() => {
     setPlayerError(null);
@@ -412,6 +425,7 @@ export const ExerciseMediaPreview: React.FC<ExerciseMediaPreviewProps> = ({
 
   // 4. Efecto de animación GIF cíclico si hay más de una foto (solo avanza si el frame destino está decodificado)
   useEffect(() => {
+    if (thumbnailOnly) return;
     if (displayImages.length > 1 && !isPlaying) {
       const interval = setInterval(() => {
         setCurrentIndex(prev => {
@@ -427,7 +441,7 @@ export const ExerciseMediaPreview: React.FC<ExerciseMediaPreviewProps> = ({
       }, 1150);
       return () => clearInterval(interval);
     }
-  }, [displayImages, loadedUris, isPlaying]);
+  }, [displayImages, loadedUris, isPlaying, thumbnailOnly]);
 
   // 5. Reproductor de Vídeo interactivo (YouTube o directo)
   if ((rawVideo || yid) && isPlaying && !staticOnly && !forceImageMode) {
@@ -616,7 +630,27 @@ export const ExerciseMediaPreview: React.FC<ExerciseMediaPreviewProps> = ({
       disabled={!onPress && (staticOnly || !(rawVideo || yid))}
     >
       <View style={[styles.imageFill, fittedImageFrameStyle]} pointerEvents="none">
-        {displayImages.map((uri, idx) => {
+        {thumbnailOnly ? (() => {
+          const primaryUri = displayImages[0];
+          const isShowingYoutubeThumb = primaryUri === youtubeThumbnail;
+          const useRoundedCover = Boolean(roundedRadius !== undefined && naturalRatio);
+          return primaryUri ? (
+            <ExpoImage
+              source={{ uri: primaryUri }}
+              cachePolicy="memory-disk"
+              recyclingKey={primaryUri}
+              transition={0}
+              contentFit={isShowingYoutubeThumb || useRoundedCover ? 'cover' : fitMode}
+              style={[
+                styles.stackedImage,
+                roundedRadius !== undefined && { borderRadius: roundedRadius },
+              ]}
+              onError={() => {
+                setFailedUris(prev => (prev[primaryUri] ? prev : { ...prev, [primaryUri]: true }));
+              }}
+            />
+          ) : null;
+        })() : displayImages.map((uri, idx) => {
           const isActive = idx === safeIndex;
           const isShowingYoutubeThumb = uri === youtubeThumbnail;
           const useRoundedCover = Boolean(roundedRadius !== undefined && naturalRatio);
@@ -653,7 +687,7 @@ export const ExerciseMediaPreview: React.FC<ExerciseMediaPreviewProps> = ({
         })}
       </View>
 
-      {showImageCounter && displayImages.length > 1 && !isPlaying && (
+      {showImageCounter && !thumbnailOnly && displayImages.length > 1 && !isPlaying && (
         <View style={styles.gifBadge}>
           <Text style={styles.gifBadgeText}>
             GIF {safeIndex + 1}/{displayImages.length}
@@ -672,6 +706,8 @@ export const ExerciseMediaPreview: React.FC<ExerciseMediaPreviewProps> = ({
     </TouchableOpacity>
   );
 };
+
+export const ExerciseMediaPreview = React.memo(ExerciseMediaPreviewComponent);
 
 const styles = StyleSheet.create({
   fullContainer: {

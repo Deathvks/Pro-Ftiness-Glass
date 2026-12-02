@@ -37,7 +37,7 @@ import {
   Sparkles
 } from 'lucide-react-native';
 import { AppModeSwitcherSheet } from '@/components/AppModeSwitcherSheet';
-import { APP_MODES, useAppMode } from '@/utils/appMode';
+import { APP_MODES, isModeAllowedForUser, useAppMode } from '@/utils/appMode';
 
 const HubButton = ({
   icon: Icon,
@@ -256,7 +256,7 @@ export default function Hub() {
   const [hasOpenedTutorials, setHasOpenedTutorials] = useState(true);
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [showModeSwitcher, setShowModeSwitcher] = useState(false);
-  const { appMode, allowedModes } = useAppMode(userProfile);
+  const { appMode, allowedModes, setAppMode } = useAppMode(userProfile);
 
   const showChallengesBadge =
     !visitedChallenges ||
@@ -307,6 +307,10 @@ export default function Hub() {
     const store: any = useAppStore.getState();
     const completionAction = TUTORIAL_COMPLETION_ACTIONS[tutorial.id];
     if (completionAction && store[completionAction]) store[completionAction]();
+    if (Array.isArray(tutorial.modeViews) && tutorial.modeViews.length > 0 && !tutorial.modeViews.includes(appMode as any)) {
+      const targetMode = tutorial.modeViews.find(m => isModeAllowedForUser(m, userProfile));
+      if (targetMode) setAppMode(targetMode);
+    }
     setShowTutorialsCenter(false);
     startPageTutorial(tutorial, true);
     if (tutorial.id === 'routines') {
@@ -666,6 +670,7 @@ export default function Hub() {
       <TutorialsCenterModal
         visible={Boolean(showTutorialsCenter)}
         userRole={userProfile?.role}
+        currentMode={appMode}
         onClose={() => setShowTutorialsCenter(false)}
         onStart={handleStartTutorial}
       />

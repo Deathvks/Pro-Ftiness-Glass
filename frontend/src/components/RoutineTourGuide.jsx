@@ -4,6 +4,7 @@ import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import useAppStore from '../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
+import { scrollDriverTarget } from '../utils/tutorialScroll';
 
 const RoutineTourGuide = () => {
     const { routineTourCompleted, completeRoutineTour } = useAppStore(useShallow(state => ({
@@ -60,12 +61,8 @@ const RoutineTourGuide = () => {
             },
             
             // FIX SCROLL
-            onHighlightStarted: (element) => {
-                if (!element) return;
-                const node = element.node || document.querySelector(element.element);
-                if (node && typeof node.scrollIntoView === 'function') {
-                    node.scrollIntoView({ behavior: 'instant', block: 'center' });
-                }
+            onHighlightStarted: (element, step) => {
+                scrollDriverTarget(element, step, driverRef);
             },
 
             steps: [

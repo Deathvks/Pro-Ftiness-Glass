@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import ModalPortal from './ModalPortal';
 import useModalLock from '../hooks/useModalLock';
-import { APP_TUTORIALS } from '../data/tutorials';
+import { APP_TUTORIALS, getAllowedTutorialViewModes } from '../data/tutorials';
 
 const ICONS = {
   activity: Activity,
@@ -60,7 +60,17 @@ const CATEGORY_META = {
   'Herramientas profesionales': {
     description: 'Asesorías, clientes y gestión avanzada',
     icon: UserRound
+  },
+  'Vistas y Modos': {
+    description: 'Guías dedicadas a Runner/Cardio, Entrenador y Admin',
+    icon: Sparkles
   }
+};
+
+const matchesViewMode = (tutorial, viewModeId) => {
+  if (!viewModeId || viewModeId === 'all') return true;
+  const views = Array.isArray(tutorial.modeViews) && tutorial.modeViews.length > 0 ? tutorial.modeViews : ['normal'];
+  return views.includes(viewModeId);
 };
 
 /* Fila de Categoría para Móvil (Estilo Configuración / Ajustes en Lista) */
@@ -142,10 +152,11 @@ const TutorialCard = ({ tutorial, onSelect }) => {
   );
 };
 
-export default function TutorialsCenter({ userRole, onClose, onStart }) {
+export default function TutorialsCenter({ userRole, currentMode = 'normal', onClose, onStart }) {
   useModalLock(true);
   const [activeCategory, setActiveCategory] = useState('Todos');
   const [selectedMobileCategory, setSelectedMobileCategory] = useState(null);
+  const [selectedViewMode, setSelectedViewMode] = useState('all');
   const [search, setSearch] = useState('');
   const categoriesRef = useRef(null);
   const scrollContainerRef = useRef(null);
@@ -159,32 +170,50 @@ export default function TutorialsCenter({ userRole, onClose, onStart }) {
 
   useEffect(() => {
     scrollToTop();
-  }, [selectedMobileCategory, activeCategory, search]);
+  }, [selectedMobileCategory, activeCategory, selectedViewMode, search]);
 
   const availableTutorials = useMemo(() => APP_TUTORIALS.filter(tutorial => !tutorial.roles || tutorial.roles.includes(userRole)), [userRole]);
+  const allowedViewModes = useMemo(() => getAllowedTutorialViewModes(userRole), [userRole]);
+  const activeViewMeta = useMemo(
+    () => allowedViewModes.find(m => m.id === selectedViewMode) || allowedViewModes[0],
+    [allowedViewModes, selectedViewMode]
+  );
   const categories = useMemo(() => ['Todos', ...new Set(availableTutorials.map(tutorial => tutorial.category))], [availableTutorials]);
 
-  // En móvil: si hay búsqueda activa se busca en todos; si no, se usa la categoría seleccionada o activeCategory
+  // En móvil: si hay búsqueda activa se busca en todos; si hay vista seleccionada se muestra la vista
   const hasSearch = search.trim().length > 0;
-  const effectiveCategory = hasSearch
+  const hasViewFilter = selectedViewMode !== 'all';
+  const effectiveCategory = hasSearch || hasViewFilter
     ? 'Todos'
     : (selectedMobileCategory !== null ? selectedMobileCategory : activeCategory);
 
   const visibleTutorials = useMemo(() => availableTutorials.filter(tutorial => {
     const matchesCategory = effectiveCategory === 'Todos' || tutorial.category === effectiveCategory;
+    const matchesView = hasSearch ? true : matchesViewMode(tutorial, selectedViewMode);
     const query = search.trim().toLocaleLowerCase('es');
     const matchesSearch = !query || `${tutorial.title} ${tutorial.description} ${tutorial.category}`.toLocaleLowerCase('es').includes(query);
-    return matchesCategory && matchesSearch;
-  }), [availableTutorials, effectiveCategory, search]);
+    return matchesCategory && matchesView && matchesSearch;
+  }), [availableTutorials, effectiveCategory, hasSearch, selectedViewMode, search]);
 
   const handleMobileCategorySelect = (category) => {
+    setSelectedViewMode('all');
     setSelectedMobileCategory(category);
     setActiveCategory(category);
     scrollToTop();
   };
 
+  const handleViewModeSelect = (modeId) => {
+    setSelectedViewMode(modeId);
+    if (modeId !== 'all') {
+      setActiveCategory('Todos');
+      setSelectedMobileCategory(null);
+    }
+    scrollToTop();
+  };
+
   const handleBackToCategories = () => {
     setSelectedMobileCategory(null);
+    setSelectedViewMode('all');
     scrollToTop();
   };
 
@@ -214,6 +243,7 @@ export default function TutorialsCenter({ userRole, onClose, onStart }) {
       dragRef.current.moved = false;
       return;
     }
+    setSelectedViewMode('all');
     setActiveCategory(category);
     setSelectedMobileCategory(category);
   };
@@ -293,11 +323,78 @@ export default function TutorialsCenter({ userRole, onClose, onStart }) {
             </div>
           </header>
 
-          <div ref={scrollContainerRef} className="min-h-0 flex-1 overflow-y-auto p-4 pb-[calc(1.5rem+var(--safe-bottom))] sm:p-6 custom-scrollbar">
+          <div ref={scrollContainerRef} className="min-h-0 flex-1 overflow-y-auto p-4 pb-[calc(1.5rem+var(--safe-bottom))] sm:p-6 custom-scrollbar space-y-5">
+            {/* ESPACIO DIFERENCIADOR POR VISTAS / MODOS */}
+            {!hasSearch && (
+              <section className="rounded-[24px] border border-accent/20 bg-accent/[0.04] p-3.5 sm:p-4">
+                <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Sparkles size={15} className="text-accent shrink-0" />
+                    <span className="text-[11px] font-black uppercase tracking-wider text-text-primary truncate">
+                      Tutoriales por Vista y Modo
+                    </span>
+                  </div>
+                  {selectedViewMode !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => handleViewModeSelect('all')}
+                      className="text-[11px] font-bold text-accent hover:underline shrink-0 whitespace-nowrap"
+                    >
+                      Ver todas
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-stretch gap-2.5 overflow-x-auto hide-scrollbar py-1 px-0.5 touch-pan-x">
+                  {allowedViewModes.map((mode) => {
+                    const count = mode.id === 'all'
+                      ? availableTutorials.length
+                      : availableTutorials.filter(t => matchesViewMode(t, mode.id)).length;
+                    const active = selectedViewMode === mode.id;
+                    const isCurrentMode = mode.id !== 'all' && mode.id === currentMode;
+                    return (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        onClick={() => handleViewModeSelect(mode.id)}
+                        className={`shrink-0 flex flex-col justify-between text-left rounded-[18px] px-3.5 py-2.5 min-w-[164px] max-w-[210px] border transition-all active:scale-[0.98] ${
+                          active
+                            ? 'bg-accent text-accent-contrast border-accent shadow-md shadow-accent/20'
+                            : 'bg-bg-secondary/90 border-black/5 dark:border-white/10 hover:border-accent/40 text-text-primary'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 w-full">
+                          <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full whitespace-nowrap ${
+                            active ? 'bg-black/20 text-accent-contrast' : 'bg-accent/15 text-accent'
+                          }`}>
+                            {isCurrentMode ? 'Vista actual' : mode.badge}
+                          </span>
+                          <span className={`text-[10px] font-bold whitespace-nowrap ${
+                            active ? 'text-accent-contrast/85' : 'text-text-muted'
+                          }`}>
+                            {count} {count === 1 ? 'guía' : 'guías'}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs font-extrabold truncate w-full">
+                          {mode.label}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {selectedViewMode !== 'all' && activeViewMeta?.description && (
+                  <p className="mt-2 text-xs text-text-secondary leading-relaxed">
+                    {activeViewMeta.description}
+                  </p>
+                )}
+              </section>
+            )}
+
             {/* VISTA MÓVIL */}
             <div className="sm:hidden">
-              {/* CASO 1: Móvil en la lista principal de categorías (Todos, Empezar, etc.) */}
-              {selectedMobileCategory === null && !hasSearch ? (
+              {/* CASO 1: Móvil en la lista principal de categorías */}
+              {selectedMobileCategory === null && !hasSearch && !hasViewFilter ? (
                 <div className="flex flex-col gap-2.5">
                   <div className="mb-1 flex items-center justify-between px-1">
                     <span className="text-[11px] font-extrabold uppercase tracking-wider text-text-muted">
@@ -334,7 +431,7 @@ export default function TutorialsCenter({ userRole, onClose, onStart }) {
                         <ChevronLeft size={16} /> Volver a categorías
                       </button>
                       <span className="rounded-full bg-accent/10 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-accent">
-                        {selectedMobileCategory}
+                        {hasViewFilter ? activeViewMeta?.label : selectedMobileCategory}
                       </span>
                     </div>
                   )}

@@ -6,6 +6,56 @@ export interface TutorialStep {
   sectionParam?: string;
 }
 
+export type TutorialViewModeId = 'all' | 'normal' | 'cardio' | 'trainer' | 'admin';
+
+export interface TutorialViewModeMeta {
+  id: TutorialViewModeId;
+  label: string;
+  badge: string;
+  description: string;
+  roles?: string[];
+}
+
+export const TUTORIAL_VIEW_MODES: TutorialViewModeMeta[] = [
+  {
+    id: 'all',
+    label: 'Todas las vistas',
+    badge: 'General',
+    description: 'Explora todas las guías disponibles según tu perfil.',
+  },
+  {
+    id: 'normal',
+    label: 'Vista Normal',
+    badge: 'Fuerza & Salud',
+    description: 'Dashboard diario, rutinas, nutrición, progreso, comunidad y ajustes.',
+  },
+  {
+    id: 'cardio',
+    label: 'Modo Runner / Cardio',
+    badge: 'Cardio & GPS',
+    description: 'Km, ritmos, metas por disciplina, rutas GPS y cardio rápido.',
+  },
+  {
+    id: 'trainer',
+    label: 'Panel Entrenador',
+    badge: 'Coach',
+    roles: ['trainer', 'admin'],
+    description: 'Gestión de clientes, seguimientos, asesorías y librería.',
+  },
+  {
+    id: 'admin',
+    label: 'Panel Admin',
+    badge: 'Admin',
+    roles: ['admin'],
+    description: 'Administración global, usuarios, notificaciones y ciberseguridad.',
+  },
+];
+
+export function getAllowedTutorialViewModes(userRole?: string): TutorialViewModeMeta[] {
+  const role = String(userRole || 'user').toLowerCase().trim();
+  return TUTORIAL_VIEW_MODES.filter(mode => !mode.roles || mode.roles.includes(role));
+}
+
 export interface AppTutorial {
   id: string;
   title: string;
@@ -26,6 +76,7 @@ export interface AppTutorial {
     | 'bell';
   view: string;
   route: string;
+  modeViews?: ('normal' | 'cardio' | 'trainer' | 'admin')[];
   roles?: string[];
   description: string;
   steps: TutorialStep[];
@@ -381,14 +432,107 @@ export const APP_TUTORIALS: AppTutorial[] = [
     ],
   },
   {
+    id: 'cardioDashboard',
+    title: 'Cardio & Specs (Vista Runner)',
+    category: 'Vistas y Modos',
+    icon: 'activity',
+    view: 'cardioDashboard',
+    route: '/(tabs)/cardio-dashboard',
+    modeViews: ['cardio'],
+    description:
+      'Controla tus kilómetros, ritmos, largos de piscina, tiempo mind y meta semanal en el modo cardio.',
+    steps: [
+      {
+        title: 'Modo Runner y Ciclista',
+        element: null,
+        description:
+          'Esta vista reúne tus métricas cardiovasculares, disciplinas y accesos GPS en una sola pantalla.',
+      },
+      {
+        title: 'Iniciar Cardio o GPS',
+        element: '#tutorial-cardio-start',
+        description:
+          'Pulsa aquí para registrar una sesión manual o arrancar un entrenamiento con GPS en vivo.',
+      },
+      {
+        title: 'Filtro por disciplina',
+        element: '#tutorial-cardio-disciplines',
+        description:
+          'Cambia entre Todos, Running, Ciclismo, Natación, Yoga, Indoor o Trail para adaptar unidades y gráficas.',
+      },
+      {
+        title: 'Resumen y Meta semanal',
+        element: '#tutorial-cardio-hero',
+        description:
+          'Consulta tu acumulado semanal y mensual y toca "Editar" para fijar tu objetivo por disciplina.',
+      },
+      {
+        title: 'Métricas clave',
+        element: '#tutorial-cardio-specs',
+        description:
+          'Revisa ritmo medio, velocidad, tiempo activo y calorías quemadas.',
+      },
+      {
+        title: 'Salida rápida GPS',
+        element: '#tutorial-cardio-quickgps',
+        description:
+          'Lanza al instante tracking GPS para correr, bici, trote o caminata.',
+      },
+      {
+        title: 'Volumen y Récords',
+        element: '#tutorial-cardio-chart',
+        description:
+          'Alterna entre 7 días o 6 semanas para comparar tu volumen por disciplina.',
+      },
+    ],
+  },
+  {
+    id: 'cardioRoutes',
+    title: 'Rutas GPS e Historial',
+    category: 'Vistas y Modos',
+    icon: 'activity',
+    view: 'cardioRoutes',
+    route: '/(tabs)/cardio-routes',
+    modeViews: ['cardio'],
+    description:
+      'Explora todas tus salidas guardadas, mapas GPS, ritmos y genera tarjetas para compartir.',
+    steps: [
+      {
+        title: 'Tu diario de rutas',
+        element: null,
+        description:
+          'Consulta el detalle de cada recorrido GPS, sesión de natación, yoga o indoor registrada.',
+      },
+      {
+        title: 'Filtrar por disciplina',
+        element: '#tutorial-cardio-disciplines',
+        description:
+          'Selecciona una disciplina para centrarte en un tipo de actividad o deja "Todos" para verlas juntas.',
+      },
+      {
+        title: 'Todas o Con distancia',
+        element: '#tutorial-cardio-routes-filter',
+        description:
+          'Filtra rápidamente entre el historial completo o únicamente sesiones con kilómetros medidos.',
+      },
+      {
+        title: 'Mapas y Tarjetas',
+        element: '#tutorial-cardio-routes-list',
+        description:
+          'Amplía el mapa de cada ruta GPS, revisa duración/calorías y comparte tu tarjeta personalizada.',
+      },
+    ],
+  },
+  {
     id: 'cardio',
-    title: 'Cardio rápido',
+    title: 'Cardio rápido y calorías',
     category: 'Entrenamiento',
     icon: 'activity',
     view: 'quickCardio',
     route: '/quick-cardio',
+    modeViews: ['cardio', 'normal'],
     description:
-      'Busca una actividad, ajusta la duración y registra o inicia una sesión de cardio.',
+      'Busca actividades por uso frecuente, inicia GPS o introduce calorías personalizadas de tu reloj.',
     steps: [
       {
         title: 'Cardio rápido',
@@ -405,7 +549,7 @@ export const APP_TUTORIALS: AppTutorial[] = [
         title: 'Elige la actividad',
         element: '#tutorial-cardio-list',
         description:
-          'Abre una actividad para configurar la duración y consultar una estimación de calorías.',
+          'Abre una actividad para iniciar GPS, configurar la duración o guardar calorías personalizadas.',
       },
     ],
   },
@@ -461,13 +605,14 @@ export const APP_TUTORIALS: AppTutorial[] = [
   {
     id: 'trainer',
     title: 'Panel de entrenador',
-    category: 'Herramientas profesionales',
+    category: 'Vistas y Modos',
     icon: 'users',
     view: 'trainerPanel',
     route: '/trainerPanel',
+    modeViews: ['trainer'],
     roles: ['trainer', 'admin'],
     description:
-      'Gestiona clientes, revisa cuestionarios y accede a las herramientas de seguimiento.',
+      'Gestiona clientes, revisa alertas y accede a las herramientas de seguimiento del modo Coach.',
     steps: [
       {
         title: 'Panel de entrenador',
@@ -486,25 +631,58 @@ export const APP_TUTORIALS: AppTutorial[] = [
   {
     id: 'admin',
     title: 'Panel de administración',
-    category: 'Herramientas profesionales',
+    category: 'Vistas y Modos',
     icon: 'settings',
     view: 'adminPanel',
     route: '/admin',
+    modeViews: ['admin'],
     roles: ['admin'],
     description:
-      'Accede a la gestión de usuarios, reportes, ejercicios y herramientas de administración.',
+      'Accede a la gestión de usuarios, reportes, entrenadores y herramientas de administración.',
     steps: [
       {
         title: 'Panel de administración',
         element: '#tutorial-admin-panel',
         description:
-          'Esta zona está reservada a administradores y reúne herramientas de mantenimiento de la plataforma.',
+          'Esta zona está reservada a administradores y reúne métricas rápidas y mantenimiento.',
       },
       {
         title: 'Áreas de gestión',
         element: '#tutorial-admin-tabs',
         description:
-          'Abre un apartado para administrar usuarios, reportes, ejercicios, valoraciones, notificaciones y otras áreas.',
+          'Abre un apartado para administrar usuarios, reportes, entrenadores, valoraciones y más.',
+      },
+    ],
+  },
+  {
+    id: 'securityDashboard',
+    title: 'Ciberseguridad y auditoría',
+    category: 'Vistas y Modos',
+    icon: 'settings',
+    view: 'securityDashboard',
+    route: '/(tabs)/admin-security',
+    modeViews: ['admin'],
+    roles: ['admin'],
+    description:
+      'Supervisa ataques detectados, accesos exitosos, auto-baneos e IPs bloqueadas desde la vista Admin.',
+    steps: [
+      {
+        title: 'Centro de Ciberseguridad',
+        element: null,
+        description:
+          'Monitoriza la actividad de acceso y protege la plataforma ante intentos sospechosos.',
+      },
+      {
+        title: 'Ventana de tiempo',
+        element: '#tutorial-security-filters',
+        description:
+          'Cambia el rango entre 24h y 30 días para recalcular las métricas de seguridad.',
+      },
+      {
+        title: 'Indicadores de defensa',
+        element: '#tutorial-security-tiles',
+        description:
+          'Revisa ataques bloqueados, inicios de sesión correctos, auto-bans e IPs en lista negra.',
       },
     ],
   },

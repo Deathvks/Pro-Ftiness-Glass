@@ -7,6 +7,7 @@ import apiClient from '@/services/apiClient';
 import { adminWrite } from '@/services/adminService';
 import { AdminButton, AdminCard, AdminInput, AdminLoad, AdminPager, AdminRecords, AdminText, adminDate, adminSearch, confirmAdmin, styles, useAdminAction } from './AdminUI';
 import { AdminBadge, AdminIconButton, AdminSegments, AdminTiles } from './AdminControls';
+import { TourTarget } from '@/components/tutorials/TourTarget';
 
 type ActivityDay = { date: string; success: number; failure: number };
 type SecurityStats = { totalLogs: number; successfulLogins: number; failedLogins: number; blockedIps: number; totalBlockedIps: number; blockedAttempts: number; autoBans: number; chartData: ActivityDay[] };
@@ -20,16 +21,20 @@ export default function AdminSecurity() {
   const [range, setRange] = useState<number>(30);
   const [tab, setTab] = useState<'alerts' | 'success' | 'blocked'>('alerts');
   return <>
-    <AdminCard>
-      <AdminSegments options={[[1, '24h'], [3, '3 días'], [7, '7 días'], [14, '14 días'], [30, '30 días']]} value={range} onChange={setRange} />
-    </AdminCard>
+    <TourTarget id="#tutorial-security-filters">
+      <AdminCard>
+        <AdminSegments options={[[1, '24h'], [3, '3 días'], [7, '7 días'], [14, '14 días'], [30, '30 días']]} value={range} onChange={setRange} />
+      </AdminCard>
+    </TourTarget>
     <AdminLoad<SecurityStats> load={() => apiClient(`/admin/security/stats?range=${range}`)} query={String(range)}>{(stats, reload) => <>
-      <AdminTiles tiles={[
-        { label: 'Ataques', value: stats.failedLogins, icon: ShieldAlert, color: '#ef4444', detail: `${stats.blockedAttempts} intentos bloqueados` },
-        { label: 'Éxitos', value: stats.successfulLogins, icon: LogIn, color: '#22c55e', detail: `${stats.totalLogs} eventos totales` },
-        { label: 'Auto-Bans', value: stats.autoBans, icon: Activity, color: '#f59e0b' },
-        { label: 'IPs bloqueadas', value: stats.blockedIps, icon: Ban, color: '#ef4444', detail: `${stats.totalBlockedIps} en lista` },
-      ]} />
+      <TourTarget id="#tutorial-security-tiles">
+        <AdminTiles tiles={[
+          { label: 'Ataques', value: stats.failedLogins, icon: ShieldAlert, color: '#ef4444', detail: `${stats.blockedAttempts} intentos bloqueados` },
+          { label: 'Éxitos', value: stats.successfulLogins, icon: LogIn, color: '#22c55e', detail: `${stats.totalLogs} eventos totales` },
+          { label: 'Auto-Bans', value: stats.autoBans, icon: Activity, color: '#f59e0b' },
+          { label: 'IPs bloqueadas', value: stats.blockedIps, icon: Ban, color: '#ef4444', detail: `${stats.totalBlockedIps} en lista` },
+        ]} />
+      </TourTarget>
       <AdminCard>
         <View style={styles.toggle}>
           <AdminText strong>Actividad de inicio de sesión</AdminText>

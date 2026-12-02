@@ -1,3 +1,43 @@
+export const TUTORIAL_VIEW_MODES = [
+  {
+    id: 'all',
+    label: 'Todas las vistas',
+    badge: 'General',
+    description: 'Explora todas las guías disponibles según tu perfil.',
+  },
+  {
+    id: 'normal',
+    label: 'Vista Normal',
+    badge: 'Fuerza & Salud',
+    description: 'Dashboard diario, rutinas, nutrición, progreso, comunidad y ajustes.',
+  },
+  {
+    id: 'cardio',
+    label: 'Modo Runner / Cardio',
+    badge: 'Cardio & GPS',
+    description: 'Km, ritmos, metas por disciplina, rutas GPS y cardio rápido.',
+  },
+  {
+    id: 'trainer',
+    label: 'Panel Entrenador',
+    badge: 'Coach',
+    roles: ['trainer', 'admin'],
+    description: 'Gestión de clientes, seguimientos, asesorías y librería.',
+  },
+  {
+    id: 'admin',
+    label: 'Panel Admin',
+    badge: 'Admin',
+    roles: ['admin'],
+    description: 'Administración global, usuarios, notificaciones y ciberseguridad.',
+  },
+];
+
+export const getAllowedTutorialViewModes = (userRole) => {
+  const role = String(userRole || 'user').toLowerCase().trim();
+  return TUTORIAL_VIEW_MODES.filter((mode) => !mode.roles || mode.roles.includes(role));
+};
+
 export const APP_TUTORIALS = [
   {
     id: 'dashboard', title: 'Dashboard y rutina diaria', category: 'Empezar', icon: 'home', view: 'dashboard',
@@ -72,17 +112,16 @@ export const APP_TUTORIALS = [
       { title: 'Personaliza la app', element: null, description: 'Los cambios visuales se aplican a toda la interfaz.' },
       { title: 'Tema principal', element: '#tutorial-appearance-base-themes', description: 'Elige el modo del sistema, claro, oscuro u OLED.' },
       { title: 'Acentos', element: '#tutorial-appearance-accents', description: 'El color de acento destaca botones, indicadores y elementos activos. Algunos estilos se desbloquean al subir de nivel.' },
-      { title: 'Temas exclusivos', element: '#tutorial-appearance-my-themes', description: 'Consulta y aplica temas especiales que se desbloquean con el progreso.' },
-      { title: 'Vibración háptica', element: '#tutorial-appearance-haptics', description: 'Activa o desactiva la respuesta táctil de la interfaz.' }
+      { title: 'Temas exclusivos', element: '#tutorial-appearance-my-themes', description: 'Consulta y aplica temas especiales que se desbloquean con el progreso.' }
     ]
   },
   {
     id: 'settings', title: 'Ajustes, seguridad y privacidad', category: 'Personalización', icon: 'settings', view: 'settings',
-    description: 'Administra tus datos de cuenta, notificaciones, seguridad y visibilidad social.',
+    description: 'Administra tus datos de cuenta, notificaciones, seguridad, vibración y visibilidad social.',
     steps: [
       { title: 'Ajustes', element: null, description: 'Las opciones se agrupan por apartados. En móvil, toca uno para abrirlo y usa la flecha Atrás para volver a la lista.' },
       { title: 'Categorías', element: '#tutorial-settings-tabs', description: 'Entra en Perfil, Notificaciones, Seguridad, Privacidad Social o Sesión.' },
-      { title: 'Opciones de la categoría', element: '#tutorial-settings-content', description: 'Activa avisos, configura la privacidad, exporta tus datos y administra la cuenta desde el panel seleccionado.' }
+      { title: 'Opciones de la categoría', element: '#tutorial-settings-content', description: 'Activa avisos, configura la privacidad, activa la vibración háptica y administra la cuenta desde el panel seleccionado.' }
     ]
   },
   {
@@ -95,16 +134,43 @@ export const APP_TUTORIALS = [
     ]
   },
   {
-    id: 'cardio', title: 'Cardio rápido', category: 'Entrenamiento', icon: 'activity', view: 'quickCardio',
-    description: 'Busca una actividad, ajusta la duración y registra o inicia una sesión de cardio.',
+    id: 'cardioDashboard', title: 'Cardio & Specs (Vista Runner)', category: 'Vistas y Modos', icon: 'activity', view: 'cardioDashboard',
+    modeViews: ['cardio'],
+    description: 'Controla tus kilómetros, ritmos, largos de piscina, tiempo mind y meta semanal en el modo cardio.',
     steps: [
-      { title: 'Cardio rápido', element: null, description: 'Registra cardio sin crear una rutina de fuerza.' },
-      { title: 'Busca una actividad', element: '#tutorial-cardio-search', description: 'Filtra por actividad o intensidad para encontrar lo que vas a hacer.' },
-      { title: 'Elige la actividad', element: '#tutorial-cardio-list', description: 'Abre una actividad para configurar la duración y consultar una estimación de calorías.' }
+      { title: 'Modo Runner y Ciclista', element: null, description: 'Esta vista reúne tus métricas cardiovasculares, disciplinas y accesos GPS en una sola pantalla.' },
+      { title: 'Iniciar Cardio o GPS', element: '#tutorial-cardio-start', description: 'Pulsa aquí para registrar una sesión manual o arrancar un entrenamiento con GPS en vivo.' },
+      { title: 'Filtro por disciplina', element: '#tutorial-cardio-disciplines', description: 'Cambia entre Todo, Running, Ciclismo, Natación, Yoga, HIIT o Trail para adaptar unidades y gráficas.' },
+      { title: 'Resumen y Meta semanal', element: '#tutorial-cardio-hero', description: 'Consulta tu acumulado semanal y mensual y toca "Editar" para fijar tu objetivo por disciplina.' },
+      { title: 'Métricas clave', element: '#tutorial-cardio-specs', description: 'Revisa ritmo medio, velocidad, tiempo activo y calorías quemadas.' },
+      { title: 'Salida rápida GPS', element: '#tutorial-cardio-quickgps', description: 'Lanza al instante tracking GPS para correr, bici, trote o caminata.' },
+      { title: 'Volumen y Récords', element: '#tutorial-cardio-chart', description: 'Alterna entre 7 días o 6 semanas y revisa tus mejores marcas y reparto por disciplina.' }
+    ]
+  },
+  {
+    id: 'cardioRoutes', title: 'Rutas GPS e Historial', category: 'Vistas y Modos', icon: 'activity', view: 'cardioRoutes',
+    modeViews: ['cardio'],
+    description: 'Explora todas tus salidas guardadas, mapas GPS, ritmos y genera tarjetas para compartir.',
+    steps: [
+      { title: 'Tu diario de rutas', element: null, description: 'Consulta el detalle de cada recorrido GPS, sesión de natación, yoga o indoor registrada.' },
+      { title: 'Filtrar por disciplina', element: '#tutorial-cardio-disciplines', description: 'Selecciona una disciplina para centrarte en un tipo de actividad o deja "Todo" para verlas juntas.' },
+      { title: 'Todas o Con distancia', element: '#tutorial-cardio-routes-filter', description: 'Filtra rápidamente entre el historial completo o únicamente sesiones con kilómetros medidos.' },
+      { title: 'Mapas y Tarjetas', element: '#tutorial-cardio-routes-list', description: 'Amplía el mapa de cada ruta GPS, revisa duración/calorías y comparte tu tarjeta personalizada.' }
+    ]
+  },
+  {
+    id: 'cardio', title: 'Cardio rápido y calorías', category: 'Entrenamiento', icon: 'activity', view: 'quickCardio',
+    modeViews: ['cardio', 'normal'],
+    description: 'Busca actividades por uso frecuente, usa el tracking GPS o ajusta calorías personalizadas de tu reloj.',
+    steps: [
+      { title: 'Cardio rápido', element: null, description: 'Registra cardio sin crear una rutina de fuerza, usando cálculo automático o las kcal reales de tu smartwatch.' },
+      { title: 'Busca una actividad', element: '#tutorial-cardio-search', description: 'Filtra por actividad o intensidad y consulta tus deportes más frecuentes arriba.' },
+      { title: 'Elige la actividad', element: '#tutorial-cardio-list', description: 'Abre una actividad para iniciar GPS, ajustar duración o introducir calorías personalizadas.' }
     ]
   },
   {
     id: 'support', title: 'Ayuda y soporte', category: 'Más herramientas', icon: 'help', view: 'support',
+    modeViews: ['normal'],
     description: 'Encuentra descargas, información de la app y el formulario para reportar problemas.',
     steps: [
       { title: 'Ayuda y comunidad', element: '#tutorial-support-main', description: 'Aquí tienes recursos de ayuda, descargas y acceso a la comunidad.' },
@@ -113,6 +179,7 @@ export const APP_TUTORIALS = [
   },
   {
     id: 'advice', title: 'Asesoría con tu entrenador', category: 'Comunidad', icon: 'message', view: 'asesoria',
+    modeViews: ['normal'],
     roles: ['trainee'],
     description: 'Consulta conversaciones, envía mensajes y comparte información con tu entrenador.',
     steps: [
@@ -121,25 +188,39 @@ export const APP_TUTORIALS = [
     ]
   },
   {
-    id: 'trainer', title: 'Panel de entrenador', category: 'Herramientas profesionales', icon: 'users', view: 'trainerPanel',
+    id: 'trainer', title: 'Panel de entrenador', category: 'Vistas y Modos', icon: 'users', view: 'trainerPanel',
+    modeViews: ['trainer'],
     roles: ['trainer', 'admin'],
-    description: 'Gestiona clientes, revisa cuestionarios y accede a las herramientas de seguimiento.',
+    description: 'Gestiona clientes, alertas de adherencia, chats de asesoría, rutinas y librería desde la vista Coach.',
     steps: [
-      { title: 'Panel de entrenador', element: null, description: 'Desde aquí puedes acceder a las fichas y herramientas de gestión de tus clientes.' },
-      { title: 'Clientes', element: '#tutorial-trainer-panel', description: 'Consulta la lista de clientes, abre sus fichas o inicia el flujo para añadir uno nuevo.' }
+      { title: 'Panel de entrenador', element: null, description: 'Desde aquí gestionas clientes, alertas de adherencia, chats privados, rutinas y ejercicios.' },
+      { title: 'Clientes y herramientas', element: '#tutorial-trainer-panel', description: 'Consulta las fichas de tus clientes, filtra por alertas de actividad o pulsa el icono "?" para ver la guía rápida de Coach.' }
     ]
   },
   {
-    id: 'admin', title: 'Panel de administración', category: 'Herramientas profesionales', icon: 'settings', view: 'adminPanel',
+    id: 'admin', title: 'Panel de administración', category: 'Vistas y Modos', icon: 'settings', view: 'adminPanel',
+    modeViews: ['admin'],
     roles: ['admin'],
-    description: 'Accede a la gestión de usuarios, reportes, ejercicios y herramientas de administración.',
+    description: 'Accede a la gestión de usuarios, reportes, entrenadores y herramientas globales de administración.',
     steps: [
-      { title: 'Panel de administración', element: '#tutorial-admin-panel', description: 'Esta zona está reservada a administradores y reúne herramientas de mantenimiento de la plataforma.' },
-      { title: 'Áreas de gestión', element: '#tutorial-admin-tabs', description: 'Abre un apartado para administrar usuarios, reportes, ejercicios, valoraciones, notificaciones y otras áreas.' }
+      { title: 'Panel de administración', element: '#tutorial-admin-panel', description: 'Esta zona está reservada a administradores y reúne métricas del sistema y herramientas de mantenimiento.' },
+      { title: 'Áreas de gestión', element: '#tutorial-admin-tabs', description: 'Abre un apartado para administrar usuarios, reportes, solicitudes, correos, entrenadores o valoraciones.' }
+    ]
+  },
+  {
+    id: 'securityDashboard', title: 'Ciberseguridad y auditoría', category: 'Vistas y Modos', icon: 'settings', view: 'securityDashboard',
+    modeViews: ['admin'],
+    roles: ['admin'],
+    description: 'Supervisa ataques detectados, accesos exitosos, auto-baneos e IPs bloqueadas desde la vista Admin.',
+    steps: [
+      { title: 'Centro de Ciberseguridad', element: null, description: 'Monitoriza la actividad de acceso y protege la plataforma ante intentos sospechosos.' },
+      { title: 'Ventana de tiempo', element: '#tutorial-security-filters', description: 'Cambia el rango entre 24h y 30 días para recalcular las métricas de seguridad.' },
+      { title: 'Indicadores de defensa', element: '#tutorial-security-tiles', description: 'Revisa de un vistazo ataques bloqueados, inicios de sesión correctos, auto-bans e IPs en lista negra.' }
     ]
   },
   {
     id: 'notifications', title: 'Centro de notificaciones', category: 'Más herramientas', icon: 'bell', view: 'notifications',
+    modeViews: ['normal'],
     description: 'Consulta avisos de actividad, comunidad y cuenta, y abre el contenido relacionado.',
     steps: [
       { title: 'Avisos de la app', element: null, description: 'Aquí se reúnen mensajes y alertas relacionados con tu cuenta y actividad.' },
