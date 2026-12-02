@@ -171,9 +171,14 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
             <div className="relative flex items-center h-6">
               <div className="absolute inset-x-0 h-3 rounded-full bg-black/10 dark:bg-white/10 border border-black/10 dark:border-white/10 shadow-inner overflow-hidden pointer-events-none">
                 <div
-                  className="h-full rounded-full transition-[width] duration-75"
+                  className="h-full rounded-full"
                   style={{
-                    width: `${percentage}%`,
+                    width:
+                      percentage <= 0
+                        ? '0px'
+                        : percentage >= 100
+                        ? '100%'
+                        : `calc(${percentage}% + ${(12 - percentage * 0.24).toFixed(2)}px)`,
                     background: 'var(--color-accent-gradient, var(--color-accent))'
                   }}
                 />
@@ -184,8 +189,9 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
                 max={max}
                 step="5"
                 value={duration}
+                onInput={(e) => setDuration(parseInt(e.target.value, 10))}
                 onChange={(e) => setDuration(parseInt(e.target.value, 10))}
-                className={`relative z-10 w-full h-3 rounded-full cursor-pointer appearance-none outline-none bg-transparent
+                className={`relative z-10 w-full h-6 rounded-full cursor-pointer appearance-none outline-none bg-transparent touch-pan-y
                   [&::-webkit-slider-runnable-track]:bg-transparent
                   [&::-moz-range-track]:bg-transparent
                   [&::-webkit-slider-thumb]:appearance-none

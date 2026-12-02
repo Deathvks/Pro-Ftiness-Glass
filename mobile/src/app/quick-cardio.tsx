@@ -44,7 +44,8 @@ interface ActivitySheetProps {
 }
 
 function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }: ActivitySheetProps) {
-  const [minutes, setMinutes] = useState(30);
+  const initialMinutes = useRef(30).current;
+  const [minutes, setMinutes] = useState(initialMinutes);
   const [distanceKm, setDistanceKm] = useState('');
   const [poolLength, setPoolLength] = useState<25 | 50>(25);
   const [swimLaps, setSwimLaps] = useState('');
@@ -138,11 +139,12 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
             <Text style={[styles.metricValue, { color: colors.tint }]}>{minutes} min</Text>
           </View>
           <Slider
+            key={activity.id}
             accessibilityLabel="Duración en minutos"
             minimumValue={5}
             maximumValue={180}
             step={5}
-            value={minutes}
+            value={initialMinutes}
             onValueChange={setMinutes}
             minimumTrackTintColor={colors.tint}
             maximumTrackTintColor={colors.border}

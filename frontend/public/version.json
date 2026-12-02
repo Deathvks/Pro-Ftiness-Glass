@@ -1,8 +1,8 @@
 {
-  "version": "7.19.10",
-  "releaseNotes": "Actualización v7.19.10: Guías del entrenador mantenidas exclusivamente dentro del botón de ayuda del Panel de Entrenador y visibilidad filtrada en Tutoriales.",
+  "version": "7.19.11",
+  "releaseNotes": "Actualización v7.19.11: Sincronización exacta entre la barra de progreso y el deslizador de duración en actividades.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.10)",
+    "title": "Novedades Pro Fitness Glass (v7.19.11)",
     "subtitle": "Tutoriales organizados por vistas y modos de la app, nuevos recorridos para Cardio y Rutas GPS, y mayor fluidez visual.",
     "features": [
       {
