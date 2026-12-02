@@ -1,5 +1,21 @@
 [
   {
+    "id": 61,
+    "slug": "potenciacion-post-activacion-pap-fuerza",
+    "title": "Potenciación Post-Activación: El Truco Neuromuscular para Levantar Más Peso",
+    "summary": "Descubre cómo utilizar la Potenciación Post-Activación (PAP) para reclutar más fibras musculares de alto umbral en el gimnasio. Aprende el protocolo exacto para mover más peso de forma inmediata sin agotar tu musculatura.",
+    "image_url": "https://images.unsplash.com/photo-1788003759210-ba0f61bc74ac?auto=format&fit=crop&w=1200&q=80",
+    "category": "Entrenamiento",
+    "tags": "potenciacion post-activacion, PAP, fuerza muscular, hipertrofia, sistema nervioso central, 1RM, rendimiento deportivo",
+    "author_name": "Equipo Científico Pro Fitness Glass",
+    "author_avatar": null,
+    "reading_time": 2,
+    "views_count": 2,
+    "likes_count": 0,
+    "published_at": "2026-12-02T08:00:40.000Z",
+    "updatedAt": "2026-12-02T11:57:42.000Z"
+  },
+  {
     "id": 60,
     "slug": "sauna-post-entreno-hormona-crecimiento-recuperacion",
     "title": "Sauna Post-Entreno: Dispara tu Hormona de Crecimiento y Recuperación",
@@ -106,10 +122,10 @@
     "author_name": "Equipo Científico Pro Fitness Glass",
     "author_avatar": null,
     "reading_time": 2,
-    "views_count": 11,
+    "views_count": 12,
     "likes_count": 1,
     "published_at": "2026-11-25T08:00:13.000Z",
-    "updatedAt": "2026-12-01T08:54:52.000Z"
+    "updatedAt": "2026-12-02T12:31:05.000Z"
   },
   {
     "id": 53,
@@ -170,10 +186,10 @@
     "author_name": "Equipo Científico Pro Fitness Glass",
     "author_avatar": null,
     "reading_time": 2,
-    "views_count": 6,
+    "views_count": 7,
     "likes_count": 0,
     "published_at": "2026-11-21T08:00:05.000Z",
-    "updatedAt": "2026-12-01T09:13:59.000Z"
+    "updatedAt": "2026-12-02T14:17:27.000Z"
   },
   {
     "id": 49,

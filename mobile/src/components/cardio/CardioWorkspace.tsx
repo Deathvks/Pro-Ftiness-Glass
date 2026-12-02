@@ -134,6 +134,11 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
     return analytics.sessions;
   }, [analytics.sessions, routesFilter]);
 
+  const recentGpsRoutes = useMemo(
+    () => analytics.gpsSessions.filter(s => s.hasGpsRoute && s.path.length >= 2),
+    [analytics.gpsSessions]
+  );
+
   const disciplineRows = (['running', 'cycling', 'swimming', 'mind', 'hiit', 'walking'] as const)
     .map(key => ({ key, ...analytics.disciplineTotals[key] }))
     .filter(row => row.count > 0 || keyIsPrimary(row.key));
@@ -552,6 +557,126 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
               </View>
             </View>
             </TourTarget>
+
+            {/* Últimas rutas GPS con foto de mapa real */}
+            <View style={cardStyle}>
+              <View style={styles.spreadRow}>
+                <View style={[styles.sectionTitleRow, { flex: 1, minWidth: 0 }]}>
+                  <Route size={17} color={colors.tint} />
+                  <Text style={[styles.sectionTitle, { color: colors.text, flexShrink: 1 }]} numberOfLines={1}>
+                    Últimas rutas GPS
+                  </Text>
+                </View>
+                {recentGpsRoutes.length > 0 && (
+                  <TouchableOpacity onPress={() => router.push('/(tabs)/cardio-routes' as any)}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: colors.tint }} numberOfLines={1}>
+                      Ver todas ({recentGpsRoutes.length})
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {recentGpsRoutes.length === 0 ? (
+                <View style={[styles.emptyRouteBox, { backgroundColor: controlColors.backgroundColor }]}>
+                  <Text style={[styles.quickGpsTitle, { color: colors.text, textAlign: 'center' }]}>
+                    Aún no hay recorridos con mapa GPS
+                  </Text>
+                  <Text style={[styles.specHint, { color: colors.textSecondary, textAlign: 'center', marginTop: 2 }]}>
+                    Graba una salida con GPS para ver aquí tu recorrido sobre el mapa real.
+                  </Text>
+                </View>
+              ) : (
+                <View style={{ gap: 10 }}>
+                  {(() => {
+                    const latest = recentGpsRoutes[0];
+                    const paceOrSpeed =
+                      latest.discipline === 'cycling' && latest.avgSpeedKmh > 0
+                        ? formatSpeedKmh(latest.avgSpeedKmh)
+                        : latest.paceLabel;
+                    return (
+                      <TouchableOpacity
+                        activeOpacity={0.86}
+                        onPress={() => setSelectedRoute(latest)}
+                        style={styles.featuredMapCard}
+                      >
+                        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                          <CardioMap path={latest.path} color={colors.tint} dark={isDark} />
+                        </View>
+                        <View style={styles.featuredMapTop}>
+                          <View style={styles.featuredTagPill}>
+                            <Text style={styles.featuredTagText} numberOfLines={1}>
+                              ÚLTIMA RUTA · {latest.date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }).toUpperCase()}
+                            </Text>
+                          </View>
+                          <View style={{ flexDirection: 'row', gap: 6 }}>
+                            <TouchableOpacity
+                              onPress={() => setShareSession(latest)}
+                              style={styles.featuredIconBtn}
+                              hitSlop={8}
+                            >
+                              <Share2 size={13} color="#ffffff" />
+                            </TouchableOpacity>
+                            <View style={styles.featuredTagPill}>
+                              <MapIcon size={11} color="#ffffff" />
+                              <Text style={styles.featuredTagText}>Ampliar</Text>
+                            </View>
+                          </View>
+                        </View>
+                        <View style={styles.featuredMapBottom}>
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <Text style={styles.featuredTitle} numberOfLines={1}>
+                              {latest.name}
+                            </Text>
+                            <Text style={styles.featuredMeta} numberOfLines={1}>
+                              {formatDurationShort(latest.durationSeconds)} · {paceOrSpeed} · {latest.calories} kcal
+                            </Text>
+                          </View>
+                          <View style={[styles.featuredDistBadge, { backgroundColor: colors.tint }]}>
+                            <Text style={[styles.featuredDistText, { color: primaryText }]} numberOfLines={1}>
+                              {latest.distanceLabel}
+                            </Text>
+                          </View>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })()}
+
+                  {recentGpsRoutes.length > 1 && (
+                    <View style={styles.miniRoutesRow}>
+                      {recentGpsRoutes.slice(1, 3).map(session => {
+                        const paceOrSpeed =
+                          session.discipline === 'cycling' && session.avgSpeedKmh > 0
+                            ? formatSpeedKmh(session.avgSpeedKmh)
+                            : session.paceLabel;
+                        return (
+                          <TouchableOpacity
+                            key={session.id}
+                            activeOpacity={0.82}
+                            onPress={() => setSelectedRoute(session)}
+                            style={[styles.miniRouteCard, { backgroundColor: controlColors.backgroundColor }]}
+                          >
+                            <View pointerEvents="none" style={styles.miniRouteMapWrap}>
+                              <CardioMap path={session.path} color={colors.tint} dark={isDark} />
+                              <View style={styles.miniDistPill}>
+                                <Text style={styles.miniDistText}>{session.distanceLabel}</Text>
+                              </View>
+                            </View>
+                            <View style={styles.miniRouteInfo}>
+                              <Text style={[styles.miniRouteTitle, { color: colors.text }]} numberOfLines={1}>
+                                {session.name}
+                              </Text>
+                              <Text style={[styles.specHint, { color: colors.textSecondary }]} numberOfLines={1}>
+                                {session.date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })} · {paceOrSpeed}
+                              </Text>
+                            </View>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  )}
+                </View>
+              )}
+            </View>
 
             {/* Gráfico Volumen adaptado */}
             <TourTarget id="#tutorial-cardio-chart">
@@ -1078,6 +1203,68 @@ const styles = StyleSheet.create({
   goalSection: { marginTop: 10, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   goalLabel: { fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
   goalRightRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
+  emptyRouteBox: { borderRadius: 16, padding: 16, alignItems: 'center', marginTop: 4 },
+  featuredMapCard: {
+    height: 196,
+    borderRadius: 18,
+    overflow: 'hidden',
+    position: 'relative',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  featuredMapTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 10,
+    gap: 8,
+  },
+  featuredTagPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: 'rgba(0,0,0,0.74)',
+  },
+  featuredTagText: { color: '#ffffff', fontSize: 10, fontWeight: '800' },
+  featuredIconBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: 'rgba(0,0,0,0.74)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  featuredMapBottom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: 'rgba(0,0,0,0.72)',
+  },
+  featuredTitle: { color: '#ffffff', fontSize: 14, fontWeight: '800' },
+  featuredMeta: { color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '600', marginTop: 1 },
+  featuredDistBadge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, flexShrink: 0 },
+  featuredDistText: { fontSize: 12, fontWeight: '900' },
+  miniRoutesRow: { flexDirection: 'row', gap: 10 },
+  miniRouteCard: { flex: 1, borderRadius: 16, overflow: 'hidden' },
+  miniRouteMapWrap: { height: 96, width: '100%', position: 'relative' },
+  miniDistPill: {
+    position: 'absolute',
+    bottom: 6,
+    right: 6,
+    backgroundColor: 'rgba(0,0,0,0.74)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  miniDistText: { color: '#ffffff', fontSize: 10.5, fontWeight: '800' },
+  miniRouteInfo: { padding: 10, gap: 2 },
+  miniRouteTitle: { fontSize: 12.5, fontWeight: '800' },
   editGoalBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   editGoalText: { fontSize: 11, fontWeight: '800' },
   routeActionRight: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },

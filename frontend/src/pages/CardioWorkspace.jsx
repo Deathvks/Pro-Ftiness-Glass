@@ -145,6 +145,14 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
     return analytics.sessions;
   }, [analytics.sessions, routesFilter]);
 
+  const recentGpsRoutes = useMemo(
+    () =>
+      analytics.gpsSessions.filter(
+        (s) => s.hasGpsRoute && Array.isArray(s.path) && s.path.length >= 2
+      ),
+    [analytics.gpsSessions]
+  );
+
   const startGpsActivity = (activityId) => {
     setView?.('active-cardio', { activityId });
   };
@@ -581,6 +589,143 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                 </button>
               ))}
             </div>
+          </GlassCard>
+
+          {/* Últimas rutas GPS con foto de mapa real */}
+          <GlassCard id="tutorial-cardio-recent-routes" className="p-5 rounded-3xl">
+            <div className="flex items-center justify-between gap-2 mb-3.5">
+              <h2 className="text-sm sm:text-lg font-extrabold text-text-primary flex items-center gap-2 min-w-0 truncate">
+                <Route className="w-4 h-4 sm:w-5 sm:h-5 text-accent shrink-0" />
+                <span className="truncate">Últimas rutas GPS</span>
+              </h2>
+              {recentGpsRoutes.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setView?.('cardioRoutes')}
+                  className="text-xs font-bold text-accent hover:underline shrink-0 whitespace-nowrap"
+                >
+                  Ver todas ({recentGpsRoutes.length}) →
+                </button>
+              )}
+            </div>
+
+            {recentGpsRoutes.length === 0 ? (
+              <div className="rounded-2xl bg-black/5 dark:bg-white/5 px-4 py-6 text-center space-y-2.5">
+                <p className="text-xs sm:text-sm font-bold text-text-primary">
+                  Aún no hay recorridos con mapa GPS en {activeDiscipline.label.toLowerCase()}
+                </p>
+                <p className="text-xs text-text-secondary">
+                  Graba una salida con GPS para ver aquí tu recorrido sobre el mapa real.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setView?.('quickCardio')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent text-accent-contrast text-xs font-extrabold active:scale-95 transition-transform"
+                >
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>Iniciar ruta GPS</span>
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {(() => {
+                  const latest = recentGpsRoutes[0];
+                  const paceOrSpeed =
+                    latest.discipline === 'cycling' && latest.avgSpeedKmh > 0
+                      ? formatSpeedKmh(latest.avgSpeedKmh)
+                      : latest.paceLabel;
+                  return (
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setSelectedRoute(latest)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') setSelectedRoute(latest);
+                      }}
+                      className="relative rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 cursor-pointer group"
+                    >
+                      <RouteMapPreview path={latest.path} height={215} />
+                      <div className="absolute inset-x-0 top-0 p-3 flex items-center justify-between gap-2 z-[400] pointer-events-none">
+                        <span className="px-2.5 py-1 rounded-full bg-black/75 text-white text-[10px] font-black uppercase tracking-wider whitespace-nowrap">
+                          Última ruta · {latest.date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}
+                        </span>
+                        <div className="flex items-center gap-1.5 pointer-events-auto">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShareSession(latest);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/75 hover:bg-black/90 text-white text-[11px] font-bold whitespace-nowrap transition-colors"
+                          >
+                            <Share2 className="w-3 h-3" />
+                            <span>Compartir</span>
+                          </button>
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/75 text-white text-[11px] font-bold whitespace-nowrap">
+                            <MapIcon className="w-3 h-3" />
+                            <span>Ampliar</span>
+                          </span>
+                        </div>
+                      </div>
+                      <div className="absolute inset-x-0 bottom-0 p-3.5 pt-10 bg-gradient-to-t from-black/90 via-black/60 to-transparent z-[400] pointer-events-none">
+                        <div className="flex items-end justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm sm:text-base font-extrabold text-white truncate">
+                              {latest.name}
+                            </p>
+                            <p className="text-[11px] text-white/80 font-semibold mt-0.5 truncate">
+                              {formatDurationShort(latest.durationSeconds)} · {paceOrSpeed} · {latest.calories} kcal
+                            </p>
+                          </div>
+                          <span className="px-3 py-1 rounded-full bg-accent text-accent-contrast text-xs sm:text-sm font-black shrink-0 whitespace-nowrap shadow-md">
+                            {latest.distanceLabel}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {recentGpsRoutes.length > 1 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {recentGpsRoutes.slice(1, 3).map((session) => {
+                      const paceOrSpeed =
+                        session.discipline === 'cycling' && session.avgSpeedKmh > 0
+                          ? formatSpeedKmh(session.avgSpeedKmh)
+                          : session.paceLabel;
+                      return (
+                        <button
+                          key={session.id}
+                          type="button"
+                          onClick={() => setSelectedRoute(session)}
+                          className="text-left rounded-2xl overflow-hidden bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/5 dark:border-white/10 transition-colors group"
+                        >
+                          <div className="relative pointer-events-none">
+                            <RouteMapPreview path={session.path} height={112} />
+                            <span className="absolute bottom-2 right-2 z-[400] px-2.5 py-0.5 rounded-full bg-black/75 text-white text-[11px] font-black">
+                              {session.distanceLabel}
+                            </span>
+                          </div>
+                          <div className="p-3 flex items-center justify-between gap-2 min-w-0">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs sm:text-sm font-extrabold text-text-primary truncate group-hover:text-accent transition-colors">
+                                {session.name}
+                              </p>
+                              <p className="text-[11px] text-text-secondary truncate mt-0.5">
+                                {session.date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })} · {paceOrSpeed}
+                              </p>
+                            </div>
+                            <span className="text-[11px] font-bold text-text-muted shrink-0 whitespace-nowrap">
+                              {formatDurationShort(session.durationSeconds)}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </GlassCard>
 
           {/* Gráfico Diario / Semanal + Desglose por Disciplina */}

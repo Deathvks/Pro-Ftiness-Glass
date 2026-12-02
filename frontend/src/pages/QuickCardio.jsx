@@ -4,7 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { ChevronLeft, Clock, Flame, Play, X, Save, Search, Filter, MapPin, BookCopy, Compass, Watch, TrendingUp, RotateCcw } from 'lucide-react';
 import useAppStore from '../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
-import { CARDIO_ACTIVITIES, sortAndSplitCardioActivities } from '../data/cardioLibrary';
+import { CARDIO_ACTIVITIES, sortAndSplitCardioActivities, getCardioActivityProfile } from '../data/cardioLibrary';
 import { getCardioPopularity } from '../services/workoutService';
 import { useToast } from '../hooks/useToast';
 import GlassCard from '../components/GlassCard';
@@ -33,6 +33,14 @@ const DISTANCE_INPUT_IDS = new Set(['running', 'jogging', 'cycling', 'spinning',
 const SWIMMING_IDS = new Set(['swimming']);
 const ROWING_IDS = new Set(['rowing']);
 
+const formatPaceSeconds = (totalSec) => {
+  if (!Number.isFinite(totalSec) || totalSec <= 0 || totalSec > 7200) return null;
+  const mins = Math.floor(totalSec / 60);
+  const secs = Math.round(totalSec % 60);
+  if (secs === 60) return `${mins + 1}:00`;
+  return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+};
+
 const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) => {
   useModalLock(Boolean(activity));
   const [duration, setDuration] = useState(30);
@@ -42,7 +50,30 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
   const [swimMeters, setSwimMeters] = useState('');
   const [rpe, setRpe] = useState(0);
   const [customCalories, setCustomCalories] = useState('');
+  const [levelMode, setLevelMode] = useState('hobby');
+  const [sessionFocus, setSessionFocus] = useState('');
+  const [sessionBlock, setSessionBlock] = useState('');
+  const [boxingRounds, setBoxingRounds] = useState('');
+  const [boxingRoundMin, setBoxingRoundMin] = useState('3');
+  const [elevationMeters, setElevationMeters] = useState('');
+  const [powerWatts, setPowerWatts] = useState('');
+  const [cadenceSpm, setCadenceSpm] = useState('');
+  const [intervalRounds, setIntervalRounds] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const activityId = activity?.id || '';
+  const profile = useMemo(() => getCardioActivityProfile(activityId), [activityId]);
+
+  useEffect(() => {
+    setSessionFocus('');
+    setSessionBlock('');
+    setBoxingRounds('');
+    setBoxingRoundMin('3');
+    setElevationMeters('');
+    setPowerWatts('');
+    setCadenceSpm('');
+    setIntervalRounds('');
+  }, [activityId]);
 
   const isSwim = SWIMMING_IDS.has(activity?.id);
   const isRow = ROWING_IDS.has(activity?.id);
@@ -57,6 +88,30 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
   const parsedCustomCal = parseInt(customCalories, 10);
   const hasCustomCalories = customCalories !== '' && Number.isFinite(parsedCustomCal) && parsedCustomCal >= 0;
   const finalCalories = hasCustomCalories ? parsedCustomCal : estimatedCalories;
+
+  const liveSpecLabel = useMemo(() => {
+    const durSec = duration * 60;
+    if (durSec <= 0) return null;
+    const m = parseInt(swimMeters, 10);
+    if (isSwim && Number.isFinite(m) && m > 0) {
+      const pace = formatPaceSeconds(durSec / (m / 100));
+      return pace ? `Ritmo: ${pace} /100m` : null;
+    }
+    if (isRow && Number.isFinite(m) && m > 0) {
+      const split = formatPaceSeconds(durSec / (m / 500));
+      return split ? `Parcial: ${split} /500m` : null;
+    }
+    const km = parseFloat(String(distanceKm).replace(',', '.'));
+    if (supportsKm && Number.isFinite(km) && km > 0) {
+      if (profile.kind === 'cycling') {
+        const speed = km / (duration / 60);
+        return Number.isFinite(speed) && speed > 0 ? `Velocidad media: ${speed.toFixed(1)} km/h` : null;
+      }
+      const pace = formatPaceSeconds(durSec / km);
+      return pace ? `Ritmo: ${pace} /km` : null;
+    }
+    return null;
+  }, [duration, swimMeters, distanceKm, isSwim, isRow, supportsKm, profile.kind]);
 
   const handleLapsChange = (val) => {
     const clean = val.replace(/[^0-9]/g, '');
@@ -73,11 +128,25 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
     }
   };
 
+  const handleApplyBoxingPreset = (preset) => {
+    setBoxingRounds(String(preset.rounds));
+    setBoxingRoundMin(String(preset.roundMin));
+    const totalMin = Math.min(180, Math.max(5, preset.rounds * (preset.roundMin + preset.restMin)));
+    setDuration(totalMin);
+  };
+
   const handleSaveInternal = async () => {
     setIsSubmitting(true);
     const parsedKm = parseFloat(String(distanceKm).replace(',', '.'));
     const parsedMeters = parseInt(swimMeters, 10);
     const parsedLaps = parseInt(swimLaps, 10);
+    const parsedRounds = parseInt(boxingRounds, 10);
+    const parsedRoundMin = parseInt(boxingRoundMin, 10);
+    const parsedElev = parseInt(elevationMeters, 10);
+    const parsedWatts = parseInt(powerWatts, 10);
+    const parsedSpm = parseInt(cadenceSpm, 10);
+    const parsedIntRounds = parseInt(intervalRounds, 10);
+
     await onSave(activity, duration, finalCalories, {
       distanceKm: supportsKm && Number.isFinite(parsedKm) && parsedKm > 0 ? parsedKm : 0,
       meters: (isSwim || isRow) && Number.isFinite(parsedMeters) && parsedMeters > 0 ? parsedMeters : 0,
@@ -85,6 +154,16 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
       poolLength: isSwim ? poolLength : 0,
       rpe: rpe > 0 ? rpe : 0,
       isCustomCalories: hasCustomCalories,
+      levelMode,
+      sessionFocus: sessionFocus || '',
+      sessionBlock: levelMode === 'pro' ? sessionBlock : '',
+      boxingRounds: profile.kind === 'boxing' && levelMode === 'pro' && Number.isFinite(parsedRounds) && parsedRounds > 0 ? parsedRounds : 0,
+      boxingRoundMin: profile.kind === 'boxing' && levelMode === 'pro' && Number.isFinite(parsedRoundMin) && parsedRoundMin > 0 ? parsedRoundMin : 0,
+      elevationMeters: (profile.kind === 'distance' || profile.kind === 'cycling') && levelMode === 'pro' && Number.isFinite(parsedElev) && parsedElev > 0 ? parsedElev : 0,
+      powerWatts: profile.kind === 'cycling' && levelMode === 'pro' && Number.isFinite(parsedWatts) && parsedWatts > 0 ? parsedWatts : 0,
+      cadenceSpm: profile.kind === 'rowing' && levelMode === 'pro' && Number.isFinite(parsedSpm) && parsedSpm > 0 ? parsedSpm : 0,
+      intervalRounds: profile.kind === 'intervals' && levelMode === 'pro' && Number.isFinite(parsedIntRounds) && parsedIntRounds > 0 ? parsedIntRounds : 0,
+      liveSpecLabel: liveSpecLabel || '',
     });
     setIsSubmitting(false);
   };
@@ -258,7 +337,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
                         placeholder="Ej: 40"
                         value={swimLaps}
                         onChange={(e) => handleLapsChange(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-bg-primary/70 ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                        className="w-full px-3 py-2 rounded-xl bg-bg-primary ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
                       />
                     </div>
                     <div>
@@ -270,7 +349,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
                         placeholder="Ej: 1000"
                         value={swimMeters}
                         onChange={(e) => setSwimMeters(e.target.value.replace(/[^0-9]/g, ''))}
-                        className="w-full px-3 py-2 rounded-xl bg-bg-primary/70 ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                        className="w-full px-3 py-2 rounded-xl bg-bg-primary ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
                       />
                     </div>
                   </div>
@@ -287,7 +366,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
                     placeholder="Ej: 2000"
                     value={swimMeters}
                     onChange={(e) => setSwimMeters(e.target.value.replace(/[^0-9]/g, ''))}
-                    className="w-full px-3 py-2.5 rounded-xl bg-bg-primary/70 ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                    className="w-full px-3 py-2.5 rounded-xl bg-bg-primary ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
                   />
                 </div>
               ) : (
@@ -303,12 +382,224 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
                     placeholder="Ej: 5.5"
                     value={distanceKm}
                     onChange={(e) => setDistanceKm(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-bg-primary/70 ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                    className="w-full px-3 py-2.5 rounded-xl bg-bg-primary ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
                   />
                 </div>
               )}
             </div>
           )}
+
+          {liveSpecLabel && (
+            <div className="px-3.5 py-2 rounded-xl bg-accent/10 border border-accent/25 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-accent truncate">
+                Rendimiento calculado
+              </span>
+              <span className="text-xs font-extrabold text-text-primary shrink-0">{liveSpecLabel}</span>
+            </div>
+          )}
+
+          {/* ENFOQUE HOBBY VS PRO */}
+          <div className="bg-black/5 dark:bg-white/5 rounded-2xl p-3.5 ring-1 ring-black/5 dark:ring-white/10 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider">
+                Enfoque de sesión
+              </span>
+              <div className="inline-flex items-center p-0.5 rounded-xl bg-black/10 dark:bg-white/10 gap-1">
+                <button
+                  type="button"
+                  onClick={() => { setLevelMode('hobby'); setSessionFocus(''); setSessionBlock(''); }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${
+                    levelMode === 'hobby'
+                      ? 'bg-accent text-accent-contrast shadow-sm'
+                      : 'text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  Principiante / Hobby
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setLevelMode('pro'); setSessionFocus(''); }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${
+                    levelMode === 'pro'
+                      ? 'bg-accent text-accent-contrast shadow-sm'
+                      : 'text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  Avanzado / Pro
+                </button>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-text-secondary leading-snug">
+              {levelMode === 'pro' ? profile.proTip : profile.hobbyTip}
+            </p>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(levelMode === 'pro' ? profile.proFocuses : profile.hobbyFocuses).map((focus) => {
+                const active = sessionFocus === focus;
+                return (
+                  <button
+                    key={focus}
+                    type="button"
+                    onClick={() => setSessionFocus((prev) => (prev === focus ? '' : focus))}
+                    className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-accent text-accent-contrast'
+                        : 'bg-bg-primary text-text-secondary hover:text-text-primary ring-1 ring-black/10 dark:ring-white/10'
+                    }`}
+                  >
+                    {focus}
+                  </button>
+                );
+              })}
+            </div>
+
+            {levelMode === 'pro' && profile.kind === 'boxing' && (
+              <div className="space-y-2.5 pt-2 border-t border-black/10 dark:border-white/10">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider">
+                    Asaltos rápidos (+1 min descanso)
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(profile.roundPresets || []).map((preset) => {
+                    const isSelected = boxingRounds === String(preset.rounds) && boxingRoundMin === String(preset.roundMin);
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handleApplyBoxingPreset(preset)}
+                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap ${
+                          isSelected
+                            ? 'bg-accent text-accent-contrast'
+                            : 'bg-bg-primary text-text-secondary hover:text-text-primary ring-1 ring-black/10 dark:ring-white/10'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-text-secondary mb-1">Nº Asaltos</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="Ej. 6"
+                      value={boxingRounds}
+                      onChange={(e) => setBoxingRounds(e.target.value.replace(/[^0-9]/g, ''))}
+                      className="w-full px-3 py-2 rounded-xl bg-bg-primary ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-text-secondary mb-1">Min / asalto</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="3"
+                      value={boxingRoundMin}
+                      onChange={(e) => setBoxingRoundMin(e.target.value.replace(/[^0-9]/g, ''))}
+                      className="w-full px-3 py-2 rounded-xl bg-bg-primary ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {levelMode === 'pro' && profile.kind === 'swimming' && Array.isArray(profile.proBlocks) && (
+              <div className="space-y-1.5 pt-2 border-t border-black/10 dark:border-white/10">
+                <span className="block text-[11px] font-bold text-text-secondary uppercase tracking-wider">
+                  Bloque / Estructura
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {profile.proBlocks.map((block) => (
+                    <button
+                      key={block}
+                      type="button"
+                      onClick={() => setSessionBlock((prev) => (prev === block ? '' : block))}
+                      className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap ${
+                        sessionBlock === block
+                          ? 'bg-accent text-accent-contrast'
+                          : 'bg-bg-primary text-text-secondary hover:text-text-primary ring-1 ring-black/10 dark:ring-white/10'
+                      }`}
+                    >
+                      {block}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {levelMode === 'pro' && profile.kind === 'distance' && (
+              <div className="pt-2 border-t border-black/10 dark:border-white/10">
+                <label className="block text-[11px] font-bold text-text-secondary mb-1">Desnivel positivo (+m)</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="Ej. 180"
+                  value={elevationMeters}
+                  onChange={(e) => setElevationMeters(e.target.value.replace(/[^0-9]/g, ''))}
+                  className="w-full px-3 py-2 rounded-xl bg-bg-primary ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                />
+              </div>
+            )}
+
+            {levelMode === 'pro' && profile.kind === 'cycling' && (
+              <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-black/10 dark:border-white/10">
+                <div>
+                  <label className="block text-[11px] font-bold text-text-secondary mb-1">Potencia media (W)</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Ej. 210"
+                    value={powerWatts}
+                    onChange={(e) => setPowerWatts(e.target.value.replace(/[^0-9]/g, ''))}
+                    className="w-full px-3 py-2 rounded-xl bg-bg-primary ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-text-secondary mb-1">Desnivel (+m)</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Ej. 450"
+                    value={elevationMeters}
+                    onChange={(e) => setElevationMeters(e.target.value.replace(/[^0-9]/g, ''))}
+                    className="w-full px-3 py-2 rounded-xl bg-bg-primary ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                  />
+                </div>
+              </div>
+            )}
+
+            {levelMode === 'pro' && profile.kind === 'rowing' && (
+              <div className="pt-2 border-t border-black/10 dark:border-white/10">
+                <label className="block text-[11px] font-bold text-text-secondary mb-1">Cadencia (paladas/min)</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="Ej. 24"
+                  value={cadenceSpm}
+                  onChange={(e) => setCadenceSpm(e.target.value.replace(/[^0-9]/g, ''))}
+                  className="w-full px-3 py-2 rounded-xl bg-bg-primary ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                />
+              </div>
+            )}
+
+            {levelMode === 'pro' && profile.kind === 'intervals' && (
+              <div className="pt-2 border-t border-black/10 dark:border-white/10">
+                <label className="block text-[11px] font-bold text-text-secondary mb-1">Rondas completadas</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="Ej. 8"
+                  value={intervalRounds}
+                  onChange={(e) => setIntervalRounds(e.target.value.replace(/[^0-9]/g, ''))}
+                  className="w-full px-3 py-2 rounded-xl bg-bg-primary ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                />
+              </div>
+            )}
+          </div>
 
           {/* ESFUERZO PERCIBIDO (RPE) */}
           <div>
@@ -372,7 +663,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
                   placeholder={String(estimatedCalories)}
                   value={customCalories}
                   onChange={(e) => setCustomCalories(e.target.value.replace(/[^0-9]/g, ''))}
-                  className="w-full px-3.5 py-2.5 pr-12 rounded-xl bg-bg-primary/80 ring-1 ring-black/10 dark:ring-white/10 text-2xl font-black font-mono text-text-primary outline-none focus:ring-2 focus:ring-accent"
+                  className="w-full px-3.5 py-2.5 pr-12 rounded-xl bg-bg-primary ring-1 ring-black/10 dark:ring-white/10 text-2xl font-black font-mono text-text-primary outline-none focus:ring-2 focus:ring-accent"
                 />
                 <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-text-tertiary">
                   kcal
@@ -499,6 +790,17 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
         detailParts.push(`Distancia: ${extras.meters} m`);
       }
     }
+    if (extras.liveSpecLabel) detailParts.push(extras.liveSpecLabel);
+    if (extras.levelMode === 'pro') detailParts.push('Modo Pro');
+    if (extras.sessionFocus) detailParts.push(`Foco: ${extras.sessionFocus}`);
+    if (extras.sessionBlock) detailParts.push(`Bloque: ${extras.sessionBlock}`);
+    if (extras.boxingRounds > 0) {
+      detailParts.push(`Asaltos: ${extras.boxingRounds}×${extras.boxingRoundMin || 3} min`);
+    }
+    if (extras.elevationMeters > 0) detailParts.push(`Desnivel: +${extras.elevationMeters} m`);
+    if (extras.powerWatts > 0) detailParts.push(`Potencia: ${extras.powerWatts} W`);
+    if (extras.cadenceSpm > 0) detailParts.push(`Cadencia: ${extras.cadenceSpm} ppm`);
+    if (extras.intervalRounds > 0) detailParts.push(`Rondas: ${extras.intervalRounds}`);
     if (extras.rpe > 0) detailParts.push(`Esfuerzo ${extras.rpe}/10`);
     if (extras.isCustomCalories) detailParts.push('Calorías de reloj/manual');
 

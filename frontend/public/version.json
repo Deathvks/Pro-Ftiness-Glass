@@ -1,21 +1,21 @@
 {
-  "version": "7.19.13",
-  "releaseNotes": "Actualización v7.19.13: Cierre correcto de selectores desplegables (incluyendo el filtro de chats) al pulsar de nuevo sobre el botón.",
+  "version": "7.19.14",
+  "releaseNotes": "Actualización v7.19.14: Últimas rutas GPS con vista previa de mapa real en Km, Ritmo & Specs, inputs adaptados a tema oscuro y nuevo enfoque Principiante/Hobby vs Avanzado/Pro en Cardio Rápido (boxeo, natación, carrera, ciclismo, remo e intervalos).",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.13)",
-    "subtitle": "Tutoriales organizados por vistas y modos de la app, nuevos recorridos para Cardio y Rutas GPS, y mayor fluidez visual.",
+    "title": "Novedades Pro Fitness Glass (v7.19.14)",
+    "subtitle": "Tus últimas rutas GPS en el panel, mejor lectura en temas oscuros y nuevas opciones Hobby y Pro para cada deporte.",
     "features": [
       {
-        "title": "Tutoriales por Vistas y Modos",
-        "description": "Encuentra un espacio dedicado para explorar guías según la vista que uses: Vista Normal o Modo Runner / Cardio."
+        "title": "Últimas Rutas con Mapa Real",
+        "description": "En Km, Ritmo & Specs ahora ves tus últimas salidas GPS con su recorrido real sobre el mapa, métricas clave, ampliar y compartir."
       },
       {
-        "title": "Nuevos Tours en Cardio y Rutas GPS",
-        "description": "Aprende paso a paso a sacar partido a tus métricas semanales, filtros por disciplina y tarjetas de rutas GPS."
+        "title": "Actividades Modo Hobby y Pro",
+        "description": "Adapta boxeo, natación, running, ciclismo o remo con asaltos, estilos, ritmo automático (/100m, /km, /500m), desnivel o potencia."
       },
       {
-        "title": "Desplazamiento y Fluidez Mejorados",
-        "description": "Los tutoriales interactivos enfocan automáticamente cada elemento en pantalla y los listados y filtros responden con mayor suavidad."
+        "title": "Campos Oscuros Corregidos",
+        "description": "Distancia en kilómetros, largos y calorías personalizadas se integran con contraste limpio en todos los temas oscuros."
       }
     ]
   }

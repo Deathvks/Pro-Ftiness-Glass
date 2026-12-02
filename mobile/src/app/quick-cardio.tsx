@@ -17,7 +17,15 @@ import { SelectModal } from '@/components/ui/SelectModal';
 import { TourTarget } from '@/components/tutorials/TourTarget';
 import { SwipeableBottomSheet, getAppleSheetCardStyle } from '@/components/ui/SwipeableBottomSheet';
 import { getAppleCardSurfaceStyle, shouldUseContentGlass } from '@/constants/theme';
-import { CARDIO_ACTIVITIES, CARDIO_INTENSITIES, sortAndSplitCardioActivities, type CardioActivity, type CardioPopularityStats } from '@/data/cardioActivities';
+import {
+  CARDIO_ACTIVITIES,
+  CARDIO_INTENSITIES,
+  sortAndSplitCardioActivities,
+  getCardioActivityProfile,
+  type BoxingRoundPreset,
+  type CardioActivity,
+  type CardioPopularityStats,
+} from '@/data/cardioActivities';
 import { useAppColors } from '@/hooks/useAppColors';
 import { useToast } from '@/hooks/useToast';
 import useAppStore from '@/store/useAppStore';
@@ -43,6 +51,14 @@ interface ActivitySheetProps {
   onStartGPS: () => void;
 }
 
+function formatPaceSeconds(totalSec: number): string | null {
+  if (!Number.isFinite(totalSec) || totalSec <= 0 || totalSec > 7200) return null;
+  const mins = Math.floor(totalSec / 60);
+  const secs = Math.round(totalSec % 60);
+  if (secs === 60) return `${mins + 1}:00`;
+  return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+}
+
 function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }: ActivitySheetProps) {
   const initialMinutes = useRef(30).current;
   const [minutes, setMinutes] = useState(initialMinutes);
@@ -52,12 +68,34 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
   const [swimMeters, setSwimMeters] = useState('');
   const [rpe, setRpe] = useState(0);
   const [customCalories, setCustomCalories] = useState('');
+  const [levelMode, setLevelMode] = useState<'hobby' | 'pro'>('hobby');
+  const [sessionFocus, setSessionFocus] = useState('');
+  const [sessionBlock, setSessionBlock] = useState('');
+  const [boxingRounds, setBoxingRounds] = useState('');
+  const [boxingRoundMin, setBoxingRoundMin] = useState('3');
+  const [elevationMeters, setElevationMeters] = useState('');
+  const [powerWatts, setPowerWatts] = useState('');
+  const [cadenceSpm, setCadenceSpm] = useState('');
+  const [intervalRounds, setIntervalRounds] = useState('');
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme);
   const isDark = !['light', 'ocean', 'desert'].includes(theme);
+  const inputBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)';
   const primaryText = getContrastTextColor(colors.tint);
   const saveText = activity.hasGPS ? colors.text : primaryText;
   const Icon = activity.icon;
+  const profile = useMemo(() => getCardioActivityProfile(activity.id), [activity.id]);
+
+  useEffect(() => {
+    setSessionFocus('');
+    setSessionBlock('');
+    setBoxingRounds('');
+    setBoxingRoundMin('3');
+    setElevationMeters('');
+    setPowerWatts('');
+    setCadenceSpm('');
+    setIntervalRounds('');
+  }, [activity.id]);
 
   const isSwim = SWIMMING_IDS.has(activity.id);
   const isRow = ROWING_IDS.has(activity.id);
@@ -65,6 +103,30 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
   const estimatedCalories = estimateCardioCalories(activity.mets, weight, minutes * 60);
   const parsedCustomCal = parseInt(customCalories, 10);
   const hasCustomCal = customCalories !== '' && Number.isFinite(parsedCustomCal) && parsedCustomCal >= 0;
+
+  const liveSpecLabel = useMemo(() => {
+    const durSec = minutes * 60;
+    if (durSec <= 0) return null;
+    const m = parseInt(swimMeters, 10);
+    if (isSwim && Number.isFinite(m) && m > 0) {
+      const pace = formatPaceSeconds(durSec / (m / 100));
+      return pace ? `Ritmo: ${pace} /100m` : null;
+    }
+    if (isRow && Number.isFinite(m) && m > 0) {
+      const split = formatPaceSeconds(durSec / (m / 500));
+      return split ? `Parcial: ${split} /500m` : null;
+    }
+    const km = parseFloat(distanceKm.replace(',', '.'));
+    if (supportsKm && Number.isFinite(km) && km > 0) {
+      if (profile.kind === 'cycling') {
+        const speed = km / (minutes / 60);
+        return Number.isFinite(speed) && speed > 0 ? `Velocidad media: ${speed.toFixed(1)} km/h` : null;
+      }
+      const pace = formatPaceSeconds(durSec / km);
+      return pace ? `Ritmo: ${pace} /km` : null;
+    }
+    return null;
+  }, [minutes, swimMeters, distanceKm, isSwim, isRow, supportsKm, profile.kind]);
 
   const handleLapsChange = (val: string) => {
     const clean = val.replace(/[^0-9]/g, '');
@@ -79,10 +141,24 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
     if (Number.isFinite(n) && n > 0) setSwimMeters(String(n * nextLen));
   };
 
+  const handleApplyBoxingPreset = (preset: BoxingRoundPreset) => {
+    setBoxingRounds(String(preset.rounds));
+    setBoxingRoundMin(String(preset.roundMin));
+    const totalMin = Math.min(180, Math.max(5, preset.rounds * (preset.roundMin + preset.restMin)));
+    setMinutes(totalMin);
+  };
+
   const handleConfirmSave = () => {
     const parsedKm = parseFloat(distanceKm.replace(',', '.'));
     const parsedMeters = parseInt(swimMeters, 10);
     const parsedLaps = parseInt(swimLaps, 10);
+    const parsedRounds = parseInt(boxingRounds, 10);
+    const parsedRoundMin = parseInt(boxingRoundMin, 10);
+    const parsedElev = parseInt(elevationMeters, 10);
+    const parsedWatts = parseInt(powerWatts, 10);
+    const parsedSpm = parseInt(cadenceSpm, 10);
+    const parsedIntRounds = parseInt(intervalRounds, 10);
+
     onSave(minutes, {
       distanceKm: supportsKm && Number.isFinite(parsedKm) && parsedKm > 0 ? parsedKm : 0,
       meters: (isSwim || isRow) && Number.isFinite(parsedMeters) && parsedMeters > 0 ? parsedMeters : 0,
@@ -90,6 +166,16 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
       poolLength: isSwim ? poolLength : 0,
       rpe: rpe > 0 ? rpe : 0,
       customCalories: hasCustomCal ? parsedCustomCal : undefined,
+      levelMode,
+      sessionFocus: sessionFocus || undefined,
+      sessionBlock: levelMode === 'pro' && sessionBlock ? sessionBlock : undefined,
+      boxingRounds: profile.kind === 'boxing' && levelMode === 'pro' && Number.isFinite(parsedRounds) && parsedRounds > 0 ? parsedRounds : undefined,
+      boxingRoundMin: profile.kind === 'boxing' && levelMode === 'pro' && Number.isFinite(parsedRoundMin) && parsedRoundMin > 0 ? parsedRoundMin : undefined,
+      elevationMeters: (profile.kind === 'distance' || profile.kind === 'cycling') && levelMode === 'pro' && Number.isFinite(parsedElev) && parsedElev > 0 ? parsedElev : undefined,
+      powerWatts: profile.kind === 'cycling' && levelMode === 'pro' && Number.isFinite(parsedWatts) && parsedWatts > 0 ? parsedWatts : undefined,
+      cadenceSpm: profile.kind === 'rowing' && levelMode === 'pro' && Number.isFinite(parsedSpm) && parsedSpm > 0 ? parsedSpm : undefined,
+      intervalRounds: profile.kind === 'intervals' && levelMode === 'pro' && Number.isFinite(parsedIntRounds) && parsedIntRounds > 0 ? parsedIntRounds : undefined,
+      liveSpecLabel: liveSpecLabel || undefined,
     });
   };
 
@@ -189,7 +275,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
                       placeholderTextColor={colors.textMuted}
                       value={swimLaps}
                       onChangeText={handleLapsChange}
-                      style={[styles.smallInput, { color: colors.text, borderColor: colors.border }]}
+                      style={[styles.smallInput, { color: colors.text, borderColor: colors.border, backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}
                     />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -200,7 +286,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
                       placeholderTextColor={colors.textMuted}
                       value={swimMeters}
                       onChangeText={val => setSwimMeters(val.replace(/[^0-9]/g, ''))}
-                      style={[styles.smallInput, { color: colors.text, borderColor: colors.border }]}
+                      style={[styles.smallInput, { color: colors.text, borderColor: colors.border, backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}
                     />
                   </View>
                 </View>
@@ -214,7 +300,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
                   placeholderTextColor={colors.textMuted}
                   value={swimMeters}
                   onChangeText={val => setSwimMeters(val.replace(/[^0-9]/g, ''))}
-                  style={[styles.smallInput, { color: colors.text, borderColor: colors.border }]}
+                  style={[styles.smallInput, { color: colors.text, borderColor: colors.border, backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}
                 />
               </View>
             ) : (
@@ -226,12 +312,275 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
                   placeholderTextColor={colors.textMuted}
                   value={distanceKm}
                   onChangeText={setDistanceKm}
-                  style={[styles.smallInput, { color: colors.text, borderColor: colors.border }]}
+                  style={[styles.smallInput, { color: colors.text, borderColor: colors.border, backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}
                 />
               </View>
             )}
           </View>
         )}
+
+        {liveSpecLabel ? (
+          <View
+            style={[
+              styles.metricCard,
+              {
+                backgroundColor: colors.tint + '18',
+                borderColor: colors.tint + '44',
+                borderWidth: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingVertical: 10,
+              },
+            ]}
+          >
+            <Text style={{ fontSize: 11, fontWeight: '800', color: colors.tint, textTransform: 'uppercase' }}>
+              Rendimiento calculado
+            </Text>
+            <Text style={{ fontSize: 13, fontWeight: '900', color: colors.text }}>{liveSpecLabel}</Text>
+          </View>
+        ) : null}
+
+        <View style={[styles.metricCard, { backgroundColor: colors.card, gap: 10 }, getAppleSheetCardStyle(isDark, 16, theme)]}>
+          <View style={[styles.spreadRow, { gap: 8, flexWrap: 'wrap' }]}>
+            <Text style={[styles.secondary, { color: colors.textSecondary, fontWeight: '700' }]} numberOfLines={1}>
+              Enfoque de sesión
+            </Text>
+            <View style={{ flexDirection: 'row', backgroundColor: inputBg, borderRadius: 10, padding: 3, gap: 4 }}>
+              <TouchableOpacity
+                onPress={() => {
+                  setLevelMode('hobby');
+                  setSessionFocus('');
+                  setSessionBlock('');
+                }}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 8,
+                  backgroundColor: levelMode === 'hobby' ? colors.tint : 'transparent',
+                }}
+              >
+                <Text
+                  style={{ fontSize: 11, fontWeight: '800', color: levelMode === 'hobby' ? primaryText : colors.textSecondary }}
+                  numberOfLines={1}
+                >
+                  Principiante / Hobby
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => {
+                  setLevelMode('pro');
+                  setSessionFocus('');
+                }}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 8,
+                  backgroundColor: levelMode === 'pro' ? colors.tint : 'transparent',
+                }}
+              >
+                <Text
+                  style={{ fontSize: 11, fontWeight: '800', color: levelMode === 'pro' ? primaryText : colors.textSecondary }}
+                  numberOfLines={1}
+                >
+                  Avanzado / Pro
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <Text style={{ fontSize: 12, color: colors.textSecondary, lineHeight: 17 }}>
+            {levelMode === 'pro' ? profile.proTip : profile.hobbyTip}
+          </Text>
+
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {(levelMode === 'pro' ? profile.proFocuses : profile.hobbyFocuses).map(focus => {
+              const active = sessionFocus === focus;
+              return (
+                <TouchableOpacity
+                  key={focus}
+                  onPress={() => setSessionFocus(prev => (prev === focus ? '' : focus))}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 7,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    borderColor: active ? colors.tint : colors.border,
+                    backgroundColor: active ? colors.tint : inputBg,
+                  }}
+                >
+                  <Text
+                    style={{ fontSize: 11, fontWeight: '800', color: active ? primaryText : colors.text }}
+                    numberOfLines={1}
+                  >
+                    {focus}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {levelMode === 'pro' && profile.kind === 'boxing' && (
+            <View style={{ gap: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase' }}>
+                Asaltos rápidos (+1 min descanso)
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {(profile.roundPresets || []).map(preset => {
+                  const isSelected = boxingRounds === String(preset.rounds) && boxingRoundMin === String(preset.roundMin);
+                  return (
+                    <TouchableOpacity
+                      key={preset.id}
+                      onPress={() => handleApplyBoxingPreset(preset)}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 7,
+                        borderRadius: 10,
+                        borderWidth: 1,
+                        borderColor: isSelected ? colors.tint : colors.border,
+                        backgroundColor: isSelected ? colors.tint : inputBg,
+                      }}
+                    >
+                      <Text
+                        style={{ fontSize: 11, fontWeight: '800', color: isSelected ? primaryText : colors.text }}
+                        numberOfLines={1}
+                      >
+                        {preset.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>Nº Asaltos</Text>
+                  <TextInput
+                    keyboardType="number-pad"
+                    placeholder="Ej. 6"
+                    placeholderTextColor={colors.textMuted}
+                    value={boxingRounds}
+                    onChangeText={val => setBoxingRounds(val.replace(/[^0-9]/g, ''))}
+                    style={[styles.smallInput, { backgroundColor: inputBg, color: colors.text, borderColor: colors.border }]}
+                  />
+                </View>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>Min / asalto</Text>
+                  <TextInput
+                    keyboardType="number-pad"
+                    placeholder="3"
+                    placeholderTextColor={colors.textMuted}
+                    value={boxingRoundMin}
+                    onChangeText={val => setBoxingRoundMin(val.replace(/[^0-9]/g, ''))}
+                    style={[styles.smallInput, { backgroundColor: inputBg, color: colors.text, borderColor: colors.border }]}
+                  />
+                </View>
+              </View>
+            </View>
+          )}
+
+          {levelMode === 'pro' && profile.kind === 'swimming' && Array.isArray(profile.proBlocks) && (
+            <View style={{ gap: 8, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase' }}>
+                Bloque / Estructura
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {profile.proBlocks.map(block => {
+                  const active = sessionBlock === block;
+                  return (
+                    <TouchableOpacity
+                      key={block}
+                      onPress={() => setSessionBlock(prev => (prev === block ? '' : block))}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 7,
+                        borderRadius: 10,
+                        borderWidth: 1,
+                        borderColor: active ? colors.tint : colors.border,
+                        backgroundColor: active ? colors.tint : inputBg,
+                      }}
+                    >
+                      <Text
+                        style={{ fontSize: 11, fontWeight: '800', color: active ? primaryText : colors.text }}
+                        numberOfLines={1}
+                      >
+                        {block}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
+          {levelMode === 'pro' && profile.kind === 'distance' && (
+            <View style={{ gap: 4, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>Desnivel positivo (+m)</Text>
+              <TextInput
+                keyboardType="number-pad"
+                placeholder="Ej. 180"
+                placeholderTextColor={colors.textMuted}
+                value={elevationMeters}
+                onChangeText={val => setElevationMeters(val.replace(/[^0-9]/g, ''))}
+                style={[styles.smallInput, { backgroundColor: inputBg, color: colors.text, borderColor: colors.border }]}
+              />
+            </View>
+          )}
+
+          {levelMode === 'pro' && profile.kind === 'cycling' && (
+            <View style={{ flexDirection: 'row', gap: 8, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>Potencia media (W)</Text>
+                <TextInput
+                  keyboardType="number-pad"
+                  placeholder="Ej. 210"
+                  placeholderTextColor={colors.textMuted}
+                  value={powerWatts}
+                  onChangeText={val => setPowerWatts(val.replace(/[^0-9]/g, ''))}
+                  style={[styles.smallInput, { backgroundColor: inputBg, color: colors.text, borderColor: colors.border }]}
+                />
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>Desnivel (+m)</Text>
+                <TextInput
+                  keyboardType="number-pad"
+                  placeholder="Ej. 450"
+                  placeholderTextColor={colors.textMuted}
+                  value={elevationMeters}
+                  onChangeText={val => setElevationMeters(val.replace(/[^0-9]/g, ''))}
+                  style={[styles.smallInput, { backgroundColor: inputBg, color: colors.text, borderColor: colors.border }]}
+                />
+              </View>
+            </View>
+          )}
+
+          {levelMode === 'pro' && profile.kind === 'rowing' && (
+            <View style={{ gap: 4, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>Cadencia (paladas/min)</Text>
+              <TextInput
+                keyboardType="number-pad"
+                placeholder="Ej. 24"
+                placeholderTextColor={colors.textMuted}
+                value={cadenceSpm}
+                onChangeText={val => setCadenceSpm(val.replace(/[^0-9]/g, ''))}
+                style={[styles.smallInput, { backgroundColor: inputBg, color: colors.text, borderColor: colors.border }]}
+              />
+            </View>
+          )}
+
+          {levelMode === 'pro' && profile.kind === 'intervals' && (
+            <View style={{ gap: 4, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>Rondas completadas</Text>
+              <TextInput
+                keyboardType="number-pad"
+                placeholder="Ej. 8"
+                placeholderTextColor={colors.textMuted}
+                value={intervalRounds}
+                onChangeText={val => setIntervalRounds(val.replace(/[^0-9]/g, ''))}
+                style={[styles.smallInput, { backgroundColor: inputBg, color: colors.text, borderColor: colors.border }]}
+              />
+            </View>
+          )}
+        </View>
 
         <View style={[styles.metricCard, { backgroundColor: colors.card, gap: 8 }, getAppleSheetCardStyle(isDark, 16, theme)]}>
           <View style={styles.spreadRow}>
@@ -295,7 +644,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
                 placeholderTextColor={colors.textMuted}
                 value={customCalories}
                 onChangeText={val => setCustomCalories(val.replace(/[^0-9]/g, ''))}
-                style={[styles.smallInput, { color: colors.text, borderColor: colors.border, fontSize: 20, fontWeight: '800', paddingRight: 48 }]}
+                style={[styles.smallInput, { backgroundColor: inputBg, color: colors.text, borderColor: colors.border, fontSize: 20, fontWeight: '800', paddingRight: 48 }]}
               />
               <Text style={{ position: 'absolute', right: 12, top: 13, fontSize: 12, fontWeight: '700', color: colors.textSecondary }}>
                 kcal

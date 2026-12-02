@@ -87,6 +87,16 @@ export interface CardioManualExtras {
   poolLength?: number;
   rpe?: number;
   customCalories?: number;
+  levelMode?: 'hobby' | 'pro';
+  sessionFocus?: string;
+  sessionBlock?: string;
+  boxingRounds?: number;
+  boxingRoundMin?: number;
+  elevationMeters?: number;
+  powerWatts?: number;
+  cadenceSpm?: number;
+  intervalRounds?: number;
+  liveSpecLabel?: string;
 }
 
 export function cardioWorkoutPayload(
@@ -105,6 +115,17 @@ export function cardioWorkoutPayload(
       detailParts.push(`Distancia: ${extras.meters} m`);
     }
   }
+  if (extras?.liveSpecLabel) detailParts.push(extras.liveSpecLabel);
+  if (extras?.levelMode === 'pro') detailParts.push('Modo Pro');
+  if (extras?.sessionFocus) detailParts.push(`Foco: ${extras.sessionFocus}`);
+  if (extras?.sessionBlock) detailParts.push(`Bloque: ${extras.sessionBlock}`);
+  if (extras?.boxingRounds && extras.boxingRounds > 0) {
+    detailParts.push(`Asaltos: ${extras.boxingRounds}×${extras.boxingRoundMin || 3} min`);
+  }
+  if (extras?.elevationMeters && extras.elevationMeters > 0) detailParts.push(`Desnivel: +${extras.elevationMeters} m`);
+  if (extras?.powerWatts && extras.powerWatts > 0) detailParts.push(`Potencia: ${extras.powerWatts} W`);
+  if (extras?.cadenceSpm && extras.cadenceSpm > 0) detailParts.push(`Cadencia: ${extras.cadenceSpm} ppm`);
+  if (extras?.intervalRounds && extras.intervalRounds > 0) detailParts.push(`Rondas: ${extras.intervalRounds}`);
   if (extras?.rpe && extras.rpe > 0) detailParts.push(`Esfuerzo ${extras.rpe}/10`);
   if (extras?.customCalories !== undefined && Number.isFinite(extras.customCalories) && extras.customCalories >= 0) {
     detailParts.push(`Calorías de reloj/manual`);

@@ -360,3 +360,94 @@ export function sortAndSplitCardioActivities(
     totalCommunitySessions,
   };
 }
+
+export interface BoxingRoundPreset {
+  id: string;
+  label: string;
+  rounds: number;
+  roundMin: number;
+  restMin: number;
+}
+
+export interface CardioActivityProfile {
+  kind: 'boxing' | 'swimming' | 'distance' | 'cycling' | 'rowing' | 'intervals' | 'mind';
+  hobbyTip: string;
+  proTip: string;
+  hobbyFocuses: string[];
+  proFocuses: string[];
+  proBlocks?: string[];
+  roundPresets?: BoxingRoundPreset[];
+}
+
+export const CARDIO_PRO_PROFILES: Record<CardioActivityProfile['kind'], CardioActivityProfile> = {
+  boxing: {
+    kind: 'boxing',
+    hobbyTip: 'Combos básicos a tu ritmo con pausas de 1 min cuando lo necesites.',
+    proTip: 'Configura asaltos + descanso y guarda el foco técnico de combate.',
+    hobbyFocuses: ['Saco libre · Hobby', 'Sombra técnica', 'Clase dirigida'],
+    proFocuses: ['Saco pesado', 'Manoplas / Paos', 'Sparring', 'Sombra táctica', 'Mixto'],
+    roundPresets: [
+      { id: '4x2', label: '4 × 2 min', rounds: 4, roundMin: 2, restMin: 1 },
+      { id: '6x3', label: '6 × 3 min', rounds: 6, roundMin: 3, restMin: 1 },
+      { id: '8x3', label: '8 × 3 min', rounds: 8, roundMin: 3, restMin: 1 },
+      { id: '12x3', label: '12 × 3 min', rounds: 12, roundMin: 3, restMin: 1 },
+      { id: '5x5', label: '5 × 5 MMA', rounds: 5, roundMin: 5, restMin: 1 },
+    ],
+  },
+  swimming: {
+    kind: 'swimming',
+    hobbyTip: 'Nada continuo sin mirar el reloj o alterna braza y crol.',
+    proTip: 'Calcula tu ritmo /100m exacto y registra estilo y bloque de trabajo.',
+    hobbyFocuses: ['Libre / Suave', 'Braza cómoda', 'Crol continuo', 'Espalda'],
+    proFocuses: ['Crol', 'Braza', 'Espalda', 'Mariposa', 'Estilos (IM)'],
+    proBlocks: ['Continuo', 'Series velocidad', 'Técnica / Pull'],
+  },
+  distance: {
+    kind: 'distance',
+    hobbyTip: 'Ritmo cómodo donde puedas mantener una frase hablando (Zona 2).',
+    proTip: 'Anota zona de entreno, desnivel positivo y revisa tu ritmo medio/km.',
+    hobbyFocuses: ['Rodaje cómodo', 'CaCo (Caminar+Correr)', 'Recuperación'],
+    proFocuses: ['Rodaje Z2', 'Tempo / Umbral', 'Series / Fartlek', 'Tirada larga', 'Cuestas'],
+  },
+  cycling: {
+    kind: 'cycling',
+    hobbyTip: 'Cadencia ágil sin forzar rodillas; prioriza constancia sobre velocidad.',
+    proTip: 'Registra potencia media (W), desnivel positivo o cadencia objetivo.',
+    hobbyFocuses: ['Paseo / Llano', 'Ruta recreativa', 'Clase dirigida'],
+    proFocuses: ['Fondo Z2', 'Puerto / Desnivel', 'Umbral FTP', 'Intervalos HIIT'],
+  },
+  rowing: {
+    kind: 'rowing',
+    hobbyTip: 'Empuja primero con piernas antes de tirar con espalda y brazos.',
+    proTip: 'Controla tu parcial /500m automático y ritmo de paladas por minuto.',
+    hobbyFocuses: ['Remo continuo', 'Técnica suave'],
+    proFocuses: ['Test 2K / Serie', 'Fondo aeróbico', 'Potencia / Sprints'],
+  },
+  intervals: {
+    kind: 'intervals',
+    hobbyTip: 'Alterna esfuerzo y descanso a tu ritmo sin llegar al fallo en las primeras rondas.',
+    proTip: 'Elige tu protocolo de intervalos y registra las rondas completadas.',
+    hobbyFocuses: ['Circuito a tu aire', 'Tabata suave', 'Full Body'],
+    proFocuses: ['Tabata 20s/10s', '30s ON / 30s OFF', '45s ON / 15s OFF', 'EMOM 1 min'],
+  },
+  mind: {
+    kind: 'mind',
+    hobbyTip: 'Respira profundo y busca sensaciones agradables sin forzar rangos.',
+    proTip: 'Especifica la orientación principal de la sesión y su exigencia.',
+    hobbyFocuses: ['Relajación y calma', 'Espalda y cadera', 'Post-entreno'],
+    proFocuses: ['Flow dinámico', 'Core profundo', 'Movilidad activa', 'Restaurativo'],
+  },
+};
+
+export function getCardioActivityProfile(activityId: string): CardioActivityProfile {
+  if (activityId === 'boxing') return CARDIO_PRO_PROFILES.boxing;
+  if (activityId === 'swimming') return CARDIO_PRO_PROFILES.swimming;
+  if (['running', 'jogging', 'walking', 'hiking'].includes(activityId)) return CARDIO_PRO_PROFILES.distance;
+  if (['cycling', 'spinning', 'elliptical', 'stairs'].includes(activityId)) return CARDIO_PRO_PROFILES.cycling;
+  if (activityId === 'rowing') return CARDIO_PRO_PROFILES.rowing;
+  if (['hiit', 'jump_rope', 'burpees', 'jumping_jacks', 'mountain_climbers', 'dance'].includes(activityId)) {
+    return CARDIO_PRO_PROFILES.intervals;
+  }
+  if (['yoga', 'pilates', 'mobility', 'breathwork'].includes(activityId)) return CARDIO_PRO_PROFILES.mind;
+  return CARDIO_PRO_PROFILES.intervals;
+}
