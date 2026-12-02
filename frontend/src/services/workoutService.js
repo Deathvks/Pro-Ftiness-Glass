@@ -15,6 +15,10 @@ export const logWorkout = (workoutData) => {
     return apiClient('/workouts', { body: workoutData, method: 'POST' });
 };
 
+export const getCardioPopularity = () => {
+    return apiClient('/workouts/cardio-popularity');
+};
+
 export const deleteWorkout = (workoutId) => {
     return apiClient(`/workouts/${workoutId}`, { method: 'DELETE' });
 };

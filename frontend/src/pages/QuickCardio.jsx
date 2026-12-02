@@ -1,10 +1,11 @@
 /* frontend/src/pages/QuickCardio.jsx */
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { ChevronLeft, Clock, Flame, Play, X, Save, Search, Filter, MapPin, BookCopy, Compass } from 'lucide-react';
+import { ChevronLeft, Clock, Flame, Play, X, Save, Search, Filter, MapPin, BookCopy, Compass, Watch, TrendingUp, RotateCcw } from 'lucide-react';
 import useAppStore from '../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
-import { CARDIO_ACTIVITIES } from '../data/cardioLibrary';
+import { CARDIO_ACTIVITIES, sortAndSplitCardioActivities } from '../data/cardioLibrary';
+import { getCardioPopularity } from '../services/workoutService';
 import { useToast } from '../hooks/useToast';
 import GlassCard from '../components/GlassCard';
 import Spinner from '../components/Spinner';
@@ -37,6 +38,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
   const [swimLaps, setSwimLaps] = useState('');
   const [swimMeters, setSwimMeters] = useState('');
   const [rpe, setRpe] = useState(0);
+  const [customCalories, setCustomCalories] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isSwim = SWIMMING_IDS.has(activity?.id);
@@ -48,6 +50,10 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
     const hours = duration / 60;
     return Math.round(activity.mets * currentWeight * hours);
   }, [activity, duration, currentWeight]);
+
+  const parsedCustomCal = parseInt(customCalories, 10);
+  const hasCustomCalories = customCalories !== '' && Number.isFinite(parsedCustomCal) && parsedCustomCal >= 0;
+  const finalCalories = hasCustomCalories ? parsedCustomCal : estimatedCalories;
 
   const handleLapsChange = (val) => {
     const clean = val.replace(/[^0-9]/g, '');
@@ -69,12 +75,13 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
     const parsedKm = parseFloat(String(distanceKm).replace(',', '.'));
     const parsedMeters = parseInt(swimMeters, 10);
     const parsedLaps = parseInt(swimLaps, 10);
-    await onSave(activity, duration, estimatedCalories, {
+    await onSave(activity, duration, finalCalories, {
       distanceKm: supportsKm && Number.isFinite(parsedKm) && parsedKm > 0 ? parsedKm : 0,
       meters: (isSwim || isRow) && Number.isFinite(parsedMeters) && parsedMeters > 0 ? parsedMeters : 0,
       laps: isSwim && Number.isFinite(parsedLaps) && parsedLaps > 0 ? parsedLaps : 0,
       poolLength: isSwim ? poolLength : 0,
       rpe: rpe > 0 ? rpe : 0,
+      isCustomCalories: hasCustomCalories,
     });
     setIsSubmitting(false);
   };
@@ -90,22 +97,34 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
       <div className="absolute inset-0" onClick={onClose} />
       <GlassCard className="glass w-full max-w-md p-0 flex flex-col max-h-[90vh] overflow-hidden shadow-2xl animate-[slide-up_0.3s_ease-out] relative rounded-[32px] border-none ring-1 ring-black/5 dark:ring-white/10 z-10 bg-bg-primary">
 
-        <div className="relative p-6 sm:p-8 pb-4 shrink-0 bg-black/5 dark:bg-white/5 rounded-t-[32px]">
+        <div className="relative h-44 sm:h-48 shrink-0 overflow-hidden rounded-t-[32px] bg-black/20">
+          {activity.image && (
+            <img
+              src={activity.image}
+              alt={activity.name}
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
           <button
             onClick={onClose}
-            className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-text-primary transition-colors z-10"
+            className="absolute top-4 right-4 p-2 rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-md transition-colors z-10"
           >
-            <X size={20} className="sm:w-6 sm:h-6" />
+            <X size={20} />
           </button>
 
-          <div className="flex flex-col items-center mb-2">
-            <div className={`p-4 rounded-[20px] mb-4 ${activity.bg} ${activity.color} shadow-lg ring-1 ring-black/5 dark:ring-white/10`}>
-              <activity.icon size={40} strokeWidth={1.5} />
+          <div className="relative z-10 h-full flex flex-col justify-end p-5 sm:p-6">
+            <div className="flex items-center gap-3">
+              <div className={`p-3 rounded-2xl ${activity.bg} ${activity.color} backdrop-blur-md ring-1 ring-white/20 shadow-lg shrink-0`}>
+                <activity.icon size={24} strokeWidth={1.8} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-white/85 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-sm mb-1">
+                  Intensidad: {activity.intensity}
+                </span>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight truncate">{activity.name}</h2>
+              </div>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-center text-text-primary tracking-tight">{activity.name}</h2>
-            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-text-secondary mt-2 px-3 py-1.5 rounded-md bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10">
-              Intensidad: {activity.intensity}
-            </span>
           </div>
         </div>
 
@@ -300,18 +319,53 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
             </div>
           </div>
 
-          {/* SECCIÓN QUEMA DE CALORÍAS */}
-          <div className="bg-black/5 dark:bg-white/5 rounded-[24px] p-5 ring-1 ring-black/5 dark:ring-white/10 flex items-center justify-between shadow-inner">
-            <div>
-              <span className="text-[10px] sm:text-xs font-bold text-text-secondary uppercase tracking-wider block mb-1">Estimación</span>
-              <div className="text-3xl font-black text-text-primary flex items-baseline gap-1.5 font-mono tracking-tighter">
-                {estimatedCalories}
-                <span className="text-xs font-bold text-text-tertiary mb-1">kcal</span>
+          {/* SECCIÓN QUEMA DE CALORÍAS (ESTIMADA O RELOJ) */}
+          <div className="bg-black/5 dark:bg-white/5 rounded-[24px] p-4 sm:p-5 ring-1 ring-black/5 dark:ring-white/10 space-y-3 shadow-inner">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Watch size={15} className="text-accent shrink-0" />
+                <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider truncate">
+                  Calorías (reloj / manual)
+                </span>
+              </div>
+              {hasCustomCalories ? (
+                <button
+                  type="button"
+                  onClick={() => setCustomCalories('')}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-accent hover:underline shrink-0 whitespace-nowrap"
+                >
+                  <RotateCcw size={12} />
+                  <span>Usar ~{estimatedCalories}</span>
+                </button>
+              ) : (
+                <span className="text-[11px] font-bold text-text-muted shrink-0 whitespace-nowrap">
+                  Estimado: ~{estimatedCalories} kcal
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="relative flex-1 min-w-0">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  placeholder={String(estimatedCalories)}
+                  value={customCalories}
+                  onChange={(e) => setCustomCalories(e.target.value.replace(/[^0-9]/g, ''))}
+                  className="w-full px-3.5 py-2.5 pr-12 rounded-xl bg-bg-primary/80 ring-1 ring-black/10 dark:ring-white/10 text-2xl font-black font-mono text-text-primary outline-none focus:ring-2 focus:ring-accent"
+                />
+                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-text-tertiary">
+                  kcal
+                </span>
+              </div>
+              <div className={`p-3 rounded-[16px] ${activity.bg} ring-1 ring-black/5 dark:ring-white/10 shrink-0`}>
+                <Flame size={26} className={`${activity.color}`} strokeWidth={1.6} />
               </div>
             </div>
-            <div className={`p-3 rounded-[16px] ${activity.bg} ring-1 ring-black/5 dark:ring-white/10`}>
-                <Flame size={32} className={`${activity.color}`} strokeWidth={1.5} />
-            </div>
+            <p className="text-[11px] text-text-muted">
+              Déjalo vacío para guardar la estimación automática ({estimatedCalories} kcal) o introduce el dato exacto de tu reloj.
+            </p>
           </div>
         </div>
 
@@ -340,11 +394,14 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
   );
 };
 
+const POPULARITY_CACHE_KEY = 'pfg_cardio_popularity_v1';
+
 const QuickCardio = ({ onBack, setView, embedded = false }) => {
   const { addToast } = useToast();
-  const { userProfile, bodyWeightLog, fetchInitialData, logWorkout } = useAppStore(useShallow(state => ({
+  const { userProfile, bodyWeightLog, workoutLog, fetchInitialData, logWorkout } = useAppStore(useShallow(state => ({
     userProfile: state.userProfile,
     bodyWeightLog: state.bodyWeightLog,
+    workoutLog: state.workoutLog,
     fetchInitialData: state.fetchInitialData,
     logWorkout: state.logWorkout
   })));
@@ -352,8 +409,30 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
   const [selectedActivity, setSelectedActivity] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [intensityFilter, setIntensityFilter] = useState('all');
+  const [appPopularity, setAppPopularity] = useState(() => {
+    try {
+      const cached = localStorage.getItem(POPULARITY_CACHE_KEY);
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
 
   const scrollContainerRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    getCardioPopularity()
+      .then((data) => {
+        if (!active || !data) return;
+        setAppPopularity(data);
+        try {
+          localStorage.setItem(POPULARITY_CACHE_KEY, JSON.stringify(data));
+        } catch {}
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const currentWeight = useMemo(() => {
     if (bodyWeightLog && bodyWeightLog.length > 0) {
@@ -363,13 +442,20 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
     return userProfile?.weight || 75;
   }, [bodyWeightLog, userProfile]);
 
+  const { sorted, popular, others, badgeLabel } = useMemo(
+    () => sortAndSplitCardioActivities(CARDIO_ACTIVITIES, appPopularity, workoutLog),
+    [appPopularity, workoutLog]
+  );
+
+  const isFiltering = Boolean(searchTerm.trim()) || intensityFilter !== 'all';
+
   const filteredActivities = useMemo(() => {
-    return CARDIO_ACTIVITIES.filter(act => {
+    return sorted.filter(act => {
       const matchesSearch = act.name.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesIntensity = intensityFilter === 'all' || act.intensity === intensityFilter;
       return matchesSearch && matchesIntensity;
     });
-  }, [searchTerm, intensityFilter]);
+  }, [sorted, searchTerm, intensityFilter]);
 
   // Centrar automáticamente la pestaña activa al cargar de forma segura
   useEffect(() => {
@@ -394,6 +480,7 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
       }
     }
     if (extras.rpe > 0) detailParts.push(`Esfuerzo ${extras.rpe}/10`);
+    if (extras.isCustomCalories) detailParts.push('Calorías de reloj/manual');
 
     const noteSuffix = detailParts.length > 0 ? ` ${detailParts.join(' · ')}.` : '';
     const payload = {
@@ -461,6 +548,61 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
     localStorage.setItem('routinesForceTab', tab);
     if (setView) setView('routines');
   }, [setView]);
+
+  const renderActivityCard = (activity) => (
+    <GlassCard
+      key={activity.id}
+      className="glass p-0 overflow-hidden rounded-[26px] border-none ring-1 ring-black/5 dark:ring-white/10 hover:shadow-lg transition-all cursor-pointer group hover:-translate-y-1 flex flex-col"
+      onClick={() => setSelectedActivity(activity)}
+    >
+      <div className="relative h-36 w-full overflow-hidden bg-black/15">
+        {activity.image && (
+          <img
+            src={activity.image}
+            alt={activity.name}
+            loading="lazy"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" />
+        <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+          <div className={`p-2 rounded-xl ${activity.bg} ${activity.color} backdrop-blur-md ring-1 ring-white/20 shadow-sm shrink-0`}>
+            <activity.icon size={18} strokeWidth={1.8} />
+          </div>
+          <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-black/55 text-white backdrop-blur-md ring-1 ring-white/15 whitespace-nowrap shrink-0">
+            {activity.intensity}
+          </span>
+        </div>
+        {activity.hasGPS && (
+          <span className="absolute bottom-2.5 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent text-accent-contrast text-[10px] font-extrabold shadow-sm whitespace-nowrap">
+            <MapPin size={10} strokeWidth={2.5} /> GPS
+          </span>
+        )}
+      </div>
+
+      <div className="p-4 flex flex-col flex-1">
+        <h3 className="font-extrabold text-lg text-text-primary mb-1 group-hover:text-accent transition-colors tracking-tight truncate">
+          {activity.name}
+        </h3>
+        <p className="text-xs font-medium text-text-secondary line-clamp-2 leading-relaxed flex-1">
+          {activity.description}
+        </p>
+
+        <div className="mt-4 pt-3 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+          <span className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap">
+            METs: <span className="text-text-primary font-mono text-xs">{activity.mets}</span>
+          </span>
+          <span className="text-[10px] font-black uppercase tracking-wider text-accent flex items-center gap-1 whitespace-nowrap">
+            {activity.hasGPS ? (
+              <>Empezar <MapPin size={12} strokeWidth={2.5} /></>
+            ) : (
+              <>Empezar <Play size={12} strokeWidth={2.5} /></>
+            )}
+          </span>
+        </div>
+      </div>
+    </GlassCard>
+  );
 
   return (
     <div className="w-full max-w-5xl mx-auto px-4 pb-28 md:p-8 md:pb-8 animate-[fade-in_0.5s_ease_out]">
@@ -537,43 +679,43 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
         </div>
       </div>
 
-      <div id="tutorial-cardio-list" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 items-start">
-        {filteredActivities.map((activity) => (
-          <GlassCard
-            key={activity.id}
-            className="glass p-5 rounded-[28px] border-none ring-1 ring-black/5 dark:ring-white/10 hover:shadow-lg transition-all cursor-pointer group hover:-translate-y-1"
-            onClick={() => setSelectedActivity(activity)}
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div className={`p-3.5 rounded-[20px] ${activity.bg} ${activity.color} ring-1 ring-black/5 dark:ring-white/10 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6 shadow-sm`}>
-                <activity.icon size={26} strokeWidth={1.5} />
+      <div id="tutorial-cardio-list" className="space-y-8">
+        {isFiltering ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 items-stretch">
+            {filteredActivities.map(renderActivityCard)}
+          </div>
+        ) : (
+          <>
+            <section className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base sm:text-xl font-extrabold text-text-primary flex items-center gap-2 min-w-0 truncate">
+                  <TrendingUp size={18} className="text-accent shrink-0" />
+                  <span className="truncate">Más usadas</span>
+                </h2>
+                <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-accent/15 text-accent whitespace-nowrap shrink-0">
+                  {badgeLabel}
+                </span>
               </div>
-              <div className="px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider bg-black/5 dark:bg-white/5 text-text-secondary ring-1 ring-black/5 dark:ring-white/10 mt-1">
-                {activity.intensity}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 items-stretch">
+                {popular.map(renderActivityCard)}
               </div>
-            </div>
+            </section>
 
-            <h3 className="font-extrabold text-xl text-text-primary mb-1.5 group-hover:text-accent transition-colors tracking-tight">
-              {activity.name}
-            </h3>
-            <p className="text-xs font-medium text-text-secondary line-clamp-2 leading-relaxed">
-              {activity.description}
-            </p>
-
-            <div className="mt-5 pt-4 border-t border-black/5 dark:border-white/10 flex items-center justify-between">
-              <span className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider flex items-center gap-1.5">
-                METs: <span className="text-text-primary font-mono text-xs">{activity.mets}</span>
-              </span>
-              <span className="text-[10px] font-black uppercase tracking-wider text-accent flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0 duration-300">
-                {activity.hasGPS ? (
-                  <>Empezar <MapPin size={12} strokeWidth={2.5} /></>
-                ) : (
-                  <>Empezar <Play size={12} strokeWidth={2.5} /></>
-                )}
-              </span>
-            </div>
-          </GlassCard>
-        ))}
+            <section className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base sm:text-xl font-extrabold text-text-primary truncate">
+                  Más actividades y bienestar
+                </h2>
+                <span className="text-xs font-bold text-text-secondary whitespace-nowrap shrink-0">
+                  {others.length} disciplinas
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 items-stretch">
+                {others.map(renderActivityCard)}
+              </div>
+            </section>
+          </>
+        )}
       </div>
 
       {filteredActivities.length === 0 && (

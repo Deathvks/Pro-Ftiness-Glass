@@ -1,21 +1,21 @@
 {
-  "version": "7.19.6",
-  "releaseNotes": "Actualización v7.19.6: Nuevo universo Cardio, Natación y Bienestar con 7 disciplinas, metas semanales editables, registro manual de distancia, largos y RPE, y tarjetas compartibles de tus sesiones.",
+  "version": "7.19.7",
+  "releaseNotes": "Actualización v7.19.7: Actividades cardio divididas en Más usadas (con orden dinámico según el uso en la app), fotografías reales para cada disciplina y calorías personalizadas desde tu reloj.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.6)",
-    "subtitle": "Más cariño para running, ciclismo, natación, yoga, pilates, movilidad y sesiones de alta intensidad en Web y App.",
+    "title": "Novedades Pro Fitness Glass (v7.19.7)",
+    "subtitle": "El catálogo de Cardio y Bienestar ahora cobra vida con fotos reales, orden inteligente y soporte para calorías de reloj.",
     "features": [
       {
-        "title": "7 Disciplinas y Métricas Adaptadas",
-        "description": "Analíticas por deporte: ritmo /100m y largos en Natación, minutos y RPE en Yoga y Mente, velocidad en Ciclismo y ritmo en Running."
+        "title": "Más usadas y Orden Dinámico",
+        "description": "Encuentra al instante las actividades más populares según estadística y el uso real de la comunidad dentro de la app."
       },
       {
-        "title": "Metas Semanales y Registro Completo",
-        "description": "Configura tu objetivo semanal por disciplina y guarda distancia manual, largos de piscina o esfuerzo percibido (RPE) en Cardio Rápido."
+        "title": "Imágenes Reales por Disciplina",
+        "description": "Todas las tarjetas de cardio, natación, yoga, ciclismo y bienestar muestran ahora fotografías reales de cada actividad."
       },
       {
-        "title": "Tarjetas Compartibles de Sesión",
-        "description": "Genera y comparte al instante una tarjeta visual con tu ruta, tiempo, ritmo y estadísticas sin salir de la app."
+        "title": "Calorías Personalizadas de Reloj",
+        "description": "Introduce las kcal exactas de tu Apple Watch, Garmin o pulsera tanto en Cardio Rápido como al finalizar una ruta GPS."
       }
     ]
   }

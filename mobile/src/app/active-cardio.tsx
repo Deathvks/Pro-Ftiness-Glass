@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
@@ -54,6 +54,7 @@ function Tracker({ activityId, userId, recovered }: { activityId?: string; userI
   const [follow, setFollow] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dialog, setDialog] = useState<'exit' | 'save' | null>(null);
+  const [customCalories, setCustomCalories] = useState('');
   const savingRef = useRef(false);
   const pendingBack = useRef<(() => void) | null>(null);
   const running = session.startedAt !== null;
@@ -189,7 +190,12 @@ function Tracker({ activityId, userId, recovered }: { activityId?: string; userI
     savingRef.current = true;
     setSaving(true);
     try {
-      const result = await saveCardioWorkout(activity, seconds, weight, session);
+      const parsedCal = parseInt(customCalories, 10);
+      const extras =
+        customCalories !== '' && Number.isFinite(parsedCal) && parsedCal >= 0
+          ? { customCalories: parsedCal }
+          : undefined;
+      const result = await saveCardioWorkout(activity, seconds, weight, session, extras);
       if (!result.success) {
         showToast(result.message, 'error');
         return;
@@ -404,7 +410,10 @@ function Tracker({ activityId, userId, recovered }: { activityId?: string; userI
                 <Pressable
                   accessibilityLabel="Finalizar y guardar sesión"
                   disabled={saving || seconds === 0}
-                  onPress={() => setDialog('save')}
+                  onPress={() => {
+                    setCustomCalories('');
+                    setDialog('save');
+                  }}
                   style={({ pressed }) => [
                     styles.roundControlBtn,
                     {
@@ -430,11 +439,38 @@ function Tracker({ activityId, userId, recovered }: { activityId?: string; userI
       <ConfirmationModal
         visible={dialog !== null}
         title={dialog === 'exit' ? '¿Salir de la ruta?' : '¿Guardar esta sesión?'}
-        message={dialog === 'exit' ? 'Se perderá el progreso de la sesión actual.' : 'La ruta y tus estadísticas se guardarán en el historial de entrenamiento.'}
+        message={dialog === 'exit' ? 'Se perderá el progreso de la sesión actual.' : 'La ruta y tus estadísticas se guardarán en tu historial.'}
         confirmText={dialog === 'exit' ? 'Salir sin guardar' : 'Guardar'}
         cancelText={dialog === 'exit' ? 'Continuar' : 'Cancelar'}
         isDestructive={dialog === 'exit'}
         isLoading={saving}
+        extraContent={
+          dialog === 'save' ? (
+            <View style={{ width: '100%', marginBottom: 16 }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary, marginBottom: 6 }}>
+                Calorías de tu reloj (opcional · est. ~{estimateCardioCalories(activity.mets, weight, seconds)} kcal)
+              </Text>
+              <TextInput
+                keyboardType="number-pad"
+                placeholder={String(estimateCardioCalories(activity.mets, weight, seconds))}
+                placeholderTextColor={colors.textMuted}
+                value={customCalories}
+                onChangeText={val => setCustomCalories(val.replace(/[^0-9]/g, ''))}
+                style={{
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  borderRadius: 14,
+                  paddingHorizontal: 14,
+                  paddingVertical: 10,
+                  fontSize: 16,
+                  fontWeight: '800',
+                  color: colors.text,
+                  backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
+                }}
+              />
+            </View>
+          ) : null
+        }
         onCancel={() => {
           if (savingRef.current) return;
           pendingBack.current = null;

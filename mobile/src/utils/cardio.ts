@@ -86,6 +86,7 @@ export interface CardioManualExtras {
   laps?: number;
   poolLength?: number;
   rpe?: number;
+  customCalories?: number;
 }
 
 export function cardioWorkoutPayload(
@@ -105,16 +106,30 @@ export function cardioWorkoutPayload(
     }
   }
   if (extras?.rpe && extras.rpe > 0) detailParts.push(`Esfuerzo ${extras.rpe}/10`);
+  if (extras?.customCalories !== undefined && Number.isFinite(extras.customCalories) && extras.customCalories >= 0) {
+    detailParts.push(`Calorías de reloj/manual`);
+  }
   const detailSuffix = detailParts.length > 0 ? ` ${detailParts.join(' · ')}.` : '';
 
   const manualNote = `Cardio Rápido: ${activity.name} (${activity.intensity}).${detailSuffix} Registrado desde Quick Cardio.`;
-  const routeNote = route && `Sesión GPS: ${formatCardioDistance(route.distance)}. Ritmo: ${formatCardioPace(seconds, route.distance)}.`;
+  const customNoteSuffix =
+    extras?.customCalories !== undefined && Number.isFinite(extras.customCalories) && extras.customCalories >= 0
+      ? ' (Calorías de reloj)'
+      : '';
+  const routeNote =
+    route &&
+    `Sesión GPS: ${formatCardioDistance(route.distance)}. Ritmo: ${formatCardioPace(seconds, route.distance)}.${customNoteSuffix}`;
   const routeStartDate = route?.sessionStartTime || (route?.startedAt ? new Date(route.startedAt).toISOString() : null);
+  const calories =
+    extras?.customCalories !== undefined && Number.isFinite(extras.customCalories) && extras.customCalories >= 0
+      ? Math.round(extras.customCalories)
+      : estimateCardioCalories(activity.mets, weight, seconds);
+
   return {
     routineName: activity.name,
     workout_date: routeStartDate || new Date().toISOString(),
     duration_seconds: seconds,
-    calories_burned: estimateCardioCalories(activity.mets, weight, seconds),
+    calories_burned: calories,
     notes: route?.path.length ? `${routeNote}\n${GPS_MARKER}${JSON.stringify(route.path)}` : routeNote || manualNote,
     exercises: [],
   };

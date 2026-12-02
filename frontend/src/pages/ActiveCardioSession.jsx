@@ -132,6 +132,7 @@ const ActiveCardioSession = ({ activityId: propActivityId, setView: propSetView 
 
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [showSaveConfirm, setShowSaveConfirm] = useState(false);
+  const [customCalories, setCustomCalories] = useState('');
 
   const watchIdRef = useRef(null);
   const timerRef = useRef(null);
@@ -356,7 +357,10 @@ const ActiveCardioSession = ({ activityId: propActivityId, setView: propSetView 
     goBack();
   };
 
-  const handleFinishClick = () => setShowSaveConfirm(true);
+  const handleFinishClick = () => {
+    setCustomCalories('');
+    setShowSaveConfirm(true);
+  };
 
   const handleConfirmSave = () => {
     setShowSaveConfirm(false);
@@ -367,9 +371,13 @@ const ActiveCardioSession = ({ activityId: propActivityId, setView: propSetView 
     stopTracking();
     setIsSaving(true);
 
-    const calories = Math.round(activity.mets * currentWeight * (seconds / 3600));
+    const estimatedCalories = Math.round(activity.mets * currentWeight * (seconds / 3600));
+    const parsedCustom = parseInt(customCalories, 10);
+    const hasCustom = customCalories !== '' && Number.isFinite(parsedCustom) && parsedCustom >= 0;
+    const calories = hasCustom ? parsedCustom : estimatedCalories;
     const gpsNote = path.length > 0 ? `GPS_DATA::${JSON.stringify(path)}` : '';
-    const userNote = `Sesión GPS: ${formatDistance(distance)}. Ritmo: ${calculatePace(seconds, distance)}.`;
+    const customLabel = hasCustom ? ' (Calorías de reloj)' : '';
+    const userNote = `Sesión GPS: ${formatDistance(distance)}. Ritmo: ${calculatePace(seconds, distance)}.${customLabel}`;
 
     const payload = {
       routineName: activity.name,
@@ -625,12 +633,32 @@ const ActiveCardioSession = ({ activityId: propActivityId, setView: propSetView 
 
       {showSaveConfirm && (
         <ConfirmationModal
-          message="¿Deseas finalizar y guardar esta sesión?"
+          title="Finalizar sesión GPS"
+          message="¿Deseas guardar esta ruta? Si usas smartwatch, puedes ajustar las calorías exactas."
           confirmText="Guardar"
           cancelText="Cancelar"
+          confirmVariant="accent"
           onConfirm={handleConfirmSave}
           onCancel={() => setShowSaveConfirm(false)}
-        />
+        >
+          <div className="mb-5 text-left">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-text-secondary block mb-1.5">
+              Calorías del reloj (opcional · est. ~{Math.round(activity.mets * currentWeight * (seconds / 3600))} kcal)
+            </label>
+            <div className="relative">
+              <input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                placeholder={String(Math.round(activity.mets * currentWeight * (seconds / 3600)))}
+                value={customCalories}
+                onChange={(e) => setCustomCalories(e.target.value.replace(/[^0-9]/g, ''))}
+                className="w-full px-3.5 py-2.5 pr-12 rounded-xl bg-bg-secondary border border-glass-border focus:border-accent outline-none font-bold text-text-primary"
+              />
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-text-muted">kcal</span>
+            </div>
+          </div>
+        </ConfirmationModal>
       )}
     </div>
   );

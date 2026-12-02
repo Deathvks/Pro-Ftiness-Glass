@@ -22,6 +22,8 @@ const workoutLogValidationRules = [
 
 // CAMBIO: '/workouts' -> '/'
 router.get('/', workoutController.getWorkoutHistory);
+// Estadísticas globales de uso de cardio para ordenar actividades populares
+router.get('/cardio-popularity', workoutController.getCardioPopularity);
 // Exportar historial en CSV
 router.get('/export/csv', workoutController.exportWorkoutsCSV);
 // Importar historial desde CSV (Hevy / Strong / Pro Fitness Glass)

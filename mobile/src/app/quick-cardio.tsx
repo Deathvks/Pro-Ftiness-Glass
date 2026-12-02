@@ -1,12 +1,14 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput,
   TouchableOpacity, View, useWindowDimensions,
 } from 'react-native';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, usePreventRemove, useRouter } from 'expo-router';
 import { GlassView } from 'expo-glass-effect';
 import { Slider } from '@expo/ui/community/slider';
-import { ChevronRight, Clock, Filter, Flame, MapPin, Save, Search, X } from 'lucide-react-native';
+import { ChevronRight, Clock, Filter, Flame, MapPin, RotateCcw, Save, Search, TrendingUp, Watch, X } from 'lucide-react-native';
 import AnimatedScreen from '@/components/AnimatedScreen';
 import GlobalHeader from '@/components/GlobalHeader';
 import { RoutinesTabs } from '@/components/routines/RoutinesTabs';
@@ -15,10 +17,11 @@ import { SelectModal } from '@/components/ui/SelectModal';
 import { TourTarget } from '@/components/tutorials/TourTarget';
 import { SwipeableBottomSheet, getAppleSheetCardStyle } from '@/components/ui/SwipeableBottomSheet';
 import { getAppleCardSurfaceStyle, shouldUseContentGlass } from '@/constants/theme';
-import { CARDIO_ACTIVITIES, CARDIO_INTENSITIES, type CardioActivity } from '@/data/cardioActivities';
+import { CARDIO_ACTIVITIES, CARDIO_INTENSITIES, sortAndSplitCardioActivities, type CardioActivity, type CardioPopularityStats } from '@/data/cardioActivities';
 import { useAppColors } from '@/hooks/useAppColors';
 import { useToast } from '@/hooks/useToast';
 import useAppStore from '@/store/useAppStore';
+import { getCardioPopularity } from '@/services/workoutService';
 import { estimateCardioCalories, getCardioActivity, getCardioWeight, loadCardioSession, saveCardioWorkout, type CardioManualExtras } from '@/utils/cardio';
 import { getContrastTextColor } from '@/utils/routineHelpers';
 
@@ -47,6 +50,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
   const [swimLaps, setSwimLaps] = useState('');
   const [swimMeters, setSwimMeters] = useState('');
   const [rpe, setRpe] = useState(0);
+  const [customCalories, setCustomCalories] = useState('');
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme);
   const isDark = !['light', 'ocean', 'desert'].includes(theme);
@@ -57,6 +61,9 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
   const isSwim = SWIMMING_IDS.has(activity.id);
   const isRow = ROWING_IDS.has(activity.id);
   const supportsKm = DISTANCE_INPUT_IDS.has(activity.id);
+  const estimatedCalories = estimateCardioCalories(activity.mets, weight, minutes * 60);
+  const parsedCustomCal = parseInt(customCalories, 10);
+  const hasCustomCal = customCalories !== '' && Number.isFinite(parsedCustomCal) && parsedCustomCal >= 0;
 
   const handleLapsChange = (val: string) => {
     const clean = val.replace(/[^0-9]/g, '');
@@ -81,27 +88,35 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
       laps: isSwim && Number.isFinite(parsedLaps) && parsedLaps > 0 ? parsedLaps : 0,
       poolLength: isSwim ? poolLength : 0,
       rpe: rpe > 0 ? rpe : 0,
+      customCalories: hasCustomCal ? parsedCustomCal : undefined,
     });
   };
 
   return (
     <SwipeableBottomSheet visible onClose={onClose} scrollable isDark={isDark} backgroundColor={colors.card}>
-      <View style={styles.sheetHeader}>
-        <View style={[styles.activityIcon, { backgroundColor: activity.color + '24' }]}>
-          <Icon size={24} color={activity.color} />
-        </View>
-        <View style={styles.flex}>
-          <Text style={[styles.sheetTitle, { color: colors.text }]}>{activity.name}</Text>
-          <Text style={[styles.secondary, { color: colors.textSecondary }]}>Intensidad {activity.intensity}</Text>
-        </View>
-        <LiquidCloseButton
-          onPress={onClose}
-          accessibilityLabel="Cerrar"
-          hitSlop={8}
-          iconSize={20}
-          iconColor={colors.textSecondary}
-          style={styles.iconButton}
+      <View style={styles.sheetHeroWrap}>
+        <Image source={activity.image} contentFit="cover" style={StyleSheet.absoluteFill} />
+        <LinearGradient
+          colors={['rgba(0,0,0,0.2)', 'rgba(0,0,0,0.85)']}
+          style={StyleSheet.absoluteFill}
         />
+        <View style={styles.sheetHeroHeader}>
+          <View style={[styles.activityIcon, { backgroundColor: activity.color + '30', borderColor: 'rgba(255,255,255,0.2)', borderWidth: 1 }]}>
+            <Icon size={22} color="#ffffff" />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.sheetHeroTitle} numberOfLines={1}>{activity.name}</Text>
+            <Text style={styles.sheetHeroSub} numberOfLines={1}>Intensidad {activity.intensity}</Text>
+          </View>
+          <LiquidCloseButton
+            onPress={onClose}
+            accessibilityLabel="Cerrar"
+            hitSlop={8}
+            iconSize={20}
+            iconColor="#ffffff"
+            style={styles.iconButton}
+          />
+        </View>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetBody}>
         {activity.hasGPS && (
@@ -245,14 +260,50 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
           </View>
         </View>
 
-        <View style={[styles.metricCard, styles.spreadRow, { backgroundColor: colors.card }, getAppleSheetCardStyle(isDark, 16, theme)]}>
-          <View>
-            <Text style={[styles.secondary, { color: colors.textSecondary }]}>Estimación</Text>
-            <Text style={[styles.metricValue, { color: colors.text }]}>
-              {estimateCardioCalories(activity.mets, weight, minutes * 60)} kcal
-            </Text>
+        <View style={[styles.metricCard, { backgroundColor: colors.card, gap: 10 }, getAppleSheetCardStyle(isDark, 16, theme)]}>
+          <View style={styles.spreadRow}>
+            <View style={[styles.inline, { flex: 1, minWidth: 0 }]}>
+              <Watch size={15} color={colors.tint} />
+              <Text style={[styles.secondary, { color: colors.textSecondary, fontWeight: '700', flex: 1 }]} numberOfLines={1}>
+                Calorías (reloj / manual)
+              </Text>
+            </View>
+            {hasCustomCal ? (
+              <TouchableOpacity
+                onPress={() => setCustomCalories('')}
+                style={styles.inline}
+                hitSlop={8}
+              >
+                <RotateCcw size={12} color={colors.tint} />
+                <Text style={{ fontSize: 11, fontWeight: '800', color: colors.tint }}>
+                  Usar ~{estimatedCalories}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textMuted }}>
+                Est. ~{estimatedCalories} kcal
+              </Text>
+            )}
           </View>
-          <Flame size={26} color={activity.color} />
+          <View style={[styles.spreadRow, { gap: 10 }]}>
+            <View style={{ flex: 1, position: 'relative' }}>
+              <TextInput
+                keyboardType="number-pad"
+                placeholder={String(estimatedCalories)}
+                placeholderTextColor={colors.textMuted}
+                value={customCalories}
+                onChangeText={val => setCustomCalories(val.replace(/[^0-9]/g, ''))}
+                style={[styles.smallInput, { color: colors.text, borderColor: colors.border, fontSize: 20, fontWeight: '800', paddingRight: 48 }]}
+              />
+              <Text style={{ position: 'absolute', right: 12, top: 13, fontSize: 12, fontWeight: '700', color: colors.textSecondary }}>
+                kcal
+              </Text>
+            </View>
+            <Flame size={26} color={activity.color} />
+          </View>
+          <Text style={{ fontSize: 11, color: colors.textMuted }}>
+            Déjalo vacío para guardar la estimación automática ({estimatedCalories} kcal) o usa el dato de tu reloj.
+          </Text>
         </View>
       </ScrollView>
       <View style={styles.sheetFooter}>
@@ -273,6 +324,8 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
   );
 }
 
+const POPULARITY_CACHE_KEY = 'pfg_cardio_popularity_v1';
+
 export function QuickCardioContent({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const colors = useAppColors();
@@ -281,6 +334,7 @@ export function QuickCardioContent({ embedded = false }: { embedded?: boolean })
   const theme = useAppStore(state => state.theme);
   const user = useAppStore(state => state.userProfile);
   const bodyWeightLog = useAppStore(state => state.bodyWeightLog);
+  const workoutLog = useAppStore(state => state.workoutLog || []);
   const isDark = !['light', 'ocean', 'desert'].includes(theme);
   const isIOS = Platform.OS === 'ios';
   const useGlass = shouldUseContentGlass(theme);
@@ -291,8 +345,30 @@ export function QuickCardioContent({ embedded = false }: { embedded?: boolean })
   const [selected, setSelected] = useState<CardioActivity | null>(null);
   const [savedActivityId, setSavedActivityId] = useState<string>();
   const [saving, setSaving] = useState(false);
+  const [appPopularity, setAppPopularity] = useState<CardioPopularityStats | null>(() => {
+    try {
+      const cached = localStorage.getItem(POPULARITY_CACHE_KEY);
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
   const savingRef = useRef(false);
   const disablePrevention = usePreventRemove(!embedded && saving);
+
+  useEffect(() => {
+    let active = true;
+    getCardioPopularity()
+      .then((data: CardioPopularityStats) => {
+        if (!active || !data) return;
+        setAppPopularity(data);
+        try {
+          localStorage.setItem(POPULARITY_CACHE_KEY, JSON.stringify(data));
+        } catch {}
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useFocusEffect(useCallback(() => {
     setSavedActivityId(loadCardioSession(user?.id)?.activityId);
@@ -300,7 +376,12 @@ export function QuickCardioContent({ embedded = false }: { embedded?: boolean })
 
   const savedActivity = getCardioActivity(savedActivityId);
   const normalizedQuery = query.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const filtered = CARDIO_ACTIVITIES.filter(activity =>
+  const { sorted, popular, others, badgeLabel } = useMemo(
+    () => sortAndSplitCardioActivities(CARDIO_ACTIVITIES, appPopularity, workoutLog),
+    [appPopularity, workoutLog]
+  );
+  const isFiltering = Boolean(normalizedQuery) || intensity !== 'all';
+  const filtered = sorted.filter(activity =>
     (intensity === 'all' || activity.intensity === intensity) &&
     activity.name.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(normalizedQuery));
 
@@ -346,6 +427,70 @@ export function QuickCardioContent({ embedded = false }: { embedded?: boolean })
     { borderColor: colors.border, backgroundColor: colors.card },
     getAppleCardSurfaceStyle(theme, 24),
   ];
+
+  const cardWidth = width >= 620 ? '48.8%' : '100%';
+
+  const renderActivityCard = (activity: CardioActivity) => {
+    const Icon = activity.icon;
+    return (
+      <TouchableOpacity
+        key={activity.id}
+        accessibilityRole="button"
+        activeOpacity={0.78}
+        disabled={saving}
+        onPress={() => setSelected(activity)}
+        style={[...cardSurface, styles.photoCard, { width: cardWidth }]}
+      >
+        {useGlass && (
+          <GlassView
+            pointerEvents="none"
+            glassEffectStyle="regular"
+            colorScheme={isDark ? 'dark' : 'light'}
+            style={[StyleSheet.absoluteFill, { borderRadius: isIOS ? 20 : 24 }]}
+          />
+        )}
+        <View style={styles.photoBanner}>
+          <Image source={activity.image} contentFit="cover" style={StyleSheet.absoluteFill} />
+          <LinearGradient
+            colors={['rgba(0,0,0,0.08)', 'rgba(0,0,0,0.72)']}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.photoTopRow}>
+            <View style={[styles.photoIconBadge, { backgroundColor: activity.color + '30' }]}>
+              <Icon size={17} color="#ffffff" />
+            </View>
+            <View style={styles.photoIntensityPill}>
+              <Text style={styles.photoIntensityText} numberOfLines={1}>{activity.intensity}</Text>
+            </View>
+          </View>
+          {activity.hasGPS && (
+            <View style={[styles.photoGpsBadge, { backgroundColor: colors.tint }]}>
+              <MapPin size={10} color={getContrastTextColor(colors.tint)} />
+              <Text style={[styles.photoGpsText, { color: getContrastTextColor(colors.tint) }]}>GPS</Text>
+            </View>
+          )}
+        </View>
+
+        <View style={styles.photoCardBody}>
+          <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>
+            {activity.name}
+          </Text>
+          <Text style={[styles.secondary, { color: colors.textSecondary }]} numberOfLines={2}>
+            {activity.description}
+          </Text>
+          <View style={[styles.cardFooterRow, { borderTopColor: colors.border }]}>
+            <Text style={[styles.secondary, { color: colors.textMuted, fontSize: 11.5 }]} numberOfLines={1}>
+              METs: {activity.mets}
+            </Text>
+            <View style={styles.inline}>
+              <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.tint }}>Empezar</Text>
+              <ChevronRight size={14} color={colors.tint} />
+            </View>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <AnimatedScreen
@@ -420,48 +565,52 @@ export function QuickCardioContent({ embedded = false }: { embedded?: boolean })
         </TourTarget>
 
         <TourTarget id="#tutorial-cardio-list">
-        {filtered.length === 0 ? (
-          <View style={[...cardSurface, styles.empty]}>
-            <Search size={26} color={colors.textSecondary} />
-            <Text style={[styles.sheetTitle, { color: colors.text }]}>No se encontraron actividades</Text>
-            <Text style={[styles.secondary, { color: colors.textSecondary }]}>Prueba otro nombre o intensidad.</Text>
-          </View>
+        {isFiltering ? (
+          filtered.length === 0 ? (
+            <View style={[...cardSurface, styles.empty]}>
+              <Search size={26} color={colors.textSecondary} />
+              <Text style={[styles.sheetTitle, { color: colors.text }]}>No se encontraron actividades</Text>
+              <Text style={[styles.secondary, { color: colors.textSecondary }]}>Prueba otro nombre o intensidad.</Text>
+            </View>
+          ) : (
+            <View style={styles.grid}>
+              {filtered.map(renderActivityCard)}
+            </View>
+          )
         ) : (
-          <View style={styles.grid}>
-            {filtered.map(activity => {
-              const Icon = activity.icon;
-              return (
-                <TouchableOpacity
-                  key={activity.id}
-                  accessibilityRole="button"
-                  activeOpacity={0.75}
-                  disabled={saving}
-                  onPress={() => setSelected(activity)}
-                  style={[...cardSurface, styles.card, { width: width >= 620 ? '48.8%' : '100%' }]}
-                >
-                  {useGlass && (
-                    <GlassView
-                      pointerEvents="none"
-                      glassEffectStyle="regular"
-                      colorScheme={isDark ? 'dark' : 'light'}
-                      style={[StyleSheet.absoluteFill, { borderRadius: isIOS ? 20 : 24 }]}
-                    />
-                  )}
-                  <View style={[styles.activityIcon, { backgroundColor: activity.color + '24' }]}>
-                    <Icon size={23} color={activity.color} />
-                  </View>
-                  <View style={styles.flex}>
-                    <Text style={[styles.cardTitle, { color: colors.text }]}>{activity.name}</Text>
-                    <Text style={[styles.secondary, { color: colors.textSecondary }]}>{activity.description}</Text>
-                    <View style={styles.cardMeta}>
-                      <Text style={[styles.secondary, { color: colors.textSecondary }]}>{activity.intensity} · {activity.mets} METs</Text>
-                      {activity.hasGPS && <MapPin size={14} color={colors.tint} accessibilityLabel="GPS" />}
-                    </View>
-                  </View>
-                  <ChevronRight size={17} color={colors.textSecondary} />
-                </TouchableOpacity>
-              );
-            })}
+          <View style={{ gap: 20 }}>
+            <View style={{ gap: 10 }}>
+              <View style={styles.sectionHeaderRow}>
+                <View style={[styles.inline, { flex: 1, minWidth: 0 }]}>
+                  <TrendingUp size={17} color={colors.tint} />
+                  <Text style={[styles.sectionHeading, { color: colors.text }]} numberOfLines={1}>
+                    Más usadas
+                  </Text>
+                </View>
+                <View style={[styles.sectionBadge, { backgroundColor: colors.tint + '20' }]}>
+                  <Text style={[styles.sectionBadgeText, { color: colors.tint }]} numberOfLines={1}>
+                    {badgeLabel}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.grid}>
+                {popular.map(renderActivityCard)}
+              </View>
+            </View>
+
+            <View style={{ gap: 10 }}>
+              <View style={styles.sectionHeaderRow}>
+                <Text style={[styles.sectionHeading, { color: colors.text, flex: 1 }]} numberOfLines={1}>
+                  Más actividades y bienestar
+                </Text>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary }} numberOfLines={1}>
+                  {others.length} disciplinas
+                </Text>
+              </View>
+              <View style={styles.grid}>
+                {others.map(renderActivityCard)}
+              </View>
+            </View>
           </View>
         )}
         </TourTarget>
@@ -531,4 +680,22 @@ const styles = StyleSheet.create({
   inputLabel: { fontSize: 11, fontWeight: '700', marginBottom: 4 },
   smallInput: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, fontWeight: '700' },
   rpeChip: { flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  sheetHeroWrap: { height: 144, marginHorizontal: 16, marginTop: 4, borderRadius: 22, overflow: 'hidden', justifyContent: 'flex-end' },
+  sheetHeroHeader: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
+  sheetHeroTitle: { fontSize: 19, fontWeight: '800', color: '#ffffff' },
+  sheetHeroSub: { fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.82)', marginTop: 2 },
+  photoCard: { overflow: 'hidden' },
+  photoBanner: { height: 118, width: '100%', position: 'relative', justifyContent: 'space-between', padding: 10 },
+  photoTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  photoIconBadge: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
+  photoIntensityPill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.58)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
+  photoIntensityText: { color: '#ffffff', fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
+  photoGpsBadge: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  photoGpsText: { fontSize: 10, fontWeight: '900' },
+  photoCardBody: { padding: 13, gap: 4 },
+  cardFooterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  sectionHeading: { fontSize: 17, fontWeight: '800', flexShrink: 1 },
+  sectionBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, flexShrink: 0 },
+  sectionBadgeText: { fontSize: 11, fontWeight: '800' },
 });

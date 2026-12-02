@@ -20,6 +20,72 @@ const calculate1RM = (weight, reps) => {
 // AÑADIDO: RoutineExercise para guardar las metas/recordatorios
 const { WorkoutLog, WorkoutLogDetail, WorkoutLogSet, PersonalRecord, User, Friendship, RoutineExercise, sequelize } = models;
 
+const CARDIO_POPULARITY_CACHE_MS = 5 * 60 * 1000;
+let cardioPopularityCache = null;
+
+const CARDIO_NAME_TO_ID = [
+  ['caminata rápida', 'walking'],
+  ['trotar (jogging)', 'jogging'],
+  ['correr (running)', 'running'],
+  ['ciclismo (exterior)', 'cycling'],
+  ['ciclismo estático', 'spinning'],
+  ['elíptica', 'elliptical'],
+  ['máquina de remo', 'rowing'],
+  ['saltar la cuerda', 'jump_rope'],
+  ['natación', 'swimming'],
+  ['subir escaleras', 'stairs'],
+  ['senderismo', 'hiking'],
+  ['boxeo / kickboxing', 'boxing'],
+  ['baile / zumba', 'dance'],
+  ['yoga (vinyasa)', 'yoga'],
+  ['burpees', 'burpees'],
+  ['jumping jacks', 'jumping_jacks'],
+  ['escaladores', 'mountain_climbers'],
+  ['pilates', 'pilates'],
+  ['movilidad y estiramientos', 'mobility'],
+  ['respiración consciente', 'breathwork'],
+  ['caminata', 'walking'],
+  ['paseo', 'walking'],
+  ['jogging', 'jogging'],
+  ['trotar', 'jogging'],
+  ['running', 'running'],
+  ['correr', 'running'],
+  ['spinning', 'spinning'],
+  ['ciclismo', 'cycling'],
+  ['bici', 'cycling'],
+  ['eliptica', 'elliptical'],
+  ['remo', 'rowing'],
+  ['comba', 'jump_rope'],
+  ['cuerda', 'jump_rope'],
+  ['nadar', 'swimming'],
+  ['piscina', 'swimming'],
+  ['escaleras', 'stairs'],
+  ['senderismo', 'hiking'],
+  ['hiit', 'hiit'],
+  ['boxeo', 'boxing'],
+  ['kickboxing', 'boxing'],
+  ['zumba', 'dance'],
+  ['baile', 'dance'],
+  ['yoga', 'yoga'],
+  ['movilidad', 'mobility'],
+  ['estiramientos', 'mobility'],
+  ['respiracion', 'breathwork'],
+  ['respiración', 'breathwork'],
+];
+
+const resolveCardioActivityId = (name) => {
+  const normalized = String(name || '').toLowerCase().trim();
+  if (!normalized) return null;
+  for (const [needle, id] of CARDIO_POPULARITY_CACHE_KEYS) {
+    if (normalized === needle || normalized.includes(needle)) {
+      return id;
+    }
+  }
+  return null;
+};
+
+const CARDIO_POPULARITY_CACHE_KEYS = CARDIO_NAME_TO_ID;
+
 const getTimeZoneOffsetMs = (utcDate, timeZone) => {
   const dtf = new Intl.DateTimeFormat('en-US', {
     timeZone,
@@ -497,7 +563,11 @@ export const logWorkoutSession = async (req, res, next) => {
           }
       }
 
-      res.status(201).json({
+    if (!routineId) {
+      cardioPopularityCache = null;
+    }
+
+    res.status(201).json({
       message: 'Entrenamiento guardado con éxito',
       workoutId: newWorkoutLog.id,
       workout_date: newWorkoutLog.workout_date,
@@ -901,8 +971,50 @@ export const exportWorkoutsCSV = async (req, res, next) => {
   }
 };
 
+export const getCardioPopularity = async (req, res, next) => {
+  try {
+    const now = Date.now();
+    if (cardioPopularityCache && cardioPopularityCache.expiresAt > now) {
+      return res.json(cardioPopularityCache.data);
+    }
+
+    const rows = await WorkoutLog.findAll({
+      attributes: [
+        'routine_name',
+        [sequelize.fn('COUNT', sequelize.col('id')), 'sessionCount'],
+      ],
+      where: {
+        routine_id: null,
+      },
+      group: ['routine_name'],
+      raw: true,
+    });
+
+    const counts = {};
+    let totalSessions = 0;
+
+    for (const row of rows) {
+      const activityId = resolveCardioActivityId(row.routine_name);
+      const count = parseInt(row.sessionCount, 10) || 0;
+      if (activityId && count > 0) {
+        counts[activityId] = (counts[activityId] || 0) + count;
+        totalSessions += count;
+      }
+    }
+
+    const source = totalSessions >= 10 ? 'app_data' : totalSessions > 0 ? 'mixed' : 'statistical';
+    const data = { counts, totalSessions, source };
+    cardioPopularityCache = { data, expiresAt: now + CARDIO_POPULARITY_CACHE_MS };
+
+    return res.json(data);
+  } catch (error) {
+    next(error);
+  }
+};
+
 const workoutController = {
   getWorkoutHistory,
+  getCardioPopularity,
   logWorkoutSession,
   updateWorkoutLog,
   deleteWorkoutLog,

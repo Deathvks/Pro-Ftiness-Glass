@@ -15,7 +15,8 @@ const ConfirmationModal = ({
   cancelText = "Cancelar",
   confirmVariant = "danger",
   isLoading = false,
-  withPassword = false // Nueva prop para indicar si esta acción requiere contraseña
+  withPassword = false, // Nueva prop para indicar si esta acción requiere contraseña
+  children = null
 }) => {
   const userProfile = useAppStore((state) => state.userProfile);
 
@@ -74,6 +75,8 @@ const ConfirmationModal = ({
           
           </div>
         }
+
+        {children}
 
         <div className="flex flex-col sm:flex-row-reverse sm:justify-center gap-4">
           <button

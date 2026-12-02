@@ -14,6 +14,7 @@ interface ConfirmationModalProps {
   cancelText?: string;
   isDestructive?: boolean;
   isLoading?: boolean;
+  extraContent?: React.ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -26,6 +27,7 @@ export function ConfirmationModal({
   cancelText = 'Cancelar',
   isDestructive = true,
   isLoading = false,
+  extraContent,
   onConfirm,
   onCancel,
 }: ConfirmationModalProps) {
@@ -78,6 +80,8 @@ export function ConfirmationModal({
 
             <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
             <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
+
+            {extraContent}
 
             <View style={styles.actions}>
               <TouchableOpacity
