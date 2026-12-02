@@ -49,6 +49,7 @@ interface ActivitySheetProps {
   onClose: () => void;
   onSave: (durationMinutes: number, extras?: CardioManualExtras) => void;
   onStartGPS: () => void;
+  onNotify?: (msg: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
 }
 
 function formatPaceSeconds(totalSec: number): string | null {
@@ -59,7 +60,7 @@ function formatPaceSeconds(totalSec: number): string | null {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
-function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }: ActivitySheetProps) {
+function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, onNotify }: ActivitySheetProps) {
   const initialMinutes = useRef(30).current;
   const [minutes, setMinutes] = useState(initialMinutes);
   const [distanceKm, setDistanceKm] = useState('');
@@ -102,7 +103,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
   const supportsKm = DISTANCE_INPUT_IDS.has(activity.id);
   const estimatedCalories = estimateCardioCalories(activity.mets, weight, minutes * 60);
   const parsedCustomCal = parseInt(customCalories, 10);
-  const hasCustomCal = customCalories !== '' && Number.isFinite(parsedCustomCal) && parsedCustomCal >= 0;
+  const hasCustomCal = customCalories !== '' && Number.isFinite(parsedCustomCal) && parsedCustomCal > 0;
 
   const liveSpecLabel = useMemo(() => {
     const durSec = minutes * 60;
@@ -158,6 +159,45 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
     const parsedWatts = parseInt(powerWatts, 10);
     const parsedSpm = parseInt(cadenceSpm, 10);
     const parsedIntRounds = parseInt(intervalRounds, 10);
+
+    if (!Number.isFinite(minutes) || minutes <= 0) {
+      onNotify?.('La duración debe ser mayor de 0 minutos.', 'warning');
+      return;
+    }
+    if (isSwim && !(parsedMeters > 0 || parsedLaps > 0)) {
+      onNotify?.('Introduce los largos o los metros nadados antes de guardar.', 'warning');
+      return;
+    }
+    if (customCalories !== '' && (!Number.isFinite(parsedCustomCal) || parsedCustomCal <= 0)) {
+      onNotify?.('Introduce calorías válidas (> 0) o deja el campo vacío para usar la estimación.', 'warning');
+      return;
+    }
+    if (levelMode === 'pro') {
+      if (profile.kind === 'boxing' && !sessionFocus && !(parsedRounds > 0)) {
+        onNotify?.('En Modo Pro elige un enfoque de combate o indica los asaltos.', 'warning');
+        return;
+      }
+      if (profile.kind === 'distance' && !(parsedKm > 0) && !(parsedElev > 0) && !sessionFocus) {
+        onNotify?.('En Modo Pro indica la distancia en km, desnivel o elige una zona/enfoque.', 'warning');
+        return;
+      }
+      if (profile.kind === 'cycling' && !(parsedKm > 0) && !(parsedWatts > 0) && !(parsedElev > 0) && !sessionFocus) {
+        onNotify?.('En Modo Pro indica distancia, potencia (W) o elige el enfoque.', 'warning');
+        return;
+      }
+      if (profile.kind === 'rowing' && !(parsedMeters > 0) && !(parsedSpm > 0) && !sessionFocus) {
+        onNotify?.('En Modo Pro indica los metros, cadencia (ppm) o elige el enfoque.', 'warning');
+        return;
+      }
+      if (profile.kind === 'intervals' && !(parsedIntRounds > 0) && !sessionFocus) {
+        onNotify?.('En Modo Pro selecciona el protocolo o indica las rondas.', 'warning');
+        return;
+      }
+      if (profile.kind === 'mind' && !sessionFocus) {
+        onNotify?.('En Modo Pro selecciona la orientación de la sesión.', 'warning');
+        return;
+      }
+    }
 
     onSave(minutes, {
       distanceKm: supportsKm && Number.isFinite(parsedKm) && parsedKm > 0 ? parsedKm : 0,
@@ -250,7 +290,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS }
               <>
                 <View style={styles.spreadRow}>
                   <Text style={[styles.secondary, { color: colors.textSecondary, fontWeight: '700', flex: 1 }]} numberOfLines={1}>
-                    Piscina & Distancia
+                    Piscina & Distancia (obligatorio)
                   </Text>
                   <View style={[styles.segmentRow, { backgroundColor: colors.background === 'transparent' ? colors.tabBar : colors.background }]}>
                     {([25, 50] as const).map(len => (
@@ -986,6 +1026,7 @@ export function QuickCardioContent({ embedded = false }: { embedded?: boolean })
           onClose={() => setSelected(null)}
           onSave={(minutes, extras) => void save(selected, minutes, extras)}
           onStartGPS={() => openGPS(selected)}
+          onNotify={(msg, type = 'warning') => showToast(msg, type)}
         />
       )}
     </AnimatedScreen>

@@ -29,7 +29,7 @@ import { useToastStore, ToastItem } from '@/store/toastStore';
 import useAppStore from '@/store/useAppStore';
 import { useAppColors } from '@/hooks/useAppColors';
 
-export const ToastContainer: React.FC = () => {
+export const ToastContainer: React.FC<{ passive?: boolean }> = ({ passive = false }) => {
   const insets = useSafeAreaInsets();
   const currentToast = useToastStore((state) => state.currentToast);
   const hideToast = useToastStore((state) => state.hideToast);
@@ -56,15 +56,17 @@ export const ToastContainer: React.FC = () => {
     }
 
     if (currentToast) {
-      try {
-        if (currentToast.type === 'error') {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        } else if (currentToast.type === 'success' || currentToast.type === 'gym') {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        } else {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        }
-      } catch {}
+      if (!passive) {
+        try {
+          if (currentToast.type === 'error') {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          } else if (currentToast.type === 'success' || currentToast.type === 'gym') {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          } else {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          }
+        } catch {}
+      }
 
       Animated.spring(anim, {
         toValue: 1,
@@ -73,10 +75,12 @@ export const ToastContainer: React.FC = () => {
         tension: 100,
       }).start();
 
-      const duration = currentToast.duration || 3500;
-      timerRef.current = setTimeout(() => {
-        dismiss();
-      }, duration);
+      if (!passive) {
+        const duration = currentToast.duration || 3500;
+        timerRef.current = setTimeout(() => {
+          dismiss();
+        }, duration);
+      }
     } else {
       Animated.timing(anim, {
         toValue: 0,

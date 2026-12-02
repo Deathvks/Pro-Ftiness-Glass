@@ -30,6 +30,7 @@ import {
   getThemedModalCardColor,
   getThemedModalSurfaceColor,
 } from '@/components/ui/ModalThemeBackground';
+import { ToastContainer } from '@/components/ui/ToastContainer';
 
 const HEADER_DRAG_HEIGHT = 180;
 
@@ -269,7 +270,10 @@ export function SwipeableSheetModal({
     >
       {visible ? (
         <GestureHandlerRootView style={styles.rootFlex}>
-          <SafeAreaProvider>{content}</SafeAreaProvider>
+          <SafeAreaProvider>
+            {content}
+            <ToastContainer passive />
+          </SafeAreaProvider>
         </GestureHandlerRootView>
       ) : null}
     </Modal>

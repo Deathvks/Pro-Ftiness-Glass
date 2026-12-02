@@ -30,6 +30,7 @@ import {
   Sparkles,
   Target,
   Timer,
+  Trash2,
   TrendingUp,
   Waves,
 } from 'lucide-react-native';
@@ -37,6 +38,7 @@ import AnimatedScreen from '@/components/AnimatedScreen';
 import GlobalHeader from '@/components/GlobalHeader';
 import { CardioMap } from '@/components/CardioMap';
 import { CardioShareModal } from '@/components/cardio/CardioShareModal';
+import { ConfirmBottomSheet } from '@/components/modals/ConfirmBottomSheet';
 import { TourTarget } from '@/components/tutorials/TourTarget';
 import { GlassButton, LiquidCloseButton } from '@/components/ui/GlassButton';
 import { SwipeableBottomSheet } from '@/components/ui/SwipeableBottomSheet';
@@ -46,6 +48,7 @@ import {
   shouldUseContentGlass,
 } from '@/constants/theme';
 import { useAppColors } from '@/hooks/useAppColors';
+import { useToast } from '@/hooks/useToast';
 import useAppStore from '@/store/useAppStore';
 import { CARDIO_DISCIPLINES, useAppMode, type CardioDisciplineId } from '@/utils/appMode';
 import {
@@ -81,9 +84,11 @@ function getGoalPresets(unit: 'km' | 'm' | 'min') {
 export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | 'routes' }) {
   const router = useRouter();
   const colors = useAppColors();
+  const { showToast } = useToast();
   const theme = useAppStore(state => state.theme);
   const userProfile = useAppStore(state => state.userProfile);
   const workoutLog = useAppStore(state => state.workoutLog || []);
+  const deleteWorkoutLog = useAppStore((state: any) => state.deleteWorkoutLog);
   const { cardioDiscipline, setCardioDiscipline, cardioGoals, setCardioGoal } = useAppMode(userProfile);
 
   const isDark = !['light', 'ocean', 'desert'].includes(theme);
@@ -96,8 +101,37 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
   const [routesFilter, setRoutesFilter] = useState<'all' | 'gps'>('all');
   const [selectedRoute, setSelectedRoute] = useState<NormalizedCardioSession | null>(null);
   const [shareSession, setShareSession] = useState<NormalizedCardioSession | null>(null);
+  const [sessionToDelete, setSessionToDelete] = useState<NormalizedCardioSession | null>(null);
+  const [isDeletingSession, setIsDeletingSession] = useState(false);
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [goalDraft, setGoalDraft] = useState('');
+
+  const handleConfirmDeleteSession = async () => {
+    if (!sessionToDelete || isDeletingSession) return;
+    const rawId = sessionToDelete.raw?.id ?? sessionToDelete.id;
+    if (!rawId || typeof deleteWorkoutLog !== 'function') {
+      showToast('No se pudo eliminar este registro.', 'error');
+      setSessionToDelete(null);
+      return;
+    }
+    setIsDeletingSession(true);
+    try {
+      const result = await deleteWorkoutLog(rawId);
+      if (result?.success) {
+        showToast(result.message || 'Registro eliminado.', 'success');
+        if (selectedRoute && (selectedRoute.raw?.id ?? selectedRoute.id) === rawId) {
+          setSelectedRoute(null);
+        }
+        setSessionToDelete(null);
+      } else {
+        showToast(result?.message || 'Error al eliminar el registro.', 'error');
+      }
+    } catch {
+      showToast('Error al eliminar el registro.', 'error');
+    } finally {
+      setIsDeletingSession(false);
+    }
+  };
 
   const activeDiscipline =
     CARDIO_DISCIPLINES.find(d => d.id === cardioDiscipline) || CARDIO_DISCIPLINES[0];
@@ -616,6 +650,16 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                             >
                               <Share2 size={13} color="#ffffff" />
                             </TouchableOpacity>
+                            {latest.raw?.id ? (
+                              <TouchableOpacity
+                                onPress={() => setSessionToDelete(latest)}
+                                accessibilityLabel="Eliminar ruta"
+                                style={[styles.featuredIconBtn, { backgroundColor: 'rgba(239, 68, 68, 0.85)' }]}
+                                hitSlop={8}
+                              >
+                                <Trash2 size={13} color="#ffffff" />
+                              </TouchableOpacity>
+                            ) : null}
                             <View style={styles.featuredTagPill}>
                               <MapIcon size={11} color="#ffffff" />
                               <Text style={styles.featuredTagText}>Ampliar</Text>
@@ -912,6 +956,16 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                       >
                         <Share2 size={15} color={colors.tint} />
                       </TouchableOpacity>
+                      {session.raw?.id ? (
+                        <TouchableOpacity
+                          onPress={() => setSessionToDelete(session)}
+                          activeOpacity={0.75}
+                          accessibilityLabel="Eliminar registro"
+                          style={[styles.shareIconBtn, { backgroundColor: 'rgba(239, 68, 68, 0.14)' }]}
+                        >
+                          <Trash2 size={15} color="#ef4444" />
+                        </TouchableOpacity>
+                      ) : null}
                     </View>
                   </View>
 
@@ -1007,6 +1061,15 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
               >
                 <Share2 size={16} color={colors.tint} />
               </TouchableOpacity>
+              {selectedRoute.raw?.id ? (
+                <TouchableOpacity
+                  onPress={() => setSessionToDelete(selectedRoute)}
+                  accessibilityLabel="Eliminar registro"
+                  style={[styles.shareIconBtn, { backgroundColor: 'rgba(239, 68, 68, 0.14)' }]}
+                >
+                  <Trash2 size={16} color="#ef4444" />
+                </TouchableOpacity>
+              ) : null}
               <LiquidCloseButton
                 onPress={() => setSelectedRoute(null)}
                 accessibilityLabel="Cerrar mapa"
@@ -1106,6 +1169,24 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
       </Modal>
 
       <CardioShareModal session={shareSession} onClose={() => setShareSession(null)} />
+
+      <ConfirmBottomSheet
+        visible={Boolean(sessionToDelete)}
+        title="Eliminar registro"
+        message={
+          sessionToDelete
+            ? `¿Seguro que quieres eliminar "${sessionToDelete.name}"? Esta acción no se puede deshacer.`
+            : ''
+        }
+        confirmText={isDeletingSession ? 'Eliminando...' : 'Eliminar'}
+        cancelText="Cancelar"
+        confirmVariant="danger"
+        isLoading={isDeletingSession}
+        onConfirm={handleConfirmDeleteSession}
+        onCancel={() => {
+          if (!isDeletingSession) setSessionToDelete(null);
+        }}
+      />
     </AnimatedScreen>
   );
 }

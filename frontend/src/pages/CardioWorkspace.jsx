@@ -23,13 +23,16 @@ import {
   Sparkles,
   Target,
   Timer,
+  Trash2,
   TrendingUp,
   Waves,
   X,
 } from 'lucide-react';
 import CardioShareModal from '../components/CardioShareModal';
+import ConfirmationModal from '../components/ConfirmationModal';
 import GlassCard from '../components/GlassCard';
 import ModalPortal from '../components/ModalPortal';
+import { useToast } from '../hooks/useToast';
 import useAppStore from '../store/useAppStore';
 import { CARDIO_DISCIPLINES, useAppMode } from '../utils/appMode';
 import {
@@ -100,16 +103,47 @@ function getGoalPresets(unit) {
 }
 
 export default function CardioWorkspace({ mode = 'dashboard', setView }) {
+  const { addToast } = useToast();
   const userProfile = useAppStore((state) => state.userProfile);
   const workoutLog = useAppStore((state) => state.workoutLog || []);
+  const deleteWorkoutLog = useAppStore((state) => state.deleteWorkoutLog);
   const { cardioDiscipline, setCardioDiscipline, cardioGoals, setCardioGoal } = useAppMode(userProfile);
 
   const [chartMode, setChartMode] = useState('daily'); // 'daily' | 'weekly'
   const [selectedRoute, setSelectedRoute] = useState(null);
   const [shareSession, setShareSession] = useState(null);
+  const [sessionToDelete, setSessionToDelete] = useState(null);
+  const [isDeletingSession, setIsDeletingSession] = useState(false);
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalDraft, setGoalDraft] = useState('');
   const [routesFilter, setRoutesFilter] = useState('all'); // 'all' | 'gps'
+
+  const handleConfirmDeleteSession = async () => {
+    if (!sessionToDelete || isDeletingSession) return;
+    const rawId = sessionToDelete.raw?.id ?? sessionToDelete.id;
+    if (!rawId) {
+      addToast('No se encontró el identificador del registro.', 'error');
+      setSessionToDelete(null);
+      return;
+    }
+    setIsDeletingSession(true);
+    try {
+      const result = await deleteWorkoutLog(rawId);
+      if (result?.success) {
+        addToast(result.message || 'Registro eliminado.', 'success');
+        if (selectedRoute && (selectedRoute.raw?.id ?? selectedRoute.id) === rawId) {
+          setSelectedRoute(null);
+        }
+        setSessionToDelete(null);
+      } else {
+        addToast(result?.message || 'Error al eliminar el registro.', 'error');
+      }
+    } catch {
+      addToast('Error al eliminar el registro.', 'error');
+    } finally {
+      setIsDeletingSession(false);
+    }
+  };
 
   const activeDiscipline =
     CARDIO_DISCIPLINES.find((d) => d.id === cardioDiscipline) || CARDIO_DISCIPLINES[0];
@@ -661,6 +695,20 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                             <Share2 className="w-3 h-3" />
                             <span>Compartir</span>
                           </button>
+                          {latest.raw?.id && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSessionToDelete(latest);
+                              }}
+                              aria-label="Eliminar ruta"
+                              title="Eliminar registro"
+                              className="inline-flex items-center justify-center p-1.5 rounded-full bg-red-500/85 hover:bg-red-500 text-white transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/75 text-white text-[11px] font-bold whitespace-nowrap">
                             <MapIcon className="w-3 h-3" />
                             <span>Ampliar</span>
@@ -943,6 +991,17 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                         <Share2 className="w-3.5 h-3.5 shrink-0" />
                         <span className="hidden min-[380px]:inline">Compartir</span>
                       </button>
+                      {session.raw?.id && (
+                        <button
+                          type="button"
+                          onClick={() => setSessionToDelete(session)}
+                          aria-label="Eliminar registro"
+                          title="Eliminar registro"
+                          className="p-1.5 rounded-full bg-red-500/10 hover:bg-red-500/20 text-red-500 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -1041,6 +1100,17 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                     <Share2 className="w-3.5 h-3.5" />
                     <span>Compartir</span>
                   </button>
+                  {selectedRoute.raw?.id && (
+                    <button
+                      type="button"
+                      onClick={() => setSessionToDelete(selectedRoute)}
+                      aria-label="Eliminar registro"
+                      title="Eliminar registro"
+                      className="p-2 rounded-full bg-red-500/10 hover:bg-red-500/20 text-red-500 transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setSelectedRoute(null)}
@@ -1058,6 +1128,22 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
 
       {/* Modal compartir tarjeta */}
       <CardioShareModal session={shareSession} onClose={() => setShareSession(null)} />
+
+      {/* Confirmación de eliminación */}
+      {sessionToDelete && (
+        <ConfirmationModal
+          title="Eliminar registro"
+          message={`¿Seguro que quieres eliminar "${sessionToDelete.name}"? Esta acción no se puede deshacer.`}
+          confirmText={isDeletingSession ? 'Eliminando...' : 'Eliminar'}
+          cancelText="Cancelar"
+          confirmVariant="danger"
+          isLoading={isDeletingSession}
+          onConfirm={handleConfirmDeleteSession}
+          onCancel={() => {
+            if (!isDeletingSession) setSessionToDelete(null);
+          }}
+        />
+      )}
     </div>
   );
 }

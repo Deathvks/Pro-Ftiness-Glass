@@ -1,17 +1,17 @@
 {
-  "version": "7.19.14",
-  "releaseNotes": "Actualización v7.19.14: Últimas rutas GPS con vista previa de mapa real en Km, Ritmo & Specs, inputs adaptados a tema oscuro y nuevo enfoque Principiante/Hobby vs Avanzado/Pro en Cardio Rápido (boxeo, natación, carrera, ciclismo, remo e intervalos).",
+  "version": "7.19.15",
+  "releaseNotes": "Actualización v7.19.15: Validación con notificación toast al guardar sesiones (como natación sin metros/largos o campos de Modo Pro) y botón para eliminar registros desde Rutas GPS y Sesiones.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.14)",
-    "subtitle": "Tus últimas rutas GPS en el panel, mejor lectura en temas oscuros y nuevas opciones Hobby y Pro para cada deporte.",
+    "title": "Novedades Pro Fitness Glass (v7.19.15)",
+    "subtitle": "Tus últimas rutas GPS en el panel, mejor lectura en temas oscuros, validación en modales y gestión completa de registros.",
     "features": [
       {
-        "title": "Últimas Rutas con Mapa Real",
-        "description": "En Km, Ritmo & Specs ahora ves tus últimas salidas GPS con su recorrido real sobre el mapa, métricas clave, ampliar y compartir."
+        "title": "Últimas Rutas y Eliminación Segura",
+        "description": "Visualiza tus últimas salidas GPS con mapa real en Km, Ritmo & Specs y elimina cualquier sesión o ruta desde el historial cuando quieras."
       },
       {
-        "title": "Actividades Modo Hobby y Pro",
-        "description": "Adapta boxeo, natación, running, ciclismo o remo con asaltos, estilos, ritmo automático (/100m, /km, /500m), desnivel o potencia."
+        "title": "Actividades Modo Hobby y Pro Validadas",
+        "description": "Adapta boxeo, natación, running, ciclismo o remo con cálculo de ritmo en vivo y avisos toast si falta algún dato clave."
       },
       {
         "title": "Campos Oscuros Corregidos",

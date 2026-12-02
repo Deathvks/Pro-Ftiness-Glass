@@ -41,7 +41,7 @@ const formatPaceSeconds = (totalSec) => {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 };
 
-const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) => {
+const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onNotify }) => {
   useModalLock(Boolean(activity));
   const [duration, setDuration] = useState(30);
   const [distanceKm, setDistanceKm] = useState('');
@@ -86,7 +86,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
   }, [activity, duration, currentWeight]);
 
   const parsedCustomCal = parseInt(customCalories, 10);
-  const hasCustomCalories = customCalories !== '' && Number.isFinite(parsedCustomCal) && parsedCustomCal >= 0;
+  const hasCustomCalories = customCalories !== '' && Number.isFinite(parsedCustomCal) && parsedCustomCal > 0;
   const finalCalories = hasCustomCalories ? parsedCustomCal : estimatedCalories;
 
   const liveSpecLabel = useMemo(() => {
@@ -136,7 +136,6 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
   };
 
   const handleSaveInternal = async () => {
-    setIsSubmitting(true);
     const parsedKm = parseFloat(String(distanceKm).replace(',', '.'));
     const parsedMeters = parseInt(swimMeters, 10);
     const parsedLaps = parseInt(swimLaps, 10);
@@ -147,6 +146,46 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
     const parsedSpm = parseInt(cadenceSpm, 10);
     const parsedIntRounds = parseInt(intervalRounds, 10);
 
+    if (!Number.isFinite(duration) || duration <= 0) {
+      onNotify?.('La duración debe ser mayor de 0 minutos.', 'warning');
+      return;
+    }
+    if (isSwim && !(parsedMeters > 0 || parsedLaps > 0)) {
+      onNotify?.('Introduce los largos o los metros nadados antes de guardar.', 'warning');
+      return;
+    }
+    if (customCalories !== '' && (!Number.isFinite(parsedCustomCal) || parsedCustomCal <= 0)) {
+      onNotify?.('Introduce calorías válidas (> 0) o deja el campo vacío para usar la estimación.', 'warning');
+      return;
+    }
+    if (levelMode === 'pro') {
+      if (profile.kind === 'boxing' && !sessionFocus && !(parsedRounds > 0)) {
+        onNotify?.('En Modo Pro elige un enfoque de combate o indica los asaltos.', 'warning');
+        return;
+      }
+      if (profile.kind === 'distance' && !(parsedKm > 0) && !(parsedElev > 0) && !sessionFocus) {
+        onNotify?.('En Modo Pro indica la distancia en km, desnivel o elige una zona/enfoque.', 'warning');
+        return;
+      }
+      if (profile.kind === 'cycling' && !(parsedKm > 0) && !(parsedWatts > 0) && !(parsedElev > 0) && !sessionFocus) {
+        onNotify?.('En Modo Pro indica distancia, potencia (W) o elige el enfoque.', 'warning');
+        return;
+      }
+      if (profile.kind === 'rowing' && !(parsedMeters > 0) && !(parsedSpm > 0) && !sessionFocus) {
+        onNotify?.('En Modo Pro indica los metros, cadencia (ppm) o elige el enfoque.', 'warning');
+        return;
+      }
+      if (profile.kind === 'intervals' && !(parsedIntRounds > 0) && !sessionFocus) {
+        onNotify?.('En Modo Pro selecciona el protocolo o indica las rondas.', 'warning');
+        return;
+      }
+      if (profile.kind === 'mind' && !sessionFocus) {
+        onNotify?.('En Modo Pro selecciona la orientación de la sesión.', 'warning');
+        return;
+      }
+    }
+
+    setIsSubmitting(true);
     await onSave(activity, duration, finalCalories, {
       distanceKm: supportsKm && Number.isFinite(parsedKm) && parsedKm > 0 ? parsedKm : 0,
       meters: (isSwim || isRow) && Number.isFinite(parsedMeters) && parsedMeters > 0 ? parsedMeters : 0,
@@ -310,7 +349,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
                 <>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider truncate">
-                      Piscina & Distancia (opcional)
+                      Piscina & Distancia (obligatorio)
                     </span>
                     <div className="flex bg-black/5 dark:bg-white/10 p-0.5 rounded-xl shrink-0">
                       {[25, 50].map((len) => (
@@ -1057,6 +1096,7 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
           onClose={() => setSelectedActivity(null)}
           onSave={handleSaveSession}
           onStartGPS={handleStartGPS}
+          onNotify={addToast}
         />
       )}
     </div>
