@@ -73,9 +73,11 @@ export const updateSetting = (key, value) => {
     });
 };
 
-export const getPushLogs = (page = 1, status = 'all', title = '', range = 30) => {
+export const getPushLogs = (page = 1, status = 'all', title = '', range = 30, search = '', type = 'all') => {
     let url = `/admin/push-logs?page=${page}&limit=20&status=${status}&range=${range}`;
     if (title) url += `&title=${encodeURIComponent(title)}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    if (type && type !== 'all') url += `&type=${encodeURIComponent(type)}`;
     return apiClient(url);
 };
 

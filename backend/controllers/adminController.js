@@ -712,32 +712,66 @@ export const getEmailStats = async (req, res, next) => {
 
 export const getPushLogs = async (req, res, next) => {
   try {
-    const { status, type, page = 1, limit = 50, range = 30 } = req.query;
-    const offset = (page - 1) * limit;
+    const { status, type, page = 1, limit = 20, range = 30, search = '' } = req.query;
+    const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+    const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
+    const offset = (parsedPage - 1) * parsedLimit;
 
-    const whereClause = {};
-    if (status && status !== 'all') whereClause.status = status;
-    if (type && type !== 'all') whereClause.type = type;
-    if (req.query.title) whereClause.title = req.query.title;
-    
+    const baseWhere = {};
+    if (type && type !== 'all') baseWhere.type = type;
+    if (req.query.title) baseWhere.title = req.query.title;
+
     if (range) {
+      const days = Math.max(1, parseInt(range, 10) || 30);
       const date = new Date();
-      date.setDate(date.getDate() - parseInt(range, 10));
-      whereClause.created_at = { [Op.gte]: date };
+      date.setDate(date.getDate() - days);
+      baseWhere.created_at = { [Op.gte]: date };
     }
 
-    const logs = await db.PushDeliveryLog.findAndCountAll({
-      where: whereClause,
-      include: [{ model: db.User, attributes: ['username', 'name', 'email'] }],
-      order: [['created_at', 'DESC']],
-      limit: parseInt(limit, 10),
-      offset: parseInt(offset, 10)
-    });
+    const trimmedSearch = String(search || '').trim();
+    if (trimmedSearch) {
+      const likePattern = `%${trimmedSearch}%`;
+      baseWhere[Op.or] = [
+        { title: { [Op.like]: likePattern } },
+        { body: { [Op.like]: likePattern } },
+        { error_message: { [Op.like]: likePattern } },
+        { '$User.username$': { [Op.like]: likePattern } },
+        { '$User.email$': { [Op.like]: likePattern } },
+      ];
+    }
+
+    const whereClause = { ...baseWhere };
+    if (status && status !== 'all') whereClause.status = status;
+
+    const userInclude = [{ model: db.User, attributes: ['username', 'name', 'email'], required: false }];
+    const countOpts = trimmedSearch ? { include: userInclude, distinct: true } : {};
+
+    const [logs, totalSuccess, totalError] = await Promise.all([
+      db.PushDeliveryLog.findAndCountAll({
+        where: whereClause,
+        include: userInclude,
+        order: [['created_at', 'DESC']],
+        limit: parsedLimit,
+        offset,
+        subQuery: false
+      }),
+      db.PushDeliveryLog.count({
+        where: { ...baseWhere, status: 'success' },
+        ...countOpts
+      }),
+      db.PushDeliveryLog.count({
+        where: { ...baseWhere, status: 'error' },
+        ...countOpts
+      })
+    ]);
 
     res.json({
       logs: logs.rows,
-      totalPages: Math.ceil(logs.count / limit),
-      currentPage: parseInt(page, 10)
+      total: logs.count,
+      totalSuccess,
+      totalError,
+      totalPages: Math.max(1, Math.ceil(logs.count / parsedLimit)),
+      currentPage: parsedPage
     });
   } catch (error) {
     next(error);

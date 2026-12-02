@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CircleCheck, CircleX, Clock, ExternalLink, Mail, RefreshCw, Search, Send } from 'lucide-react-native';
+import { Bell, CheckCheck, CircleCheck, CircleX, Clock, ExternalLink, Inbox, Mail, RefreshCw, Search, Send, Trash2 } from 'lucide-react-native';
 import apiClient from '@/services/apiClient';
 import { adminWrite, getAllUsers, getCronJobs, getPushLogs, sendCustomPush, testCronJob } from '@/services/adminService';
 import { PUSH_OPTIONS } from '@/config/settingsSections';
-import { AdminButton, AdminCard, AdminChoices, AdminInput, AdminLoad, AdminMetrics, AdminPager, AdminRecords, AdminText, adminDate, adminSearch, confirmAdmin, styles, useAdminAction } from './AdminUI';
+import useAppStore from '@/store/useAppStore';
+import { AdminButton, AdminCard, AdminChoices, AdminEditor, AdminInput, AdminLoad, AdminMetrics, AdminPager, AdminRecords, AdminText, adminDate, adminSearch, confirmAdmin, styles, useAdminAction } from './AdminUI';
 import { AdminBadge, AdminIconButton, AdminSegments, AdminSelect, AdminTiles } from './AdminControls';
 
 const ranges = [[1, '24 horas'], [3, '3 días'], [7, '7 días'], [14, '14 días'], [30, '30 días']] as const;
@@ -20,21 +21,47 @@ const routePresets = [
   ['/challenges', 'Retos'],
   ['/notifications', 'Centro de Notificaciones'],
 ] as const;
-type DeliveryLog = { id: number; status: string; title?: string; body?: string; subject?: string; type?: string; sent_at?: string; created_at?: string; recipient_email?: string; user_id?: number; User?: { username?: string }; error_message?: string };
-type LogPage = { logs: DeliveryLog[]; totalPages: number };
+type DeliveryLog = { id: number; status: string; title?: string; body?: string; subject?: string; type?: string; sent_at?: string; created_at?: string; recipient_email?: string; user_id?: number; User?: { username?: string; email?: string }; error_message?: string };
+type LogPage = { logs: DeliveryLog[]; total?: number; totalSuccess?: number; totalError?: number; totalPages: number };
 type EmailStats = { total: number; success: number; failed: number; successRate: number };
 type CronJob = { id: number; name: string; description: string; schedule: string; frequency: string; status: string; pushTitle?: string; lastRunAt?: string | null; lastRunStatus?: string | null };
 type Recipient = { id: number; username: string; email: string };
 
+const readStoredStr = (key: string, fallback: string) => {
+  try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+};
+
+const readStoredInt = (key: string, fallback: number) => {
+  try {
+    const val = parseInt(localStorage.getItem(key) || String(fallback), 10);
+    return Number.isFinite(val) && val > 0 ? val : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
 function DeliveryHistory({ email = false, initialTitle = '' }: { email?: boolean; initialTitle?: string }) {
+  const storagePrefix = email ? 'admin_email_' : 'admin_notif_';
   const [page, setPage] = useState(1);
-  const [range, setRange] = useState<number>(30);
-  const [status, setStatus] = useState('all');
+  const [range, setRange] = useState<number>(() => readStoredInt(`${storagePrefix}range`, 30));
+  const [status, setStatus] = useState(() => readStoredStr(`${storagePrefix}status`, 'all'));
+  const [typeFilter, setTypeFilter] = useState(() => readStoredStr(`${storagePrefix}type`, 'all'));
   const [title, setTitle] = useState(initialTitle);
   const [submittedTitle, setSubmittedTitle] = useState(initialTitle);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [submittedSearch, setSubmittedSearch] = useState('');
+  const [selectedLog, setSelectedLog] = useState<DeliveryLog | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(`${storagePrefix}range`, String(range));
+      localStorage.setItem(`${storagePrefix}status`, status);
+      localStorage.setItem(`${storagePrefix}type`, typeFilter);
+    } catch {}
+  }, [storagePrefix, range, status, typeFilter]);
 
   async function load(): Promise<{ logs: LogPage; stats?: EmailStats }> {
-    if (!email) return { logs: await getPushLogs(page, status, submittedTitle, range) };
+    if (!email) return { logs: await getPushLogs(page, status, submittedTitle, range, submittedSearch, typeFilter) };
     const [logs, stats] = await Promise.all([
       apiClient(`/admin/email-logs?page=${page}&limit=20&status=${status}&range=${range}`),
       apiClient(`/admin/email-stats?range=${range}`),
@@ -49,32 +76,95 @@ function DeliveryHistory({ email = false, initialTitle = '' }: { email?: boolean
         email ? ['sent', 'Enviados'] : ['success', 'Correctos'],
         email ? ['failed', 'Fallidos'] : ['error', 'Fallidos'],
       ]} value={status} onChange={value => { setStatus(value); setPage(1); }} />
+      {!email && (
+        <AdminSegments
+          options={[['all', 'Todos'], ['fcm', 'Android FCM'], ['webpush', 'Web Push']]}
+          value={typeFilter}
+          onChange={value => { setTypeFilter(value); setPage(1); }}
+        />
+      )}
       <AdminSegments options={ranges} value={range} onChange={value => { setRange(value); setPage(1); }} />
       {!email && <>
-        <AdminInput search label="Buscar por título exacto" value={title} onChangeText={setTitle} onSubmitEditing={() => { setSubmittedTitle(title.trim()); setPage(1); }} />
-        <AdminButton label="Buscar" onPress={() => { setSubmittedTitle(title.trim()); setPage(1); }} />
+        <AdminInput
+          search
+          label="Buscar título, @usuario o error"
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          onSubmitEditing={() => { setSubmittedSearch(searchQuery.trim()); setPage(1); }}
+        />
+        <View style={styles.actions}>
+          <AdminButton label="Buscar" variant="primary" onPress={() => { setSubmittedSearch(searchQuery.trim()); setPage(1); }} />
+          {(submittedSearch || submittedTitle) ? (
+            <AdminButton label="Limpiar filtro" onPress={() => { setSearchQuery(''); setSubmittedSearch(''); setTitle(''); setSubmittedTitle(''); setPage(1); }} />
+          ) : null}
+        </View>
       </>}
     </AdminCard>
-    <AdminLoad load={load} query={JSON.stringify([page, range, status, submittedTitle])} refreshMs={email ? undefined : 10000}>{({ logs, stats }, reload) => <>
+    <AdminLoad load={load} query={JSON.stringify([page, range, status, typeFilter, submittedTitle, submittedSearch])} refreshMs={email ? undefined : 10000}>{({ logs, stats }, reload) => <>
       {!!stats && <AdminTiles tiles={[
         { label: 'Total de correos', value: stats.total, icon: Mail },
         { label: 'Enviados', value: stats.success, icon: CircleCheck, color: '#22c55e', detail: `${stats.successRate}% de éxito` },
         { label: 'Fallidos', value: stats.failed, icon: CircleX, color: '#ef4444' },
       ]} />}
-      <View style={styles.toggle}><AdminText strong>Entregas</AdminText><AdminIconButton icon={RefreshCw} label="Actualizar historial" onPress={reload} /></View>
+      {!email && (typeof logs.totalSuccess === 'number' || typeof logs.totalError === 'number') && (
+        <AdminTiles tiles={[
+          { label: 'Total envíos', value: (logs.totalSuccess ?? 0) + (logs.totalError ?? 0), icon: Bell },
+          { label: 'Éxitos', value: logs.totalSuccess ?? 0, icon: CircleCheck, color: '#22c55e' },
+          { label: 'Errores', value: logs.totalError ?? 0, icon: CircleX, color: '#ef4444' },
+        ]} />
+      )}
+      <View style={styles.toggle}>
+        <AdminText strong>{typeof logs.total === 'number' ? `Entregas (${logs.total})` : 'Entregas'}</AdminText>
+        <AdminIconButton icon={RefreshCw} label="Actualizar historial" onPress={reload} />
+      </View>
       <AdminRecords key={page} items={logs.logs} pageSize={20} keyFor={log => String(log.id)} render={log => (
-        <AdminCard title={log.subject || log.title || 'Entrega'}>
-          <View style={styles.actions}>
-            <AdminBadge tone={['success', 'sent'].includes(log.status) ? 'positive' : 'danger'}>{['success', 'sent'].includes(log.status) ? 'Enviado' : 'Fallido'}</AdminBadge>
-            <AdminText secondary>{adminDate(log.sent_at || log.created_at)}</AdminText>
-          </View>
-          <AdminText secondary>{log.recipient_email || log.User?.username || (log.user_id != null ? `Usuario #${log.user_id}` : '—')}{log.type ? ` · ${log.type}` : ''}</AdminText>
-          {!!log.body && <AdminText>{log.body}</AdminText>}
-          {!!log.error_message && <AdminText>{log.error_message}</AdminText>}
-        </AdminCard>
+        <Pressable onPress={() => setSelectedLog(log)}>
+          <AdminCard title={log.subject || log.title || 'Entrega'}>
+            <View style={styles.actions}>
+              <AdminBadge tone={['success', 'sent'].includes(log.status) ? 'positive' : 'danger'}>{['success', 'sent'].includes(log.status) ? 'Enviado' : 'Fallido'}</AdminBadge>
+              {!!log.type && <AdminBadge tone="neutral">{String(log.type).toUpperCase()}</AdminBadge>}
+              <AdminText secondary>{adminDate(log.sent_at || log.created_at)}</AdminText>
+            </View>
+            <AdminText secondary>{log.recipient_email || (log.User?.username ? `@${log.User.username}` : null) || (log.user_id != null ? `Usuario #${log.user_id}` : '—')}</AdminText>
+            {!!log.body && <AdminText numberOfLines={2}>{log.body}</AdminText>}
+            {!!log.error_message && <AdminText numberOfLines={2}>{log.error_message}</AdminText>}
+          </AdminCard>
+        </Pressable>
       )} />
       <AdminPager page={page} total={logs.totalPages} onChange={setPage} />
     </>}</AdminLoad>
+
+    {!!selectedLog && (
+      <AdminEditor title={selectedLog.subject || selectedLog.title || 'Detalle del log'} onClose={() => setSelectedLog(null)} showCloseButton>
+        <View style={styles.actions}>
+          <AdminBadge tone={['success', 'sent'].includes(selectedLog.status) ? 'positive' : 'danger'}>
+            {['success', 'sent'].includes(selectedLog.status) ? 'Enviado' : 'Fallido'}
+          </AdminBadge>
+          {!!selectedLog.type && <AdminBadge tone="accent">{String(selectedLog.type).toUpperCase()}</AdminBadge>}
+        </View>
+        <AdminText secondary>{adminDate(selectedLog.sent_at || selectedLog.created_at)}</AdminText>
+        <AdminText strong>
+          {selectedLog.recipient_email || (selectedLog.User?.username ? `@${selectedLog.User.username}${selectedLog.User.email ? ` · ${selectedLog.User.email}` : ''}` : `Usuario #${selectedLog.user_id ?? '—'}`)}
+        </AdminText>
+        {!!selectedLog.body && <AdminText>{selectedLog.body}</AdminText>}
+        {!!selectedLog.error_message && (
+          <AdminCard title="Error completo">
+            <AdminText>{selectedLog.error_message}</AdminText>
+          </AdminCard>
+        )}
+        <View style={styles.actions}>
+          {!email && !!selectedLog.title && (
+            <AdminButton label="Filtrar este título" onPress={() => {
+              setTitle(selectedLog.title || '');
+              setSubmittedTitle(selectedLog.title || '');
+              setPage(1);
+              setSelectedLog(null);
+            }} />
+          )}
+          <AdminButton label="Cerrar" variant="primary" onPress={() => setSelectedLog(null)} />
+        </View>
+      </AdminEditor>
+    )}
   </>;
 }
 
@@ -83,13 +173,117 @@ export function AdminEmails() {
 }
 
 export function AdminNotifications() {
-  const [tab, setTab] = useState('history');
+  const [tab, setTab] = useState(() => readStoredStr('adminNotificationsTab', 'history'));
   const [historyFilterTitle, setHistoryFilterTitle] = useState('');
+  const unreadCount = useAppStore(state => state.unreadCount || 0);
+  const notifications = useAppStore((state: any) => state.notifications || []);
+  const fetchNotifications = useAppStore((state: any) => state.fetchNotifications);
+  const markNotificationAsRead = useAppStore((state: any) => state.markNotificationAsRead);
+  const markAllNotificationsAsRead = useAppStore((state: any) => state.markAllNotificationsAsRead);
+  const removeNotification = useAppStore((state: any) => state.removeNotification);
+
+  useEffect(() => {
+    try { localStorage.setItem('adminNotificationsTab', tab); } catch {}
+    if (tab === 'inbox') void fetchNotifications?.(1);
+  }, [tab, fetchNotifications]);
+
   return <>
-    <AdminSegments options={[[ 'history', 'Historial'], ['send', 'Enviar nueva'], ['cron', 'Programadas']]} value={tab} onChange={setTab} />
+    {unreadCount > 0 && tab !== 'inbox' && (
+      <AdminCard title={`Tienes ${unreadCount} alerta${unreadCount === 1 ? '' : 's'} sin leer`}>
+        <View style={styles.actions}>
+          <AdminButton icon={Inbox} label="Ver bandeja" variant="primary" onPress={() => setTab('inbox')} />
+          <AdminButton icon={CheckCheck} label="Marcar leídas" onPress={() => void markAllNotificationsAsRead?.()} />
+        </View>
+      </AdminCard>
+    )}
+    <AdminSegments
+      options={[
+        ['inbox', unreadCount > 0 ? `Bandeja (${unreadCount})` : 'Bandeja'],
+        ['history', 'Logs Push'],
+        ['send', 'Enviar nueva'],
+        ['cron', 'Programadas'],
+      ]}
+      value={tab}
+      onChange={setTab}
+    />
+    {tab === 'inbox' && (
+      <AdminInbox
+        notifications={notifications}
+        unreadCount={unreadCount}
+        onRefresh={() => void fetchNotifications?.(1)}
+        onMarkRead={(id) => void markNotificationAsRead?.(id)}
+        onMarkAllRead={() => void markAllNotificationsAsRead?.()}
+        onDelete={(id) => void removeNotification?.(id)}
+      />
+    )}
     {tab === 'history' && <DeliveryHistory key={`push-hist-${historyFilterTitle}`} initialTitle={historyFilterTitle} />}
     {tab === 'send' && <AdminLoad<Recipient[]> load={getAllUsers}>{users => <PushForm users={users} />}</AdminLoad>}
     {tab === 'cron' && <ScheduledNotifications onInspectHistory={pushTitle => { setHistoryFilterTitle(pushTitle); setTab('history'); }} />}
+  </>;
+}
+
+function AdminInbox({
+  notifications,
+  unreadCount,
+  onRefresh,
+  onMarkRead,
+  onMarkAllRead,
+  onDelete,
+}: {
+  notifications: any[];
+  unreadCount: number;
+  onRefresh: () => void;
+  onMarkRead: (id: number) => void;
+  onMarkAllRead: () => void;
+  onDelete: (id: number) => void;
+}) {
+  const [filter, setFilter] = useState<'unread' | 'all'>('unread');
+  const [selectedNotice, setSelectedNotice] = useState<any | null>(null);
+  const items = filter === 'unread' ? notifications.filter(n => !n.is_read) : notifications;
+
+  return <>
+    <AdminCard>
+      <View style={styles.toggle}>
+        <AdminText strong>{`Bandeja de alertas (${unreadCount} sin leer)`}</AdminText>
+        <AdminIconButton icon={RefreshCw} label="Actualizar bandeja" onPress={onRefresh} />
+      </View>
+      <AdminSegments options={[['unread', `Sin leer (${unreadCount})`], ['all', `Todas (${notifications.length})`]]} value={filter} onChange={setFilter} />
+      {unreadCount > 0 && (
+        <AdminButton icon={CheckCheck} label="Marcar todas como leídas" variant="primary" onPress={onMarkAllRead} />
+      )}
+    </AdminCard>
+    {items.length === 0 ? (
+      <AdminCard title={filter === 'unread' ? 'No tienes alertas sin leer' : 'Bandeja vacía'}>
+        <AdminText secondary>{filter === 'unread' ? 'Todo revisado por ahora.' : 'Aquí aparecerán avisos de seguridad y alertas del sistema.'}</AdminText>
+      </AdminCard>
+    ) : (
+      <AdminRecords items={items} keyFor={item => String(item.id)} render={item => (
+        <Pressable onPress={() => { if (!item.is_read) onMarkRead(item.id); setSelectedNotice(item); }}>
+          <AdminCard title={item.title || 'Notificación'}>
+            <View style={styles.actions}>
+              {!item.is_read && <AdminBadge tone="accent">Sin leer</AdminBadge>}
+              <AdminBadge tone="neutral">{item.type || 'info'}</AdminBadge>
+              <AdminText secondary>{adminDate(item.created_at)}</AdminText>
+            </View>
+            <AdminText numberOfLines={3}>{item.message}</AdminText>
+            <View style={styles.actions}>
+              {!item.is_read && <AdminButton icon={CircleCheck} label="Marcar leída" onPress={() => onMarkRead(item.id)} />}
+              <AdminButton icon={Trash2} label="Eliminar" variant="danger" onPress={() => onDelete(item.id)} />
+            </View>
+          </AdminCard>
+        </Pressable>
+      )} />
+    )}
+    {!!selectedNotice && (
+      <AdminEditor title={selectedNotice.title || 'Detalle'} onClose={() => setSelectedNotice(null)} showCloseButton>
+        <AdminBadge tone="accent">{selectedNotice.type || 'info'}</AdminBadge>
+        <AdminText secondary>{adminDate(selectedNotice.created_at)}</AdminText>
+        <AdminText>{selectedNotice.message}</AdminText>
+        {!!selectedNotice.data?.ipAddress && <AdminText secondary>{`IP: ${selectedNotice.data.ipAddress}`}</AdminText>}
+        {!!selectedNotice.data?.reason && <AdminText secondary>{`Motivo: ${selectedNotice.data.reason}`}</AdminText>}
+        <AdminButton label="Cerrar" variant="primary" onPress={() => setSelectedNotice(null)} />
+      </AdminEditor>
+    )}
   </>;
 }
 
