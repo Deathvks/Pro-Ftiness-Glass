@@ -33,18 +33,68 @@ export const APP_MODES = {
 };
 
 export const CARDIO_DISCIPLINES = [
-  { id: 'all', label: 'Todo el cardio', shortLabel: 'Todos' },
-  { id: 'running', label: 'Running', shortLabel: 'Running' },
-  { id: 'cycling', label: 'Ciclismo', shortLabel: 'Ciclismo' },
-  { id: 'walking', label: 'Caminar / Trail', shortLabel: 'Caminar' },
+  { id: 'all', label: 'Todo', shortLabel: 'Todos', unit: 'km', defaultGoal: 25 },
+  { id: 'running', label: 'Running', shortLabel: 'Running', unit: 'km', defaultGoal: 20 },
+  { id: 'cycling', label: 'Ciclismo', shortLabel: 'Ciclismo', unit: 'km', defaultGoal: 60 },
+  { id: 'swimming', label: 'Natación', shortLabel: 'Natación', unit: 'm', defaultGoal: 2000 },
+  { id: 'mind', label: 'Yoga y Mente', shortLabel: 'Yoga', unit: 'min', defaultGoal: 90 },
+  { id: 'hiit', label: 'HIIT / Indoor', shortLabel: 'Indoor', unit: 'min', defaultGoal: 120 },
+  { id: 'walking', label: 'Trail / Paseo', shortLabel: 'Trail', unit: 'km', defaultGoal: 15 },
 ];
 
 const APP_MODE_EVENT = 'pfg_app_mode_changed';
 const CARDIO_DISCIPLINE_EVENT = 'pfg_cardio_discipline_changed';
+const CARDIO_GOALS_EVENT = 'pfg_cardio_goals_changed';
 
 const getModeStorageKey = (userId) => (userId != null ? `pfg_app_mode_u${userId}` : 'pfg_app_mode_guest');
 const getDisciplineStorageKey = (userId) =>
   userId != null ? `pfg_cardio_discipline_u${userId}` : 'pfg_cardio_discipline_guest';
+const getGoalsStorageKey = (userId) =>
+  userId != null ? `pfg_cardio_goals_u${userId}` : 'pfg_cardio_goals_guest';
+
+export function getDefaultCardioGoals() {
+  const defaults = {};
+  CARDIO_DISCIPLINES.forEach((d) => {
+    defaults[d.id] = d.defaultGoal;
+  });
+  return defaults;
+}
+
+export function readStoredCardioGoals(userProfile) {
+  const defaults = getDefaultCardioGoals();
+  if (typeof window === 'undefined') return defaults;
+  try {
+    const raw = window.localStorage.getItem(getGoalsStorageKey(userProfile?.id));
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return defaults;
+    const merged = { ...defaults };
+    CARDIO_DISCIPLINES.forEach((d) => {
+      const val = Number(parsed[d.id]);
+      if (Number.isFinite(val) && val > 0) merged[d.id] = val;
+    });
+    return merged;
+  } catch {
+    return defaults;
+  }
+}
+
+export function setStoredCardioGoal(disciplineId, targetValue, userProfile) {
+  const current = readStoredCardioGoals(userProfile);
+  const disc = CARDIO_DISCIPLINES.find((d) => d.id === disciplineId) || CARDIO_DISCIPLINES[0];
+  const parsed = Number(targetValue);
+  const nextVal = Number.isFinite(parsed) && parsed > 0 ? parsed : disc.defaultGoal;
+  const next = { ...current, [disc.id]: nextVal };
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(getGoalsStorageKey(userProfile?.id), JSON.stringify(next));
+    } catch {
+      // Ignore storage write errors
+    }
+    window.dispatchEvent(new CustomEvent(CARDIO_GOALS_EVENT, { detail: next }));
+  }
+  return next;
+}
 
 export function getNormalizedUserRole(userProfile) {
   return String(userProfile?.role || 'user').toLowerCase().trim();
@@ -147,10 +197,12 @@ export function useAppMode(userProfile) {
   const role = getNormalizedUserRole(userProfile);
   const [appMode, setAppModeState] = useState(() => readStoredAppMode(userProfile));
   const [cardioDiscipline, setCardioDisciplineState] = useState(() => readStoredCardioDiscipline(userProfile));
+  const [cardioGoals, setCardioGoalsState] = useState(() => readStoredCardioGoals(userProfile));
 
   useEffect(() => {
     setAppModeState(readStoredAppMode({ id: userId, role }));
     setCardioDisciplineState(readStoredCardioDiscipline({ id: userId }));
+    setCardioGoalsState(readStoredCardioGoals({ id: userId }));
   }, [userId, role]);
 
   useEffect(() => {
@@ -161,12 +213,17 @@ export function useAppMode(userProfile) {
     const handleDisciplineEvent = () => {
       setCardioDisciplineState(readStoredCardioDiscipline(userProfile));
     };
+    const handleGoalsEvent = () => {
+      setCardioGoalsState(readStoredCardioGoals(userProfile));
+    };
     window.addEventListener(APP_MODE_EVENT, handleModeEvent);
     window.addEventListener(CARDIO_DISCIPLINE_EVENT, handleDisciplineEvent);
+    window.addEventListener(CARDIO_GOALS_EVENT, handleGoalsEvent);
     window.addEventListener('storage', handleModeEvent);
     return () => {
       window.removeEventListener(APP_MODE_EVENT, handleModeEvent);
       window.removeEventListener(CARDIO_DISCIPLINE_EVENT, handleDisciplineEvent);
+      window.removeEventListener(CARDIO_GOALS_EVENT, handleGoalsEvent);
       window.removeEventListener('storage', handleModeEvent);
     };
   }, [userProfile]);
@@ -189,6 +246,15 @@ export function useAppMode(userProfile) {
     [userProfile]
   );
 
+  const setCardioGoal = useCallback(
+    (disciplineId, targetValue) => {
+      const updated = setStoredCardioGoal(disciplineId, targetValue, userProfile);
+      setCardioGoalsState(updated);
+      return updated;
+    },
+    [userProfile]
+  );
+
   const allowedModes = getAllowedAppModes(userProfile);
   const effectiveMode = allowedModes.includes(appMode) ? appMode : getDefaultAppMode(userProfile);
 
@@ -198,5 +264,7 @@ export function useAppMode(userProfile) {
     setAppMode,
     cardioDiscipline,
     setCardioDiscipline,
+    cardioGoals,
+    setCardioGoal,
   };
 }

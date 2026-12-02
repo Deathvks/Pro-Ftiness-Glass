@@ -16,12 +16,18 @@ import {
   Map as MapIcon,
   MapPin,
   Navigation,
+  Pencil,
   Play,
   Route,
+  Share2,
+  Sparkles,
+  Target,
   Timer,
   TrendingUp,
+  Waves,
   X,
 } from 'lucide-react';
+import CardioShareModal from '../components/CardioShareModal';
 import GlassCard from '../components/GlassCard';
 import ModalPortal from '../components/ModalPortal';
 import useAppStore from '../store/useAppStore';
@@ -74,18 +80,39 @@ function RouteMapPreview({ path, height = 180 }) {
 function DisciplineIcon({ id, className = 'w-4 h-4' }) {
   if (id === 'running') return <Footprints className={className} />;
   if (id === 'cycling') return <Bike className={className} />;
+  if (id === 'swimming') return <Waves className={className} />;
+  if (id === 'mind') return <Sparkles className={className} />;
+  if (id === 'hiit') return <Flame className={className} />;
   if (id === 'walking') return <Navigation className={className} />;
   return <Activity className={className} />;
+}
+
+function formatMetricByUnit(value, unit) {
+  if (unit === 'm') return `${Math.round(value || 0).toLocaleString('es-ES')} m`;
+  if (unit === 'min') return `${Math.round(value || 0)} min`;
+  return `${Number(value || 0).toFixed(1)} km`;
+}
+
+function getGoalPresets(unit) {
+  if (unit === 'm') return [1500, 3000, 5000, 8000];
+  if (unit === 'min') return [60, 120, 180, 240];
+  return [10, 20, 35, 50];
 }
 
 export default function CardioWorkspace({ mode = 'dashboard', setView }) {
   const userProfile = useAppStore((state) => state.userProfile);
   const workoutLog = useAppStore((state) => state.workoutLog || []);
-  const { cardioDiscipline, setCardioDiscipline } = useAppMode(userProfile);
+  const { cardioDiscipline, setCardioDiscipline, cardioGoals, setCardioGoal } = useAppMode(userProfile);
 
   const [chartMode, setChartMode] = useState('daily'); // 'daily' | 'weekly'
   const [selectedRoute, setSelectedRoute] = useState(null);
+  const [shareSession, setShareSession] = useState(null);
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [goalDraft, setGoalDraft] = useState('');
   const [routesFilter, setRoutesFilter] = useState('all'); // 'all' | 'gps'
+
+  const activeDiscipline =
+    CARDIO_DISCIPLINES.find((d) => d.id === cardioDiscipline) || CARDIO_DISCIPLINES[0];
 
   const analytics = useMemo(
     () => buildCardioAnalytics(workoutLog, cardioDiscipline),
@@ -93,7 +120,25 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
   );
 
   const chartSeries = chartMode === 'weekly' ? analytics.weeklySeries : analytics.dailySeries;
-  const maxChartKm = Math.max(1, ...chartSeries.map((d) => d.km));
+  const maxChartVal = Math.max(1, ...chartSeries.map((d) => d.chartValue || 0));
+
+  const weeklyTarget =
+    Number(cardioGoals?.[cardioDiscipline] ?? activeDiscipline.defaultGoal) || activeDiscipline.defaultGoal;
+  const goalPct =
+    weeklyTarget > 0 ? Math.min(100, Math.round((analytics.weekMetricValue / weeklyTarget) * 100)) : 0;
+
+  const openGoalEditor = () => {
+    setGoalDraft(String(weeklyTarget));
+    setEditingGoal(true);
+  };
+
+  const saveGoalDraft = () => {
+    const num = Number(String(goalDraft).replace(',', '.'));
+    if (Number.isFinite(num) && num > 0) {
+      setCardioGoal(cardioDiscipline, num);
+    }
+    setEditingGoal(false);
+  };
 
   const visibleRoutes = useMemo(() => {
     if (routesFilter === 'gps') return analytics.sessions.filter((s) => s.hasGpsRoute || s.distanceMeters > 0);
@@ -111,10 +156,197 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
     { id: 'walking', label: 'Caminata GPS', icon: Navigation, color: 'text-emerald-500 bg-emerald-500/15' },
   ];
 
-  const disciplineRows = ['running', 'cycling', 'walking', 'other']
+  const disciplineRows = ['running', 'cycling', 'swimming', 'mind', 'hiit', 'walking']
     .map((key) => ({ key, ...analytics.disciplineTotals[key] }))
     .filter((row) => row.count > 0 || ['running', 'cycling'].includes(row.key));
-  const maxDisciplineMeters = Math.max(1, ...disciplineRows.map((d) => d.meters));
+  const maxDisciplineSeconds = Math.max(1, ...disciplineRows.map((d) => d.seconds));
+
+  const metricUnit = analytics.metricUnit;
+  const heroMainValue =
+    metricUnit === 'm'
+      ? Math.round(analytics.totalMeters).toLocaleString('es-ES')
+      : metricUnit === 'min'
+      ? String(analytics.totalDurationMinutes)
+      : analytics.totalKm.toFixed(1);
+  const heroWeekText =
+    metricUnit === 'm'
+      ? `${Math.round(analytics.weekMeters).toLocaleString('es-ES')}`
+      : metricUnit === 'min'
+      ? `${analytics.weekDurationMinutes}`
+      : analytics.weekKm.toFixed(1);
+  const heroMonthText =
+    metricUnit === 'm'
+      ? `${Math.round(analytics.monthKm * 1000).toLocaleString('es-ES')}`
+      : metricUnit === 'min'
+      ? `${analytics.monthDurationMinutes}`
+      : analytics.monthKm.toFixed(1);
+
+  const specTiles = useMemo(() => {
+    if (cardioDiscipline === 'swimming') {
+      return [
+        {
+          label: 'Ritmo /100m',
+          value: analytics.avgSwimPaceLabel,
+          hint: 'Media en piscina',
+          icon: Timer,
+          iconColor: 'text-accent',
+        },
+        {
+          label: 'Largos totales',
+          value: String(analytics.totalLaps),
+          hint: `${Math.round(analytics.weekMeters).toLocaleString('es-ES')} m esta sem.`,
+          icon: Waves,
+          iconColor: 'text-cyan-500',
+        },
+        {
+          label: 'Tiempo activo',
+          value: formatDurationShort(analytics.totalDurationSeconds),
+          hint: `${analytics.weekSessionCount} ses. esta semana`,
+          icon: Clock,
+          iconColor: 'text-violet-500',
+        },
+        {
+          label: 'Calorías',
+          value: `${analytics.totalCalories.toLocaleString('es-ES')} kcal`,
+          hint: `RPE medio: ${analytics.avgRpe ? analytics.avgRpe.toFixed(1) : '—'}`,
+          icon: Flame,
+          iconColor: 'text-orange-500',
+        },
+      ];
+    }
+
+    if (cardioDiscipline === 'mind') {
+      return [
+        {
+          label: 'Sesiones semana',
+          value: String(analytics.weekSessionCount),
+          hint: `${analytics.totalSessions} en total`,
+          icon: Sparkles,
+          iconColor: 'text-accent',
+        },
+        {
+          label: 'Esfuerzo RPE',
+          value: analytics.avgRpe ? `${analytics.avgRpe.toFixed(1)}/10` : '—',
+          hint: 'Sensación percibida',
+          icon: Gauge,
+          iconColor: 'text-cyan-500',
+        },
+        {
+          label: 'Tiempo activo',
+          value: formatDurationShort(analytics.totalDurationSeconds),
+          hint: `${analytics.weekDurationMinutes} min esta sem.`,
+          icon: Clock,
+          iconColor: 'text-violet-500',
+        },
+        {
+          label: 'Mejor día',
+          value: `${analytics.bestDayMinutes} min`,
+          hint: `${analytics.totalCalories.toLocaleString('es-ES')} kcal totales`,
+          icon: Flame,
+          iconColor: 'text-orange-500',
+        },
+      ];
+    }
+
+    if (cardioDiscipline === 'hiit') {
+      const avgSessionMin =
+        analytics.totalSessions > 0 ? Math.round(analytics.totalDurationMinutes / analytics.totalSessions) : 0;
+      return [
+        {
+          label: 'Media sesión',
+          value: `${avgSessionMin} min`,
+          hint: `${analytics.weekSessionCount} esta semana`,
+          icon: Timer,
+          iconColor: 'text-accent',
+        },
+        {
+          label: 'Esfuerzo RPE',
+          value: analytics.avgRpe ? `${analytics.avgRpe.toFixed(1)}/10` : '—',
+          hint: 'Intensidad media',
+          icon: Gauge,
+          iconColor: 'text-cyan-500',
+        },
+        {
+          label: 'Tiempo activo',
+          value: formatDurationShort(analytics.totalDurationSeconds),
+          hint: `${analytics.monthDurationMinutes} min este mes`,
+          icon: Clock,
+          iconColor: 'text-violet-500',
+        },
+        {
+          label: 'Calorías',
+          value: `${analytics.totalCalories.toLocaleString('es-ES')} kcal`,
+          hint: `Mejor día: ${analytics.bestDayMinutes} min`,
+          icon: Flame,
+          iconColor: 'text-orange-500',
+        },
+      ];
+    }
+
+    if (cardioDiscipline === 'cycling') {
+      return [
+        {
+          label: 'Velocidad media',
+          value: analytics.avgSpeedLabel,
+          hint: `Máx: ${analytics.fastestSpeedSession ? formatSpeedKmh(analytics.fastestSpeedSession.avgSpeedKmh) : '—'}`,
+          icon: Gauge,
+          iconColor: 'text-cyan-500',
+        },
+        {
+          label: 'Ritmo medio',
+          value: analytics.avgPaceLabel,
+          hint: 'Salidas con distancia',
+          icon: Timer,
+          iconColor: 'text-accent',
+        },
+        {
+          label: 'Tiempo activo',
+          value: formatDurationShort(analytics.totalDurationSeconds),
+          hint: `${analytics.weekSessionCount} ses. esta semana`,
+          icon: Clock,
+          iconColor: 'text-violet-500',
+        },
+        {
+          label: 'Calorías',
+          value: `${analytics.totalCalories.toLocaleString('es-ES')} kcal`,
+          hint: `Mejor día: ${analytics.bestDayKm.toFixed(1)} km`,
+          icon: Flame,
+          iconColor: 'text-orange-500',
+        },
+      ];
+    }
+
+    return [
+      {
+        label: 'Ritmo medio',
+        value: analytics.avgPaceLabel,
+        hint: 'Salidas con distancia',
+        icon: Timer,
+        iconColor: 'text-accent',
+      },
+      {
+        label: 'Velocidad media',
+        value: analytics.avgSpeedLabel,
+        hint: `Máx: ${analytics.fastestSpeedSession ? formatSpeedKmh(analytics.fastestSpeedSession.avgSpeedKmh) : '—'}`,
+        icon: Gauge,
+        iconColor: 'text-cyan-500',
+      },
+      {
+        label: 'Tiempo activo',
+        value: formatDurationShort(analytics.totalDurationSeconds),
+        hint: `${analytics.weekSessionCount} ses. esta semana`,
+        icon: Clock,
+        iconColor: 'text-violet-500',
+      },
+      {
+        label: 'Calorías',
+        value: `${analytics.totalCalories.toLocaleString('es-ES')} kcal`,
+        hint: `Mejor día: ${analytics.bestDayKm.toFixed(1)} km`,
+        icon: Flame,
+        iconColor: 'text-orange-500',
+      },
+    ];
+  }, [analytics, cardioDiscipline]);
 
   return (
     <div className="w-full max-w-5xl mx-auto px-4 pb-28 md:p-8 md:pb-10 space-y-6 animate-[fade-in_0.35s_ease-out]">
@@ -126,32 +358,32 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
 
       {/* Cabecera */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-3 md:pt-0">
-        <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-accent/15 text-accent mb-2">
-            <Gauge className="w-3.5 h-3.5" />
-            Modo Runner / Ciclista
+        <div className="min-w-0">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-accent/15 text-accent mb-2 whitespace-nowrap">
+            <Gauge className="w-3.5 h-3.5 shrink-0" />
+            <span>Cardio, Rutas & Bienestar</span>
           </span>
-          <h1 className="text-xl min-[380px]:text-2xl md:text-4xl font-extrabold text-text-primary tracking-tight leading-tight">
+          <h1 className="text-xl min-[380px]:text-2xl md:text-4xl font-extrabold text-text-primary tracking-tight leading-tight truncate">
             {mode === 'routes' ? 'Rutas GPS y Sesiones' : 'Km, Ritmo & Specs'}
           </h1>
           <p className="text-sm text-text-secondary mt-1">
             {mode === 'routes'
-              ? 'Explora tus recorridos guardados, velocidades, ritmos y calorías por salida.'
-              : 'Visualiza tus kilómetros acumulados, ritmo medio, velocidad y marcas personales.'}
+              ? 'Explora tus recorridos, natación, sesiones mind y comparte tarjetas.'
+              : 'Visualiza tu volumen, ritmo, velocidad, metas semanales y marcas personales.'}
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setView?.('quickCardio')}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-accent text-accent-contrast font-bold text-sm shadow-lg shadow-accent/20 hover:scale-[1.02] active:scale-95 transition-all shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-accent text-accent-contrast font-bold text-sm shadow-lg shadow-accent/20 hover:scale-[1.02] active:scale-95 transition-all shrink-0 whitespace-nowrap"
         >
-          <Play className="w-4 h-4 fill-current" />
-          Iniciar Cardio / GPS
+          <Play className="w-4 h-4 fill-current shrink-0" />
+          <span>Iniciar Cardio / GPS</span>
         </button>
       </div>
 
-      {/* Filtro de disciplina */}
+      {/* Filtro de disciplina en una línea deslizable */}
       <div className="flex items-center gap-2 overflow-x-auto overflow-y-hidden hide-scrollbar py-2 px-1 -mx-1 touch-pan-x">
         {CARDIO_DISCIPLINES.map((disc) => {
           const active = cardioDiscipline === disc.id;
@@ -159,15 +391,18 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
             <button
               key={disc.id}
               type="button"
-              onClick={() => setCardioDiscipline(disc.id)}
+              onClick={() => {
+                setCardioDiscipline(disc.id);
+                setEditingGoal(false);
+              }}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-colors shrink-0 ${
                 active
                   ? 'bg-accent text-accent-contrast shadow-sm shadow-accent/20'
                   : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary'
               }`}
             >
-              <DisciplineIcon id={disc.id} className="w-4 h-4" />
-              <span>{disc.label}</span>
+              <DisciplineIcon id={disc.id} className="w-4 h-4 shrink-0" />
+              <span className="whitespace-nowrap">{disc.label}</span>
             </button>
           );
         })}
@@ -175,85 +410,140 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
 
       {mode === 'dashboard' ? (
         <>
-          {/* Tarjeta principal de Kilómetros */}
+          {/* Tarjeta principal + Meta semanal */}
           <GlassCard className="p-5 sm:p-6 rounded-3xl">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-text-secondary">
-                  Distancia acumulada ({CARDIO_DISCIPLINES.find((d) => d.id === cardioDiscipline)?.label})
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-wider text-text-secondary truncate">
+                  {metricUnit === 'min' ? 'Tiempo de práctica' : 'Distancia acumulada'} ({activeDiscipline.label})
                 </p>
                 <div className="flex items-baseline gap-2 mt-1">
                   <span className="text-4xl sm:text-5xl font-black text-text-primary tracking-tight">
-                    {analytics.totalKm.toFixed(1)}
+                    {heroMainValue}
                   </span>
-                  <span className="text-lg font-extrabold text-accent">km</span>
+                  <span className="text-lg font-extrabold text-accent">{metricUnit}</span>
                 </div>
-                <p className="text-xs text-text-secondary mt-1.5">
+                <p className="text-xs text-text-secondary mt-1.5 truncate">
                   {analytics.totalSessions} {analytics.totalSessions === 1 ? 'sesión registrada' : 'sesiones registradas'} ·{' '}
-                  {analytics.gpsSessions.length} con distancia medida
+                  {metricUnit === 'm'
+                    ? `${analytics.totalLaps} largos totales`
+                    : metricUnit === 'min'
+                    ? `RPE medio ${analytics.avgRpe ? analytics.avgRpe.toFixed(1) : '—'}`
+                    : `${analytics.gpsSessions.length} con distancia medida`}
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 sm:min-w-[240px]">
+              <div className="grid grid-cols-2 gap-2.5 sm:min-w-[240px] shrink-0">
                 <div className="p-3 rounded-2xl bg-black/5 dark:bg-white/5">
-                  <p className="text-[11px] font-bold text-text-secondary uppercase">Esta semana</p>
-                  <p className="text-lg font-black text-text-primary mt-0.5">
-                    {analytics.weekKm.toFixed(1)} <span className="text-xs text-accent">km</span>
+                  <p className="text-[11px] font-bold text-text-secondary uppercase truncate">Esta semana</p>
+                  <p className="text-lg font-black text-text-primary mt-0.5 whitespace-nowrap">
+                    {heroWeekText} <span className="text-xs text-accent">{metricUnit}</span>
                   </p>
                 </div>
                 <div className="p-3 rounded-2xl bg-black/5 dark:bg-white/5">
-                  <p className="text-[11px] font-bold text-text-secondary uppercase">Este mes</p>
-                  <p className="text-lg font-black text-text-primary mt-0.5">
-                    {analytics.monthKm.toFixed(1)} <span className="text-xs text-accent">km</span>
+                  <p className="text-[11px] font-bold text-text-secondary uppercase truncate">Este mes</p>
+                  <p className="text-lg font-black text-text-primary mt-0.5 whitespace-nowrap">
+                    {heroMonthText} <span className="text-xs text-accent">{metricUnit}</span>
                   </p>
                 </div>
               </div>
+            </div>
+
+            {/* Meta Semanal Interactivo */}
+            <div className="mt-5 pt-4 border-t border-black/10 dark:border-white/10">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Target className="w-4 h-4 text-accent shrink-0" />
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-text-primary truncate">
+                    Meta semanal
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-xs font-bold text-text-secondary whitespace-nowrap">
+                    {formatMetricByUnit(analytics.weekMetricValue, metricUnit)} /{' '}
+                    {formatMetricByUnit(weeklyTarget, metricUnit)} ({goalPct}%)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => (editingGoal ? setEditingGoal(false) : openGoalEditor())}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10 text-[11px] font-bold text-accent hover:bg-accent/15 transition-colors whitespace-nowrap"
+                  >
+                    <Pencil className="w-3 h-3 shrink-0" />
+                    <span>{editingGoal ? 'Cerrar' : 'Editar'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="h-2.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-accent transition-all duration-300"
+                  style={{ width: `${goalPct}%` }}
+                />
+              </div>
+
+              {editingGoal && (
+                <div className="mt-3 p-3 rounded-2xl bg-black/5 dark:bg-white/5 space-y-2.5">
+                  <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar py-0.5">
+                    {getGoalPresets(metricUnit).map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          setGoalDraft(String(preset));
+                          setCardioGoal(cardioDiscipline, preset);
+                          setEditingGoal(false);
+                        }}
+                        className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+                          Number(weeklyTarget) === preset
+                            ? 'bg-accent text-accent-contrast'
+                            : 'bg-white/70 dark:bg-white/10 text-text-primary'
+                        }`}
+                      >
+                        {formatMetricByUnit(preset, metricUnit)}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="1"
+                      step={metricUnit === 'km' ? '0.5' : '1'}
+                      value={goalDraft}
+                      onChange={(e) => setGoalDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') saveGoalDraft();
+                      }}
+                      placeholder={`Objetivo (${metricUnit})`}
+                      className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-bg-primary/80 border border-black/10 dark:border-white/10 text-sm font-bold text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                    />
+                    <button
+                      type="button"
+                      onClick={saveGoalDraft}
+                      className="px-4 py-1.5 rounded-xl bg-accent text-accent-contrast text-xs font-extrabold whitespace-nowrap shrink-0"
+                    >
+                      Guardar
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </GlassCard>
 
           {/* Grid de Specs */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <GlassCard className="p-4 rounded-2xl">
-              <div className="flex items-center gap-2 text-text-secondary text-xs font-bold uppercase">
-                <Timer className="w-4 h-4 text-accent" />
-                Ritmo Medio
-              </div>
-              <p className="text-xl sm:text-2xl font-black text-text-primary mt-2">{analytics.avgPaceLabel}</p>
-              <p className="text-[11px] text-text-muted mt-1">Salidas con distancia GPS</p>
-            </GlassCard>
-
-            <GlassCard className="p-4 rounded-2xl">
-              <div className="flex items-center gap-2 text-text-secondary text-xs font-bold uppercase">
-                <Gauge className="w-4 h-4 text-cyan-500" />
-                Velocidad Media
-              </div>
-              <p className="text-xl sm:text-2xl font-black text-text-primary mt-2">{analytics.avgSpeedLabel}</p>
-              <p className="text-[11px] text-text-muted mt-1">
-                Máx media: {analytics.fastestSpeedSession ? formatSpeedKmh(analytics.fastestSpeedSession.avgSpeedKmh) : '—'}
-              </p>
-            </GlassCard>
-
-            <GlassCard className="p-4 rounded-2xl">
-              <div className="flex items-center gap-2 text-text-secondary text-xs font-bold uppercase">
-                <Clock className="w-4 h-4 text-violet-500" />
-                Tiempo Activo
-              </div>
-              <p className="text-xl sm:text-2xl font-black text-text-primary mt-2">
-                {formatDurationShort(analytics.totalDurationSeconds)}
-              </p>
-              <p className="text-[11px] text-text-muted mt-1">Acumulado en la disciplina</p>
-            </GlassCard>
-
-            <GlassCard className="p-4 rounded-2xl">
-              <div className="flex items-center gap-2 text-text-secondary text-xs font-bold uppercase">
-                <Flame className="w-4 h-4 text-orange-500" />
-                Calorías Cardio
-              </div>
-              <p className="text-xl sm:text-2xl font-black text-text-primary mt-2">
-                {analytics.totalCalories.toLocaleString('es-ES')} <span className="text-sm font-bold">kcal</span>
-              </p>
-              <p className="text-[11px] text-text-muted mt-1">Mejor día: {analytics.bestDayKm.toFixed(1)} km</p>
-            </GlassCard>
+            {specTiles.map((tile) => {
+              const Icon = tile.icon;
+              return (
+                <GlassCard key={tile.label} className="p-4 rounded-2xl min-w-0">
+                  <div className="flex items-center gap-1.5 text-text-secondary text-xs font-bold uppercase min-w-0">
+                    <Icon className={`w-4 h-4 shrink-0 ${tile.iconColor}`} />
+                    <span className="truncate whitespace-nowrap">{tile.label}</span>
+                  </div>
+                  <p className="text-xl sm:text-2xl font-black text-text-primary mt-2 truncate">{tile.value}</p>
+                  <p className="text-[11px] text-text-muted mt-1 truncate">{tile.hint}</p>
+                </GlassCard>
+              );
+            })}
           </div>
 
           {/* Arranque rápido GPS por deporte */}
@@ -268,8 +558,8 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                 onClick={() => setView?.('quickCardio')}
                 className="text-xs font-bold text-accent hover:underline shrink-0 whitespace-nowrap"
               >
-                <span className="sm:hidden">Ver 18 →</span>
-                <span className="hidden sm:inline">Ver las 18 actividades →</span>
+                <span className="sm:hidden">Ver 21 →</span>
+                <span className="hidden sm:inline">Ver las 21 actividades →</span>
               </button>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -278,14 +568,14 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                   key={opt.id}
                   type="button"
                   onClick={() => startGpsActivity(opt.id)}
-                  className="p-3.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-all text-left flex items-center gap-3 active:scale-95"
+                  className="p-3.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-all text-left flex items-center gap-3 active:scale-95 min-w-0"
                 >
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${opt.color}`}>
                     <opt.icon className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs sm:text-sm font-bold text-text-primary truncate">{opt.label}</p>
-                    <p className="text-[10px] text-text-secondary">Tracking en vivo</p>
+                    <p className="text-[10px] text-text-secondary truncate">Tracking en vivo</p>
                   </div>
                 </button>
               ))}
@@ -298,13 +588,13 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
               <div className="flex items-center justify-between gap-2 mb-4">
                 <h2 className="text-sm sm:text-lg font-extrabold text-text-primary flex items-center gap-2 min-w-0 truncate">
                   <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-accent shrink-0" />
-                  <span className="truncate">Volumen (km)</span>
+                  <span className="truncate">Volumen ({metricUnit})</span>
                 </h2>
                 <div className="flex bg-black/5 dark:bg-white/5 p-1 rounded-xl shrink-0">
                   <button
                     type="button"
                     onClick={() => setChartMode('daily')}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
                       chartMode === 'daily' ? 'bg-accent text-accent-contrast' : 'text-text-secondary'
                     }`}
                   >
@@ -313,7 +603,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                   <button
                     type="button"
                     onClick={() => setChartMode('weekly')}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
                       chartMode === 'weekly' ? 'bg-accent text-accent-contrast' : 'text-text-secondary'
                     }`}
                   >
@@ -324,21 +614,23 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
 
               <div className="h-44 flex items-end justify-between gap-2 pt-4 overflow-hidden">
                 {chartSeries.map((bar, idx) => {
-                  const pct = bar.km > 0 ? Math.min(100, Math.max(10, Math.round((bar.km / maxChartKm) * 100))) : 4;
+                  const val = bar.chartValue || 0;
+                  const pct = val > 0 ? Math.min(100, Math.max(10, Math.round((val / maxChartVal) * 100))) : 4;
+                  const displayVal = metricUnit === 'km' ? (val > 0 ? `${val}` : '0') : `${Math.round(val)}`;
                   return (
                     <div key={`${bar.label}-${idx}`} className="flex-1 min-w-0 flex flex-col items-center gap-1.5 h-full justify-end">
-                      <span className="text-[10px] font-bold text-text-secondary shrink-0">
-                        {bar.km > 0 ? `${bar.km}` : '0'}
+                      <span className="text-[10px] font-bold text-text-secondary shrink-0 truncate max-w-full">
+                        {displayVal}
                       </span>
                       <div className="w-full max-w-[34px] flex-1 min-h-0 flex items-end overflow-hidden">
                         <div
                           className={`w-full rounded-t-xl transition-all duration-300 ${
-                            bar.km > 0 ? 'bg-accent' : 'bg-black/10 dark:bg-white/10'
+                            val > 0 ? 'bg-accent' : 'bg-black/10 dark:bg-white/10'
                           }`}
                           style={{ height: `${pct}%` }}
                         />
                       </div>
-                      <span className="text-[11px] font-bold text-text-secondary shrink-0">{bar.label}</span>
+                      <span className="text-[11px] font-bold text-text-secondary shrink-0 whitespace-nowrap">{bar.label}</span>
                     </div>
                   );
                 })}
@@ -346,41 +638,79 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
             </GlassCard>
 
             <GlassCard className="p-5 rounded-3xl">
-              <h2 className="text-base sm:text-lg font-extrabold text-text-primary flex items-center gap-2 mb-4">
-                <Award className="w-5 h-5 text-amber-500" />
-                Récords & Disciplinas
+              <h2 className="text-base sm:text-lg font-extrabold text-text-primary flex items-center gap-2 mb-4 truncate">
+                <Award className="w-5 h-5 text-amber-500 shrink-0" />
+                <span className="truncate">Récords & Disciplinas</span>
               </h2>
 
               <div className="grid grid-cols-2 gap-2.5 mb-4">
-                <div className="p-3 rounded-2xl bg-black/5 dark:bg-white/5">
-                  <p className="text-[10px] font-bold uppercase text-text-secondary">Salida más larga</p>
-                  <p className="text-base font-black text-text-primary mt-0.5">
-                    {analytics.longestSession ? analytics.longestSession.distanceLabel : '—'}
+                <div className="p-3 rounded-2xl bg-black/5 dark:bg-white/5 min-w-0">
+                  <p className="text-[10px] font-bold uppercase text-text-secondary truncate">
+                    {metricUnit === 'min' ? 'Sesión más larga' : 'Salida más larga'}
+                  </p>
+                  <p className="text-base font-black text-text-primary mt-0.5 truncate">
+                    {metricUnit === 'min'
+                      ? analytics.longestDurationSession
+                        ? formatDurationShort(analytics.longestDurationSession.durationSeconds)
+                        : '—'
+                      : analytics.longestSession
+                      ? analytics.longestSession.distanceLabel
+                      : '—'}
                   </p>
                   <p className="text-[10px] text-text-muted truncate">
-                    {analytics.longestSession?.name || 'Sin ruta GPS'}
+                    {(metricUnit === 'min' ? analytics.longestDurationSession?.name : analytics.longestSession?.name) || 'Sin registro'}
                   </p>
                 </div>
-                <div className="p-3 rounded-2xl bg-black/5 dark:bg-white/5">
-                  <p className="text-[10px] font-bold uppercase text-text-secondary">Mejor ritmo</p>
-                  <p className="text-base font-black text-text-primary mt-0.5">
-                    {analytics.fastestPaceSession ? analytics.fastestPaceSession.paceLabel : '—'}
+                <div className="p-3 rounded-2xl bg-black/5 dark:bg-white/5 min-w-0">
+                  <p className="text-[10px] font-bold uppercase text-text-secondary truncate">
+                    {cardioDiscipline === 'swimming'
+                      ? 'Mejor /100m'
+                      : cardioDiscipline === 'cycling'
+                      ? 'Velocidad máx.'
+                      : metricUnit === 'min'
+                      ? 'RPE medio'
+                      : 'Mejor ritmo'}
+                  </p>
+                  <p className="text-base font-black text-text-primary mt-0.5 truncate">
+                    {cardioDiscipline === 'swimming'
+                      ? analytics.avgSwimPaceLabel
+                      : cardioDiscipline === 'cycling'
+                      ? analytics.fastestSpeedSession
+                        ? formatSpeedKmh(analytics.fastestSpeedSession.avgSpeedKmh)
+                        : '—'
+                      : metricUnit === 'min'
+                      ? analytics.avgRpe
+                        ? `${analytics.avgRpe.toFixed(1)}/10`
+                        : '—'
+                      : analytics.fastestPaceSession
+                      ? analytics.fastestPaceSession.paceLabel
+                      : '—'}
                   </p>
                   <p className="text-[10px] text-text-muted truncate">
-                    {analytics.fastestPaceSession?.name || 'Mín. 400 m'}
+                    {cardioDiscipline === 'cycling'
+                      ? analytics.fastestSpeedSession?.name || 'Mín. 400 m'
+                      : metricUnit === 'min'
+                      ? 'Intensidad percibida'
+                      : analytics.fastestPaceSession?.name || 'Mín. 400 m'}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-2.5">
                 {disciplineRows.map((row) => {
-                  const pct = Math.round((row.meters / maxDisciplineMeters) * 100);
+                  const pct = Math.round((row.seconds / maxDisciplineSeconds) * 100);
+                  const rowSummary =
+                    row.unit === 'm'
+                      ? `${Math.round(row.meters).toLocaleString('es-ES')} m`
+                      : row.unit === 'min'
+                      ? `${Math.round(row.seconds / 60)} min`
+                      : `${(row.meters / 1000).toFixed(1)} km`;
                   return (
                     <div key={row.key}>
-                      <div className="flex justify-between text-xs font-bold mb-1">
-                        <span className="text-text-primary">{row.label}</span>
-                        <span className="text-text-secondary">
-                          {(row.meters / 1000).toFixed(1)} km · {row.count} ses.
+                      <div className="flex justify-between items-center gap-2 text-xs font-bold mb-1">
+                        <span className="text-text-primary truncate">{row.label}</span>
+                        <span className="text-text-secondary whitespace-nowrap shrink-0">
+                          {rowSummary} · {row.count} ses.
                         </span>
                       </div>
                       <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
@@ -396,8 +726,8 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
       ) : (
         /* Vista de Rutas e Historial Cardio */
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 overflow-x-auto hide-scrollbar py-1">
+            <div className="flex items-center gap-2 shrink-0">
               {[
                 { id: 'all', label: `Todas (${analytics.sessions.length})` },
                 { id: 'gps', label: `Con distancia (${analytics.gpsSessions.length})` },
@@ -406,7 +736,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                   key={chip.id}
                   type="button"
                   onClick={() => setRoutesFilter(chip.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
                     routesFilter === chip.id
                       ? 'bg-accent text-accent-contrast'
                       : 'bg-black/5 dark:bg-white/5 text-text-secondary'
@@ -423,7 +753,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
               <Route className="w-10 h-10 text-text-muted mx-auto mb-3" />
               <h3 className="text-lg font-extrabold text-text-primary">Aún no hay salidas registradas</h3>
               <p className="text-sm text-text-secondary mt-1 mb-5">
-                Inicia tu primera ruta GPS o registra una sesión rápida para ver tus kilómetros y ritmos aquí.
+                Inicia tu primera ruta GPS o registra una sesión rápida para ver tus kilómetros, largos o práctica aquí.
               </p>
               <button
                 type="button"
@@ -437,21 +767,36 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {visibleRoutes.map((session) => (
                 <GlassCard key={session.id} className="p-4 sm:p-5 rounded-3xl flex flex-col gap-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="text-base font-extrabold text-text-primary">{session.name}</h3>
-                      <p className="text-xs text-text-secondary flex items-center gap-1.5 mt-0.5">
-                        <Calendar className="w-3.5 h-3.5" />
-                        {session.date.toLocaleDateString('es-ES', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-base font-extrabold text-text-primary truncate">{session.name}</h3>
+                      <p className="text-xs text-text-secondary flex items-center gap-1.5 mt-0.5 truncate">
+                        <Calendar className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">
+                          {session.date.toLocaleDateString('es-ES', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                          {session.laps > 0 ? ` · ${session.laps} largos` : ''}
+                          {session.rpe > 0 ? ` · RPE ${session.rpe}/10` : ''}
+                        </span>
                       </p>
                     </div>
-                    <span className="px-3 py-1 rounded-full bg-accent/15 text-accent text-xs font-black">
-                      {session.distanceMeters > 0 ? session.distanceLabel : formatDurationShort(session.durationSeconds)}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="px-3 py-1 rounded-full bg-accent/15 text-accent text-xs font-black whitespace-nowrap">
+                        {session.distanceMeters > 0 ? session.distanceLabel : formatDurationShort(session.durationSeconds)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShareSession(session)}
+                        title="Compartir tarjeta"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10 text-text-primary hover:bg-accent/15 hover:text-accent text-xs font-bold transition-colors whitespace-nowrap"
+                      >
+                        <Share2 className="w-3.5 h-3.5 shrink-0" />
+                        <span className="hidden min-[380px]:inline">Compartir</span>
+                      </button>
+                    </div>
                   </div>
 
                   {session.hasGpsRoute && (
@@ -473,23 +818,35 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                   )}
 
                   <div className="grid grid-cols-3 gap-2 text-center bg-black/5 dark:bg-white/5 rounded-2xl p-2.5">
-                    <div>
-                      <p className="text-[10px] font-bold text-text-secondary uppercase">Duración</p>
-                      <p className="text-xs sm:text-sm font-black text-text-primary mt-0.5">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold text-text-secondary uppercase truncate">Duración</p>
+                      <p className="text-xs sm:text-sm font-black text-text-primary mt-0.5 truncate">
                         {formatDurationShort(session.durationSeconds)}
                       </p>
                     </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-text-secondary uppercase">Ritmo / Vel.</p>
-                      <p className="text-xs sm:text-sm font-black text-text-primary mt-0.5">
-                        {session.discipline === 'cycling' && session.avgSpeedKmh > 0
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold text-text-secondary uppercase truncate">
+                        {session.discipline === 'swimming'
+                          ? 'Ritmo /100m'
+                          : session.discipline === 'mind' || session.discipline === 'hiit'
+                          ? 'Esfuerzo'
+                          : 'Ritmo / Vel.'}
+                      </p>
+                      <p className="text-xs sm:text-sm font-black text-text-primary mt-0.5 truncate">
+                        {session.discipline === 'swimming'
+                          ? session.swimPaceLabel
+                          : session.discipline === 'mind' || session.discipline === 'hiit'
+                          ? session.rpe > 0
+                            ? `RPE ${session.rpe}/10`
+                            : '—'
+                          : session.discipline === 'cycling' && session.avgSpeedKmh > 0
                           ? formatSpeedKmh(session.avgSpeedKmh)
                           : session.paceLabel}
                       </p>
                     </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-text-secondary uppercase">Calorías</p>
-                      <p className="text-xs sm:text-sm font-black text-text-primary mt-0.5">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold text-text-secondary uppercase truncate">Calorías</p>
+                      <p className="text-xs sm:text-sm font-black text-text-primary mt-0.5 truncate">
                         {session.calories} kcal
                       </p>
                     </div>
@@ -513,26 +870,43 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-lg font-extrabold text-text-primary">{selectedRoute.name}</h3>
-                  <p className="text-xs text-text-secondary">
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-lg font-extrabold text-text-primary truncate">{selectedRoute.name}</h3>
+                  <p className="text-xs text-text-secondary truncate">
                     {selectedRoute.distanceLabel} · {selectedRoute.paceLabel} ·{' '}
                     {formatSpeedKmh(selectedRoute.avgSpeedKmh)}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedRoute(null)}
-                  className="p-2 rounded-full bg-black/5 dark:bg-white/10 text-text-primary"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = selectedRoute;
+                      setSelectedRoute(null);
+                      setShareSession(target);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent text-accent-contrast text-xs font-bold whitespace-nowrap"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>Compartir</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRoute(null)}
+                    className="p-2 rounded-full bg-black/5 dark:bg-white/10 text-text-primary"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
               <RouteMapPreview path={selectedRoute.path} height={360} />
             </div>
           </div>
         </ModalPortal>
       )}
+
+      {/* Modal compartir tarjeta */}
+      <CardioShareModal session={shareSession} onClose={() => setShareSession(null)} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { ArrowUp, Bike, Box, Dumbbell, Flame, Footprints, HeartPulse, Mountain, MoveHorizontal, Music, PersonStanding, Waves, Zap, type LucideIcon } from 'lucide-react-native';
+import { ArrowUp, Bike, Box, Dumbbell, Flame, Footprints, Heart, HeartPulse, Mountain, MoveHorizontal, Music, PersonStanding, Waves, Wind, Zap, type LucideIcon } from 'lucide-react-native';
 
 export const CARDIO_INTENSITIES = ['Baja', 'Media', 'Alta', 'Muy Alta', 'Máxima'] as const;
 export type CardioIntensity = typeof CARDIO_INTENSITIES[number];
@@ -193,6 +193,36 @@ export const CARDIO_ACTIVITIES: CardioActivity[] = [
     icon: Dumbbell,
     description: 'Core y cardio en el suelo.',
     color: '#a8a29e',
+    hasGPS: false,
+  },
+  {
+    id: 'pilates',
+    name: 'Pilates',
+    intensity: 'Baja',
+    mets: 3.8,
+    icon: Heart,
+    description: 'Control corporal, core y estabilidad postural.',
+    color: '#fb7185',
+    hasGPS: false,
+  },
+  {
+    id: 'mobility',
+    name: 'Movilidad y Estiramientos',
+    intensity: 'Baja',
+    mets: 2.5,
+    icon: PersonStanding,
+    description: 'Rango articular, soltura y descarga muscular.',
+    color: '#2dd4bf',
+    hasGPS: false,
+  },
+  {
+    id: 'breathwork',
+    name: 'Respiración Consciente',
+    intensity: 'Baja',
+    mets: 1.5,
+    icon: Wind,
+    description: 'Calma mental, recuperación y control del estrés.',
+    color: '#38bdf8',
     hasGPS: false,
   },
 ];

@@ -6,18 +6,39 @@ const GPS_MARKER = 'GPS_DATA::';
 
 const RUNNING_IDS = new Set(['running', 'jogging']);
 const CYCLING_IDS = new Set(['cycling', 'spinning']);
+const SWIMMING_IDS = new Set(['swimming']);
+const MIND_IDS = new Set(['yoga', 'pilates', 'mobility', 'breathwork']);
+const HIIT_IDS = new Set([
+  'hiit',
+  'boxing',
+  'rowing',
+  'elliptical',
+  'jump_rope',
+  'dance',
+  'burpees',
+  'jumping_jacks',
+  'mountain_climbers',
+]);
 const WALKING_IDS = new Set(['walking', 'hiking', 'stairs']);
 
 export function getCardioDisciplineForActivity(activityId, routineName = '') {
   if (RUNNING_IDS.has(activityId)) return 'running';
   if (CYCLING_IDS.has(activityId)) return 'cycling';
+  if (SWIMMING_IDS.has(activityId)) return 'swimming';
+  if (MIND_IDS.has(activityId)) return 'mind';
+  if (HIIT_IDS.has(activityId)) return 'hiit';
   if (WALKING_IDS.has(activityId)) return 'walking';
 
   const normalized = String(routineName || '').toLowerCase();
   if (/correr|running|trotar|jogging|carrera|marat[oó]n|10k|5k/.test(normalized)) return 'running';
   if (/ciclismo|bici|spinning|cycling|mtb|gravel|rodillo/.test(normalized)) return 'cycling';
+  if (/nataci[oó]n|nadar|piscina|largos|crol|espalda|braza|mariposa/.test(normalized)) return 'swimming';
+  if (/yoga|pilates|movilidad|estiramiento|respiraci[oó]n|breath|meditaci[oó]n|mindfulness/.test(normalized)) return 'mind';
+  if (/hiit|boxeo|kickboxing|remo|el[ií]ptica|cuerda|comba|baile|zumba|burpees|jumping|escaladores|t[aá]bata/.test(normalized)) {
+    return 'hiit';
+  }
   if (/caminar|caminata|senderismo|hiking|trail|escaleras|paseo/.test(normalized)) return 'walking';
-  return 'other';
+  return 'hiit';
 }
 
 export function extractGpsPayload(notes) {
@@ -53,19 +74,41 @@ export function computePathDistanceMeters(path) {
   return total;
 }
 
-function parseDistanceFromNotes(text) {
-  if (!text) return 0;
+export function parseCardioNoteMetadata(text) {
+  if (!text) return { distanceMeters: 0, laps: 0, poolLength: 0, rpe: 0 };
+
+  let distanceMeters = 0;
   const kmMatch = text.match(/(\d+(?:[.,]\d+)?)\s*km/i);
   if (kmMatch) {
     const val = parseFloat(kmMatch[1].replace(',', '.'));
-    return Number.isFinite(val) ? val * 1000 : 0;
+    if (Number.isFinite(val) && val > 0) distanceMeters = val * 1000;
+  } else {
+    const mMatch = text.match(/(\d+(?:[.,]\d+)?)\s*m(?:\b|\.)/i);
+    if (mMatch) {
+      const val = parseFloat(mMatch[1].replace(',', '.'));
+      if (Number.isFinite(val) && val > 0) distanceMeters = val;
+    }
   }
-  const mMatch = text.match(/(\d+(?:[.,]\d+)?)\s*m(?:\b|\.)/i);
-  if (mMatch) {
-    const val = parseFloat(mMatch[1].replace(',', '.'));
-    return Number.isFinite(val) ? val : 0;
+
+  const lapsMatch = text.match(/(\d+)\s*largos/i);
+  const laps = lapsMatch ? parseInt(lapsMatch[1], 10) : 0;
+
+  const poolMatch = text.match(/piscina\s*(\d{2})\s*m/i);
+  const poolLength = poolMatch ? parseInt(poolMatch[1], 10) : 0;
+
+  if (distanceMeters <= 0 && laps > 0) {
+    distanceMeters = laps * (poolLength || 25);
   }
-  return 0;
+
+  const rpeMatch = text.match(/(?:RPE|Esfuerzo)\s*(\d+(?:[.,]\d+)?)\s*\/\s*10/i);
+  const rpe = rpeMatch ? Math.min(10, Math.max(1, parseFloat(rpeMatch[1].replace(',', '.')))) : 0;
+
+  return {
+    distanceMeters: Math.max(0, Math.round(distanceMeters)),
+    laps,
+    poolLength,
+    rpe,
+  };
 }
 
 export function isCardioWorkoutLog(log) {
@@ -79,53 +122,23 @@ export function isCardioWorkoutLog(log) {
   if (matchedActivity) return true;
 
   const hasExercises = Array.isArray(log.exercises) && log.exercises.length > 0;
-  if (!hasExercises && /correr|running|trotar|ciclismo|spinning|nataci[oó]n|senderismo|caminata|el[ií]ptica|remo|hiit|cardio/i.test(routineName)) {
+  if (
+    !hasExercises &&
+    /correr|running|trotar|ciclismo|spinning|nataci[oó]n|senderismo|caminata|el[ií]ptica|remo|hiit|cardio|yoga|pilates|movilidad|estiramiento|respiraci[oó]n|boxeo|zumba|baile/.test(
+      routineName
+    )
+  ) {
     return true;
   }
   return false;
 }
 
-export function normalizeCardioWorkout(log) {
-  const { text, path } = extractGpsPayload(log.notes);
-  const routineName = String(log.routine_name || '').trim();
-  const matchedActivity = CARDIO_ACTIVITIES.find(
-    (act) => act.name.toLowerCase() === routineName.toLowerCase()
-  );
-  const activityId = matchedActivity?.id || null;
-  const discipline = getCardioDisciplineForActivity(activityId, routineName);
-
-  const pathMeters = computePathDistanceMeters(path);
-  const parsedMeters = pathMeters > 0 ? pathMeters : parseDistanceFromNotes(text);
-  const distanceMeters = Math.max(0, Math.round(parsedMeters));
-  const durationSeconds = Math.max(0, Number(log.duration_seconds) || 0);
-  const calories = Math.max(0, Number(log.calories_burned) || 0);
-
-  const km = distanceMeters / 1000;
-  const hours = durationSeconds / 3600;
-  const avgSpeedKmh = hours > 0 && km > 0 ? km / hours : 0;
-  const paceSecPerKm = km >= 0.05 && durationSeconds > 0 ? durationSeconds / km : 0;
-
-  return {
-    id: log.id ?? `${log.workout_date}-${routineName}`,
-    raw: log,
-    name: routineName || matchedActivity?.name || 'Sesión Cardio',
-    activityId,
-    activity: matchedActivity || null,
-    discipline,
-    date: log.workout_date ? new Date(log.workout_date) : new Date(),
-    dateIso: log.workout_date || '',
-    durationSeconds,
-    calories,
-    distanceMeters,
-    distanceKm: km,
-    distanceLabel: distanceMeters > 0 ? formatDistance(distanceMeters) : 'Sin GPS',
-    avgSpeedKmh,
-    paceSecPerKm,
-    paceLabel: paceSecPerKm > 0 ? calculatePace(durationSeconds, distanceMeters) : '—',
-    path,
-    hasGpsRoute: path.length >= 2,
-    noteText: text,
-  };
+export function formatSwimPace(seconds, meters) {
+  if (!Number.isFinite(seconds) || seconds <= 0 || !Number.isFinite(meters) || meters < 25) return '—';
+  const secPer100m = seconds / (meters / 100);
+  const min = Math.floor(secPer100m / 60);
+  const sec = Math.round(secPer100m % 60);
+  return `${min}:${sec < 10 ? '0' : ''}${sec} /100m`;
 }
 
 export function formatSpeedKmh(speedKmh) {
@@ -147,6 +160,69 @@ export function formatPaceSeconds(secPerKm) {
   const min = Math.floor(secPerKm / 60);
   const sec = Math.round(secPerKm % 60);
   return `${min}:${sec < 10 ? '0' : ''}${sec} /km`;
+}
+
+export function normalizeCardioWorkout(log) {
+  const { text, path } = extractGpsPayload(log.notes);
+  const routineName = String(log.routine_name || '').trim();
+  const matchedActivity = CARDIO_ACTIVITIES.find(
+    (act) => act.name.toLowerCase() === routineName.toLowerCase()
+  );
+  const activityId = matchedActivity?.id || null;
+  const discipline = getCardioDisciplineForActivity(activityId, routineName);
+  const meta = parseCardioNoteMetadata(text);
+
+  const pathMeters = computePathDistanceMeters(path);
+  const resolvedMeters = pathMeters > 0 ? pathMeters : meta.distanceMeters;
+  const distanceMeters = Math.max(0, Math.round(resolvedMeters));
+  const durationSeconds = Math.max(0, Number(log.duration_seconds) || 0);
+  const durationMinutes = Math.round(durationSeconds / 60);
+  const calories = Math.max(0, Number(log.calories_burned) || 0);
+
+  const km = distanceMeters / 1000;
+  const hours = durationSeconds / 3600;
+  const avgSpeedKmh = hours > 0 && km > 0 ? km / hours : 0;
+  const paceSecPerKm = km >= 0.05 && durationSeconds > 0 ? durationSeconds / km : 0;
+  const swimPaceLabel = discipline === 'swimming' ? formatSwimPace(durationSeconds, distanceMeters) : '—';
+
+  return {
+    id: log.id ?? `${log.workout_date}-${routineName}`,
+    raw: log,
+    name: routineName || matchedActivity?.name || 'Sesión Cardio',
+    activityId,
+    activity: matchedActivity || null,
+    discipline,
+    date: log.workout_date ? new Date(log.workout_date) : new Date(),
+    dateIso: log.workout_date || '',
+    durationSeconds,
+    durationMinutes,
+    calories,
+    distanceMeters,
+    distanceKm: km,
+    distanceLabel:
+      distanceMeters > 0
+        ? discipline === 'swimming'
+          ? `${distanceMeters} m`
+          : formatDistance(distanceMeters)
+        : durationMinutes > 0
+        ? `${durationMinutes} min`
+        : 'Sin registro',
+    avgSpeedKmh,
+    paceSecPerKm,
+    paceLabel:
+      discipline === 'swimming'
+        ? swimPaceLabel
+        : paceSecPerKm > 0
+        ? calculatePace(durationSeconds, distanceMeters)
+        : '—',
+    swimPaceLabel,
+    laps: meta.laps,
+    poolLength: meta.poolLength,
+    rpe: meta.rpe,
+    path,
+    hasGpsRoute: path.length >= 2,
+    noteText: text,
+  };
 }
 
 function startOfDay(date) {
@@ -174,6 +250,10 @@ export function buildCardioAnalytics(workoutLog = [], disciplineFilter = 'all') 
       ? allSessions.filter((s) => s.discipline === disciplineFilter)
       : allSessions;
 
+  const isMinutesMode = disciplineFilter === 'mind' || disciplineFilter === 'hiit';
+  const isMetersMode = disciplineFilter === 'swimming';
+  const metricUnit = isMetersMode ? 'm' : isMinutesMode ? 'min' : 'km';
+
   const now = new Date();
   const weekStart = getMondayStart(now);
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -182,23 +262,35 @@ export function buildCardioAnalytics(workoutLog = [], disciplineFilter = 'all') 
   let weekMeters = 0;
   let monthMeters = 0;
   let totalDurationSeconds = 0;
+  let weekDurationSeconds = 0;
+  let monthDurationSeconds = 0;
+  let weekSessionCount = 0;
   let totalCalories = 0;
+  let totalLaps = 0;
   let gpsDistanceSeconds = 0;
   let gpsTotalMeters = 0;
+  let swimDistanceSeconds = 0;
+  let swimTotalMeters = 0;
+  let rpeSum = 0;
+  let rpeCount = 0;
   let longestSession = null;
+  let longestDurationSession = null;
   let fastestPaceSession = null;
   let fastestSpeedSession = null;
 
   const byDayMeters = new Map();
+  const byDayMinutes = new Map();
   const disciplineTotals = {
-    running: { count: 0, meters: 0, seconds: 0, calories: 0, label: 'Running' },
-    cycling: { count: 0, meters: 0, seconds: 0, calories: 0, label: 'Ciclismo' },
-    walking: { count: 0, meters: 0, seconds: 0, calories: 0, label: 'Caminar / Trail' },
-    other: { count: 0, meters: 0, seconds: 0, calories: 0, label: 'Otros cardio' },
+    running: { count: 0, meters: 0, seconds: 0, calories: 0, label: 'Running', unit: 'km' },
+    cycling: { count: 0, meters: 0, seconds: 0, calories: 0, label: 'Ciclismo', unit: 'km' },
+    swimming: { count: 0, meters: 0, seconds: 0, calories: 0, label: 'Natación', unit: 'm' },
+    mind: { count: 0, meters: 0, seconds: 0, calories: 0, label: 'Yoga y Mente', unit: 'min' },
+    hiit: { count: 0, meters: 0, seconds: 0, calories: 0, label: 'HIIT / Indoor', unit: 'min' },
+    walking: { count: 0, meters: 0, seconds: 0, calories: 0, label: 'Trail / Paseo', unit: 'km' },
   };
 
   allSessions.forEach((s) => {
-    const bucket = disciplineTotals[s.discipline] || disciplineTotals.other;
+    const bucket = disciplineTotals[s.discipline] || disciplineTotals.hiit;
     bucket.count += 1;
     bucket.meters += s.distanceMeters;
     bucket.seconds += s.durationSeconds;
@@ -209,24 +301,45 @@ export function buildCardioAnalytics(workoutLog = [], disciplineFilter = 'all') 
     totalMeters += s.distanceMeters;
     totalDurationSeconds += s.durationSeconds;
     totalCalories += s.calories;
+    totalLaps += s.laps || 0;
 
-    if (s.date >= weekStart) weekMeters += s.distanceMeters;
-    if (s.date >= monthStart) monthMeters += s.distanceMeters;
+    if (s.rpe > 0) {
+      rpeSum += s.rpe;
+      rpeCount += 1;
+    }
+
+    if (s.date >= weekStart) {
+      weekMeters += s.distanceMeters;
+      weekDurationSeconds += s.durationSeconds;
+      weekSessionCount += 1;
+    }
+    if (s.date >= monthStart) {
+      monthMeters += s.distanceMeters;
+      monthDurationSeconds += s.durationSeconds;
+    }
 
     if (s.distanceMeters >= 50 && s.durationSeconds > 0) {
-      gpsDistanceSeconds += s.durationSeconds;
-      gpsTotalMeters += s.distanceMeters;
+      if (s.discipline === 'swimming') {
+        swimDistanceSeconds += s.durationSeconds;
+        swimTotalMeters += s.distanceMeters;
+      } else {
+        gpsDistanceSeconds += s.durationSeconds;
+        gpsTotalMeters += s.distanceMeters;
+      }
     }
 
     if (!longestSession || s.distanceMeters > longestSession.distanceMeters) {
       if (s.distanceMeters > 0) longestSession = s;
     }
-    if (s.paceSecPerKm > 0 && s.distanceMeters >= 400) {
+    if (!longestDurationSession || s.durationSeconds > longestDurationSession.durationSeconds) {
+      if (s.durationSeconds > 0) longestDurationSession = s;
+    }
+    if (s.paceSecPerKm > 0 && s.distanceMeters >= 400 && s.discipline !== 'swimming') {
       if (!fastestPaceSession || s.paceSecPerKm < fastestPaceSession.paceSecPerKm) {
         fastestPaceSession = s;
       }
     }
-    if (s.avgSpeedKmh > 0 && s.distanceMeters >= 400) {
+    if (s.avgSpeedKmh > 0 && s.distanceMeters >= 400 && s.discipline !== 'swimming') {
       if (!fastestSpeedSession || s.avgSpeedKmh > fastestSpeedSession.avgSpeedKmh) {
         fastestSpeedSession = s;
       }
@@ -234,6 +347,7 @@ export function buildCardioAnalytics(workoutLog = [], disciplineFilter = 'all') 
 
     const dayKey = startOfDay(s.date).toISOString().slice(0, 10);
     byDayMeters.set(dayKey, (byDayMeters.get(dayKey) || 0) + s.distanceMeters);
+    byDayMinutes.set(dayKey, (byDayMinutes.get(dayKey) || 0) + s.durationMinutes);
   });
 
   let bestDayMeters = 0;
@@ -241,7 +355,11 @@ export function buildCardioAnalytics(workoutLog = [], disciplineFilter = 'all') 
     if (val > bestDayMeters) bestDayMeters = val;
   });
 
-  // Últimos 7 días (barra de km diarios)
+  let bestDayMinutes = 0;
+  byDayMinutes.forEach((val) => {
+    if (val > bestDayMinutes) bestDayMinutes = val;
+  });
+
   const dailySeries = [];
   const weekdayLabels = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
   for (let i = 6; i >= 0; i -= 1) {
@@ -249,15 +367,19 @@ export function buildCardioAnalytics(workoutLog = [], disciplineFilter = 'all') 
     d.setDate(d.getDate() - i);
     const key = d.toISOString().slice(0, 10);
     const meters = byDayMeters.get(key) || 0;
+    const minutes = byDayMinutes.get(key) || 0;
+    const km = Number((meters / 1000).toFixed(2));
+    const chartValue = isMetersMode ? meters : isMinutesMode ? minutes : km;
     dailySeries.push({
       key,
       label: weekdayLabels[d.getDay()],
       meters,
-      km: Number((meters / 1000).toFixed(2)),
+      minutes,
+      km,
+      chartValue,
     });
   }
 
-  // Últimas 6 semanas (barra semanal)
   const weeklySeries = [];
   for (let w = 5; w >= 0; w -= 1) {
     const start = getMondayStart(now);
@@ -265,13 +387,21 @@ export function buildCardioAnalytics(workoutLog = [], disciplineFilter = 'all') 
     const end = new Date(start);
     end.setDate(end.getDate() + 7);
     let meters = 0;
+    let minutes = 0;
     sessions.forEach((s) => {
-      if (s.date >= start && s.date < end) meters += s.distanceMeters;
+      if (s.date >= start && s.date < end) {
+        meters += s.distanceMeters;
+        minutes += s.durationMinutes;
+      }
     });
+    const km = Number((meters / 1000).toFixed(1));
+    const chartValue = isMetersMode ? meters : isMinutesMode ? minutes : km;
     weeklySeries.push({
       label: w === 0 ? 'Esta' : `S-${w}`,
       meters,
-      km: Number((meters / 1000).toFixed(1)),
+      minutes,
+      km,
+      chartValue,
     });
   }
 
@@ -281,28 +411,46 @@ export function buildCardioAnalytics(workoutLog = [], disciplineFilter = 'all') 
       : 0;
   const avgSpeedKmh =
     gpsTotalMeters >= 100 && gpsDistanceSeconds > 0
-      ? (gpsTotalMeters / 1000) / (gpsDistanceSeconds / 3600)
+      ? gpsTotalMeters / 1000 / (gpsDistanceSeconds / 3600)
       : 0;
+
+  const avgSwimPaceLabel = formatSwimPace(swimDistanceSeconds, swimTotalMeters);
+  const weekDurationMinutes = Math.round(weekDurationSeconds / 60);
+  const monthDurationMinutes = Math.round(monthDurationSeconds / 60);
+  const totalDurationMinutes = Math.round(totalDurationSeconds / 60);
+  const weekMetricValue = isMetersMode ? weekMeters : isMinutesMode ? weekDurationMinutes : weekMeters / 1000;
 
   return {
     allSessions,
     sessions,
     gpsSessions: sessions.filter((s) => s.hasGpsRoute || s.distanceMeters > 0),
+    metricUnit,
     totalSessions: sessions.length,
+    weekSessionCount,
     totalMeters,
     totalKm: totalMeters / 1000,
+    weekMeters,
     weekKm: weekMeters / 1000,
     monthKm: monthMeters / 1000,
     totalDurationSeconds,
+    totalDurationMinutes,
+    weekDurationMinutes,
+    monthDurationMinutes,
+    weekMetricValue,
     totalCalories,
+    totalLaps,
+    avgRpe: rpeCount > 0 ? Number((rpeSum / rpeCount).toFixed(1)) : 0,
     avgPaceSecPerKm,
     avgPaceLabel: formatPaceSeconds(avgPaceSecPerKm),
     avgSpeedKmh,
     avgSpeedLabel: formatSpeedKmh(avgSpeedKmh),
+    avgSwimPaceLabel,
     longestSession,
+    longestDurationSession,
     fastestPaceSession,
     fastestSpeedSession,
     bestDayKm: bestDayMeters / 1000,
+    bestDayMinutes,
     dailySeries,
     weeklySeries,
     disciplineTotals,

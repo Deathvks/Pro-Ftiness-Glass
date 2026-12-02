@@ -5,11 +5,13 @@ import {
   Bike,
   Check,
   Dumbbell,
+  Flame,
   Footprints,
   Navigation,
   ShieldCheck,
   Sparkles,
   Users,
+  Waves,
   X,
 } from 'lucide-react';
 import ModalPortal from './ModalPortal';
@@ -33,6 +35,9 @@ function ModeIcon({ modeId, className = 'w-5 h-5' }) {
 function DisciplineIcon({ id, className = 'w-3.5 h-3.5' }) {
   if (id === 'running') return <Footprints className={className} />;
   if (id === 'cycling') return <Bike className={className} />;
+  if (id === 'swimming') return <Waves className={className} />;
+  if (id === 'mind') return <Sparkles className={className} />;
+  if (id === 'hiit') return <Flame className={className} />;
   if (id === 'walking') return <Navigation className={className} />;
   return <Activity className={className} />;
 }

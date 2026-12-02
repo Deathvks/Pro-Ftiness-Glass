@@ -80,8 +80,34 @@ export function readCardioNotes(notes: unknown): { text: string; path: CardioPoi
   }
 }
 
-export function cardioWorkoutPayload(activity: CardioActivity, seconds: number, weight: number, route?: CardioSession) {
-  const manualNote = `Cardio Rápido: ${activity.name} (${activity.intensity}). Registrado desde Quick Cardio.`;
+export interface CardioManualExtras {
+  distanceKm?: number;
+  meters?: number;
+  laps?: number;
+  poolLength?: number;
+  rpe?: number;
+}
+
+export function cardioWorkoutPayload(
+  activity: CardioActivity,
+  seconds: number,
+  weight: number,
+  route?: CardioSession,
+  extras?: CardioManualExtras
+) {
+  const detailParts: string[] = [];
+  if (extras?.distanceKm && extras.distanceKm > 0) detailParts.push(`Distancia: ${extras.distanceKm} km`);
+  if (extras?.meters && extras.meters > 0) {
+    if (extras.laps && extras.laps > 0 && extras.poolLength && extras.poolLength > 0) {
+      detailParts.push(`Distancia: ${extras.meters} m (${extras.laps} largos, piscina ${extras.poolLength}m)`);
+    } else {
+      detailParts.push(`Distancia: ${extras.meters} m`);
+    }
+  }
+  if (extras?.rpe && extras.rpe > 0) detailParts.push(`Esfuerzo ${extras.rpe}/10`);
+  const detailSuffix = detailParts.length > 0 ? ` ${detailParts.join(' · ')}.` : '';
+
+  const manualNote = `Cardio Rápido: ${activity.name} (${activity.intensity}).${detailSuffix} Registrado desde Quick Cardio.`;
   const routeNote = route && `Sesión GPS: ${formatCardioDistance(route.distance)}. Ritmo: ${formatCardioPace(seconds, route.distance)}.`;
   const routeStartDate = route?.sessionStartTime || (route?.startedAt ? new Date(route.startedAt).toISOString() : null);
   return {
@@ -94,9 +120,15 @@ export function cardioWorkoutPayload(activity: CardioActivity, seconds: number, 
   };
 }
 
-export async function saveCardioWorkout(activity: CardioActivity, seconds: number, weight: number, route?: CardioSession) {
+export async function saveCardioWorkout(
+  activity: CardioActivity,
+  seconds: number,
+  weight: number,
+  route?: CardioSession,
+  extras?: CardioManualExtras
+) {
   const { logWorkout, fetchInitialData } = useAppStore.getState();
-  const result = await logWorkout(cardioWorkoutPayload(activity, seconds, weight, route), { standalone: true });
+  const result = await logWorkout(cardioWorkoutPayload(activity, seconds, weight, route, extras), { standalone: true });
   if (result.success && !result.offline) void fetchInitialData().catch(() => {});
   return result;
 }

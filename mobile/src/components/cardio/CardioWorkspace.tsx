@@ -1,5 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { GlassView } from 'expo-glass-effect';
 import {
@@ -14,14 +23,20 @@ import {
   Map as MapIcon,
   MapPin,
   Navigation,
+  Pencil,
   Play,
   Route,
+  Share2,
+  Sparkles,
+  Target,
   Timer,
   TrendingUp,
+  Waves,
 } from 'lucide-react-native';
 import AnimatedScreen from '@/components/AnimatedScreen';
 import GlobalHeader from '@/components/GlobalHeader';
 import { CardioMap } from '@/components/CardioMap';
+import { CardioShareModal } from '@/components/cardio/CardioShareModal';
 import { GlassButton, LiquidCloseButton } from '@/components/ui/GlassButton';
 import { SwipeableBottomSheet } from '@/components/ui/SwipeableBottomSheet';
 import {
@@ -43,8 +58,23 @@ import { getContrastTextColor } from '@/utils/routineHelpers';
 function DisciplineIcon({ id, color, size = 15 }: { id: CardioDisciplineId; color: string; size?: number }) {
   if (id === 'running') return <Footprints size={size} color={color} />;
   if (id === 'cycling') return <Bike size={size} color={color} />;
+  if (id === 'swimming') return <Waves size={size} color={color} />;
+  if (id === 'mind') return <Sparkles size={size} color={color} />;
+  if (id === 'hiit') return <Flame size={size} color={color} />;
   if (id === 'walking') return <Navigation size={size} color={color} />;
   return <Activity size={size} color={color} />;
+}
+
+function formatMetricByUnit(value: number, unit: 'km' | 'm' | 'min') {
+  if (unit === 'm') return `${Math.round(value || 0).toLocaleString('es-ES')} m`;
+  if (unit === 'min') return `${Math.round(value || 0)} min`;
+  return `${Number(value || 0).toFixed(1)} km`;
+}
+
+function getGoalPresets(unit: 'km' | 'm' | 'min') {
+  if (unit === 'm') return [1500, 3000, 5000, 8000];
+  if (unit === 'min') return [60, 120, 180, 240];
+  return [10, 20, 35, 50];
 }
 
 export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | 'routes' }) {
@@ -53,7 +83,7 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
   const theme = useAppStore(state => state.theme);
   const userProfile = useAppStore(state => state.userProfile);
   const workoutLog = useAppStore(state => state.workoutLog || []);
-  const { cardioDiscipline, setCardioDiscipline } = useAppMode(userProfile);
+  const { cardioDiscipline, setCardioDiscipline, cardioGoals, setCardioGoal } = useAppMode(userProfile);
 
   const isDark = !['light', 'ocean', 'desert'].includes(theme);
   const isIOS = Platform.OS === 'ios';
@@ -64,23 +94,235 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
   const [chartMode, setChartMode] = useState<'daily' | 'weekly'>('daily');
   const [routesFilter, setRoutesFilter] = useState<'all' | 'gps'>('all');
   const [selectedRoute, setSelectedRoute] = useState<NormalizedCardioSession | null>(null);
+  const [shareSession, setShareSession] = useState<NormalizedCardioSession | null>(null);
+  const [goalModalOpen, setGoalModalOpen] = useState(false);
+  const [goalDraft, setGoalDraft] = useState('');
+
+  const activeDiscipline =
+    CARDIO_DISCIPLINES.find(d => d.id === cardioDiscipline) || CARDIO_DISCIPLINES[0];
 
   const analytics = useMemo(
     () => buildCardioAnalytics(workoutLog, cardioDiscipline),
     [workoutLog, cardioDiscipline]
   );
 
+  const metricUnit = analytics.metricUnit;
   const chartSeries = chartMode === 'weekly' ? analytics.weeklySeries : analytics.dailySeries;
-  const maxChartKm = Math.max(1, ...chartSeries.map(b => b.km));
+  const maxChartVal = Math.max(1, ...chartSeries.map(b => b.chartValue || 0));
+
+  const weeklyTarget =
+    Number(cardioGoals?.[cardioDiscipline] ?? activeDiscipline.defaultGoal) || activeDiscipline.defaultGoal;
+  const goalPct =
+    weeklyTarget > 0 ? Math.min(100, Math.round((analytics.weekMetricValue / weeklyTarget) * 100)) : 0;
+
+  const openGoalEditor = () => {
+    setGoalDraft(String(weeklyTarget));
+    setGoalModalOpen(true);
+  };
+
+  const saveGoalDraft = () => {
+    const num = Number(goalDraft.replace(',', '.'));
+    if (Number.isFinite(num) && num > 0) {
+      setCardioGoal(cardioDiscipline, num);
+    }
+    setGoalModalOpen(false);
+  };
+
   const visibleRoutes = useMemo(() => {
     if (routesFilter === 'gps') return analytics.sessions.filter(s => s.hasGpsRoute || s.distanceMeters > 0);
     return analytics.sessions;
   }, [analytics.sessions, routesFilter]);
 
-  const disciplineRows = (['running', 'cycling', 'walking', 'other'] as const)
+  const disciplineRows = (['running', 'cycling', 'swimming', 'mind', 'hiit', 'walking'] as const)
     .map(key => ({ key, ...analytics.disciplineTotals[key] }))
     .filter(row => row.count > 0 || keyIsPrimary(row.key));
-  const maxDisciplineMeters = Math.max(1, ...disciplineRows.map(r => r.meters));
+  const maxDisciplineSeconds = Math.max(1, ...disciplineRows.map(r => r.seconds));
+
+  const heroMainValue =
+    metricUnit === 'm'
+      ? Math.round(analytics.totalMeters).toLocaleString('es-ES')
+      : metricUnit === 'min'
+      ? String(analytics.totalDurationMinutes)
+      : analytics.totalKm.toFixed(1);
+  const heroWeekText =
+    metricUnit === 'm'
+      ? Math.round(analytics.weekMeters).toLocaleString('es-ES')
+      : metricUnit === 'min'
+      ? String(analytics.weekDurationMinutes)
+      : analytics.weekKm.toFixed(1);
+  const heroMonthText =
+    metricUnit === 'm'
+      ? Math.round(analytics.monthKm * 1000).toLocaleString('es-ES')
+      : metricUnit === 'min'
+      ? String(analytics.monthDurationMinutes)
+      : analytics.monthKm.toFixed(1);
+
+  const specTiles = useMemo(() => {
+    if (cardioDiscipline === 'swimming') {
+      return [
+        {
+          label: 'Ritmo /100m',
+          value: analytics.avgSwimPaceLabel,
+          hint: 'Media piscina',
+          icon: Timer,
+          iconColor: colors.tint,
+        },
+        {
+          label: 'Largos',
+          value: String(analytics.totalLaps),
+          hint: `${Math.round(analytics.weekMeters).toLocaleString('es-ES')} m sem.`,
+          icon: Waves,
+          iconColor: '#06b6d4',
+        },
+        {
+          label: 'Tiempo',
+          value: formatDurationShort(analytics.totalDurationSeconds),
+          hint: `${analytics.weekSessionCount} ses. sem.`,
+          icon: Clock,
+          iconColor: '#8b5cf6',
+        },
+        {
+          label: 'Calorías',
+          value: `${analytics.totalCalories.toLocaleString('es-ES')} kcal`,
+          hint: `RPE: ${analytics.avgRpe ? analytics.avgRpe.toFixed(1) : '—'}`,
+          icon: Flame,
+          iconColor: '#f97316',
+        },
+      ];
+    }
+
+    if (cardioDiscipline === 'mind') {
+      return [
+        {
+          label: 'Ses. semana',
+          value: String(analytics.weekSessionCount),
+          hint: `${analytics.totalSessions} totales`,
+          icon: Sparkles,
+          iconColor: colors.tint,
+        },
+        {
+          label: 'Esfuerzo RPE',
+          value: analytics.avgRpe ? `${analytics.avgRpe.toFixed(1)}/10` : '—',
+          hint: 'Sensación media',
+          icon: Gauge,
+          iconColor: '#06b6d4',
+        },
+        {
+          label: 'Tiempo',
+          value: formatDurationShort(analytics.totalDurationSeconds),
+          hint: `${analytics.weekDurationMinutes} min sem.`,
+          icon: Clock,
+          iconColor: '#8b5cf6',
+        },
+        {
+          label: 'Mejor día',
+          value: `${analytics.bestDayMinutes} min`,
+          hint: `${analytics.totalCalories.toLocaleString('es-ES')} kcal`,
+          icon: Flame,
+          iconColor: '#f97316',
+        },
+      ];
+    }
+
+    if (cardioDiscipline === 'hiit') {
+      const avgSessionMin =
+        analytics.totalSessions > 0 ? Math.round(analytics.totalDurationMinutes / analytics.totalSessions) : 0;
+      return [
+        {
+          label: 'Media sesión',
+          value: `${avgSessionMin} min`,
+          hint: `${analytics.weekSessionCount} esta sem.`,
+          icon: Timer,
+          iconColor: colors.tint,
+        },
+        {
+          label: 'Esfuerzo RPE',
+          value: analytics.avgRpe ? `${analytics.avgRpe.toFixed(1)}/10` : '—',
+          hint: 'Intensidad media',
+          icon: Gauge,
+          iconColor: '#06b6d4',
+        },
+        {
+          label: 'Tiempo',
+          value: formatDurationShort(analytics.totalDurationSeconds),
+          hint: `${analytics.monthDurationMinutes} min mes`,
+          icon: Clock,
+          iconColor: '#8b5cf6',
+        },
+        {
+          label: 'Calorías',
+          value: `${analytics.totalCalories.toLocaleString('es-ES')} kcal`,
+          hint: `Mejor: ${analytics.bestDayMinutes} min`,
+          icon: Flame,
+          iconColor: '#f97316',
+        },
+      ];
+    }
+
+    if (cardioDiscipline === 'cycling') {
+      return [
+        {
+          label: 'Vel. media',
+          value: analytics.avgSpeedLabel,
+          hint: `Máx: ${analytics.fastestSpeedSession ? formatSpeedKmh(analytics.fastestSpeedSession.avgSpeedKmh) : '—'}`,
+          icon: Gauge,
+          iconColor: '#06b6d4',
+        },
+        {
+          label: 'Ritmo medio',
+          value: analytics.avgPaceLabel,
+          hint: 'Salidas GPS',
+          icon: Timer,
+          iconColor: colors.tint,
+        },
+        {
+          label: 'Tiempo',
+          value: formatDurationShort(analytics.totalDurationSeconds),
+          hint: `${analytics.weekSessionCount} ses. sem.`,
+          icon: Clock,
+          iconColor: '#8b5cf6',
+        },
+        {
+          label: 'Calorías',
+          value: `${analytics.totalCalories.toLocaleString('es-ES')} kcal`,
+          hint: `Mejor día: ${analytics.bestDayKm.toFixed(1)} km`,
+          icon: Flame,
+          iconColor: '#f97316',
+        },
+      ];
+    }
+
+    return [
+      {
+        label: 'Ritmo medio',
+        value: analytics.avgPaceLabel,
+        hint: 'Salidas GPS',
+        icon: Timer,
+        iconColor: colors.tint,
+      },
+      {
+        label: 'Vel. media',
+        value: analytics.avgSpeedLabel,
+        hint: `Máx: ${analytics.fastestSpeedSession ? formatSpeedKmh(analytics.fastestSpeedSession.avgSpeedKmh) : '—'}`,
+        icon: Gauge,
+        iconColor: '#06b6d4',
+      },
+      {
+        label: 'Tiempo',
+        value: formatDurationShort(analytics.totalDurationSeconds),
+        hint: `${analytics.weekSessionCount} ses. sem.`,
+        icon: Clock,
+        iconColor: '#8b5cf6',
+      },
+      {
+        label: 'Calorías',
+        value: `${analytics.totalCalories.toLocaleString('es-ES')} kcal`,
+        hint: `Mejor día: ${analytics.bestDayKm.toFixed(1)} km`,
+        icon: Flame,
+        iconColor: '#f97316',
+      },
+    ];
+  }, [analytics, cardioDiscipline, colors.tint]);
 
   const cardStyle = [
     styles.card,
@@ -121,7 +363,9 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
           style={styles.ctaButton}
         >
           <Play size={16} color={primaryText} fill={primaryText} />
-          <Text style={[styles.ctaText, { color: primaryText }]}>Iniciar Cardio / Ruta GPS</Text>
+          <Text style={[styles.ctaText, { color: primaryText }]} numberOfLines={1}>
+            Iniciar Cardio / Ruta GPS
+          </Text>
         </GlassButton>
 
         {/* Chips de disciplina en una línea deslizable */}
@@ -148,7 +392,10 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                 ]}
               >
                 <DisciplineIcon id={disc.id} color={active ? primaryText : colors.textSecondary} size={14} />
-                <Text style={[styles.chipText, { color: active ? primaryText : colors.textSecondary }]}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.chipText, { color: active ? primaryText : colors.textSecondary }]}
+                >
                   {disc.shortLabel}
                 </Text>
               </TouchableOpacity>
@@ -158,7 +405,7 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
 
         {mode === 'dashboard' ? (
           <>
-            {/* Hero Km */}
+            {/* Hero principal + Meta Semanal */}
             <View style={cardStyle}>
               {useGlass && (
                 <GlassView
@@ -167,86 +414,106 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                   style={[StyleSheet.absoluteFill, { borderRadius: 22 }]}
                 />
               )}
-              <Text style={[styles.eyebrow, { color: colors.textSecondary }]}>
-                DISTANCIA TOTAL · {activeDisciplineLabel.toUpperCase()}
+              <Text style={[styles.eyebrow, { color: colors.textSecondary }]} numberOfLines={1}>
+                {(metricUnit === 'min' ? 'TIEMPO DE PRÁCTICA' : 'DISTANCIA TOTAL')} ·{' '}
+                {activeDisciplineLabel.toUpperCase()}
               </Text>
               <View style={styles.heroKmRow}>
-                <Text style={[styles.heroKmValue, { color: colors.text }]}>{analytics.totalKm.toFixed(1)}</Text>
-                <Text style={[styles.heroKmUnit, { color: colors.tint }]}>km</Text>
+                <Text style={[styles.heroKmValue, { color: colors.text }]} numberOfLines={1}>
+                  {heroMainValue}
+                </Text>
+                <Text style={[styles.heroKmUnit, { color: colors.tint }]}>{metricUnit}</Text>
               </View>
-              <Text style={[styles.mutedText, { color: colors.textSecondary }]}>
+              <Text style={[styles.mutedText, { color: colors.textSecondary }]} numberOfLines={1}>
                 {analytics.totalSessions} {analytics.totalSessions === 1 ? 'sesión' : 'sesiones'} ·{' '}
-                {analytics.gpsSessions.length} con distancia medida
+                {metricUnit === 'm'
+                  ? `${analytics.totalLaps} largos`
+                  : metricUnit === 'min'
+                  ? `RPE ${analytics.avgRpe ? analytics.avgRpe.toFixed(1) : '—'}`
+                  : `${analytics.gpsSessions.length} con distancia medida`}
               </Text>
 
               <View style={styles.twoColRow}>
                 <View style={[styles.subMetricBox, { backgroundColor: controlColors.backgroundColor }]}>
-                  <Text style={[styles.subMetricLabel, { color: colors.textSecondary }]}>Esta semana</Text>
-                  <Text style={[styles.subMetricVal, { color: colors.text }]}>
-                    {analytics.weekKm.toFixed(1)} <Text style={{ color: colors.tint }}>km</Text>
+                  <Text style={[styles.subMetricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                    Esta semana
+                  </Text>
+                  <Text style={[styles.subMetricVal, { color: colors.text }]} numberOfLines={1}>
+                    {heroWeekText} <Text style={{ color: colors.tint }}>{metricUnit}</Text>
                   </Text>
                 </View>
                 <View style={[styles.subMetricBox, { backgroundColor: controlColors.backgroundColor }]}>
-                  <Text style={[styles.subMetricLabel, { color: colors.textSecondary }]}>Este mes</Text>
-                  <Text style={[styles.subMetricVal, { color: colors.text }]}>
-                    {analytics.monthKm.toFixed(1)} <Text style={{ color: colors.tint }}>km</Text>
+                  <Text style={[styles.subMetricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                    Este mes
                   </Text>
+                  <Text style={[styles.subMetricVal, { color: colors.text }]} numberOfLines={1}>
+                    {heroMonthText} <Text style={{ color: colors.tint }}>{metricUnit}</Text>
+                  </Text>
+                </View>
+              </View>
+
+              {/* Meta semanal */}
+              <View style={[styles.goalSection, { borderTopColor: colors.border }]}>
+                <View style={styles.spreadRow}>
+                  <View style={[styles.inlineRow, { marginTop: 0, flex: 1, minWidth: 0 }]}>
+                    <Target size={14} color={colors.tint} />
+                    <Text style={[styles.goalLabel, { color: colors.text }]} numberOfLines={1}>
+                      Meta semanal
+                    </Text>
+                  </View>
+                  <View style={styles.goalRightRow}>
+                    <Text style={[styles.specHint, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {formatMetricByUnit(analytics.weekMetricValue, metricUnit)} /{' '}
+                      {formatMetricByUnit(weeklyTarget, metricUnit)} ({goalPct}%)
+                    </Text>
+                    <TouchableOpacity
+                      onPress={openGoalEditor}
+                      activeOpacity={0.75}
+                      style={[styles.editGoalBtn, { backgroundColor: controlColors.backgroundColor }]}
+                    >
+                      <Pencil size={11} color={colors.tint} />
+                      <Text style={[styles.editGoalText, { color: colors.tint }]} numberOfLines={1}>
+                        Editar
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+                <View style={[styles.progressTrack, { backgroundColor: controlColors.backgroundColor, marginTop: 8 }]}>
+                  <View style={[styles.progressFill, { width: `${goalPct}%`, backgroundColor: colors.tint }]} />
                 </View>
               </View>
             </View>
 
-            {/* Grid Specs 2x2 */}
+            {/* Grid Specs 2x2 adaptado por disciplina */}
             <View style={styles.specsGrid}>
-              <View style={[...cardStyle, styles.specTile]}>
-                <View style={styles.specHeader}>
-                  <Timer size={15} color={colors.tint} />
-                  <Text style={[styles.specLabel, { color: colors.textSecondary }]}>Ritmo medio</Text>
-                </View>
-                <Text style={[styles.specValue, { color: colors.text }]}>{analytics.avgPaceLabel}</Text>
-                <Text style={[styles.specHint, { color: colors.textMuted }]}>Salidas GPS</Text>
-              </View>
-
-              <View style={[...cardStyle, styles.specTile]}>
-                <View style={styles.specHeader}>
-                  <Gauge size={15} color="#06b6d4" />
-                  <Text style={[styles.specLabel, { color: colors.textSecondary }]}>Vel. media</Text>
-                </View>
-                <Text style={[styles.specValue, { color: colors.text }]}>{analytics.avgSpeedLabel}</Text>
-                <Text style={[styles.specHint, { color: colors.textMuted }]}>
-                  Máx: {analytics.fastestSpeedSession ? formatSpeedKmh(analytics.fastestSpeedSession.avgSpeedKmh) : '—'}
-                </Text>
-              </View>
-
-              <View style={[...cardStyle, styles.specTile]}>
-                <View style={styles.specHeader}>
-                  <Clock size={15} color="#8b5cf6" />
-                  <Text style={[styles.specLabel, { color: colors.textSecondary }]}>Tiempo</Text>
-                </View>
-                <Text style={[styles.specValue, { color: colors.text }]}>
-                  {formatDurationShort(analytics.totalDurationSeconds)}
-                </Text>
-                <Text style={[styles.specHint, { color: colors.textMuted }]}>Acumulado</Text>
-              </View>
-
-              <View style={[...cardStyle, styles.specTile]}>
-                <View style={styles.specHeader}>
-                  <Flame size={15} color="#f97316" />
-                  <Text style={[styles.specLabel, { color: colors.textSecondary }]}>Calorías</Text>
-                </View>
-                <Text style={[styles.specValue, { color: colors.text }]}>
-                  {analytics.totalCalories.toLocaleString('es-ES')} kcal
-                </Text>
-                <Text style={[styles.specHint, { color: colors.textMuted }]}>
-                  Mejor día: {analytics.bestDayKm.toFixed(1)} km
-                </Text>
-              </View>
+              {specTiles.map(tile => {
+                const Icon = tile.icon;
+                return (
+                  <View key={tile.label} style={[...cardStyle, styles.specTile]}>
+                    <View style={styles.specHeader}>
+                      <Icon size={15} color={tile.iconColor} />
+                      <Text style={[styles.specLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {tile.label}
+                      </Text>
+                    </View>
+                    <Text style={[styles.specValue, { color: colors.text }]} numberOfLines={1}>
+                      {tile.value}
+                    </Text>
+                    <Text style={[styles.specHint, { color: colors.textMuted }]} numberOfLines={1}>
+                      {tile.hint}
+                    </Text>
+                  </View>
+                );
+              })}
             </View>
 
             {/* Arranque GPS rápido */}
             <View style={cardStyle}>
               <View style={styles.sectionTitleRow}>
                 <MapPin size={17} color={colors.tint} />
-                <Text style={[styles.sectionTitle, { color: colors.text }]}>Salida rápida GPS</Text>
+                <Text style={[styles.sectionTitle, { color: colors.text }]} numberOfLines={1}>
+                  Salida rápida GPS
+                </Text>
               </View>
               <View style={styles.specsGrid}>
                 {quickGpsOptions.map(opt => {
@@ -261,11 +528,13 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                       <View style={[styles.quickGpsIcon, { backgroundColor: opt.color + '22' }]}>
                         <Icon size={18} color={opt.color} />
                       </View>
-                      <View style={{ flex: 1 }}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={[styles.quickGpsTitle, { color: colors.text }]} numberOfLines={1}>
                           {opt.label}
                         </Text>
-                        <Text style={[styles.specHint, { color: colors.textSecondary }]}>Tracking GPS</Text>
+                        <Text style={[styles.specHint, { color: colors.textSecondary }]} numberOfLines={1}>
+                          Tracking GPS
+                        </Text>
                       </View>
                     </TouchableOpacity>
                   );
@@ -273,13 +542,13 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
               </View>
             </View>
 
-            {/* Gráfico km */}
+            {/* Gráfico Volumen adaptado */}
             <View style={cardStyle}>
               <View style={styles.spreadRow}>
                 <View style={[styles.sectionTitleRow, { flex: 1, minWidth: 0 }]}>
                   <TrendingUp size={17} color={colors.tint} />
                   <Text style={[styles.sectionTitle, { color: colors.text, flexShrink: 1 }]} numberOfLines={1}>
-                    Volumen (km)
+                    Volumen ({metricUnit})
                   </Text>
                 </View>
                 <View style={[styles.segmentWrap, { backgroundColor: controlColors.backgroundColor }]}>
@@ -287,7 +556,10 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                     onPress={() => setChartMode('daily')}
                     style={[styles.segmentBtn, chartMode === 'daily' && { backgroundColor: colors.tint }]}
                   >
-                    <Text style={[styles.segmentText, { color: chartMode === 'daily' ? primaryText : colors.textSecondary }]}>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.segmentText, { color: chartMode === 'daily' ? primaryText : colors.textSecondary }]}
+                    >
                       7 días
                     </Text>
                   </TouchableOpacity>
@@ -295,7 +567,10 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                     onPress={() => setChartMode('weekly')}
                     style={[styles.segmentBtn, chartMode === 'weekly' && { backgroundColor: colors.tint }]}
                   >
-                    <Text style={[styles.segmentText, { color: chartMode === 'weekly' ? primaryText : colors.textSecondary }]}>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.segmentText, { color: chartMode === 'weekly' ? primaryText : colors.textSecondary }]}
+                    >
                       6 sem
                     </Text>
                   </TouchableOpacity>
@@ -304,22 +579,28 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
 
               <View style={styles.chartArea}>
                 {chartSeries.map((bar, idx) => {
-                  const pct = bar.km > 0 ? Math.max(12, Math.round((bar.km / maxChartKm) * 100)) : 5;
+                  const val = bar.chartValue || 0;
+                  const pct = val > 0 ? Math.min(100, Math.max(12, Math.round((val / maxChartVal) * 100))) : 5;
+                  const displayVal = metricUnit === 'km' ? `${val}` : `${Math.round(val)}`;
                   return (
                     <View key={`${bar.label}-${idx}`} style={styles.barCol}>
-                      <Text style={[styles.barValue, { color: colors.textSecondary }]}>{bar.km}</Text>
+                      <Text style={[styles.barValue, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {displayVal}
+                      </Text>
                       <View style={styles.barTrack}>
                         <View
                           style={[
                             styles.barFill,
                             {
                               height: `${pct}%`,
-                              backgroundColor: bar.km > 0 ? colors.tint : controlColors.backgroundColor,
+                              backgroundColor: val > 0 ? colors.tint : controlColors.backgroundColor,
                             },
                           ]}
                         />
                       </View>
-                      <Text style={[styles.barLabel, { color: colors.textSecondary }]}>{bar.label}</Text>
+                      <Text style={[styles.barLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {bar.label}
+                      </Text>
                     </View>
                   );
                 })}
@@ -330,32 +611,70 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
             <View style={cardStyle}>
               <View style={styles.sectionTitleRow}>
                 <Award size={17} color="#f59e0b" />
-                <Text style={[styles.sectionTitle, { color: colors.text }]}>Récords & Disciplinas</Text>
+                <Text style={[styles.sectionTitle, { color: colors.text }]} numberOfLines={1}>
+                  Récords & Disciplinas
+                </Text>
               </View>
               <View style={styles.twoColRow}>
                 <View style={[styles.subMetricBox, { backgroundColor: controlColors.backgroundColor }]}>
-                  <Text style={[styles.subMetricLabel, { color: colors.textSecondary }]}>Ruta más larga</Text>
-                  <Text style={[styles.subMetricVal, { color: colors.text }]}>
-                    {analytics.longestSession ? analytics.longestSession.distanceLabel : '—'}
+                  <Text style={[styles.subMetricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {metricUnit === 'min' ? 'Más larga' : 'Ruta más larga'}
+                  </Text>
+                  <Text style={[styles.subMetricVal, { color: colors.text }]} numberOfLines={1}>
+                    {metricUnit === 'min'
+                      ? analytics.longestDurationSession
+                        ? formatDurationShort(analytics.longestDurationSession.durationSeconds)
+                        : '—'
+                      : analytics.longestSession
+                      ? analytics.longestSession.distanceLabel
+                      : '—'}
                   </Text>
                 </View>
                 <View style={[styles.subMetricBox, { backgroundColor: controlColors.backgroundColor }]}>
-                  <Text style={[styles.subMetricLabel, { color: colors.textSecondary }]}>Mejor ritmo</Text>
-                  <Text style={[styles.subMetricVal, { color: colors.text }]}>
-                    {analytics.fastestPaceSession ? analytics.fastestPaceSession.paceLabel : '—'}
+                  <Text style={[styles.subMetricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {cardioDiscipline === 'swimming'
+                      ? 'Mejor /100m'
+                      : cardioDiscipline === 'cycling'
+                      ? 'Vel. máx.'
+                      : metricUnit === 'min'
+                      ? 'RPE medio'
+                      : 'Mejor ritmo'}
+                  </Text>
+                  <Text style={[styles.subMetricVal, { color: colors.text }]} numberOfLines={1}>
+                    {cardioDiscipline === 'swimming'
+                      ? analytics.avgSwimPaceLabel
+                      : cardioDiscipline === 'cycling'
+                      ? analytics.fastestSpeedSession
+                        ? formatSpeedKmh(analytics.fastestSpeedSession.avgSpeedKmh)
+                        : '—'
+                      : metricUnit === 'min'
+                      ? analytics.avgRpe
+                        ? `${analytics.avgRpe.toFixed(1)}/10`
+                        : '—'
+                      : analytics.fastestPaceSession
+                      ? analytics.fastestPaceSession.paceLabel
+                      : '—'}
                   </Text>
                 </View>
               </View>
 
               <View style={{ gap: 10, marginTop: 12 }}>
                 {disciplineRows.map(row => {
-                  const pct = Math.round((row.meters / maxDisciplineMeters) * 100);
+                  const pct = Math.round((row.seconds / maxDisciplineSeconds) * 100);
+                  const rowSummary =
+                    row.unit === 'm'
+                      ? `${Math.round(row.meters).toLocaleString('es-ES')} m`
+                      : row.unit === 'min'
+                      ? `${Math.round(row.seconds / 60)} min`
+                      : `${(row.meters / 1000).toFixed(1)} km`;
                   return (
                     <View key={row.key}>
                       <View style={styles.spreadRow}>
-                        <Text style={[styles.disciplineName, { color: colors.text }]}>{row.label}</Text>
-                        <Text style={[styles.specHint, { color: colors.textSecondary }]}>
-                          {(row.meters / 1000).toFixed(1)} km · {row.count} ses.
+                        <Text style={[styles.disciplineName, { color: colors.text }]} numberOfLines={1}>
+                          {row.label}
+                        </Text>
+                        <Text style={[styles.specHint, { color: colors.textSecondary }]} numberOfLines={1}>
+                          {rowSummary} · {row.count} ses.
                         </Text>
                       </View>
                       <View style={[styles.progressTrack, { backgroundColor: controlColors.backgroundColor }]}>
@@ -370,7 +689,12 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
         ) : (
           /* Rutas e Historial */
           <>
-            <View style={styles.chipsRow}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.chipsScroll}
+              contentContainerStyle={styles.chipsRow}
+            >
               {[
                 { id: 'all' as const, label: `Todas (${analytics.sessions.length})` },
                 { id: 'gps' as const, label: `Con distancia (${analytics.gpsSessions.length})` },
@@ -389,13 +713,16 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                       },
                     ]}
                   >
-                    <Text style={[styles.chipText, { color: active ? primaryText : colors.textSecondary }]}>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.chipText, { color: active ? primaryText : colors.textSecondary }]}
+                    >
                       {chip.label}
                     </Text>
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </ScrollView>
 
             {visibleRoutes.length === 0 ? (
               <View style={[...cardStyle, { alignItems: 'center', paddingVertical: 32 }]}>
@@ -404,32 +731,46 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                   Aún no hay salidas registradas
                 </Text>
                 <Text style={[styles.mutedText, { color: colors.textSecondary, textAlign: 'center', marginTop: 4 }]}>
-                  Inicia una ruta GPS o sesión rápida para ver tus kilómetros y recorridos aquí.
+                  Inicia una ruta GPS o sesión rápida para ver tus kilómetros, largos o práctica aquí.
                 </Text>
               </View>
             ) : (
               visibleRoutes.map(session => (
                 <View key={session.id} style={cardStyle}>
                   <View style={styles.spreadRow}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.sectionTitle, { color: colors.text }]}>{session.name}</Text>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[styles.sectionTitle, { color: colors.text }]} numberOfLines={1}>
+                        {session.name}
+                      </Text>
                       <View style={styles.inlineRow}>
                         <Calendar size={12} color={colors.textSecondary} />
-                        <Text style={[styles.specHint, { color: colors.textSecondary }]}>
+                        <Text style={[styles.specHint, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
                           {session.date.toLocaleDateString('es-ES', {
                             day: '2-digit',
                             month: 'short',
                             year: 'numeric',
                           })}
+                          {session.laps > 0 ? ` · ${session.laps} largos` : ''}
+                          {session.rpe > 0 ? ` · RPE ${session.rpe}/10` : ''}
                         </Text>
                       </View>
                     </View>
-                    <View style={[styles.distancePill, { backgroundColor: colors.tint + '20' }]}>
-                      <Text style={[styles.distancePillText, { color: colors.tint }]}>
-                        {session.distanceMeters > 0
-                          ? session.distanceLabel
-                          : formatDurationShort(session.durationSeconds)}
-                      </Text>
+                    <View style={styles.routeActionRight}>
+                      <View style={[styles.distancePill, { backgroundColor: colors.tint + '20' }]}>
+                        <Text style={[styles.distancePillText, { color: colors.tint }]} numberOfLines={1}>
+                          {session.distanceMeters > 0
+                            ? session.distanceLabel
+                            : formatDurationShort(session.durationSeconds)}
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        onPress={() => setShareSession(session)}
+                        activeOpacity={0.75}
+                        accessibilityLabel="Compartir tarjeta"
+                        style={[styles.shareIconBtn, { backgroundColor: controlColors.backgroundColor }]}
+                      >
+                        <Share2 size={15} color={colors.tint} />
+                      </TouchableOpacity>
                     </View>
                   </View>
 
@@ -451,22 +792,40 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
 
                   <View style={[styles.routeStatsRow, { backgroundColor: controlColors.backgroundColor }]}>
                     <View style={styles.routeStatCell}>
-                      <Text style={[styles.specHint, { color: colors.textSecondary }]}>Duración</Text>
-                      <Text style={[styles.routeStatVal, { color: colors.text }]}>
+                      <Text style={[styles.specHint, { color: colors.textSecondary }]} numberOfLines={1}>
+                        Duración
+                      </Text>
+                      <Text style={[styles.routeStatVal, { color: colors.text }]} numberOfLines={1}>
                         {formatDurationShort(session.durationSeconds)}
                       </Text>
                     </View>
                     <View style={styles.routeStatCell}>
-                      <Text style={[styles.specHint, { color: colors.textSecondary }]}>Ritmo / Vel.</Text>
-                      <Text style={[styles.routeStatVal, { color: colors.text }]}>
-                        {session.discipline === 'cycling' && session.avgSpeedKmh > 0
+                      <Text style={[styles.specHint, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {session.discipline === 'swimming'
+                          ? 'Ritmo /100m'
+                          : session.discipline === 'mind' || session.discipline === 'hiit'
+                          ? 'Esfuerzo'
+                          : 'Ritmo / Vel.'}
+                      </Text>
+                      <Text style={[styles.routeStatVal, { color: colors.text }]} numberOfLines={1}>
+                        {session.discipline === 'swimming'
+                          ? session.swimPaceLabel
+                          : session.discipline === 'mind' || session.discipline === 'hiit'
+                          ? session.rpe > 0
+                            ? `RPE ${session.rpe}/10`
+                            : '—'
+                          : session.discipline === 'cycling' && session.avgSpeedKmh > 0
                           ? formatSpeedKmh(session.avgSpeedKmh)
                           : session.paceLabel}
                       </Text>
                     </View>
                     <View style={styles.routeStatCell}>
-                      <Text style={[styles.specHint, { color: colors.textSecondary }]}>Calorías</Text>
-                      <Text style={[styles.routeStatVal, { color: colors.text }]}>{session.calories} kcal</Text>
+                      <Text style={[styles.specHint, { color: colors.textSecondary }]} numberOfLines={1}>
+                        Calorías
+                      </Text>
+                      <Text style={[styles.routeStatVal, { color: colors.text }]} numberOfLines={1}>
+                        {session.calories} kcal
+                      </Text>
                     </View>
                   </View>
                 </View>
@@ -486,27 +845,125 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
           backgroundColor={colors.card}
         >
           <View style={styles.sheetHeader}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>{selectedRoute.name}</Text>
-              <Text style={[styles.specHint, { color: colors.textSecondary }]}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]} numberOfLines={1}>
+                {selectedRoute.name}
+              </Text>
+              <Text style={[styles.specHint, { color: colors.textSecondary }]} numberOfLines={1}>
                 {selectedRoute.distanceLabel} · {selectedRoute.paceLabel} ·{' '}
                 {formatSpeedKmh(selectedRoute.avgSpeedKmh)}
               </Text>
             </View>
-            <LiquidCloseButton
-              onPress={() => setSelectedRoute(null)}
-              accessibilityLabel="Cerrar mapa"
-              hitSlop={8}
-              iconSize={20}
-              iconColor={colors.textSecondary}
-              style={{ width: 36, height: 36 }}
-            />
+            <View style={styles.routeActionRight}>
+              <TouchableOpacity
+                onPress={() => {
+                  const target = selectedRoute;
+                  setSelectedRoute(null);
+                  setShareSession(target);
+                }}
+                style={[styles.shareIconBtn, { backgroundColor: colors.tint + '22' }]}
+              >
+                <Share2 size={16} color={colors.tint} />
+              </TouchableOpacity>
+              <LiquidCloseButton
+                onPress={() => setSelectedRoute(null)}
+                accessibilityLabel="Cerrar mapa"
+                hitSlop={8}
+                iconSize={20}
+                iconColor={colors.textSecondary}
+                style={{ width: 36, height: 36 }}
+              />
+            </View>
           </View>
           <View style={{ flex: 1, marginTop: 12, borderRadius: 20, overflow: 'hidden' }}>
             <CardioMap path={selectedRoute.path} color={colors.tint} dark={isDark} />
           </View>
         </SwipeableBottomSheet>
       )}
+
+      {/* Modal editar meta semanal */}
+      <Modal
+        visible={goalModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setGoalModalOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.sectionTitle, { color: colors.text }]} numberOfLines={1}>
+              Meta semanal · {activeDisciplineLabel}
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipsRow}
+              style={{ flexGrow: 0, marginTop: 10 }}
+            >
+              {getGoalPresets(metricUnit).map(preset => (
+                <TouchableOpacity
+                  key={preset}
+                  onPress={() => {
+                    setCardioGoal(cardioDiscipline, preset);
+                    setGoalModalOpen(false);
+                  }}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor:
+                        weeklyTarget === preset ? colors.tint : controlColors.backgroundColor,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.chipText,
+                      { color: weeklyTarget === preset ? primaryText : colors.text },
+                    ]}
+                  >
+                    {formatMetricByUnit(preset, metricUnit)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            <TextInput
+              value={goalDraft}
+              onChangeText={setGoalDraft}
+              keyboardType="decimal-pad"
+              placeholder={`Objetivo (${metricUnit})`}
+              placeholderTextColor={colors.textMuted}
+              style={[
+                styles.goalInput,
+                {
+                  color: colors.text,
+                  backgroundColor: controlColors.backgroundColor,
+                  borderColor: colors.border,
+                },
+              ]}
+            />
+            <View style={styles.modalBtnRow}>
+              <TouchableOpacity
+                onPress={() => setGoalModalOpen(false)}
+                style={[styles.modalBtn, { backgroundColor: controlColors.backgroundColor }]}
+              >
+                <Text style={[styles.chipText, { color: colors.textSecondary }]}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={saveGoalDraft}
+                style={[styles.modalBtn, { backgroundColor: colors.tint }]}
+              >
+                <Text style={[styles.chipText, { color: primaryText }]}>Guardar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <CardioShareModal session={shareSession} onClose={() => setShareSession(null)} />
     </AnimatedScreen>
   );
 }
@@ -601,4 +1058,16 @@ const styles = StyleSheet.create({
   routeStatCell: { flex: 1, alignItems: 'center', gap: 2 },
   routeStatVal: { fontSize: 13, fontWeight: '800' },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  goalSection: { marginTop: 10, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  goalLabel: { fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
+  goalRightRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
+  editGoalBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  editGoalText: { fontSize: 11, fontWeight: '800' },
+  routeActionRight: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
+  shareIconBtn: { width: 32, height: 32, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20 },
+  modalCard: { borderRadius: 24, borderWidth: 1, padding: 18, gap: 12 },
+  goalInput: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 11, fontSize: 16, fontWeight: '800' },
+  modalBtnRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  modalBtn: { flex: 1, paddingVertical: 12, borderRadius: 14, alignItems: 'center' },
 });

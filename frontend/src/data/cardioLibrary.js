@@ -2,7 +2,8 @@
 import {
     FaPersonWalking, FaPersonRunning, FaPersonBiking, FaBicycle, FaPersonSwimming,
     FaPersonHiking, FaFireFlameCurved, FaBox, FaMusic, FaYinYang,
-    FaArrowUp, FaBolt, FaDumbbell, FaHeartPulse, FaArrowsLeftRight
+    FaArrowUp, FaBolt, FaDumbbell, FaHeartPulse, FaArrowsLeftRight,
+    FaSpa, FaWind, FaChildReaching
 } from 'react-icons/fa6';
 
 export const CARDIO_ACTIVITIES = [
@@ -202,6 +203,39 @@ export const CARDIO_ACTIVITIES = [
         description: 'Core y cardio en el suelo.',
         color: 'text-stone-400',
         bg: 'bg-stone-400/10',
+        hasGPS: false
+    },
+    {
+        id: 'pilates',
+        name: 'Pilates',
+        intensity: 'Baja',
+        mets: 3.8,
+        icon: FaSpa,
+        description: 'Control corporal, core y estabilidad postural.',
+        color: 'text-rose-400',
+        bg: 'bg-rose-400/10',
+        hasGPS: false
+    },
+    {
+        id: 'mobility',
+        name: 'Movilidad y Estiramientos',
+        intensity: 'Baja',
+        mets: 2.5,
+        icon: FaChildReaching,
+        description: 'Rango articular, soltura y descarga muscular.',
+        color: 'text-teal-400',
+        bg: 'bg-teal-400/10',
+        hasGPS: false
+    },
+    {
+        id: 'breathwork',
+        name: 'Respiración Consciente',
+        intensity: 'Baja',
+        mets: 1.5,
+        icon: FaWind,
+        description: 'Calma mental, recuperación y control del estrés.',
+        color: 'text-sky-400',
+        bg: 'bg-sky-400/10',
         hasGPS: false
     }
 ];

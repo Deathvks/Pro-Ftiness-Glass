@@ -7,11 +7,13 @@ import {
   Bike,
   Check,
   Dumbbell,
+  Flame,
   Footprints,
   Navigation,
   ShieldCheck,
   Sparkles,
   Users,
+  Waves,
 } from 'lucide-react-native';
 import { SwipeableBottomSheet } from '@/components/ui/SwipeableBottomSheet';
 import { LiquidCloseButton } from '@/components/ui/GlassButton';
@@ -38,6 +40,9 @@ function ModeIcon({ modeId, color, size = 18 }: { modeId: AppModeId; color: stri
 function DisciplineIcon({ id, color, size = 13 }: { id: CardioDisciplineId; color: string; size?: number }) {
   if (id === 'running') return <Footprints size={size} color={color} />;
   if (id === 'cycling') return <Bike size={size} color={color} />;
+  if (id === 'swimming') return <Waves size={size} color={color} />;
+  if (id === 'mind') return <Sparkles size={size} color={color} />;
+  if (id === 'hiit') return <Flame size={size} color={color} />;
   if (id === 'walking') return <Navigation size={size} color={color} />;
   return <Activity size={size} color={color} />;
 }

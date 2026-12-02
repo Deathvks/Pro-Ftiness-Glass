@@ -26,9 +26,22 @@ const getTabClass = (isActive) => `mx-1.5 my-2 px-5 py-2.5 text-sm font-bold rou
 }`;
 
 // --- COMPONENTE MODAL AISLADO ---
+const DISTANCE_INPUT_IDS = new Set(['running', 'jogging', 'cycling', 'spinning', 'walking', 'hiking']);
+const SWIMMING_IDS = new Set(['swimming']);
+const ROWING_IDS = new Set(['rowing']);
+
 const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) => {
   const [duration, setDuration] = useState(30);
+  const [distanceKm, setDistanceKm] = useState('');
+  const [poolLength, setPoolLength] = useState(25);
+  const [swimLaps, setSwimLaps] = useState('');
+  const [swimMeters, setSwimMeters] = useState('');
+  const [rpe, setRpe] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const isSwim = SWIMMING_IDS.has(activity?.id);
+  const isRow = ROWING_IDS.has(activity?.id);
+  const supportsKm = DISTANCE_INPUT_IDS.has(activity?.id);
 
   const estimatedCalories = useMemo(() => {
     if (!activity) return 0;
@@ -36,9 +49,33 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
     return Math.round(activity.mets * currentWeight * hours);
   }, [activity, duration, currentWeight]);
 
+  const handleLapsChange = (val) => {
+    const clean = val.replace(/[^0-9]/g, '');
+    setSwimLaps(clean);
+    const n = parseInt(clean, 10);
+    setSwimMeters(Number.isFinite(n) && n > 0 ? String(n * poolLength) : '');
+  };
+
+  const handlePoolChange = (nextLen) => {
+    setPoolLength(nextLen);
+    const n = parseInt(swimLaps, 10);
+    if (Number.isFinite(n) && n > 0) {
+      setSwimMeters(String(n * nextLen));
+    }
+  };
+
   const handleSaveInternal = async () => {
     setIsSubmitting(true);
-    await onSave(activity, duration, estimatedCalories);
+    const parsedKm = parseFloat(String(distanceKm).replace(',', '.'));
+    const parsedMeters = parseInt(swimMeters, 10);
+    const parsedLaps = parseInt(swimLaps, 10);
+    await onSave(activity, duration, estimatedCalories, {
+      distanceKm: supportsKm && Number.isFinite(parsedKm) && parsedKm > 0 ? parsedKm : 0,
+      meters: (isSwim || isRow) && Number.isFinite(parsedMeters) && parsedMeters > 0 ? parsedMeters : 0,
+      laps: isSwim && Number.isFinite(parsedLaps) && parsedLaps > 0 ? parsedLaps : 0,
+      poolLength: isSwim ? poolLength : 0,
+      rpe: rpe > 0 ? rpe : 0,
+    });
     setIsSubmitting(false);
   };
 
@@ -149,6 +186,120 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS }) =
             </div>
           </div>
 
+          {/* MÉTRICAS OPCIONALES POR DISCIPLINA */}
+          {(supportsKm || isSwim || isRow) && (
+            <div className="bg-black/5 dark:bg-white/5 rounded-[20px] p-4 ring-1 ring-black/5 dark:ring-white/10 space-y-3">
+              {isSwim ? (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider truncate">
+                      Piscina & Distancia (opcional)
+                    </span>
+                    <div className="flex bg-black/5 dark:bg-white/10 p-0.5 rounded-xl shrink-0">
+                      {[25, 50].map((len) => (
+                        <button
+                          key={len}
+                          type="button"
+                          onClick={() => handlePoolChange(len)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                            poolLength === len ? 'bg-accent text-accent-contrast' : 'text-text-secondary'
+                          }`}
+                        >
+                          {len}m
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-[10px] font-bold text-text-muted uppercase block mb-1">Largos</label>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min="0"
+                        placeholder="Ej: 40"
+                        value={swimLaps}
+                        onChange={(e) => handleLapsChange(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl bg-bg-primary/70 ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-text-muted uppercase block mb-1">Metros totales</label>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min="0"
+                        placeholder="Ej: 1000"
+                        value={swimMeters}
+                        onChange={(e) => setSwimMeters(e.target.value.replace(/[^0-9]/g, ''))}
+                        className="w-full px-3 py-2 rounded-xl bg-bg-primary/70 ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                      />
+                    </div>
+                  </div>
+                </>
+              ) : isRow ? (
+                <div>
+                  <label className="text-[11px] font-bold text-text-secondary uppercase tracking-wider block mb-1.5">
+                    Metros recorridos (opcional)
+                  </label>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    placeholder="Ej: 2000"
+                    value={swimMeters}
+                    onChange={(e) => setSwimMeters(e.target.value.replace(/[^0-9]/g, ''))}
+                    className="w-full px-3 py-2.5 rounded-xl bg-bg-primary/70 ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="text-[11px] font-bold text-text-secondary uppercase tracking-wider block mb-1.5">
+                    Distancia en km (opcional)
+                  </label>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    step="0.1"
+                    min="0"
+                    placeholder="Ej: 5.5"
+                    value={distanceKm}
+                    onChange={(e) => setDistanceKm(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-bg-primary/70 ring-1 ring-black/10 dark:ring-white/10 text-sm font-bold text-text-primary outline-none focus:ring-accent"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ESFUERZO PERCIBIDO (RPE) */}
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2 px-1">
+              <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider truncate">
+                Esfuerzo / Sensación (RPE)
+              </span>
+              <span className="text-xs font-extrabold text-accent shrink-0">
+                {rpe > 0 ? `${rpe}/10` : 'Opcional'}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-1">
+              {[2, 4, 6, 7, 8, 9, 10].map((val) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setRpe((prev) => (prev === val ? 0 : val))}
+                  className={`flex-1 min-w-[36px] py-1.5 rounded-xl text-xs font-extrabold transition-colors shrink-0 ${
+                    rpe === val
+                      ? 'bg-accent text-accent-contrast'
+                      : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  {val}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* SECCIÓN QUEMA DE CALORÍAS */}
           <div className="bg-black/5 dark:bg-white/5 rounded-[24px] p-5 ring-1 ring-black/5 dark:ring-white/10 flex items-center justify-between shadow-inner">
             <div>
@@ -232,13 +383,25 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
     }
   }, []);
 
-  const handleSaveSession = useCallback(async (activity, duration, calories) => {
+  const handleSaveSession = useCallback(async (activity, duration, calories, extras = {}) => {
+    const detailParts = [];
+    if (extras.distanceKm > 0) detailParts.push(`Distancia: ${extras.distanceKm} km`);
+    if (extras.meters > 0) {
+      if (extras.laps > 0 && extras.poolLength > 0) {
+        detailParts.push(`Distancia: ${extras.meters} m (${extras.laps} largos, piscina ${extras.poolLength}m)`);
+      } else {
+        detailParts.push(`Distancia: ${extras.meters} m`);
+      }
+    }
+    if (extras.rpe > 0) detailParts.push(`Esfuerzo ${extras.rpe}/10`);
+
+    const noteSuffix = detailParts.length > 0 ? ` ${detailParts.join(' · ')}.` : '';
     const payload = {
       routineName: activity.name,
       workout_date: new Date().toISOString(),
       duration_seconds: duration * 60,
       calories_burned: calories,
-      notes: `Cardio Rápido: ${activity.name} (${activity.intensity}). Registrado desde Quick Cardio.`,
+      notes: `Cardio Rápido: ${activity.name} (${activity.intensity}).${noteSuffix} Registrado desde Quick Cardio.`,
       exercises: []
     };
 
