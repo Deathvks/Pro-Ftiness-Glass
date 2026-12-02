@@ -2,7 +2,7 @@
 import React, { useState, useMemo, useCallback, useEffect, Suspense, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { FaHouse, FaUsers, FaUtensils, FaDumbbell, FaCompass, FaPersonRunning, FaRoute, FaHeartPulse, FaChalkboardUser, FaComments, FaBookOpen, FaShieldHalved, FaBell } from 'react-icons/fa6';
+import { FaHouse, FaUsers, FaUtensils, FaDumbbell, FaCompass, FaPersonRunning, FaRoute, FaHeartPulse, FaChalkboardUser, FaComments, FaBookOpen, FaShieldHalved, FaBell, FaUserGear } from 'react-icons/fa6';
 import { getHomeViewForMode, useAppMode } from './utils/appMode';
 import { useTranslation } from 'react-i18next';
 import { Capacitor } from '@capacitor/core';
@@ -859,7 +859,7 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
     }
     if (appMode === 'admin' && userProfile?.role === 'admin') {
       return [
-        { id: 'adminPanel', label: 'Admin', badge: adminReportsCount > 0, icon: <FaShieldHalved className="w-5 h-5" /> },
+        { id: 'adminPanel', label: 'Admin', badge: adminReportsCount > 0, icon: <FaUserGear className="w-5 h-5" /> },
         { id: 'adminNotifications', label: 'Alertas', icon: <FaBell className="w-5 h-5" /> },
         { id: 'securityDashboard', label: 'Seguridad', badge: hasAdminSecurityAlert, icon: <FaShieldHalved className="w-5 h-5" /> },
         { id: 'trainerExercises', label: 'Ejercicios', icon: <FaBookOpen className="w-5 h-5" /> },

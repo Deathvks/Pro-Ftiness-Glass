@@ -28,7 +28,7 @@ import {
   MessageCircle,
   Navigation,
   ShieldAlert,
-  ShieldCheck,
+  UserCog,
   Users,
   Zap,
 } from 'lucide-react-native';
@@ -51,7 +51,7 @@ const TAB_ITEMS = {
   'trainer-chats': { label: 'Asesorías', icon: MessageCircle },
   'trainer-routines': { label: 'Rutinas', icon: Dumbbell },
   'trainer-exercises': { label: 'Ejercicios', icon: BookOpen },
-  'admin-panel': { label: 'Admin', icon: ShieldCheck },
+  'admin-panel': { label: 'Admin', icon: UserCog },
   'admin-notifications': { label: 'Alertas', icon: Bell },
   'admin-security': { label: 'Seguridad', icon: ShieldAlert },
   hub: { label: 'Menú', icon: LayoutGrid },

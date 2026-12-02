@@ -271,7 +271,7 @@ function NativeAppTabs() {
 
       <NativeTabs.Trigger name="admin-panel" hidden={!visibleSet.has('admin-panel')}>
         <NativeTabs.Trigger.Label>Admin</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: "shield.lefthalf.filled", selected: "shield.lefthalf.filled" }} md="admin_panel_settings" />
+        <NativeTabs.Trigger.Icon sf={{ default: "person.badge.key", selected: "person.badge.key" }} md="admin_panel_settings" />
         <NativeTabs.Trigger.Badge hidden={!showAdminPanelBadge} selectedBackgroundColor={colors.tint}>•</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
 
