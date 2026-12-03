@@ -30,9 +30,19 @@ export const getBugReports = async () => {
     return await apiClient('/admin/reports');
 };
 
-// Eliminar o resolver un reporte (Admin)
+// Actualizar estado y respuesta al usuario de un reporte (Admin)
+export const updateBugReportStatus = async (id, { status, adminNote, notifyUser = true }) => {
+    return await apiClient(`/admin/reports/${id}`, {
+        method: 'PATCH',
+        body: { status, adminNote, notifyUser },
+        queueWhenOffline: false
+    });
+};
+
+// Eliminar permanentemente un reporte y sus capturas (Admin)
 export const deleteBugReport = async (id) => {
     return await apiClient(`/admin/reports/${id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        queueWhenOffline: false
     });
 };

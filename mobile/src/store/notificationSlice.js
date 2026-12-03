@@ -56,7 +56,8 @@ export const createNotificationSlice = (set, get) => ({
       try {
         const list = await apiClient('/admin/reports');
         if (Array.isArray(list)) {
-          const safe = Math.max(0, list.length);
+          const pending = list.filter(r => !r?.status || ['open', 'in_progress'].includes(r.status)).length;
+          const safe = Math.max(0, pending);
           writeStoredInt(ADMIN_REPORTS_COUNT_KEY, safe);
           set({ adminReportsCount: safe });
         }

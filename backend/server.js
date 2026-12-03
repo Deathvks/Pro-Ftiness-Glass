@@ -384,6 +384,22 @@ const isProductionDB = process.env.NODE_ENV === 'production' || !!process.env.MY
         await db.sequelize.query("ALTER TABLE workout_likes ADD COLUMN reaction_type VARCHAR(20) NOT NULL DEFAULT 'fire'").catch(() => {});
         console.log('Columna reaction_type añadida a workout_likes.');
       }
+
+      const bugReportTable = typeof db.BugReport?.getTableName === 'function' ? db.BugReport.getTableName() : 'BugReports';
+      const [bugCols] = await db.sequelize.query(`DESCRIBE \`${bugReportTable}\``).catch(() => [[]]);
+      const bugColNames = Array.isArray(bugCols) ? bugCols.map(c => c.Field) : [];
+      if (bugColNames.length > 0 && !bugColNames.includes('admin_note')) {
+        await db.sequelize.query(`ALTER TABLE \`${bugReportTable}\` ADD COLUMN admin_note TEXT NULL`).catch(() => {});
+        console.log(`Columna admin_note añadida a ${bugReportTable}.`);
+      }
+      if (bugColNames.length > 0 && !bugColNames.includes('resolved_by')) {
+        await db.sequelize.query(`ALTER TABLE \`${bugReportTable}\` ADD COLUMN resolved_by INT NULL`).catch(() => {});
+        console.log(`Columna resolved_by añadida a ${bugReportTable}.`);
+      }
+      if (bugColNames.length > 0 && !bugColNames.includes('resolved_at')) {
+        await db.sequelize.query(`ALTER TABLE \`${bugReportTable}\` ADD COLUMN resolved_at DATETIME NULL`).catch(() => {});
+        console.log(`Columna resolved_at añadida a ${bugReportTable}.`);
+      }
     } catch (schemaErr) {
       console.warn('Verificación defensiva de esquema en users:', schemaErr.message);
     }

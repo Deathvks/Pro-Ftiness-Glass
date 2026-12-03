@@ -50,6 +50,7 @@ router.delete('/users/:userId/profile-image', adminController.updateTrainerProfi
 router.get('/reports', reportController.getReports);
 router.get('/reports/count', reportController.getReportsCount);
 router.get('/reports/image/:filename', reportController.serveReportImage);
+router.patch('/reports/:id', reportController.updateReportStatus);
 router.delete('/reports/:id', reportController.deleteReport);
 
   // Rutas de valoraciones

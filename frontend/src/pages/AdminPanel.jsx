@@ -3,9 +3,11 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import {
   ChevronLeft, Edit, Trash2, Plus, CheckCircle, XCircle, Check, Camera,
   Users, CheckSquare, Smartphone, Monitor, Globe, ZoomIn, X, ChevronRight, Calendar, Search, Sparkles, Sun, Droplets, Snowflake, RefreshCw,
-  BellRing, Mail, Lock, Tag, Copy, AlertTriangle, ChevronDown, ChevronUp, WifiOff, Layers, Palette
+  BellRing, Mail, Lock, Tag, Copy, AlertTriangle, ChevronDown, ChevronUp, WifiOff, Layers, Palette, MessageSquare, Clock, Ban, Send
 } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
+import ModalPortal from '../components/ModalPortal';
+import useModalLock from '../hooks/useModalLock';
 import MobileSectionList from '../components/MobileSectionList';
 import { ADMIN_SECTIONS } from '../config/adminSections';
 import { useAppMode } from '../utils/appMode';
@@ -20,7 +22,7 @@ import CustomSelect from '../components/CustomSelect';
 import ImageCropModal, { getCroppedImg } from '../components/ImageCropModal';
 
 import { getAllUsers, updateUser, deleteUser, createUser, freeServerMemory, getSystemStats, updateTrainerProfileImage, deleteTrainerProfileImage } from '../services/adminService';
-import { getBugReports, deleteBugReport } from '../services/reportService';
+import { getBugReports, updateBugReportStatus, deleteBugReport } from '../services/reportService';
 import { parseReportTelemetry, buildReportDebugDump, copyTextToClipboard } from '../utils/reportTelemetry';
 import { useToast } from '../hooks/useToast';
 import useAppStore from '../store/useAppStore';
@@ -123,6 +125,187 @@ const REPORT_CATEGORY_LABELS = {
   content: 'Datos',
   feature: 'Mejora',
   other: 'Otro'
+};
+
+const REPORT_STATUS_META = {
+  open: {
+    label: 'Pendiente',
+    badgeClass: 'bg-red-500/15 text-red-500 ring-red-500/30',
+  },
+  in_progress: {
+    label: 'En revisión',
+    badgeClass: 'bg-amber-500/15 text-amber-500 ring-amber-500/30',
+  },
+  resolved: {
+    label: 'Resuelto',
+    badgeClass: 'bg-emerald-500/15 text-emerald-500 ring-emerald-500/30',
+  },
+  dismissed: {
+    label: 'Descartado',
+    badgeClass: 'bg-black/10 dark:bg-white/10 text-text-muted ring-black/10 dark:ring-white/15',
+  },
+};
+
+const REPORT_STATUS_FILTERS = [
+  { id: 'pending', label: 'Pendientes' },
+  { id: 'open', label: 'Abiertos' },
+  { id: 'in_progress', label: 'En revisión' },
+  { id: 'resolved', label: 'Resueltos' },
+  { id: 'dismissed', label: 'Descartados' },
+  { id: 'all', label: 'Todos' },
+];
+
+const REPORT_QUICK_REPLIES = [
+  'Ya está corregido en la última versión.',
+  'Lo estamos revisando con el equipo.',
+  '¿Podrías indicarnos qué pasos seguiste o adjuntar captura?',
+  'Incidencia duplicada, ya resuelta.',
+];
+
+const ReportManageModal = ({ report, isSaving, onSave, onCancel }) => {
+  useModalLock(Boolean(report));
+  const initialStatus = report?.status && ['open', 'in_progress'].includes(report.status)
+    ? 'resolved'
+    : (report?.status || 'resolved');
+  const [status, setStatus] = useState(initialStatus);
+  const [adminNote, setAdminNote] = useState(report?.adminNote || '');
+  const [notifyUser, setNotifyUser] = useState(true);
+
+  if (!report) return null;
+
+  const willNotify = status !== 'open';
+
+  return (
+    <ModalPortal>
+      <div
+        className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-[fade-in_0.2s_ease-out]"
+        onClick={onCancel}
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="w-full sm:max-w-lg bg-bg-primary border border-glass-border rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-accent">
+                Gestionar reporte #{report.id}
+              </span>
+              <h3 className="text-lg font-extrabold text-text-primary mt-0.5 line-clamp-2">
+                {report.subject}
+              </h3>
+              <p className="text-xs text-text-muted mt-0.5">
+                @{report.username || 'Anónimo'}{report.email ? ` · ${report.email}` : ''}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onCancel}
+              className="p-2 rounded-full bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary transition-colors"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary">
+              Nuevo estado
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                { id: 'open', label: 'Pendiente', icon: AlertTriangle },
+                { id: 'in_progress', label: 'En revisión', icon: Clock },
+                { id: 'resolved', label: 'Resuelto', icon: CheckCircle },
+                { id: 'dismissed', label: 'Descartado', icon: Ban },
+              ].map((opt) => {
+                const Icon = opt.icon;
+                const active = status === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setStatus(opt.id)}
+                    className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold ring-1 transition-all ${
+                      active
+                        ? 'bg-accent text-accent-contrast ring-accent shadow-sm'
+                        : 'bg-black/5 dark:bg-white/5 text-text-secondary ring-black/5 dark:ring-white/10 hover:text-text-primary'
+                    }`}
+                  >
+                    <Icon size={14} />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-bold uppercase tracking-wider text-text-secondary">
+                Respuesta al usuario (opcional)
+              </label>
+              <span className="text-[11px] font-mono text-text-muted">
+                {adminNote.length}/2000
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {REPORT_QUICK_REPLIES.map((snippet) => (
+                <button
+                  key={snippet}
+                  type="button"
+                  onClick={() => setAdminNote(snippet)}
+                  className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/5 text-text-secondary hover:text-accent hover:bg-accent/10 transition-colors text-left"
+                >
+                  {snippet}
+                </button>
+              ))}
+            </div>
+            <textarea
+              rows={4}
+              maxLength={2000}
+              value={adminNote}
+              onChange={(e) => setAdminNote(e.target.value)}
+              placeholder="Ej: Ya hemos corregido este fallo en la versión v7.19.21. Gracias por avisarnos."
+              className="w-full rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 p-3.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent"
+            />
+          </div>
+
+          {willNotify && (
+            <label className="flex items-center gap-3 p-3 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={notifyUser}
+                onChange={(e) => setNotifyUser(e.target.checked)}
+                className="w-4 h-4 accent-current text-accent rounded"
+              />
+              <span className="text-xs font-semibold text-text-secondary">
+                Notificar al usuario por email y aviso en la app con esta respuesta
+              </span>
+            </label>
+          )}
+
+          <div className="flex flex-col-reverse sm:flex-row gap-2.5 pt-2">
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={onCancel}
+              className="flex-1 px-4 py-3 rounded-2xl bg-black/5 dark:bg-white/5 text-text-secondary font-bold text-sm hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => onSave({ status, adminNote, notifyUser: willNotify && notifyUser })}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-accent text-accent-contrast font-bold text-sm hover:brightness-110 transition-all active:scale-95 disabled:opacity-60"
+            >
+              {isSaving ? <Spinner size={16} /> : <Send size={15} />}
+              <span>Guardar cambio</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </ModalPortal>
+  );
 };
 
 const renderTelemetryChipIcon = (kind) => {
@@ -502,9 +685,13 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
   const showSystemControls = !isMobile || activeTab === 'users';
 
   const [reportPage, setReportPage] = useState(1);
+  const [reportStatusFilter, setReportStatusFilter] = useState(() =>
+    readStoredAdminPref('admin_report_status_filter', 'pending', ['pending', 'open', 'in_progress', 'resolved', 'dismissed', 'all'])
+  );
   const REPORTS_PER_PAGE = 20;
 
   const [reports, setReports] = useState([]);
+  const [reportToManage, setReportToManage] = useState(null);
   const [roleFilter, setRoleFilter] = useState(() => readStoredAdminPref('admin_filter_role', 'ALL'));
   const [platformFilter, setPlatformFilter] = useState(() => readStoredAdminPref('admin_filter_platform', 'ALL'));
   const [versionFilter, setVersionFilter] = useState(() => readStoredAdminPref('admin_filter_version', 'ALL'));
@@ -702,7 +889,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         return new Date(b.created_at) - new Date(a.created_at);
       });
       setReports(sortedData);
-      setAdminReportsCount?.(sortedData.length);
+      const pendingTotal = sortedData.filter(r => !r?.status || ['open', 'in_progress'].includes(r.status)).length;
+      setAdminReportsCount?.(pendingTotal);
     } catch (error) {
       addToast('Error al cargar reportes de bugs', 'error');
       console.error(error);
@@ -805,18 +993,47 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
     }
   };
 
-  const handleResolveReport = async () => {
+  const handleUpdateReportStatus = async ({ status, adminNote, notifyUser }) => {
+    if (!reportToManage) return;
+    setIsUpdating(true);
+    try {
+      const res = await updateBugReportStatus(reportToManage.id, { status, adminNote, notifyUser });
+      const updated = res?.report || {
+        ...reportToManage,
+        status,
+        adminNote: String(adminNote || '').trim(),
+        resolvedAt: ['resolved', 'dismissed'].includes(status) ? new Date().toISOString() : null,
+      };
+      const nextReports = reports.map(r => (r.id === reportToManage.id ? updated : r));
+      setReports(nextReports);
+      const nextPending = typeof res?.pendingCount === 'number'
+        ? res.pendingCount
+        : nextReports.filter(r => !r?.status || ['open', 'in_progress'].includes(r.status)).length;
+      setAdminReportsCount?.(nextPending);
+      addToast(`Reporte actualizado a ${REPORT_STATUS_META[status]?.label || status}`, 'success');
+      setReportToManage(null);
+    } catch (error) {
+      addToast(error.message || 'Error al actualizar el reporte', 'error');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handlePermanentDeleteReport = async () => {
     if (!reportToDelete) return;
     setIsUpdating(true);
     try {
-      await deleteBugReport(reportToDelete.id);
+      const res = await deleteBugReport(reportToDelete.id);
       const nextReports = reports.filter(r => r.id !== reportToDelete.id);
       setReports(nextReports);
-      setAdminReportsCount?.(nextReports.length);
-      addToast('Reporte marcado como resuelto', 'success');
+      const nextPending = typeof res?.pendingCount === 'number'
+        ? res.pendingCount
+        : nextReports.filter(r => !r?.status || ['open', 'in_progress'].includes(r.status)).length;
+      setAdminReportsCount?.(nextPending);
+      addToast('Reporte eliminado permanentemente', 'info');
       setReportToDelete(null);
     } catch (error) {
-      addToast('Error al resolver reporte', 'error');
+      addToast('Error al eliminar reporte', 'error');
     } finally {
       setIsUpdating(false);
     }
@@ -946,11 +1163,30 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
     }
   }, [users, sortBy, searchQuery, roleFilter, platformFilter, versionFilter, levelFilter, funnelStageFilter, funnelRange, consentFilter, christmasFilter]);
 
-  const totalPages = Math.ceil(reports.length / REPORTS_PER_PAGE);
+  const reportStatusCounts = useMemo(() => {
+    const counts = { open: 0, in_progress: 0, resolved: 0, dismissed: 0, pending: 0, all: reports.length };
+    reports.forEach((r) => {
+      const st = r?.status || 'open';
+      if (counts[st] !== undefined) counts[st] += 1;
+      if (st === 'open' || st === 'in_progress') counts.pending += 1;
+    });
+    return counts;
+  }, [reports]);
+
+  const filteredReports = useMemo(() => {
+    if (reportStatusFilter === 'all') return reports;
+    if (reportStatusFilter === 'pending') {
+      return reports.filter(r => !r?.status || r.status === 'open' || r.status === 'in_progress');
+    }
+    return reports.filter(r => (r?.status || 'open') === reportStatusFilter);
+  }, [reports, reportStatusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredReports.length / REPORTS_PER_PAGE));
   const currentReports = useMemo(() => {
-    const startIndex = (reportPage - 1) * REPORTS_PER_PAGE;
-    return reports.slice(startIndex, startIndex + REPORTS_PER_PAGE);
-  }, [reports, reportPage]);
+    const safePage = Math.min(reportPage, totalPages);
+    const startIndex = (safePage - 1) * REPORTS_PER_PAGE;
+    return filteredReports.slice(startIndex, startIndex + REPORTS_PER_PAGE);
+  }, [filteredReports, reportPage, totalPages]);
 
   const galaxyUsersCount = useMemo(() => users.filter(user => user.role === 'admin' || (user.referralCount || 0) >= 3).length, [users]);
   const desertUsersCount = useMemo(() => users.filter(user => user.role === 'admin' || (user.referralCount || 0) >= 5).length, [users]);
@@ -2199,29 +2435,76 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         ) : activeTab === 'reports' ? (
           /* --- CONTENIDO PESTAÑA REPORTES --- */
           <>
-            <div className="mb-8 text-left">
-              <h2 className="hidden text-2xl font-extrabold text-text-primary mb-2 md:block">Reportes de Problemas</h2>
-              <p className="text-text-secondary font-medium text-sm">Feedback técnico enviado por los usuarios.</p>
+            <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 text-left">
+              <div>
+                <h2 className="hidden text-2xl font-extrabold text-text-primary mb-2 md:block">Reportes de Problemas</h2>
+                <p className="text-text-secondary font-medium text-sm">Ciclo completo de seguimiento, historial y respuesta directa al usuario.</p>
+              </div>
+              <button
+                type="button"
+                onClick={fetchReports}
+                disabled={isLoading}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-secondary hover:text-text-primary transition-colors self-start sm:self-auto"
+              >
+                <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
+                <span>Actualizar</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2 mb-6">
+              {REPORT_STATUS_FILTERS.map((filterItem) => {
+                const active = reportStatusFilter === filterItem.id;
+                const count = reportStatusCounts[filterItem.id] ?? 0;
+                return (
+                  <button
+                    key={filterItem.id}
+                    type="button"
+                    onClick={() => {
+                      setReportStatusFilter(filterItem.id);
+                      setReportPage(1);
+                      try { localStorage.setItem('admin_report_status_filter', filterItem.id); } catch {}
+                    }}
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold ring-1 transition-all ${
+                      active
+                        ? 'bg-accent text-accent-contrast ring-accent shadow-sm'
+                        : 'bg-black/5 dark:bg-white/5 text-text-secondary ring-black/5 dark:ring-white/10 hover:text-text-primary'
+                    }`}
+                  >
+                    <span>{filterItem.label}</span>
+                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
+                      active ? 'bg-black/20 text-accent-contrast' : 'bg-black/10 dark:bg-white/10 text-text-primary'
+                    }`}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             {isLoading ? (
               <div className="flex justify-center items-center py-12"><Spinner size={32} /></div>
-            ) : reports.length === 0 ? (
+            ) : filteredReports.length === 0 ? (
               <div className="text-center py-16 text-text-muted bg-black/5 dark:bg-white/5 rounded-[24px] ring-1 ring-black/5 dark:ring-white/10">
                 <CheckSquare size={48} className="mx-auto mb-4 opacity-50" strokeWidth={1.5} />
-                <p className="font-bold text-lg">¡Todo limpio!</p>
-                <p className="text-sm font-medium mt-1">No hay reportes pendientes.</p>
+                <p className="font-bold text-lg">Sin reportes en esta vista</p>
+                <p className="text-sm font-medium mt-1">No hay registros con el filtro seleccionado.</p>
               </div>
             ) : (
               <div className="flex flex-col gap-5">
                 <div className="space-y-5 text-left">
-                  {currentReports.map((report) => (
+                  {currentReports.map((report) => {
+                    const statusKey = report.status || 'open';
+                    const statusMeta = REPORT_STATUS_META[statusKey] || REPORT_STATUS_META.open;
+                    return (
                     <div key={report.id} className="bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 rounded-[24px] p-5 md:p-6 hover:shadow-md transition-all animate-[fade-in_0.3s_ease-out]">
                       <div className="flex flex-col md:flex-row gap-5 justify-between items-start">
-                        <div className="flex-1 space-y-4">
-                          <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex-1 space-y-4 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2.5">
                             <span className="px-3 py-1 bg-accent text-accent-contrast ring-1 ring-accent/30 text-[10px] font-black rounded-md uppercase tracking-widest">
                               {REPORT_CATEGORY_LABELS[report.category] || report.category}
+                            </span>
+                            <span className={`px-2.5 py-1 ring-1 text-[10px] font-black rounded-md uppercase tracking-wider ${statusMeta.badgeClass}`}>
+                              {statusMeta.label}
                             </span>
                             <span className="text-xs font-mono font-medium text-text-muted">{formatDateSafe(report.created_at)}</span>
                             <span className="text-xs text-text-primary font-bold bg-black/5 dark:bg-white/5 px-2 py-1 rounded-md">@{report.username || 'Anónimo'}</span>
@@ -2231,6 +2514,26 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           <p className="text-text-secondary whitespace-pre-wrap text-sm leading-relaxed font-medium bg-bg-primary/50 p-4 rounded-[16px] ring-1 ring-black/5 dark:ring-white/10">
                             {report.description}
                           </p>
+
+                          {report.adminNote && (
+                            <div className="rounded-[16px] bg-emerald-500/10 ring-1 ring-emerald-500/25 p-4 space-y-1.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <MessageSquare size={12} />
+                                  Respuesta del equipo
+                                </span>
+                                {(report.resolverUsername || report.resolvedAt) && (
+                                  <span className="font-mono normal-case opacity-80">
+                                    {report.resolverUsername ? `@${report.resolverUsername}` : ''}
+                                    {report.resolvedAt ? ` · ${formatDateSafe(report.resolvedAt)}` : ''}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-sm text-text-primary whitespace-pre-wrap font-medium">
+                                {report.adminNote}
+                              </p>
+                            </div>
+                          )}
 
                           {report.images && report.images.length > 0 && (
                             <>
@@ -2253,16 +2556,28 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           <ReportTelemetryBlock report={report} onNotify={addToast} />
                         </div>
 
-                        <button
-                          onClick={() => setReportToDelete(report)}
-                          className="flex items-center gap-2 px-5 py-3.5 bg-accent text-accent-contrast hover:brightness-110 ring-1 ring-accent/30 rounded-[20px] font-bold transition-all active:scale-95 shrink-0 mt-2 md:mt-0 w-full md:w-auto justify-center shadow-sm"
-                        >
-                          <CheckSquare size={20} strokeWidth={2.5} />
-                          Resolver
-                        </button>
+                        <div className="flex flex-row md:flex-col gap-2 shrink-0 mt-2 md:mt-0 w-full md:w-auto">
+                          <button
+                            onClick={() => setReportToManage(report)}
+                            className="flex-1 md:flex-initial flex items-center gap-2 px-5 py-3 bg-accent text-accent-contrast hover:brightness-110 ring-1 ring-accent/30 rounded-[18px] font-bold text-sm transition-all active:scale-95 justify-center shadow-sm"
+                          >
+                            <CheckSquare size={18} strokeWidth={2.5} />
+                            {['open', 'in_progress'].includes(statusKey) ? 'Gestionar' : 'Editar estado'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setReportToDelete(report)}
+                            className="flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-[18px] bg-red-500/10 text-red-500 hover:bg-red-500/20 ring-1 ring-red-500/25 font-bold text-xs transition-all active:scale-95"
+                            title="Eliminar definitivamente"
+                          >
+                            <Trash2 size={16} />
+                            <span>Eliminar</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  ))}
+                  );
+                  })}
                 </div>
 
                 {totalPages > 1 && (
@@ -2386,14 +2701,24 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         />
       )}
 
+      {reportToManage && (
+        <ReportManageModal
+          key={reportToManage.id}
+          report={reportToManage}
+          isSaving={isUpdating}
+          onSave={handleUpdateReportStatus}
+          onCancel={() => setReportToManage(null)}
+        />
+      )}
+
       {reportToDelete && (
         <ConfirmationModal
-          message="¿Marcar este reporte como resuelto? Se eliminará de la lista."
-          onConfirm={handleResolveReport}
+          message="¿Eliminar este reporte y sus capturas de forma permanente? Si solo quieres cerrarlo, usa 'Gestionar' y cámbialo a Resuelto o Descartado."
+          onConfirm={handlePermanentDeleteReport}
           onCancel={() => setReportToDelete(null)}
           isLoading={isUpdating}
-          confirmText="Resolver"
-          confirmColor="bg-accent text-accent-contrast hover:opacity-90"
+          confirmText="Eliminar definitivamente"
+          confirmColor="bg-red-600 hover:bg-red-700"
         />
       )}
 

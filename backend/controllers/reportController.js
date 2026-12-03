@@ -1,5 +1,6 @@
 /* backend/controllers/reportController.js */
 import db from '../models/index.js';
+import { Op } from 'sequelize';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -7,6 +8,51 @@ import sharp from 'sharp';
 import { createNotification } from '../services/notificationService.js';
 import { sendBugReportResolvedEmail } from '../services/emailService.js';
 import { emitToAdmins } from '../services/socketBus.js';
+
+const PENDING_REPORT_STATUSES = ['open', 'in_progress'];
+const VALID_REPORT_STATUSES = ['open', 'in_progress', 'resolved', 'dismissed'];
+
+const formatReportRecord = (r) => ({
+    id: r.id,
+    user_id: r.user_id,
+    category: r.category,
+    subject: r.subject,
+    description: r.description,
+    deviceInfo: r.deviceInfo,
+    images: r.images || [],
+    status: VALID_REPORT_STATUSES.includes(r.status) ? r.status : 'open',
+    adminNote: r.adminNote || '',
+    resolvedBy: r.resolvedBy || null,
+    resolvedAt: r.resolvedAt || null,
+    resolverUsername: r.resolver ? (r.resolver.username || 'Admin') : '',
+    created_at: r.created_at,
+    updated_at: r.updated_at,
+    username: r.user ? (r.user.username || 'Usuario sin nombre') : 'Anónimo',
+    email: r.user ? r.user.email : '',
+    userRole: r.user ? r.user.role : 'user'
+});
+
+const countPendingReports = async () => BugReport.count({
+    where: { status: { [Op.in]: PENDING_REPORT_STATUSES } }
+});
+
+const NOTIFICATION_STATUS_META = {
+    in_progress: {
+        type: 'info',
+        title: 'Reporte en revisión 🔍',
+        defaultMessage: (subject) => `Nuestro equipo ya está revisando tu reporte "${subject}".`
+    },
+    resolved: {
+        type: 'success',
+        title: 'Reporte Resuelto ✅',
+        defaultMessage: (subject) => `Tu reporte "${subject}" ha sido solucionado. ¡Gracias por avisarnos!`
+    },
+    dismissed: {
+        type: 'info',
+        title: 'Actualización sobre tu reporte',
+        defaultMessage: (subject) => `Hemos revisado y cerrado tu reporte "${subject}".`
+    }
+};
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -73,7 +119,7 @@ export const createReport = async (req, res) => {
             status: 'open'
         });
 
-        const total = await BugReport.count().catch(() => null);
+        const total = await countPendingReports().catch(() => null);
         emitToAdmins('admin_reports_updated', {
             action: 'created',
             subject: newReport.subject,
@@ -89,7 +135,7 @@ export const createReport = async (req, res) => {
 
 export const getReportsCount = async (req, res) => {
     try {
-        const count = await BugReport.count();
+        const count = await countPendingReports();
         res.json({ count });
     } catch (error) {
         console.error('Error al contar reportes:', error);
@@ -99,31 +145,130 @@ export const getReportsCount = async (req, res) => {
 
 export const getReports = async (req, res) => {
     try {
+        const statusParam = typeof req.query?.status === 'string' ? req.query.status.trim() : '';
+        const where = {};
+        if (statusParam === 'pending') {
+            where.status = { [Op.in]: PENDING_REPORT_STATUSES };
+        } else if (VALID_REPORT_STATUSES.includes(statusParam)) {
+            where.status = statusParam;
+        }
+
         const reports = await BugReport.findAll({
-            include: [{
-                model: User,
-                as: 'user',
-                attributes: ['username', 'email']
-            }],
+            where,
+            include: [
+                {
+                    model: User,
+                    as: 'user',
+                    attributes: ['username', 'email', 'role']
+                },
+                {
+                    model: User,
+                    as: 'resolver',
+                    attributes: ['username'],
+                    required: false
+                }
+            ],
             order: [['created_at', 'DESC']]
         });
 
-        const formattedReports = reports.map(r => ({
-            id: r.id,
-            category: r.category,
-            subject: r.subject,
-            description: r.description,
-            deviceInfo: r.deviceInfo,
-            images: r.images || [],
-            status: r.status,
-            created_at: r.created_at,
-            username: r.user ? (r.user.username || 'Usuario sin nombre') : 'Anónimo',
-            email: r.user ? r.user.email : ''
-        }));
-
-        res.json(formattedReports);
+        res.json(reports.map(formatReportRecord));
     } catch (error) {
+        console.error('Error al cargar reportes:', error);
         res.status(500).json({ error: 'Error al cargar los reportes' });
+    }
+};
+
+export const updateReportStatus = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const nextStatus = typeof req.body?.status === 'string' ? req.body.status.trim() : '';
+        if (!VALID_REPORT_STATUSES.includes(nextStatus)) {
+            return res.status(400).json({ error: 'Estado de reporte no válido.' });
+        }
+
+        const report = await BugReport.findByPk(id);
+        if (!report) return res.status(404).json({ error: 'Reporte no encontrado' });
+
+        const previousStatus = report.status || 'open';
+        const hasAdminNoteInput = typeof req.body?.adminNote === 'string';
+        const cleanNote = hasAdminNoteInput
+            ? req.body.adminNote.trim().slice(0, 2000)
+            : (report.adminNote || '');
+        const shouldNotifyUser = req.body?.notifyUser !== false && ['in_progress', 'resolved', 'dismissed'].includes(nextStatus);
+        const actorId = req.user?.userId || req.user?.id || null;
+
+        report.status = nextStatus;
+        if (hasAdminNoteInput) {
+            report.adminNote = cleanNote || null;
+        }
+        if (nextStatus === 'open') {
+            report.resolvedBy = null;
+            report.resolvedAt = null;
+        } else {
+            report.resolvedBy = actorId;
+            report.resolvedAt = ['resolved', 'dismissed'].includes(nextStatus)
+                ? (report.resolvedAt && previousStatus === nextStatus ? report.resolvedAt : new Date())
+                : null;
+        }
+
+        await report.save();
+
+        if (shouldNotifyUser && report.user_id) {
+            try {
+                const user = await User.findByPk(report.user_id);
+                if (user) {
+                    const userName = user.username || user.name || 'Usuario';
+                    if (user.email) {
+                        await sendBugReportResolvedEmail(user.email, userName, report.subject, cleanNote, nextStatus);
+                    }
+
+                    const statusMeta = NOTIFICATION_STATUS_META[nextStatus] || NOTIFICATION_STATUS_META.resolved;
+                    const baseMessage = statusMeta.defaultMessage(report.subject);
+                    const fullMessage = cleanNote
+                        ? `${baseMessage}\n\nRespuesta del equipo: ${cleanNote}`
+                        : baseMessage;
+
+                    await createNotification(user.id, {
+                        type: statusMeta.type,
+                        title: statusMeta.title,
+                        message: fullMessage,
+                        data: {
+                            type: 'bug_report_status',
+                            reportId: report.id,
+                            status: nextStatus,
+                            hasAdminNote: Boolean(cleanNote),
+                            url: '/notifications'
+                        }
+                    });
+                }
+            } catch (notifError) {
+                console.error('Error notificando actualización de reporte:', notifError);
+            }
+        }
+
+        const total = await countPendingReports().catch(() => null);
+        emitToAdmins('admin_reports_updated', {
+            action: 'status_changed',
+            id: report.id,
+            status: nextStatus,
+            total,
+        });
+
+        const reloaded = await BugReport.findByPk(report.id, {
+            include: [
+                { model: User, as: 'user', attributes: ['username', 'email', 'role'] },
+                { model: User, as: 'resolver', attributes: ['username'], required: false }
+            ]
+        });
+
+        return res.json({
+            message: 'Estado actualizado correctamente',
+            report: formatReportRecord(reloaded || report),
+            pendingCount: total
+        });
+    } catch (error) {
+        console.error('Error actualizando estado de reporte:', error);
+        return res.status(500).json({ error: 'Error al actualizar el reporte' });
     }
 };
 
@@ -163,38 +308,14 @@ export const deleteReport = async (req, res) => {
             });
         }
 
-        // --- NEW LOGIC: Send notifications ---
-        if (report.user_id) {
-            try {
-                const user = await User.findByPk(report.user_id);
-                if (user) {
-                    const userName = user.username || user.name || 'Usuario';
-                    // Send Email
-                    if (user.email) {
-                        await sendBugReportResolvedEmail(user.email, userName, report.subject);
-                    }
-                    
-                    // Send In-App & Push Notification
-                    await createNotification(user.id, {
-                        type: 'success',
-                        title: 'Reporte Resuelto ✅',
-                        message: `Tu reporte "${report.subject}" ha sido solucionado. ¡Gracias por avisarnos!`,
-                        data: { reportId: report.id }
-                    });
-                }
-            } catch (notifError) {
-                console.error("Error notificaciones:", notifError);
-            }
-        }
-
         await report.destroy();
-        const total = await BugReport.count().catch(() => null);
+        const total = await countPendingReports().catch(() => null);
         emitToAdmins('admin_reports_updated', {
-            action: 'resolved',
+            action: 'deleted',
             id: report.id,
             total,
         });
-        res.json({ message: 'Resuelto correctamente' });
+        res.json({ message: 'Eliminado permanentemente', pendingCount: total });
     } catch (error) {
         res.status(500).json({ error: 'Error al eliminar' });
     }

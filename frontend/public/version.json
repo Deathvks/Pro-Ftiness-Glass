@@ -1,9 +1,9 @@
 {
-  "version": "7.19.20",
-  "releaseNotes": "Actualización v7.19.20: Diagnóstico técnico automático al enviar un reporte de fallo y mejoras en administración.",
+  "version": "7.19.21",
+  "releaseNotes": "Actualización v7.19.21: Seguimiento de reportes por estados con respuesta directa al usuario por aviso y correo.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.20)",
-    "subtitle": "Tus últimas rutas GPS en el panel, modos Hobby y Pro por deporte, reportes con diagnóstico automático y temas pulidos.",
+    "title": "Novedades Pro Fitness Glass (v7.19.21)",
+    "subtitle": "Tus últimas rutas GPS en el panel, modos Hobby y Pro por deporte, y respuestas directas cuando envías un reporte.",
     "features": [
       {
         "title": "Últimas Rutas y Gestión Completa",

@@ -145,6 +145,7 @@ User.hasMany(AppRating, { foreignKey: 'user_id' });
 AppRating.belongsTo(User, { foreignKey: 'user_id' });
 User.hasMany(BugReport, { foreignKey: 'user_id', as: 'reports' });
 BugReport.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+BugReport.belongsTo(User, { foreignKey: 'resolved_by', as: 'resolver' });
 
 // --- Amistades ---
 User.hasMany(Friendship, { foreignKey: 'requester_id', as: 'SentRequests' });

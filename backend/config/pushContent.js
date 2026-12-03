@@ -190,6 +190,31 @@ export function getPushContent({ id, type, title, message, data, purpose }) {
 
   if (purpose === 'news' && type !== 'notification_test') {
     preview = [compactText(title, 70), compactText(message, 160)];
+  } else if (type === 'bug_report_status' || data?.type === 'bug_report_status') {
+    const reportStatus = data?.status || 'resolved';
+    const hasAdminNote = Boolean(data?.hasAdminNote);
+    if (reportStatus === 'in_progress') {
+      preview = [
+        'Reporte en revisión 🔍',
+        hasAdminNote
+          ? 'El equipo está revisando tu reporte y te dejó una respuesta.'
+          : 'Nuestro equipo técnico ya está analizando tu reporte.'
+      ];
+    } else if (reportStatus === 'dismissed') {
+      preview = [
+        'Reporte cerrado',
+        hasAdminNote
+          ? 'Hemos revisado tu reporte y añadido una respuesta del equipo.'
+          : 'Tu reporte fue revisado y cerrado por soporte.'
+      ];
+    } else {
+      preview = [
+        'Reporte Resuelto ✅',
+        hasAdminNote
+          ? 'Tu reporte ha sido resuelto. Consulta la respuesta del equipo.'
+          : 'El equipo resolvió uno de los reportes que enviaste.'
+      ];
+    }
   } else if (!preview && (type === 'training_reminder' || type === 'early_nudge_24h' || type === 'trainer_training_day' || type === 'training_plan_updated')) {
     preview = [compactText(title, 70), compactText(message, 160), '/routines'];
   } else if (!preview && purpose === 'coaching') {

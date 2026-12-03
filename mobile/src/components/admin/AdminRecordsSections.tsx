@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { Image, Linking, Modal, Pressable, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Activity, AlertTriangle, Check, ChevronDown, ChevronUp, Clock, Copy, Cpu, Database, FileCheck, FileWarning, HardDrive, Info, Layers, Radio, RefreshCw, Star, Users, X, Zap } from 'lucide-react-native';
+import { Activity, AlertTriangle, Check, CheckSquare, ChevronDown, ChevronUp, Clock, Copy, Cpu, Database, FileCheck, FileWarning, HardDrive, Info, Layers, Radio, RefreshCw, Star, Trash2, Users, X, Zap } from 'lucide-react-native';
 import apiClient, { BACKEND_BASE_URL } from '@/services/apiClient';
 import { adminWrite } from '@/services/adminService';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { useToastStore } from '@/store/toastStore';
 import useAppStore from '@/store/useAppStore';
 import { buildReportDebugDump, parseReportTelemetry } from '@/utils/reportTelemetry';
-import { AdminButton, AdminCard, AdminEditor, AdminInput, AdminLoad, AdminMetrics, AdminRecords, AdminText, adminDate, adminSearch, confirmAdmin, styles, useAdminAction } from './AdminUI';
+import { AdminButton, AdminCard, AdminChoices, AdminEditor, AdminInput, AdminLoad, AdminMetrics, AdminRecords, AdminText, AdminToggle, adminDate, adminSearch, confirmAdmin, styles, useAdminAction } from './AdminUI';
 import { AdminBadge, AdminIconButton, AdminMeter, AdminSegments, AdminTiles } from './AdminControls';
 
 const loadReports = () => apiClient('/admin/reports');
@@ -17,7 +17,46 @@ const loadRatings = () => apiClient('/admin/ratings');
 const loadUploads = () => apiClient('/admin/upload-logs');
 const loadServer = () => apiClient('/admin/server-resources');
 
-type Report = { id: number; subject: string; description: string; category?: string; status?: string; username: string; email?: string; created_at: string; deviceInfo?: string | Record<string, unknown>; images?: string[] };
+type ReportStatus = 'open' | 'in_progress' | 'resolved' | 'dismissed';
+type ReportFilter = 'pending' | ReportStatus | 'all';
+type Report = {
+  id: number;
+  subject: string;
+  description: string;
+  category?: string;
+  status?: string;
+  adminNote?: string;
+  resolvedAt?: string | null;
+  resolverUsername?: string;
+  username: string;
+  email?: string;
+  created_at: string;
+  deviceInfo?: string | Record<string, unknown>;
+  images?: string[];
+};
+
+const REPORT_STATUS_META: Record<ReportStatus, { label: string; tone: 'danger' | 'warning' | 'positive' | 'neutral' }> = {
+  open: { label: 'Pendiente', tone: 'danger' },
+  in_progress: { label: 'En revisión', tone: 'warning' },
+  resolved: { label: 'Resuelto', tone: 'positive' },
+  dismissed: { label: 'Descartado', tone: 'neutral' },
+};
+
+const REPORT_STATUS_OPTIONS = [
+  ['open', 'Pendiente'],
+  ['in_progress', 'En revisión'],
+  ['resolved', 'Resuelto'],
+  ['dismissed', 'Descartado'],
+] as const;
+
+const REPORT_QUICK_REPLIES = [
+  'Ya está corregido en la última versión.',
+  'Lo estamos revisando con el equipo.',
+  '¿Podrías enviarnos más detalles o captura?',
+  'Incidencia duplicada, ya resuelta.',
+];
+
+const isPendingReport = (r: Report) => !r.status || r.status === 'open' || r.status === 'in_progress';
 type Rating = { id: number; User?: { id?: number; username?: string; name?: string; profile_image_url?: string | null; role?: string }; rating: number; comment?: string; createdAt: string };
 type Upload = { id: number; file_name: string; file_type?: string; status: string; createdAt: string; uploader_id?: number; cloudinary_url?: string; error_message?: string };
 
@@ -46,17 +85,21 @@ function ReportCard({
   busy,
   token,
   onPreview,
-  onResolve,
+  onManage,
+  onDelete,
 }: {
   report: Report;
   busy: boolean;
   token?: string | null;
   onPreview: (source: { uri: string; headers?: Record<string, string> }) => void;
-  onResolve: () => void;
+  onManage: () => void;
+  onDelete: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
   const telemetry = parseReportTelemetry(report.deviceInfo);
+  const statusKey = (report.status && report.status in REPORT_STATUS_META ? report.status : 'open') as ReportStatus;
+  const statusMeta = REPORT_STATUS_META[statusKey];
 
   const handleCopyDebug = async () => {
     try {
@@ -74,11 +117,22 @@ function ReportCard({
     <AdminCard title={report.subject}>
       <View style={styles.actions}>
         <AdminBadge tone="accent">{reportCategories[report.category ?? ''] ?? report.category ?? 'Reporte'}</AdminBadge>
+        <AdminBadge tone={statusMeta.tone}>{statusMeta.label}</AdminBadge>
         <AdminText secondary>{adminDate(report.created_at)}</AdminText>
       </View>
       <AdminText secondary>@{report.username || 'Anónimo'}</AdminText>
       {!!report.email && <AdminText secondary>{report.email}</AdminText>}
       <AdminText>{report.description}</AdminText>
+
+      {!!report.adminNote && (
+        <View style={{ gap: 4, paddingTop: 4 }}>
+          <AdminBadge tone="positive">
+            {`Respuesta del equipo${report.resolverUsername ? ` (@${report.resolverUsername})` : ''}`}
+          </AdminBadge>
+          <AdminText>{report.adminNote}</AdminText>
+          {!!report.resolvedAt && <AdminText secondary>{`Actualizado: ${adminDate(report.resolvedAt)}`}</AdminText>}
+        </View>
+      )}
 
       <View style={{ gap: 8, paddingTop: 4 }}>
         <AdminText strong secondary>Telemetría y diagnóstico</AdminText>
@@ -149,9 +203,85 @@ function ReportCard({
           icon={copied ? Check : Copy}
           onPress={() => void handleCopyDebug()}
         />
-        <AdminButton label="Resolver" variant="primary" disabled={busy} onPress={onResolve} />
+        <AdminButton
+          label={isPendingReport(report) ? 'Gestionar' : 'Editar estado'}
+          icon={CheckSquare}
+          variant="primary"
+          disabled={busy}
+          onPress={onManage}
+        />
+        <AdminButton
+          label="Eliminar"
+          icon={Trash2}
+          variant="danger"
+          disabled={busy}
+          onPress={onDelete}
+        />
       </View>
     </AdminCard>
+  );
+}
+
+function ReportManageSheet({
+  report,
+  busy,
+  onClose,
+  onSave,
+}: {
+  report: Report;
+  busy: boolean;
+  onClose: () => void;
+  onSave: (payload: { status: ReportStatus; adminNote: string; notifyUser: boolean }) => void;
+}) {
+  const initialStatus: ReportStatus = isPendingReport(report)
+    ? 'resolved'
+    : ((report.status && report.status in REPORT_STATUS_META ? report.status : 'resolved') as ReportStatus);
+  const [status, setStatus] = useState<ReportStatus>(initialStatus);
+  const [adminNote, setAdminNote] = useState(report.adminNote || '');
+  const [notifyUser, setNotifyUser] = useState(true);
+  const willNotify = status !== 'open';
+
+  return (
+    <AdminEditor title={`Gestionar reporte #${report.id}`} onClose={onClose} busy={busy} showCloseButton>
+      <AdminText strong>{report.subject}</AdminText>
+      <AdminText secondary>@{report.username || 'Anónimo'}{report.email ? ` · ${report.email}` : ''}</AdminText>
+
+      <AdminText strong>Nuevo estado</AdminText>
+      <AdminChoices options={REPORT_STATUS_OPTIONS} value={status} onChange={setStatus} />
+
+      <AdminText strong>Respuestas rápidas</AdminText>
+      <View style={styles.actions}>
+        {REPORT_QUICK_REPLIES.map(snippet => (
+          <AdminButton key={snippet} label={snippet} onPress={() => setAdminNote(snippet)} />
+        ))}
+      </View>
+
+      <AdminInput
+        label="Respuesta al usuario (opcional)"
+        value={adminNote}
+        onChangeText={setAdminNote}
+        multiline
+        placeholder="Ej: Corregido en la última actualización."
+      />
+
+      {willNotify && (
+        <AdminToggle
+          label="Notificar al usuario por email y aviso en la app"
+          value={notifyUser}
+          onChange={setNotifyUser}
+        />
+      )}
+
+      <View style={styles.actions}>
+        <AdminButton label="Cancelar" disabled={busy} onPress={onClose} />
+        <AdminButton
+          label={busy ? 'Guardando...' : 'Guardar cambio'}
+          variant="primary"
+          disabled={busy}
+          onPress={() => onSave({ status, adminNote, notifyUser: willNotify && notifyUser })}
+        />
+      </View>
+    </AdminEditor>
   );
 }
 
@@ -161,25 +291,93 @@ export function AdminReports() {
   const token = useAppStore((state: { token?: string | null }) => state.token);
   const setAdminReportsCount = useAppStore((state: any) => state.setAdminReportsCount);
   const [previewSource, setPreviewSource] = useState<{ uri: string; headers?: Record<string, string> } | null>(null);
+  const [statusFilter, setStatusFilter] = useState<ReportFilter>('pending');
+  const [managingReport, setManagingReport] = useState<Report | null>(null);
 
   return <AdminLoad<Report[]> load={async () => {
     const res = await loadReports();
-    if (Array.isArray(res)) setAdminReportsCount?.(res.length);
+    if (Array.isArray(res)) setAdminReportsCount?.(res.filter(isPendingReport).length);
     return res;
-  }}>{(reports, reload) => <>
-    <AdminCard><View style={styles.toggle}>
-      <AdminBadge tone="danger" style={{ alignSelf: 'center' }}>{reports.length} reportes pendientes</AdminBadge>
-      <AdminIconButton icon={RefreshCw} label="Actualizar reportes" onPress={reload} />
-    </View></AdminCard>
-    <AdminRecords items={reports} keyFor={report => String(report.id)} render={report => (
-      <ReportCard
-        report={report}
-        busy={busy}
-        token={token}
-        onPreview={setPreviewSource}
-        onResolve={() => confirmAdmin('Resolver reporte', 'El reporte se retirará de la lista de pendientes.', () => void run(() => adminWrite(`/admin/reports/${report.id}`, 'DELETE'), 'Reporte resuelto.', () => { setAdminReportsCount?.(Math.max(0, reports.length - 1)); reload(); }), 'Resolver')}
+  }}>{(reports, reload) => {
+    const counts = {
+      pending: reports.filter(isPendingReport).length,
+      open: reports.filter(r => !r.status || r.status === 'open').length,
+      in_progress: reports.filter(r => r.status === 'in_progress').length,
+      resolved: reports.filter(r => r.status === 'resolved').length,
+      dismissed: reports.filter(r => r.status === 'dismissed').length,
+      all: reports.length,
+    };
+    const visibleReports = reports.filter(r => {
+      if (statusFilter === 'all') return true;
+      if (statusFilter === 'pending') return isPendingReport(r);
+      return (r.status || 'open') === statusFilter;
+    });
+
+    return <>
+      <AdminCard>
+        <View style={styles.toggle}>
+          <AdminBadge tone={counts.pending > 0 ? 'danger' : 'positive'} style={{ alignSelf: 'center' }}>
+            {counts.pending} reportes pendientes
+          </AdminBadge>
+          <AdminIconButton icon={RefreshCw} label="Actualizar reportes" onPress={reload} />
+        </View>
+        <AdminSegments
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            ['pending', `Pendientes (${counts.pending})`],
+            ['open', `Abiertos (${counts.open})`],
+            ['in_progress', `En revisión (${counts.in_progress})`],
+            ['resolved', `Resueltos (${counts.resolved})`],
+            ['dismissed', `Descartados (${counts.dismissed})`],
+            ['all', `Todos (${counts.all})`],
+          ]}
+        />
+      </AdminCard>
+      <AdminRecords
+        items={visibleReports}
+        keyFor={report => String(report.id)}
+        emptyLabel="No hay reportes en este filtro."
+        render={report => (
+          <ReportCard
+            report={report}
+            busy={busy}
+            token={token}
+            onPreview={setPreviewSource}
+            onManage={() => setManagingReport(report)}
+            onDelete={() => confirmAdmin(
+              'Eliminar reporte',
+              'Se borrará definitivamente este reporte y sus capturas. Si solo quieres cerrarlo, usa Gestionar.',
+              () => void run(
+                () => adminWrite(`/admin/reports/${report.id}`, 'DELETE'),
+                'Reporte eliminado permanentemente.',
+                () => {
+                  const nextPending = reports.filter(r => r.id !== report.id && isPendingReport(r)).length;
+                  setAdminReportsCount?.(nextPending);
+                  reload();
+                }
+              ),
+              'Eliminar'
+            )}
+          />
+        )}
       />
-    )} />
+      {!!managingReport && (
+        <ReportManageSheet
+          report={managingReport}
+          busy={busy}
+          onClose={() => setManagingReport(null)}
+          onSave={({ status, adminNote, notifyUser }) => void run(
+            () => adminWrite(`/admin/reports/${managingReport.id}`, 'PATCH', { status, adminNote, notifyUser }),
+            `Estado actualizado a ${REPORT_STATUS_META[status].label}.`,
+            (res: any) => {
+              if (typeof res?.pendingCount === 'number') setAdminReportsCount?.(res.pendingCount);
+              setManagingReport(null);
+              reload();
+            }
+          )}
+        />
+      )}
     <Modal visible={!!previewSource} transparent animationType="fade" onRequestClose={() => setPreviewSource(null)}>
       <Pressable
         onPress={() => setPreviewSource(null)}
@@ -200,7 +398,8 @@ export function AdminReports() {
         )}
       </Pressable>
     </Modal>
-  </>}</AdminLoad>;
+  </>;
+  }}</AdminLoad>;
 }
 
 export function AdminRatings() {

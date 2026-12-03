@@ -405,18 +405,65 @@ export const sendBotReminderEmail = async (email, userName, level) => {
 
 
 
-export const sendBugReportResolvedEmail = async (email, userName, reportSubject) => {
+const escapeEmailHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const BUG_REPORT_EMAIL_META = {
+  in_progress: {
+    subject: 'Tu reporte está en revisión - Pro Fitness Glass',
+    heading: 'Tu reporte está en revisión 🔍',
+    accentColor: '#D97706',
+    intro: 'Te escribimos para informarte que nuestro equipo técnico ya está analizando el reporte que nos enviaste'
+  },
+  resolved: {
+    subject: 'Tu reporte ha sido resuelto - Pro Fitness Glass',
+    heading: 'Reporte Resuelto ✅',
+    accentColor: '#16A34A',
+    intro: 'Te escribimos para informarte que el problema que nos reportaste ha sido analizado y resuelto por nuestro equipo técnico'
+  },
+  dismissed: {
+    subject: 'Actualización sobre tu reporte - Pro Fitness Glass',
+    heading: 'Reporte revisado y cerrado',
+    accentColor: '#4F46E5',
+    intro: 'Te escribimos para confirmarte que nuestro equipo revisó tu reporte y dio por cerrada esta incidencia'
+  }
+};
+
+export const sendBugReportResolvedEmail = async (email, userName, reportSubject, adminNote = '', status = 'resolved') => {
+  const meta = BUG_REPORT_EMAIL_META[status] || BUG_REPORT_EMAIL_META.resolved;
+  const safeName = escapeEmailHtml(userName || 'Atleta');
+  const safeReportSubject = escapeEmailHtml(reportSubject || 'Tu reporte');
+  const cleanNote = String(adminNote || '').trim();
+  const noteBlock = cleanNote
+    ? `
+      <div style="background: #F4F4F5; border-left: 4px solid ${meta.accentColor}; border-radius: 10px; padding: 14px 16px; margin: 18px 0;">
+        <p style="margin: 0 0 6px 0; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.04em; color: #52525B;">
+          Respuesta del equipo
+        </p>
+        <p style="margin: 0; color: #18181B; line-height: 1.55;">
+          ${escapeEmailHtml(cleanNote).replace(/\r?\n/g, '<br/>')}
+        </p>
+      </div>
+    `
+    : '';
+
   const mailOptions = {
     to: email,
-    subject: `Tu reporte ha sido resuelto - Pro Fitness Glass`,
+    subject: meta.subject,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
-        <h2 style="color: #4F46E5;">Reporte Resuelto ✅</h2>
-        <p>Hola ${userName},</p>
-        <p>Te escribimos para informarte que el problema que nos reportaste (<strong>${reportSubject}</strong>) ha sido analizado y resuelto por nuestro equipo técnico.</p>
+        <h2 style="color: ${meta.accentColor};">${meta.heading}</h2>
+        <p>Hola ${safeName},</p>
+        <p>${meta.intro} (<strong>${safeReportSubject}</strong>).</p>
+        ${noteBlock}
         <p>Muchas gracias por ayudarnos a mejorar la aplicación.</p>
         <div style="text-align: center; margin: 30px 0;">
-          <a href="${process.env.FRONTEND_URL}" style="background: #4F46E5; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+          <a href="${process.env.FRONTEND_URL || 'https://profitnessglass.es'}" style="background: #4F46E5; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
             Volver a la App
           </a>
         </div>
@@ -427,9 +474,9 @@ export const sendBugReportResolvedEmail = async (email, userName, reportSubject)
 
   try {
     await sendMailAndLog(mailOptions);
-    console.log('Correo de reporte resuelto enviado a:', email);
+    console.log(`Correo de reporte (${status}) enviado a:`, email);
   } catch (error) {
-    console.error('Error enviando correo de reporte resuelto:', error);
+    console.error('Error enviando correo de reporte:', error);
   }
 };
 

@@ -36,8 +36,23 @@ BugReport.init({
         defaultValue: []
     },
     status: {
-        type: DataTypes.STRING,
+        type: DataTypes.STRING(32),
         defaultValue: 'open'
+    },
+    adminNote: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+        field: 'admin_note'
+    },
+    resolvedBy: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        field: 'resolved_by'
+    },
+    resolvedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        field: 'resolved_at'
     }
 }, {
     sequelize,
