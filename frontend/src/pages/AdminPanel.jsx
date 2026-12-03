@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import {
   ChevronLeft, Edit, Trash2, Plus, CheckCircle, XCircle, Check, Camera,
   Users, CheckSquare, Smartphone, Monitor, Globe, ZoomIn, X, ChevronRight, Calendar, Search, Sparkles, Sun, Droplets, Snowflake, RefreshCw,
-  BellRing, Mail, Lock, Tag, Copy, AlertTriangle, ChevronDown, ChevronUp, WifiOff, Layers, Palette, MessageSquare, Clock, Ban, Send
+  BellRing, Mail, Lock, Tag, Copy, AlertTriangle, ChevronDown, ChevronUp, WifiOff, Layers, Palette, MessageSquare, Clock, Ban, Send, Info
 } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
 import ModalPortal from '../components/ModalPortal';
@@ -195,6 +195,108 @@ const REPORT_STATUS_FILTERS = [
   { id: 'dismissed', label: 'Descartados' },
   { id: 'all', label: 'Todos' },
 ];
+
+const REPORT_GUIDE_ITEMS = [
+  {
+    title: '1. KPIs clicables y búsqueda unificada',
+    points: [
+      'Toca las tarjetas superiores (Pendientes, En revisión, Alta / Crítica o Resueltos) para filtrar la lista al instante.',
+      'El buscador filtra por #ID, asunto, descripción, @usuario, email, respuesta del equipo, ruta (/vista), versión o sistema.',
+      'Combina filtros de Estado, Categoría, Prioridad (incluyendo Urgentes), Plataforma (Web/Android/iOS) y Orden.'
+    ]
+  },
+  {
+    title: '2. Ciclo de vida por estados (con historial)',
+    points: [
+      'Pendiente (open): reporte nuevo sin atender; suma al aviso del navbar admin.',
+      'En revisión (in_progress): indica que el equipo ya lo está investigando; sigue contando como pendiente.',
+      'Resuelto (resolved) y Descartado (dismissed): salen de pendientes pero se conservan en el historial para auditoría.'
+    ]
+  },
+  {
+    title: '3. Prioridad y respuesta directa al usuario',
+    points: [
+      'Cada reporte recibe prioridad inicial automática según su categoría (Alta en Bug/Cuenta/Rendimiento, Media en Interfaz/Datos, Baja en Mejoras/Otros).',
+      'Desde "Gestionar" puedes ajustar estado + prioridad, elegir una respuesta rápida o redactar tu propio mensaje.',
+      'Si marcas la casilla de notificación al pasar a En revisión, Resuelto o Descartado, el usuario recibe correo, aviso interno en la app y notificación push.'
+    ]
+  },
+  {
+    title: '4. Telemetría, Copiar debug y borrado',
+    points: [
+      'Cada tarjeta resume versión, plataforma, navegador, ruta exacta, resolución, modo, tema y último error JS si ocurrió.',
+      'Pulsa "Ver detalle técnico" para ver el User-Agent completo o "Copiar debug" para copiar la ficha lista para depurar.',
+      'Usa el botón rojo "Eliminar" solo si quieres borrar permanentemente el registro y sus capturas de pantalla.'
+    ]
+  }
+];
+
+const ReportGuideModal = ({ open, onClose }) => {
+  useModalLock(Boolean(open));
+  if (!open) return null;
+
+  return (
+    <ModalPortal>
+      <div
+        className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-[fade-in_0.2s_ease-out]"
+        onClick={onClose}
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="w-full sm:max-w-xl bg-bg-primary border border-glass-border rounded-t-[28px] sm:rounded-[28px] p-5 pb-[calc(1.25rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] sm:p-6 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-accent">
+                Guía del panel de reportes
+              </span>
+              <h3 className="text-lg font-extrabold text-text-primary mt-0.5">
+                Cómo gestionar reportes de principio a fin
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 rounded-full bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary transition-colors"
+              aria-label="Cerrar guía"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            {REPORT_GUIDE_ITEMS.map((section) => (
+              <div
+                key={section.title}
+                className="rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 p-3.5 space-y-1.5 text-left"
+              >
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-accent">
+                  {section.title}
+                </h4>
+                <ul className="space-y-1 text-xs font-medium text-text-secondary leading-relaxed">
+                  {section.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2">
+                      <span className="text-accent font-bold mt-0.5">•</span>
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full py-3 rounded-2xl bg-accent text-accent-contrast font-bold text-sm hover:brightness-110 transition-all active:scale-95"
+          >
+            Entendido
+          </button>
+        </div>
+      </div>
+    </ModalPortal>
+  );
+};
 
 const REPORT_QUICK_REPLIES = [
   'Ya está corregido en la última versión.',
@@ -765,6 +867,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
 
   const [reports, setReports] = useState([]);
   const [reportToManage, setReportToManage] = useState(null);
+  const [showReportGuide, setShowReportGuide] = useState(false);
   const [roleFilter, setRoleFilter] = useState(() => readStoredAdminPref('admin_filter_role', 'ALL'));
   const [platformFilter, setPlatformFilter] = useState(() => readStoredAdminPref('admin_filter_platform', 'ALL'));
   const [versionFilter, setVersionFilter] = useState(() => readStoredAdminPref('admin_filter_version', 'ALL'));
@@ -2585,15 +2688,27 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                 <h2 className="hidden text-2xl font-extrabold text-text-primary mb-2 md:block">Reportes de Problemas</h2>
                 <p className="text-text-secondary font-medium text-sm">Ciclo completo de seguimiento, historial y respuesta directa al usuario.</p>
               </div>
-              <button
-                type="button"
-                onClick={fetchReports}
-                disabled={isLoading}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-secondary hover:text-text-primary transition-colors self-start sm:self-auto"
-              >
-                <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
-                <span>Actualizar</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setShowReportGuide(true)}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent/10 text-accent hover:bg-accent/20 ring-1 ring-accent/25 text-xs font-bold transition-colors"
+                  title="Cómo funciona el sistema de reportes"
+                  aria-label="Información sobre reportes"
+                >
+                  <Info size={15} />
+                  <span>Guía</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={fetchReports}
+                  disabled={isLoading}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-secondary hover:text-text-primary transition-colors"
+                >
+                  <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
+                  <span>Actualizar</span>
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5 text-left">
@@ -3017,6 +3132,10 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
           isLoading={isUpdating}
           confirmText="Eliminar"
         />
+      )}
+
+      {showReportGuide && (
+        <ReportGuideModal open={showReportGuide} onClose={() => setShowReportGuide(false)} />
       )}
 
       {reportToManage && (

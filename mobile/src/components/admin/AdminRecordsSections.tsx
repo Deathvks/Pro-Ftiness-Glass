@@ -78,6 +78,40 @@ const REPORT_STATUS_OPTIONS = [
   ['dismissed', 'Descartado'],
 ] as const;
 
+const REPORT_GUIDE_ITEMS = [
+  {
+    title: '1. KPIs clicables y búsqueda unificada',
+    points: [
+      'Pulsa Pendientes, En revisión, Alta / Crítica o Resueltos arriba para filtrar al instante.',
+      'El buscador filtra por #ID, asunto, descripción, @usuario, email, nota del equipo, ruta, versión o sistema.',
+      'Combina filtros de Estado, Categoría, Prioridad (incluyendo Urgentes), Plataforma (Web/Android/iOS) y Orden.',
+    ],
+  },
+  {
+    title: '2. Ciclo de vida por estados (con historial)',
+    points: [
+      'Pendiente (open): reporte nuevo sin atender; suma al aviso del panel.',
+      'En revisión (in_progress): lo estás investigando; sigue contando como pendiente.',
+      'Resuelto y Descartado: salen de pendientes pero conservan su historial y capturas.',
+    ],
+  },
+  {
+    title: '3. Prioridad y respuesta al usuario',
+    points: [
+      'Se asigna prioridad inicial automática según categoría; puedes ajustarla o subirla a Crítica desde Gestionar.',
+      'En Gestionar puedes usar respuestas rápidas o escribir tu mensaje y notificar al usuario por email, aviso interno y push.',
+    ],
+  },
+  {
+    title: '4. Telemetría, Copiar debug y borrado',
+    points: [
+      'Cada tarjeta muestra versión, plataforma, ruta, pantalla, modo, tema y último error si existe.',
+      'Usa "Ver detalle técnico" para el User-Agent completo o "Copiar debug" para copiar la ficha técnica.',
+      'Pulsa "Eliminar" solo para borrar definitivamente el reporte y sus capturas.',
+    ],
+  },
+] as const;
+
 const REPORT_QUICK_REPLIES = [
   { label: 'Ya corregido', text: 'Ya está corregido en la última versión.' },
   { label: 'En revisión', text: 'Lo estamos revisando con el equipo.' },
@@ -334,6 +368,7 @@ export function AdminReports() {
   const [sortBy, setSortBy] = useState<ReportSort>('newest');
   const [searchQuery, setSearchQuery] = useState('');
   const [managingReport, setManagingReport] = useState<Report | null>(null);
+  const [showGuide, setShowGuide] = useState(false);
 
   const hasActiveFilters = Boolean(
     searchQuery.trim()
@@ -463,6 +498,7 @@ export function AdminReports() {
           </AdminBadge>
           <View style={styles.actions}>
             {hasActiveFilters && <AdminButton label="Limpiar" icon={X} onPress={resetFilters} />}
+            <AdminIconButton icon={Info} label="Guía del sistema de reportes" onPress={() => setShowGuide(true)} />
             <AdminIconButton icon={RefreshCw} label="Actualizar reportes" onPress={reload} />
           </View>
         </View>
@@ -572,6 +608,18 @@ export function AdminReports() {
           />
         )}
       />
+      {showGuide && (
+        <AdminEditor title="Guía del panel de reportes" onClose={() => setShowGuide(false)} showCloseButton>
+          {REPORT_GUIDE_ITEMS.map(section => (
+            <AdminCard key={section.title} title={section.title}>
+              {section.points.map(point => (
+                <AdminText key={point} secondary>{`• ${point}`}</AdminText>
+              ))}
+            </AdminCard>
+          ))}
+          <AdminButton label="Entendido" variant="primary" onPress={() => setShowGuide(false)} />
+        </AdminEditor>
+      )}
       {!!managingReport && (
         <ReportManageSheet
           report={managingReport}
