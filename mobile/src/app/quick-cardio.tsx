@@ -8,7 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, usePreventRemove, useRouter } from 'expo-router';
 import { GlassView } from 'expo-glass-effect';
 import { Slider } from '@expo/ui/community/slider';
-import { ChevronRight, Clock, Filter, Flame, MapPin, RotateCcw, Save, Search, TrendingUp, Watch, X } from 'lucide-react-native';
+import { Bell, ChevronRight, Clock, Filter, Flame, GraduationCap, MapPin, RotateCcw, Save, Search, TrendingUp, User, Watch, X, Zap } from 'lucide-react-native';
 import AnimatedScreen from '@/components/AnimatedScreen';
 import GlobalHeader from '@/components/GlobalHeader';
 import { RoutinesTabs } from '@/components/routines/RoutinesTabs';
@@ -16,6 +16,7 @@ import { GlassButton, LiquidCloseButton } from '@/components/ui/GlassButton';
 import { SelectModal } from '@/components/ui/SelectModal';
 import { TourTarget } from '@/components/tutorials/TourTarget';
 import { SwipeableBottomSheet, getAppleSheetCardStyle } from '@/components/ui/SwipeableBottomSheet';
+import { IndoorLiveTimerModal, type IndoorLiveTimerResult } from '@/components/cardio/IndoorLiveTimerModal';
 import { getAppleCardSurfaceStyle, shouldUseContentGlass } from '@/constants/theme';
 import {
   CARDIO_ACTIVITIES,
@@ -31,11 +32,29 @@ import { useToast } from '@/hooks/useToast';
 import useAppStore from '@/store/useAppStore';
 import { getCardioPopularity } from '@/services/workoutService';
 import { estimateCardioCalories, getCardioActivity, getCardioWeight, loadCardioSession, saveCardioWorkout, type CardioManualExtras } from '@/utils/cardio';
+import { isCardioWorkoutLog, normalizeCardioWorkout, type NormalizedCardioSession } from '@/utils/cardioAnalytics';
 import { getContrastTextColor } from '@/utils/routineHelpers';
 
 const DISTANCE_INPUT_IDS = new Set(['running', 'jogging', 'cycling', 'spinning', 'walking', 'hiking']);
 const SWIMMING_IDS = new Set(['swimming']);
 const ROWING_IDS = new Set(['rowing']);
+const CLASS_DURATION_PRESETS = [15, 20, 30, 45, 50, 60, 75, 90];
+const SWIM_DISTANCE_PRESETS = [500, 1000, 1500, 2000, 2500];
+const SESSION_CONTEXT_OPTIONS = [
+  { id: 'coach' as const, label: 'Con profesor', icon: GraduationCap },
+  { id: 'solo' as const, label: 'Por mi cuenta', icon: User },
+  { id: 'watch' as const, label: 'Con reloj', icon: Watch },
+];
+const LIVE_TIMER_KINDS = new Set(['boxing', 'intervals', 'rowing', 'mind']);
+
+function getSessionNotePlaceholder(kind: string, activityId: string): string {
+  if (kind === 'boxing') return 'Ej: Saco pesado, esquivas o sparring suave';
+  if (kind === 'swimming') return 'Ej: Series 100m crol + tabla o pullbuoy';
+  if (activityId === 'pilates') return 'Ej: Clase de reformer, core y glúteo';
+  if (kind === 'mind') return 'Ej: Movilidad de cadera y respiración';
+  if (kind === 'intervals') return 'Ej: Circuito con profesor, buen ritmo';
+  return 'Ej: Sensaciones, técnica o apunte de clase';
+}
 
 const intensityOptions = [
   { value: 'all', label: 'Todas' },
@@ -46,6 +65,8 @@ interface ActivitySheetProps {
   activity: CardioActivity;
   weight: number;
   saving: boolean;
+  lastSession?: NormalizedCardioSession | null;
+  initialPrefill?: NormalizedCardioSession | null;
   onClose: () => void;
   onSave: (durationMinutes: number, extras?: CardioManualExtras) => void;
   onStartGPS: () => void;
@@ -60,24 +81,67 @@ function formatPaceSeconds(totalSec: number): string | null {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
-function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, onNotify }: ActivitySheetProps) {
-  const initialMinutes = useRef(30).current;
-  const [minutes, setMinutes] = useState(initialMinutes);
-  const [distanceKm, setDistanceKm] = useState('');
-  const [poolLength, setPoolLength] = useState<25 | 50>(25);
-  const [swimLaps, setSwimLaps] = useState('');
-  const [swimMeters, setSwimMeters] = useState('');
-  const [rpe, setRpe] = useState(0);
+function ActivitySheet({
+  activity,
+  weight,
+  saving,
+  lastSession,
+  initialPrefill,
+  onClose,
+  onSave,
+  onStartGPS,
+  onNotify,
+}: ActivitySheetProps) {
+  const defaultMinutes = initialPrefill?.durationMinutes && initialPrefill.durationMinutes > 0
+    ? Math.min(180, Math.max(1, initialPrefill.durationMinutes))
+    : activity.hasGPS
+    ? 30
+    : 45;
+  const isSwimOrRow = activity.id === 'swimming' || activity.id === 'rowing';
+  const [minutes, setMinutes] = useState(defaultMinutes);
+  const [sliderKey, setSliderKey] = useState(0);
+  const [distanceKm, setDistanceKm] = useState(() =>
+    !isSwimOrRow && initialPrefill?.distanceMeters && initialPrefill.distanceMeters > 0
+      ? (initialPrefill.distanceMeters / 1000).toFixed(1)
+      : ''
+  );
+  const [poolLength, setPoolLength] = useState<25 | 50>(() =>
+    initialPrefill?.poolLength === 25 || initialPrefill?.poolLength === 50 ? initialPrefill.poolLength : 25
+  );
+  const [swimLaps, setSwimLaps] = useState(() =>
+    initialPrefill?.laps && initialPrefill.laps > 0 ? String(initialPrefill.laps) : ''
+  );
+  const [swimMeters, setSwimMeters] = useState(() =>
+    isSwimOrRow && initialPrefill?.distanceMeters && initialPrefill.distanceMeters > 0
+      ? String(initialPrefill.distanceMeters)
+      : ''
+  );
+  const [rpe, setRpe] = useState(() =>
+    initialPrefill?.rpe && initialPrefill.rpe > 0 ? Math.round(initialPrefill.rpe) : 0
+  );
   const [customCalories, setCustomCalories] = useState('');
-  const [levelMode, setLevelMode] = useState<'hobby' | 'pro'>('hobby');
-  const [sessionFocus, setSessionFocus] = useState('');
-  const [sessionBlock, setSessionBlock] = useState('');
-  const [boxingRounds, setBoxingRounds] = useState('');
-  const [boxingRoundMin, setBoxingRoundMin] = useState('3');
+  const [levelMode, setLevelMode] = useState<'hobby' | 'pro'>(() =>
+    (initialPrefill?.boxingRounds || 0) > 0 || (initialPrefill?.intervalRounds || 0) > 0 ? 'pro' : 'hobby'
+  );
+  const [sessionContext, setSessionContext] = useState<'coach' | 'solo' | 'watch' | ''>(() =>
+    initialPrefill?.sessionContext || (activity.hasGPS ? '' : 'coach')
+  );
+  const [sessionFocus, setSessionFocus] = useState(() => initialPrefill?.sessionFocus || '');
+  const [sessionBlock, setSessionBlock] = useState(() => initialPrefill?.sessionBlock || '');
+  const [boxingRounds, setBoxingRounds] = useState(() =>
+    initialPrefill?.boxingRounds && initialPrefill.boxingRounds > 0 ? String(initialPrefill.boxingRounds) : ''
+  );
+  const [boxingRoundMin, setBoxingRoundMin] = useState(() =>
+    initialPrefill?.boxingRoundMin && initialPrefill.boxingRoundMin > 0 ? String(initialPrefill.boxingRoundMin) : '3'
+  );
   const [elevationMeters, setElevationMeters] = useState('');
   const [powerWatts, setPowerWatts] = useState('');
   const [cadenceSpm, setCadenceSpm] = useState('');
-  const [intervalRounds, setIntervalRounds] = useState('');
+  const [intervalRounds, setIntervalRounds] = useState(() =>
+    initialPrefill?.intervalRounds && initialPrefill.intervalRounds > 0 ? String(initialPrefill.intervalRounds) : ''
+  );
+  const [userNote, setUserNote] = useState(() => initialPrefill?.userNote || '');
+  const [timerOpen, setTimerOpen] = useState(false);
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme);
   const isDark = !['light', 'ocean', 'desert'].includes(theme);
@@ -87,16 +151,39 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
   const Icon = activity.icon;
   const profile = useMemo(() => getCardioActivityProfile(activity.id), [activity.id]);
 
-  useEffect(() => {
-    setSessionFocus('');
-    setSessionBlock('');
-    setBoxingRounds('');
-    setBoxingRoundMin('3');
-    setElevationMeters('');
-    setPowerWatts('');
-    setCadenceSpm('');
-    setIntervalRounds('');
-  }, [activity.id]);
+  const setMinutesWithSlider = useCallback((nextMin: number) => {
+    const clamped = Math.min(180, Math.max(1, Math.round(nextMin)));
+    setMinutes(clamped);
+    setSliderKey(k => k + 1);
+  }, []);
+
+  const applySessionPrefill = useCallback((source: NormalizedCardioSession | null | undefined) => {
+    if (!source) return;
+    if (source.durationMinutes > 0) setMinutesWithSlider(source.durationMinutes);
+    if (source.distanceMeters > 0) {
+      if (activity.id === 'swimming' || activity.id === 'rowing') {
+        setSwimMeters(String(source.distanceMeters));
+        if (source.poolLength === 25 || source.poolLength === 50) setPoolLength(source.poolLength);
+        if (source.laps > 0) setSwimLaps(String(source.laps));
+      } else {
+        setDistanceKm((source.distanceMeters / 1000).toFixed(1));
+      }
+    }
+    if (source.sessionContext) setSessionContext(source.sessionContext);
+    if (source.sessionFocus) setSessionFocus(source.sessionFocus);
+    if (source.sessionBlock) setSessionBlock(source.sessionBlock);
+    if (source.boxingRounds > 0) {
+      setLevelMode('pro');
+      setBoxingRounds(String(source.boxingRounds));
+      if (source.boxingRoundMin > 0) setBoxingRoundMin(String(source.boxingRoundMin));
+    }
+    if (source.intervalRounds > 0) {
+      setLevelMode('pro');
+      setIntervalRounds(String(source.intervalRounds));
+    }
+    if (source.rpe > 0) setRpe(Math.round(source.rpe));
+    if (source.userNote) setUserNote(source.userNote);
+  }, [activity.id, setMinutesWithSlider]);
 
   const isSwim = SWIMMING_IDS.has(activity.id);
   const isRow = ROWING_IDS.has(activity.id);
@@ -142,11 +229,33 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
     if (Number.isFinite(n) && n > 0) setSwimMeters(String(n * nextLen));
   };
 
+  const handleApplySwimPreset = (distMeters: number) => {
+    setSwimMeters(String(distMeters));
+    setSwimLaps(String(Math.max(1, Math.round(distMeters / poolLength))));
+  };
+
   const handleApplyBoxingPreset = (preset: BoxingRoundPreset) => {
     setBoxingRounds(String(preset.rounds));
     setBoxingRoundMin(String(preset.roundMin));
     const totalMin = Math.min(180, Math.max(5, preset.rounds * (preset.roundMin + preset.restMin)));
-    setMinutes(totalMin);
+    setMinutesWithSlider(totalMin);
+  };
+
+  const handleTimerFinish = (result: IndoorLiveTimerResult) => {
+    setTimerOpen(false);
+    if (result.minutes > 0) setMinutesWithSlider(result.minutes);
+    if (profile.kind === 'boxing' && result.completedRounds > 0) {
+      setLevelMode('pro');
+      setBoxingRounds(String(result.completedRounds));
+      if (result.roundMinutes > 0) setBoxingRoundMin(String(result.roundMinutes));
+    } else if (profile.kind === 'intervals' && result.completedRounds > 0) {
+      setLevelMode('pro');
+      setIntervalRounds(String(result.completedRounds));
+    }
+    if (!sessionBlock && result.presetLabel && profile.kind === 'intervals') {
+      setSessionBlock(result.presetLabel);
+    }
+    onNotify?.(`Timer completado (${result.minutes} min). Pulsa Registrar sesión.`, 'success');
   };
 
   const handleConfirmSave = () => {
@@ -207,6 +316,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
       rpe: rpe > 0 ? rpe : 0,
       customCalories: hasCustomCal ? parsedCustomCal : undefined,
       levelMode,
+      sessionContext: sessionContext || undefined,
       sessionFocus: sessionFocus || undefined,
       sessionBlock: levelMode === 'pro' && sessionBlock ? sessionBlock : undefined,
       boxingRounds: profile.kind === 'boxing' && levelMode === 'pro' && Number.isFinite(parsedRounds) && parsedRounds > 0 ? parsedRounds : undefined,
@@ -215,6 +325,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
       powerWatts: profile.kind === 'cycling' && levelMode === 'pro' && Number.isFinite(parsedWatts) && parsedWatts > 0 ? parsedWatts : undefined,
       cadenceSpm: profile.kind === 'rowing' && levelMode === 'pro' && Number.isFinite(parsedSpm) && parsedSpm > 0 ? parsedSpm : undefined,
       intervalRounds: profile.kind === 'intervals' && levelMode === 'pro' && Number.isFinite(parsedIntRounds) && parsedIntRounds > 0 ? parsedIntRounds : undefined,
+      userNote: userNote.trim() || undefined,
       liveSpecLabel: liveSpecLabel || undefined,
     });
   };
@@ -246,6 +357,109 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
         </View>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetBody}>
+        {!activity.hasGPS && (
+          <View style={{ gap: 10 }}>
+            {lastSession ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderRadius: 14,
+                  backgroundColor: colors.tint + '18',
+                  borderWidth: 1,
+                  borderColor: colors.tint + '44',
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                  <RotateCcw size={13} color={colors.tint} />
+                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.text, flexShrink: 1 }} numberOfLines={1}>
+                    Última: {lastSession.durationMinutes} min
+                    {lastSession.summaryBadges?.[0] ? ` · ${lastSession.summaryBadges[0]}` : ''}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => applySessionPrefill(lastSession)}
+                  style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: colors.tint }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '900', color: primaryText }} numberOfLines={1}>Cargar</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
+            <View style={{ gap: 6 }}>
+              <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.textSecondary, textTransform: 'uppercase' }} numberOfLines={1}>
+                ¿Cómo entrenas hoy?
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                {SESSION_CONTEXT_OPTIONS.map(opt => {
+                  const OptIcon = opt.icon;
+                  const active = sessionContext === opt.id;
+                  return (
+                    <TouchableOpacity
+                      key={opt.id}
+                      onPress={() => setSessionContext(opt.id)}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 9,
+                        paddingHorizontal: 6,
+                        borderRadius: 12,
+                        backgroundColor: active ? colors.tint : inputBg,
+                        borderWidth: 1,
+                        borderColor: active ? colors.tint : colors.border,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      <OptIcon size={13} color={active ? primaryText : colors.textSecondary} />
+                      <Text
+                        numberOfLines={1}
+                        style={{ fontSize: 10.5, fontWeight: '800', color: active ? primaryText : colors.text, flexShrink: 1 }}
+                      >
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            {sessionContext === 'solo' && LIVE_TIMER_KINDS.has(profile.kind) ? (
+              <TouchableOpacity
+                onPress={() => setTimerOpen(true)}
+                activeOpacity={0.82}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  paddingHorizontal: 14,
+                  paddingVertical: 11,
+                  borderRadius: 16,
+                  backgroundColor: 'rgba(245, 158, 11, 0.16)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(245, 158, 11, 0.42)',
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+                  <Bell size={15} color="#f59e0b" />
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: isDark ? '#fcd34d' : '#b45309', flexShrink: 1 }} numberOfLines={1}>
+                    Abrir Timer en Vivo (rondas / vibración)
+                  </Text>
+                </View>
+                <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(245, 158, 11, 0.25)' }}>
+                  <Text style={{ fontSize: 10, fontWeight: '900', color: isDark ? '#fcd34d' : '#b45309' }}>VIVO</Text>
+                </View>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        )}
+
         {activity.hasGPS && (
           <>
             <GlassButton onPress={onStartGPS} theme={theme} color={colors.tint} style={styles.action} disabled={saving}>
@@ -265,12 +479,12 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
             <Text style={[styles.metricValue, { color: colors.tint }]}>{minutes} min</Text>
           </View>
           <Slider
-            key={activity.id}
+            key={`${activity.id}-${sliderKey}`}
             accessibilityLabel="Duración en minutos"
-            minimumValue={5}
+            minimumValue={1}
             maximumValue={180}
-            step={5}
-            value={initialMinutes}
+            step={1}
+            value={minutes}
             onValueChange={setMinutes}
             minimumTrackTintColor={colors.tint}
             maximumTrackTintColor={colors.border}
@@ -279,9 +493,30 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
             style={styles.slider}
           />
           <View style={styles.spreadRow}>
-            <Text style={[styles.secondary, { color: colors.textSecondary }]}>5 min</Text>
+            <Text style={[styles.secondary, { color: colors.textSecondary }]}>1 min</Text>
             <Text style={[styles.secondary, { color: colors.textSecondary }]}>3 h</Text>
           </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingTop: 10 }}>
+            {CLASS_DURATION_PRESETS.map(presetMin => {
+              const active = minutes === presetMin;
+              return (
+                <TouchableOpacity
+                  key={presetMin}
+                  onPress={() => setMinutesWithSlider(presetMin)}
+                  style={{
+                    paddingHorizontal: 11,
+                    paddingVertical: 6,
+                    borderRadius: 999,
+                    backgroundColor: active ? colors.tint : inputBg,
+                  }}
+                >
+                  <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: '800', color: active ? primaryText : colors.textSecondary }}>
+                    {presetMin} min
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
         </View>
 
         {(supportsKm || isSwim || isRow) && (
@@ -306,6 +541,29 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
                     ))}
                   </View>
                 </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                  {SWIM_DISTANCE_PRESETS.map(distM => {
+                    const active = Number(swimMeters) === distM;
+                    return (
+                      <TouchableOpacity
+                        key={distM}
+                        onPress={() => handleApplySwimPreset(distM)}
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          borderRadius: 999,
+                          backgroundColor: active ? colors.tint : inputBg,
+                          borderWidth: 1,
+                          borderColor: active ? colors.tint : colors.border,
+                        }}
+                      >
+                        <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: '800', color: active ? primaryText : colors.text }}>
+                          {distM}m
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>Largos</Text>
@@ -382,9 +640,9 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
         ) : null}
 
         <View style={[styles.metricCard, { backgroundColor: colors.card, gap: 10 }, getAppleSheetCardStyle(isDark, 16, theme)]}>
-          <View style={[styles.spreadRow, { gap: 8, flexWrap: 'wrap' }]}>
-            <Text style={[styles.secondary, { color: colors.textSecondary, fontWeight: '700' }]} numberOfLines={1}>
-              Enfoque de sesión
+          <View style={[styles.spreadRow, { gap: 8 }]}>
+            <Text style={[styles.secondary, { color: colors.textSecondary, fontWeight: '700', flexShrink: 1 }]} numberOfLines={1}>
+              Enfoque
             </Text>
             <View style={{ flexDirection: 'row', backgroundColor: inputBg, borderRadius: 10, padding: 3, gap: 4 }}>
               <TouchableOpacity
@@ -404,7 +662,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
                   style={{ fontSize: 11, fontWeight: '800', color: levelMode === 'hobby' ? primaryText : colors.textSecondary }}
                   numberOfLines={1}
                 >
-                  Principiante / Hobby
+                  Hobby
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -433,7 +691,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
             {levelMode === 'pro' ? profile.proTip : profile.hobbyTip}
           </Text>
 
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {(levelMode === 'pro' ? profile.proFocuses : profile.hobbyFocuses).map(focus => {
               const active = sessionFocus === focus;
               return (
@@ -441,7 +699,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
                   key={focus}
                   onPress={() => setSessionFocus(prev => (prev === focus ? '' : focus))}
                   style={{
-                    paddingHorizontal: 10,
+                    paddingHorizontal: 11,
                     paddingVertical: 7,
                     borderRadius: 10,
                     borderWidth: 1,
@@ -458,14 +716,14 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
                 </TouchableOpacity>
               );
             })}
-          </View>
+          </ScrollView>
 
           {levelMode === 'pro' && profile.kind === 'boxing' && (
             <View style={{ gap: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase' }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase' }} numberOfLines={1}>
                 Asaltos rápidos (+1 min descanso)
               </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                 {(profile.roundPresets || []).map(preset => {
                   const isSelected = boxingRounds === String(preset.rounds) && boxingRoundMin === String(preset.roundMin);
                   return (
@@ -473,7 +731,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
                       key={preset.id}
                       onPress={() => handleApplyBoxingPreset(preset)}
                       style={{
-                        paddingHorizontal: 10,
+                        paddingHorizontal: 11,
                         paddingVertical: 7,
                         borderRadius: 10,
                         borderWidth: 1,
@@ -490,7 +748,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
                     </TouchableOpacity>
                   );
                 })}
-              </View>
+              </ScrollView>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>Nº Asaltos</Text>
@@ -520,10 +778,10 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
 
           {levelMode === 'pro' && profile.kind === 'swimming' && Array.isArray(profile.proBlocks) && (
             <View style={{ gap: 8, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase' }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase' }} numberOfLines={1}>
                 Bloque / Estructura
               </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                 {profile.proBlocks.map(block => {
                   const active = sessionBlock === block;
                   return (
@@ -531,7 +789,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
                       key={block}
                       onPress={() => setSessionBlock(prev => (prev === block ? '' : block))}
                       style={{
-                        paddingHorizontal: 10,
+                        paddingHorizontal: 11,
                         paddingVertical: 7,
                         borderRadius: 10,
                         borderWidth: 1,
@@ -548,7 +806,7 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
                     </TouchableOpacity>
                   );
                 })}
-              </View>
+              </ScrollView>
             </View>
           )}
 
@@ -651,6 +909,25 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
           </View>
         </View>
 
+        <View style={[styles.metricCard, { backgroundColor: colors.card, gap: 6 }, getAppleSheetCardStyle(isDark, 16, theme)]}>
+          <View style={styles.spreadRow}>
+            <Text style={[styles.secondary, { color: colors.textSecondary, fontWeight: '700' }]} numberOfLines={1}>
+              Apunte rápido (opcional)
+            </Text>
+            <Text style={{ fontSize: 10.5, fontWeight: '700', color: colors.textMuted }}>
+              {userNote.length}/120
+            </Text>
+          </View>
+          <TextInput
+            maxLength={120}
+            placeholder={getSessionNotePlaceholder(profile.kind, activity.id)}
+            placeholderTextColor={colors.textMuted}
+            value={userNote}
+            onChangeText={setUserNote}
+            style={[styles.smallInput, { backgroundColor: inputBg, color: colors.text, borderColor: colors.border, fontSize: 13 }]}
+          />
+        </View>
+
         <View style={[styles.metricCard, { backgroundColor: colors.card, gap: 10 }, getAppleSheetCardStyle(isDark, 16, theme)]}>
           <View style={styles.spreadRow}>
             <View style={[styles.inline, { flex: 1, minWidth: 0 }]}>
@@ -711,6 +988,17 @@ function ActivitySheet({ activity, weight, saving, onClose, onSave, onStartGPS, 
           </Text>
         </GlassButton>
       </View>
+      {timerOpen ? (
+        <IndoorLiveTimerModal
+          visible={timerOpen}
+          activity={activity}
+          profileKind={profile.kind}
+          initialBoxingRounds={parseInt(boxingRounds, 10) || 0}
+          initialBoxingMin={parseInt(boxingRoundMin, 10) || 3}
+          onClose={() => setTimerOpen(false)}
+          onFinish={handleTimerFinish}
+        />
+      ) : null}
     </SwipeableBottomSheet>
   );
 }
@@ -734,6 +1022,8 @@ export function QuickCardioContent({ embedded = false }: { embedded?: boolean })
   const [intensity, setIntensity] = useState('all');
   const [filterOpen, setFilterOpen] = useState(false);
   const [selected, setSelected] = useState<CardioActivity | null>(null);
+  const [selectedPrefill, setSelectedPrefill] = useState<NormalizedCardioSession | null>(null);
+  const [repeatingId, setRepeatingId] = useState('');
   const [savedActivityId, setSavedActivityId] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [appPopularity, setAppPopularity] = useState<CardioPopularityStats | null>(() => {
@@ -771,6 +1061,22 @@ export function QuickCardioContent({ embedded = false }: { embedded?: boolean })
     () => sortAndSplitCardioActivities(CARDIO_ACTIVITIES, appPopularity, workoutLog),
     [appPopularity, workoutLog]
   );
+
+  const { lastSessionByActivityId, quickRepeatSessions } = useMemo(() => {
+    const byId = new Map<string, NormalizedCardioSession>();
+    const normalized = (Array.isArray(workoutLog) ? workoutLog : [])
+      .filter(isCardioWorkoutLog)
+      .map(normalizeCardioWorkout)
+      .sort((a, b) => b.date.getTime() - a.date.getTime());
+    normalized.forEach(s => {
+      if (!s.activityId || !s.activity) return;
+      if (!byId.has(s.activityId)) byId.set(s.activityId, s);
+    });
+    const quick = Array.from(byId.values())
+      .filter(s => !s.activity?.hasGPS)
+      .slice(0, 4);
+    return { lastSessionByActivityId: byId, quickRepeatSessions: quick };
+  }, [workoutLog]);
   const isFiltering = Boolean(normalizedQuery) || intensity !== 'all';
   const filtered = sorted.filter(activity =>
     (intensity === 'all' || activity.intensity === intensity) &&
@@ -803,6 +1109,7 @@ export function QuickCardioContent({ embedded = false }: { embedded?: boolean })
       }
       showToast(result.offline ? result.message : `¡Sesión de ${activity.name} guardada!`, result.offline ? 'info' : 'success');
       setSelected(null);
+      setSelectedPrefill(null);
       disablePrevention();
       goBack();
     } catch {
@@ -810,6 +1117,32 @@ export function QuickCardioContent({ embedded = false }: { embedded?: boolean })
     } finally {
       savingRef.current = false;
       setSaving(false);
+    }
+  };
+
+  const quickRepeat = async (session: NormalizedCardioSession) => {
+    if (!session.activity || savingRef.current || repeatingId) return;
+    setRepeatingId(session.id);
+    const durMin = Math.max(1, session.durationMinutes || 30);
+    try {
+      await save(session.activity, durMin, {
+        distanceKm: session.activityId === 'swimming' || session.activityId === 'rowing' ? 0 : session.distanceKm || 0,
+        meters: session.activityId === 'swimming' || session.activityId === 'rowing' ? session.distanceMeters || 0 : 0,
+        laps: session.laps || 0,
+        poolLength: session.poolLength || 0,
+        rpe: session.rpe || 0,
+        customCalories: session.calories > 0 ? session.calories : undefined,
+        levelMode: session.boxingRounds > 0 || session.intervalRounds > 0 ? 'pro' : 'hobby',
+        sessionContext: session.sessionContext || 'coach',
+        sessionFocus: session.sessionFocus || undefined,
+        sessionBlock: session.sessionBlock || undefined,
+        boxingRounds: session.boxingRounds || undefined,
+        boxingRoundMin: session.boxingRoundMin || undefined,
+        intervalRounds: session.intervalRounds || undefined,
+        userNote: session.userNote || undefined,
+      });
+    } finally {
+      setRepeatingId('');
     }
   };
 
@@ -829,7 +1162,10 @@ export function QuickCardioContent({ embedded = false }: { embedded?: boolean })
         accessibilityRole="button"
         activeOpacity={0.78}
         disabled={saving}
-        onPress={() => setSelected(activity)}
+        onPress={() => {
+          setSelectedPrefill(null);
+          setSelected(activity);
+        }}
         style={[...cardSurface, styles.photoCard, { width: cardWidth }]}
       >
         {useGlass && (
@@ -922,6 +1258,80 @@ export function QuickCardioContent({ embedded = false }: { embedded?: boolean })
             <ChevronRight size={18} color={colors.tint} />
           </GlassButton>
         )}
+
+        {quickRepeatSessions.length > 0 ? (
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Zap size={13} color={colors.tint} />
+              <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textSecondary, textTransform: 'uppercase' }} numberOfLines={1}>
+                Repetir clase o sesión en 1 toque
+              </Text>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {quickRepeatSessions.map(session => {
+                const act = session.activity!;
+                const ActIcon = act.icon;
+                const isBusy = repeatingId === session.id;
+                return (
+                  <View
+                    key={session.id}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      paddingLeft: 10,
+                      paddingRight: 6,
+                      paddingVertical: 6,
+                      borderRadius: 16,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      backgroundColor: colors.card,
+                    }}
+                  >
+                    <TouchableOpacity
+                      onPress={() => {
+                        setSelectedPrefill(session);
+                        setSelected(act);
+                      }}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                    >
+                      <ActIcon size={14} color={act.color} />
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }} numberOfLines={1}>
+                        {act.name}
+                      </Text>
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }} numberOfLines={1}>
+                        · {session.distanceMeters > 0 ? `${session.distanceMeters}m` : `${session.durationMinutes}m`}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => void quickRepeat(session)}
+                      disabled={saving || Boolean(repeatingId)}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        paddingHorizontal: 9,
+                        paddingVertical: 5,
+                        borderRadius: 11,
+                        backgroundColor: colors.tint,
+                        opacity: saving || Boolean(repeatingId) ? 0.55 : 1,
+                      }}
+                    >
+                      {isBusy ? (
+                        <ActivityIndicator size="small" color={getContrastTextColor(colors.tint)} />
+                      ) : (
+                        <Zap size={11} color={getContrastTextColor(colors.tint)} fill={getContrastTextColor(colors.tint)} />
+                      )}
+                      <Text style={{ fontSize: 11, fontWeight: '900', color: getContrastTextColor(colors.tint) }} numberOfLines={1}>
+                        1 toque
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
 
         <TourTarget id="#tutorial-cardio-search">
         <View style={styles.filters}>
@@ -1019,11 +1429,16 @@ export function QuickCardioContent({ embedded = false }: { embedded?: boolean })
       />
       {selected && (
         <ActivitySheet
-          key={selected.id}
+          key={`${selected.id}-${selectedPrefill?.id || 'fresh'}`}
           activity={selected}
           weight={weight}
           saving={saving}
-          onClose={() => setSelected(null)}
+          lastSession={lastSessionByActivityId.get(selected.id) || null}
+          initialPrefill={selectedPrefill}
+          onClose={() => {
+            setSelected(null);
+            setSelectedPrefill(null);
+          }}
           onSave={(minutes, extras) => void save(selected, minutes, extras)}
           onStartGPS={() => openGPS(selected)}
           onNotify={(msg, type = 'warning') => showToast(msg, type)}

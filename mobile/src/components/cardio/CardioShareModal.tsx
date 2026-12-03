@@ -91,6 +91,12 @@ export function CardioShareModal({
       ? 'Ritmo /100m'
       : session.paceSecPerKm > 0
       ? 'Ritmo'
+      : session.boxingRounds > 0
+      ? 'Asaltos'
+      : session.intervalRounds > 0
+      ? 'Rondas'
+      : session.sessionFocus
+      ? 'Enfoque'
       : session.rpe > 0
       ? 'Esfuerzo'
       : 'Calorías';
@@ -102,9 +108,21 @@ export function CardioShareModal({
       ? session.swimPaceLabel || '—'
       : session.paceSecPerKm > 0
       ? session.paceLabel
+      : session.boxingRounds > 0
+      ? `${session.boxingRounds}×${session.boxingRoundMin || 3}m`
+      : session.intervalRounds > 0
+      ? `${session.intervalRounds} r.`
+      : session.sessionFocus
+      ? session.sessionFocus
       : session.rpe > 0
       ? `${session.rpe}/10`
       : `${session.calories} kcal`;
+
+  const thirdLabel = primaryLabel === 'Duración' ? 'Calorías' : 'Tiempo';
+  const thirdVal =
+    primaryLabel === 'Duración'
+      ? `${session.calories} kcal`
+      : formatDurationShort(session.durationSeconds);
 
   const handleShare = async () => {
     if (!cardRef.current || busy) return;
@@ -173,8 +191,28 @@ export function CardioShareModal({
             </View>
           ) : (
             <View style={styles.heroStatBox}>
-              <Text style={styles.heroStatLabel}>{primaryLabel.toUpperCase()}</Text>
-              <Text style={[styles.heroStatVal, { color: colors.tint }]}>{primaryVal}</Text>
+              {session.sessionContextLabel ? (
+                <Text style={{ fontSize: 10, fontWeight: '900', color: colors.tint, letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 4 }} numberOfLines={1}>
+                  {session.sessionContextLabel} · {primaryLabel.toUpperCase()}
+                </Text>
+              ) : (
+                <Text style={styles.heroStatLabel} numberOfLines={1}>{primaryLabel.toUpperCase()}</Text>
+              )}
+              <Text style={[styles.heroStatVal, { color: colors.tint }]} numberOfLines={1}>{primaryVal}</Text>
+              {session.summaryBadges?.length > 0 ? (
+                <View style={{ flexDirection: 'row', gap: 6, marginTop: 8, paddingHorizontal: 10, flexWrap: 'nowrap', overflow: 'hidden' }}>
+                  {session.summaryBadges.slice(0, 3).map((b, i) => (
+                    <View key={i} style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.1)' }}>
+                      <Text style={{ fontSize: 9.5, fontWeight: '800', color: 'rgba(255,255,255,0.85)' }} numberOfLines={1}>{b}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              {session.userNote ? (
+                <Text style={{ fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.72)', marginTop: 6, paddingHorizontal: 14 }} numberOfLines={1}>
+                  “{session.userNote}”
+                </Text>
+              ) : null}
             </View>
           )}
 
@@ -197,10 +235,10 @@ export function CardioShareModal({
             </View>
             <View style={styles.metricCell}>
               <Text style={styles.metricLabel} numberOfLines={1}>
-                Tiempo
+                {thirdLabel}
               </Text>
               <Text style={styles.metricVal} numberOfLines={1}>
-                {formatDurationShort(session.durationSeconds)}
+                {thirdVal}
               </Text>
             </View>
           </View>

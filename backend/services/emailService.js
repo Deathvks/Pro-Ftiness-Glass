@@ -481,6 +481,31 @@ export const sendBugReportResolvedEmail = async (email, userName, reportSubject,
 };
 
 
+const wrapBrandEmailCard = ({
+  accentColor,
+  badgeBg,
+  badgeBorder,
+  badgeColor,
+  badgeText,
+  align = 'left',
+  bodyHtml,
+  cardFooterText = ''
+}) => `
+  <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff; color: #0f172a; border-radius: 22px; overflow: hidden; border: 1px solid #cbd5e1; border-top: 6px solid ${accentColor};">
+    <div style="padding: 32px 26px; text-align: ${align}; background-color: #ffffff; color: #0f172a;">
+      <div style="display: inline-block; padding: 7px 14px; border-radius: 999px; background-color: ${badgeBg}; border: 1px solid ${badgeBorder}; color: ${badgeColor}; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 18px;">
+        ${badgeText}
+      </div>
+      ${bodyHtml}
+    </div>
+    ${cardFooterText ? `
+      <div style="padding: 14px 26px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center; font-size: 12px; color: #475569; line-height: 1.5;">
+        ${cardFooterText}
+      </div>
+    ` : ''}
+  </div>
+`;
+
 export const sendRetentionRescueEmail = async ({ userId, email, userName, loadPayload }) => {
   const recipient = await findOptionalEmailRecipient(email, userId);
   const eligibility = await getOptionalEmailEligibility([recipient], 'training');
@@ -498,34 +523,36 @@ export const sendRetentionRescueEmail = async ({ userId, email, userName, loadPa
   } = await loadPayload(recipient.id);
   const baseUrl = process.env.FRONTEND_URL || 'https://profitnessglass.es';
   const targetUrl = ctaUrl.startsWith('http') ? ctaUrl : `${baseUrl}${ctaUrl}`;
-  const safeName = userName || 'Atleta';
+  const safeName = escapeEmailHtml(userName || 'Atleta');
+  const safeTitle = escapeEmailHtml(title || 'Tu progreso te espera');
+  const safeMessage = escapeEmailHtml(message || '');
+  const safeContext = escapeEmailHtml(contextLabel || 'TU PROGRESO');
+  const safeCtaText = escapeEmailHtml(ctaText);
 
-  const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #0f172a; color: #f8fafc; border-radius: 24px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1);">
-      <div style="padding: 32px 28px;">
-        <div style="display: inline-block; padding: 6px 14px; border-radius: 999px; background-color: rgba(34, 197, 94, 0.15); color: #22c55e; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 16px;">
-          PRO FITNESS GLASS · ${contextLabel || 'TU PROGRESO'}
-        </div>
-        <h2 style="color: #ffffff; font-size: 22px; font-weight: 800; margin: 0 0 14px; line-height: 1.3;">
-          ${title}
-        </h2>
-        <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6; margin: 0 0 12px;">
-          Hola <strong>${safeName}</strong>,
-        </p>
-        <p style="color: #f1f5f9; font-size: 16px; line-height: 1.6; margin: 0 0 28px; background: rgba(255,255,255,0.05); padding: 18px 20px; border-radius: 16px; border-left: 4px solid #22c55e;">
-          ${message}
-        </p>
-        <div style="text-align: center; margin: 28px 0 12px;">
-          <a href="${targetUrl}" style="background-color: #22c55e; color: #0f172a; padding: 14px 28px; text-decoration: none; border-radius: 999px; font-weight: 800; font-size: 15px; display: inline-block;">
-            ${ctaText}
-          </a>
-        </div>
+  const html = wrapBrandEmailCard({
+    accentColor: '#16a34a',
+    badgeBg: '#dcfce7',
+    badgeBorder: '#86efac',
+    badgeColor: '#166534',
+    badgeText: `PRO FITNESS GLASS · ${safeContext}`,
+    bodyHtml: `
+      <h2 style="color: #0f172a; font-size: 22px; font-weight: 800; margin: 0 0 14px; line-height: 1.3;">
+        ${safeTitle}
+      </h2>
+      <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 14px;">
+        Hola <strong style="color: #0f172a;">${safeName}</strong>,
+      </p>
+      <div style="color: #0f172a; font-size: 16px; line-height: 1.6; margin: 0 0 26px; background-color: #f8fafc; padding: 18px 20px; border-radius: 14px; border: 1px solid #e2e8f0; border-left: 4px solid #16a34a;">
+        ${safeMessage}
       </div>
-      <div style="padding: 16px 28px; background-color: rgba(0,0,0,0.25); text-align: center; font-size: 12px; color: #64748b;">
-        Este recordatorio personalizado se envía para ayudarte a mantener la constancia en Pro Fitness Glass.
+      <div style="text-align: center; margin: 24px 0 8px;">
+        <a href="${targetUrl}" style="background-color: #16a34a; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 999px; font-weight: 800; font-size: 15px; display: inline-block;">
+          ${safeCtaText}
+        </a>
       </div>
-    </div>
-  `;
+    `,
+    cardFooterText: 'Este recordatorio personalizado se envía para ayudarte a mantener la constancia en Pro Fitness Glass.'
+  });
 
   const mailOptions = {
     to: email,
@@ -546,7 +573,7 @@ export const sendWeeklyRecapEmail = async ({ userId, email, userName, stats = {}
   }
 
   const baseUrl = (process.env.FRONTEND_URL || 'https://profitnessglass.es').replace(/\/+$/, '');
-  const safeName = userName || 'Atleta';
+  const safeName = escapeEmailHtml(userName || 'Atleta');
   const workouts = Number(stats.workoutsCount) || 0;
   const nutritionDays = Number(stats.nutritionDaysCount) || 0;
   const prsCount = Number(stats.prsCount) || 0;
@@ -560,44 +587,45 @@ export const sendWeeklyRecapEmail = async ({ userId, email, userName, stats = {}
   const ctaText = workouts > 0 ? 'Planificar mi próxima semana' : 'Empezar hoy en 1 clic';
   const ctaUrl = workouts > 0 ? `${baseUrl}/progress` : `${baseUrl}/routines`;
 
-  const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #0f172a; color: #f8fafc; border-radius: 24px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1);">
-      <div style="padding: 32px 28px;">
-        <div style="display: inline-block; padding: 6px 14px; border-radius: 999px; background-color: rgba(34, 197, 94, 0.15); color: #22c55e; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 16px;">
-          PRO FITNESS GLASS · RESUMEN SEMANAL
-        </div>
-        <h2 style="color: #ffffff; font-size: 22px; font-weight: 800; margin: 0 0 12px; line-height: 1.3;">
-          ${headline}
-        </h2>
-        <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6; margin: 0 0 22px;">
-          Hola <strong>${safeName}</strong>, aquí tienes tu resumen de los últimos 7 días:
-        </p>
-        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px;">
-          <div style="background: rgba(255,255,255,0.06); padding: 14px 16px; border-radius: 16px;">
-            <div style="font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Entrenamientos</div>
-            <div style="font-size: 22px; color: #ffffff; font-weight: 900; margin-top: 4px;">${workouts} <span style="font-size: 12px; color: #94a3b8; font-weight: 600;">/ ${targetDays} meta</span></div>
-          </div>
-          <div style="background: rgba(255,255,255,0.06); padding: 14px 16px; border-radius: 16px;">
-            <div style="font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Tiempo activo</div>
-            <div style="font-size: 22px; color: #ffffff; font-weight: 900; margin-top: 4px;">${totalMinutes} min</div>
-          </div>
-          <div style="background: rgba(255,255,255,0.06); padding: 14px 16px; border-radius: 16px;">
-            <div style="font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Días con nutrición</div>
-            <div style="font-size: 22px; color: #ffffff; font-weight: 900; margin-top: 4px;">${nutritionDays} días</div>
-          </div>
-          <div style="background: rgba(255,255,255,0.06); padding: 14px 16px; border-radius: 16px;">
-            <div style="font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Nuevos Récords (PR)</div>
-            <div style="font-size: 22px; color: #22c55e; font-weight: 900; margin-top: 4px;">${prsCount}</div>
-          </div>
-        </div>
-        <div style="text-align: center; margin: 24px 0 8px;">
-          <a href="${ctaUrl}" style="background-color: #22c55e; color: #0f172a; padding: 14px 28px; text-decoration: none; border-radius: 999px; font-weight: 800; font-size: 15px; display: inline-block;">
-            ${ctaText}
-          </a>
-        </div>
+  const statCell = (label, valueHtml) => `
+    <td style="width: 50%; padding: 6px; vertical-align: top;">
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 14px;">
+        <div style="font-size: 11px; color: #475569; font-weight: 700; text-transform: uppercase;">${label}</div>
+        <div style="font-size: 22px; color: #0f172a; font-weight: 900; margin-top: 4px;">${valueHtml}</div>
       </div>
-    </div>
+    </td>
   `;
+
+  const html = wrapBrandEmailCard({
+    accentColor: '#16a34a',
+    badgeBg: '#dcfce7',
+    badgeBorder: '#86efac',
+    badgeColor: '#166534',
+    badgeText: 'PRO FITNESS GLASS · RESUMEN SEMANAL',
+    bodyHtml: `
+      <h2 style="color: #0f172a; font-size: 22px; font-weight: 800; margin: 0 0 12px; line-height: 1.3;">
+        ${headline}
+      </h2>
+      <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 20px;">
+        Hola <strong style="color: #0f172a;">${safeName}</strong>, aquí tienes tu resumen de los últimos 7 días:
+      </p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse: collapse; margin-bottom: 20px;">
+        <tr>
+          ${statCell('Entrenamientos', `${workouts} <span style="font-size: 12px; color: #64748b; font-weight: 600;">/ ${targetDays} meta</span>`)}
+          ${statCell('Tiempo activo', `${totalMinutes} min`)}
+        </tr>
+        <tr>
+          ${statCell('Días con nutrición', `${nutritionDays} días`)}
+          ${statCell('Nuevos Récords (PR)', `<span style="color: #15803d;">${prsCount}</span>`)}
+        </tr>
+      </table>
+      <div style="text-align: center; margin: 20px 0 6px;">
+        <a href="${ctaUrl}" style="background-color: #16a34a; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 999px; font-weight: 800; font-size: 15px; display: inline-block;">
+          ${ctaText}
+        </a>
+      </div>
+    `
+  });
 
   return sendOptionalMailAndLog({
     to: email,
@@ -619,36 +647,39 @@ export const sendChristmasThemePromoEmail = async ({ userId, email, userName }) 
 
   const baseUrl = (process.env.FRONTEND_URL || 'https://profitnessglass.es').replace(/\/+$/, '');
   const claimUrl = `${baseUrl}/appearance`;
-  const safeName = userName || 'Atleta';
+  const safeName = escapeEmailHtml(userName || 'Atleta');
 
-  const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: linear-gradient(160deg, #091326 0%, #0f1f3d 55%, #16294b 100%); color: #f8fafc; border-radius: 26px; overflow: hidden; border: 1px solid rgba(125, 211, 252, 0.28);">
-      <div style="padding: 36px 28px; text-align: center;">
-        <div style="display: inline-block; padding: 7px 16px; border-radius: 999px; background-color: rgba(225, 29, 72, 0.2); border: 1px solid rgba(251, 113, 133, 0.35); color: #fda4af; font-size: 11px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; margin-bottom: 18px;">
-          ❄️ EDICIÓN NAVIDAD 2026 · TEMA GRATIS
-        </div>
-        <h2 style="color: #ffffff; font-size: 25px; font-weight: 900; margin: 0 0 12px; line-height: 1.25;">
-          Desbloquea el tema Edición Navidad gratis para siempre 🎄
-        </h2>
-        <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6; margin: 0 0 22px;">
-          Hola <strong style="color: #ffffff;">${safeName}</strong>, ya tienes disponible el tema <strong style="color: #bae6fd;">Azul noche invernal y cristal helado</strong> con nieve sutil y acento rojo navideño.
+  const html = wrapBrandEmailCard({
+    accentColor: '#e11d48',
+    badgeBg: '#ffe4e6',
+    badgeBorder: '#fda4af',
+    badgeColor: '#be123c',
+    badgeText: '❄️ EDICIÓN NAVIDAD 2026 · TEMA GRATIS',
+    align: 'center',
+    bodyHtml: `
+      <h2 style="color: #0f172a; font-size: 25px; font-weight: 900; margin: 0 0 14px; line-height: 1.25;">
+        Desbloquea el tema Edición Navidad gratis para siempre 🎄
+      </h2>
+      <p style="color: #334155; font-size: 15px; line-height: 1.65; margin: 0 0 22px;">
+        Hola <strong style="color: #0f172a;">${safeName}</strong>, ya tienes disponible el tema
+        <strong style="color: #0369a1;">Azul noche invernal y cristal helado</strong>
+        con nieve sutil y acento rojo navideño.
+      </p>
+      <div style="background-color: #f0f9ff; border: 1px solid #bae6fd; border-left: 4px solid #0284c7; border-radius: 16px; padding: 18px 20px; margin: 0 0 26px; text-align: left;">
+        <p style="margin: 0 0 8px; color: #0f172a; font-size: 14.5px; line-height: 1.55;">
+          ✨ <strong>Gratis para siempre</strong> si lo reclamas antes del <strong>6 de enero</strong> (o invitando a 1 amigo).
         </p>
-        <div style="background: rgba(186, 230, 253, 0.08); border: 1px solid rgba(186, 230, 253, 0.22); border-radius: 18px; padding: 18px 20px; margin: 0 0 26px; text-align: left;">
-          <p style="margin: 0 0 8px; color: #e0f2fe; font-size: 14px; line-height: 1.55;">
-            ✨ <strong>Gratis para siempre</strong> si lo reclamas antes del <strong>6 de enero</strong> (o invitando a 1 amigo).
-          </p>
-          <p style="margin: 0; color: #cbd5e1; font-size: 13.5px; line-height: 1.5;">
-            Una vez lo desbloquees en <strong>Apariencia</strong>, se quedará guardado en tu cuenta para usarlo cuando quieras.
-          </p>
-        </div>
-        <div style="text-align: center; margin: 10px 0 6px;">
-          <a href="${claimUrl}" style="background-color: #e11d48; color: #ffffff; padding: 15px 32px; text-decoration: none; border-radius: 999px; font-weight: 800; font-size: 15px; display: inline-block;">
-            Reclamar tema gratis
-          </a>
-        </div>
+        <p style="margin: 0; color: #334155; font-size: 14px; line-height: 1.55;">
+          Una vez lo desbloquees en <strong>Apariencia</strong>, se quedará guardado en tu cuenta para usarlo cuando quieras.
+        </p>
       </div>
-    </div>
-  `;
+      <div style="text-align: center; margin: 10px 0 6px;">
+        <a href="${claimUrl}" style="background-color: #be123c; color: #ffffff; padding: 15px 32px; text-decoration: none; border-radius: 999px; font-weight: 800; font-size: 15px; display: inline-block;">
+          Reclamar tema gratis
+        </a>
+      </div>
+    `
+  });
 
   return sendOptionalMailAndLog({
     to: recipient.email,

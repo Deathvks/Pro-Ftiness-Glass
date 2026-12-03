@@ -43,6 +43,15 @@ export interface NormalizedCardioSession {
   laps: number;
   poolLength: number;
   rpe: number;
+  sessionContext: 'coach' | 'solo' | 'watch' | null;
+  sessionContextLabel: string;
+  sessionFocus: string;
+  sessionBlock: string;
+  boxingRounds: number;
+  boxingRoundMin: number;
+  intervalRounds: number;
+  userNote: string;
+  summaryBadges: string[];
   path: CardioPoint[];
   hasGpsRoute: boolean;
   noteText: string;
@@ -85,8 +94,31 @@ export function parseCardioNoteMetadata(text: string): {
   laps: number;
   poolLength: number;
   rpe: number;
+  sessionContext: 'coach' | 'solo' | 'watch' | null;
+  sessionContextLabel: string;
+  sessionFocus: string;
+  sessionBlock: string;
+  boxingRounds: number;
+  boxingRoundMin: number;
+  intervalRounds: number;
+  userNote: string;
 } {
-  if (!text) return { distanceMeters: 0, laps: 0, poolLength: 0, rpe: 0 };
+  if (!text) {
+    return {
+      distanceMeters: 0,
+      laps: 0,
+      poolLength: 0,
+      rpe: 0,
+      sessionContext: null,
+      sessionContextLabel: '',
+      sessionFocus: '',
+      sessionBlock: '',
+      boxingRounds: 0,
+      boxingRoundMin: 0,
+      intervalRounds: 0,
+      userNote: '',
+    };
+  }
 
   let distanceMeters = 0;
   const kmMatch = text.match(/(\d+(?:[.,]\d+)?)\s*km/i);
@@ -114,11 +146,50 @@ export function parseCardioNoteMetadata(text: string): {
   const rpeMatch = text.match(/(?:RPE|Esfuerzo)\s*(\d+(?:[.,]\d+)?)\s*\/\s*10/i);
   const rpe = rpeMatch ? Math.min(10, Math.max(1, parseFloat(rpeMatch[1].replace(',', '.')))) : 0;
 
+  const modeMatch = text.match(/Modalidad:\s*([^·.\n]+)/i);
+  const rawMode = modeMatch ? modeMatch[1].trim() : '';
+  let sessionContext: 'coach' | 'solo' | 'watch' | null = null;
+  let sessionContextLabel = '';
+  if (/profesor|clase/i.test(rawMode)) {
+    sessionContext = 'coach';
+    sessionContextLabel = 'Con profesor';
+  } else if (/cuenta|libre|timer/i.test(rawMode)) {
+    sessionContext = 'solo';
+    sessionContextLabel = 'Por mi cuenta';
+  } else if (/reloj/i.test(rawMode)) {
+    sessionContext = 'watch';
+    sessionContextLabel = 'Con reloj';
+  }
+
+  const focusMatch = text.match(/Foco:\s*([^·.\n]+)/i);
+  const sessionFocus = focusMatch ? focusMatch[1].trim() : '';
+
+  const blockMatch = text.match(/Bloque:\s*([^·.\n]+)/i);
+  const sessionBlock = blockMatch ? blockMatch[1].trim() : '';
+
+  const boxingMatch = text.match(/Asaltos:\s*(\d+)\s*[×x]\s*(\d+)\s*min/i);
+  const boxingRounds = boxingMatch ? parseInt(boxingMatch[1], 10) : 0;
+  const boxingRoundMin = boxingMatch ? parseInt(boxingMatch[2], 10) : 0;
+
+  const intervalMatch = text.match(/Rondas:\s*(\d+)/i);
+  const intervalRounds = intervalMatch ? parseInt(intervalMatch[1], 10) : 0;
+
+  const noteMatch = text.match(/Apunte:\s*([^\n]+?)(?:\.\s*(?:Registrado desde Quick Cardio|$)|$)/i);
+  const userNote = noteMatch ? noteMatch[1].trim().replace(/\.$/, '') : '';
+
   return {
     distanceMeters: Math.max(0, Math.round(distanceMeters)),
     laps,
     poolLength,
     rpe,
+    sessionContext,
+    sessionContextLabel,
+    sessionFocus,
+    sessionBlock,
+    boxingRounds,
+    boxingRoundMin,
+    intervalRounds,
+    userNote,
   };
 }
 
@@ -225,6 +296,23 @@ export function normalizeCardioWorkout(log: any): NormalizedCardioSession {
     laps: meta.laps,
     poolLength: meta.poolLength,
     rpe: meta.rpe,
+    sessionContext: meta.sessionContext,
+    sessionContextLabel: meta.sessionContextLabel,
+    sessionFocus: meta.sessionFocus,
+    sessionBlock: meta.sessionBlock,
+    boxingRounds: meta.boxingRounds,
+    boxingRoundMin: meta.boxingRoundMin,
+    intervalRounds: meta.intervalRounds,
+    userNote: meta.userNote,
+    summaryBadges: [
+      meta.sessionContextLabel,
+      meta.boxingRounds > 0 ? `${meta.boxingRounds}×${meta.boxingRoundMin || 3} min` : '',
+      meta.intervalRounds > 0 ? `${meta.intervalRounds} rondas` : '',
+      meta.laps > 0 ? `${meta.laps} largos${meta.poolLength ? ` (${meta.poolLength}m)` : ''}` : '',
+      meta.sessionFocus,
+      meta.sessionBlock,
+      meta.rpe > 0 ? `RPE ${meta.rpe}/10` : '',
+    ].filter(Boolean),
     path,
     hasGpsRoute: path.length >= 2,
     noteText: text,

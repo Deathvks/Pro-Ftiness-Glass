@@ -1,21 +1,21 @@
 {
-  "version": "7.19.24",
-  "releaseNotes": "Actualización v7.19.24: Guía de ayuda rápida en el panel de reportes.",
+  "version": "7.19.25",
+  "releaseNotes": "Actualización v7.19.25: Mejoras en deportes sin mapa (1 toque, timer en vivo, notas), emails legibles en modo oscuro y optimización SEO.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.24)",
-    "subtitle": "Tus últimas rutas GPS en el panel, modos Hobby y Pro por deporte, y respuestas directas cuando envías un reporte.",
+    "title": "Novedades Pro Fitness Glass (v7.19.25)",
+    "subtitle": "Registro en 1 toque para boxeo, natación o pilates, timer en vivo de rondas y tarjetas mejoradas.",
     "features": [
       {
-        "title": "Últimas Rutas y Gestión Completa",
-        "description": "Visualiza tus últimas salidas GPS con mapa real en Km, Ritmo & Specs y elimina cualquier sesión o ruta desde el historial cuando quieras."
+        "title": "Repetir Clases en 1 Toque",
+        "description": "Guarda al instante tus últimas sesiones de boxeo, natación, pilates o HIIT indicando si vas con profesor, por tu cuenta o con reloj."
       },
       {
-        "title": "Actividades Modo Hobby y Pro Validadas",
-        "description": "Adapta boxeo, natación, running, ciclismo o remo con cálculo de ritmo en vivo y avisos claros antes de guardar."
+        "title": "Timer en Vivo con Campana y Apuntes",
+        "description": "Reloj de asaltos y tabatas para entrenar por libre, presets rápidos de duración y piscina, y apuntes breves en tus tarjetas e historial."
       },
       {
-        "title": "Notificaciones y Temas Pulidos",
-        "description": "Entrega instantánea de notificaciones y contraste limpio en todos los campos de los temas oscuros."
+        "title": "Correos y SEO Optimizados",
+        "description": "Lectura perfecta de correos en modo oscuro de Gmail y caché pública y enlazado mejorado para todas las fichas de ejercicios."
       }
     ]
   }

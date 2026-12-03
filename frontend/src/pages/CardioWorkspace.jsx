@@ -1023,6 +1023,28 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                     </div>
                   )}
 
+                  {!session.hasGpsRoute && (session.summaryBadges?.length > 0 || session.userNote) && (
+                    <div className="space-y-1.5">
+                      {session.summaryBadges?.length > 0 && (
+                        <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-0.5 touch-pan-x">
+                          {session.summaryBadges.map((badge, idx) => (
+                            <span
+                              key={`${session.id}-b-${idx}`}
+                              className="px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10 text-[10px] font-extrabold text-text-secondary whitespace-nowrap shrink-0"
+                            >
+                              {badge}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {session.userNote && (
+                        <p className="text-xs font-medium text-text-secondary truncate px-0.5">
+                          “{session.userNote}”
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-3 gap-2 text-center bg-black/5 dark:bg-white/5 rounded-2xl p-2.5">
                     <div className="min-w-0">
                       <p className="text-[10px] font-bold text-text-secondary uppercase truncate">Duración</p>
@@ -1035,16 +1057,30 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                         {session.discipline === 'swimming'
                           ? 'Ritmo /100m'
                           : session.discipline === 'mind' || session.discipline === 'hiit'
-                          ? 'Esfuerzo'
+                          ? session.boxingRounds > 0
+                            ? 'Asaltos'
+                            : session.intervalRounds > 0
+                            ? 'Rondas'
+                            : session.sessionFocus
+                            ? 'Foco'
+                            : session.rpe > 0
+                            ? 'Esfuerzo'
+                            : 'Modalidad'
                           : 'Ritmo / Vel.'}
                       </p>
                       <p className="text-xs sm:text-sm font-black text-text-primary mt-0.5 truncate">
                         {session.discipline === 'swimming'
                           ? session.swimPaceLabel
                           : session.discipline === 'mind' || session.discipline === 'hiit'
-                          ? session.rpe > 0
+                          ? session.boxingRounds > 0
+                            ? `${session.boxingRounds}×${session.boxingRoundMin || 3}m`
+                            : session.intervalRounds > 0
+                            ? `${session.intervalRounds}`
+                            : session.sessionFocus
+                            ? session.sessionFocus
+                            : session.rpe > 0
                             ? `RPE ${session.rpe}/10`
-                            : '—'
+                            : session.sessionContextLabel || '—'
                           : session.discipline === 'cycling' && session.avgSpeedKmh > 0
                           ? formatSpeedKmh(session.avgSpeedKmh)
                           : session.paceLabel}

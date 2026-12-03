@@ -985,6 +985,35 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                     </TouchableOpacity>
                   )}
 
+                  {!session.hasGpsRoute && ((session.summaryBadges?.length || 0) > 0 || session.userNote) ? (
+                    <View style={{ gap: 6 }}>
+                      {session.summaryBadges?.length > 0 ? (
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                          {session.summaryBadges.map((badge, idx) => (
+                            <View
+                              key={`${session.id}-b-${idx}`}
+                              style={{
+                                paddingHorizontal: 9,
+                                paddingVertical: 4,
+                                borderRadius: 999,
+                                backgroundColor: controlColors.backgroundColor,
+                              }}
+                            >
+                              <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.textSecondary }} numberOfLines={1}>
+                                {badge}
+                              </Text>
+                            </View>
+                          ))}
+                        </ScrollView>
+                      ) : null}
+                      {session.userNote ? (
+                        <Text style={{ fontSize: 11.5, fontWeight: '600', color: colors.textSecondary }} numberOfLines={1}>
+                          “{session.userNote}”
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
+
                   <View style={[styles.routeStatsRow, { backgroundColor: controlColors.backgroundColor }]}>
                     <View style={styles.routeStatCell}>
                       <Text style={[styles.specHint, { color: colors.textSecondary }]} numberOfLines={1}>
@@ -999,16 +1028,30 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
                         {session.discipline === 'swimming'
                           ? 'Ritmo /100m'
                           : session.discipline === 'mind' || session.discipline === 'hiit'
-                          ? 'Esfuerzo'
+                          ? session.boxingRounds > 0
+                            ? 'Asaltos'
+                            : session.intervalRounds > 0
+                            ? 'Rondas'
+                            : session.sessionFocus
+                            ? 'Foco'
+                            : session.rpe > 0
+                            ? 'Esfuerzo'
+                            : 'Modalidad'
                           : 'Ritmo / Vel.'}
                       </Text>
                       <Text style={[styles.routeStatVal, { color: colors.text }]} numberOfLines={1}>
                         {session.discipline === 'swimming'
                           ? session.swimPaceLabel
                           : session.discipline === 'mind' || session.discipline === 'hiit'
-                          ? session.rpe > 0
+                          ? session.boxingRounds > 0
+                            ? `${session.boxingRounds}×${session.boxingRoundMin || 3}m`
+                            : session.intervalRounds > 0
+                            ? `${session.intervalRounds}`
+                            : session.sessionFocus
+                            ? session.sessionFocus
+                            : session.rpe > 0
                             ? `RPE ${session.rpe}/10`
-                            : '—'
+                            : session.sessionContextLabel || '—'
                           : session.discipline === 'cycling' && session.avgSpeedKmh > 0
                           ? formatSpeedKmh(session.avgSpeedKmh)
                           : session.paceLabel}

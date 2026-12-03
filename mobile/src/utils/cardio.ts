@@ -88,6 +88,7 @@ export interface CardioManualExtras {
   rpe?: number;
   customCalories?: number;
   levelMode?: 'hobby' | 'pro';
+  sessionContext?: 'coach' | 'solo' | 'watch' | '';
   sessionFocus?: string;
   sessionBlock?: string;
   boxingRounds?: number;
@@ -96,6 +97,7 @@ export interface CardioManualExtras {
   powerWatts?: number;
   cadenceSpm?: number;
   intervalRounds?: number;
+  userNote?: string;
   liveSpecLabel?: string;
 }
 
@@ -106,7 +108,16 @@ export function cardioWorkoutPayload(
   route?: CardioSession,
   extras?: CardioManualExtras
 ) {
+  const contextLabel =
+    extras?.sessionContext === 'coach'
+      ? 'Con profesor'
+      : extras?.sessionContext === 'solo'
+      ? 'Por mi cuenta'
+      : extras?.sessionContext === 'watch'
+      ? 'Con reloj'
+      : '';
   const detailParts: string[] = [];
+  if (contextLabel) detailParts.push(`Modalidad: ${contextLabel}`);
   if (extras?.distanceKm && extras.distanceKm > 0) detailParts.push(`Distancia: ${extras.distanceKm} km`);
   if (extras?.meters && extras.meters > 0) {
     if (extras.laps && extras.laps > 0 && extras.poolLength && extras.poolLength > 0) {
@@ -130,6 +141,8 @@ export function cardioWorkoutPayload(
   if (extras?.customCalories !== undefined && Number.isFinite(extras.customCalories) && extras.customCalories >= 0) {
     detailParts.push(`Calorías de reloj/manual`);
   }
+  const safeUserNote = String(extras?.userNote || '').replace(/\s+/g, ' ').replace(/\./g, ',').trim();
+  if (safeUserNote) detailParts.push(`Apunte: ${safeUserNote}`);
   const detailSuffix = detailParts.length > 0 ? ` ${detailParts.join(' · ')}.` : '';
 
   const manualNote = `Cardio Rápido: ${activity.name} (${activity.intensity}).${detailSuffix} Registrado desde Quick Cardio.`;

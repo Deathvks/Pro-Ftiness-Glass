@@ -1,16 +1,21 @@
 /* frontend/src/pages/QuickCardio.jsx */
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { ChevronLeft, Clock, Flame, Play, X, Save, Search, Filter, MapPin, BookCopy, Compass, Watch, TrendingUp, RotateCcw } from 'lucide-react';
+import {
+  Bell, ChevronLeft, Clock, Flame, GraduationCap, Play, X, Save, Search,
+  Filter, MapPin, BookCopy, Compass, Watch, TrendingUp, RotateCcw, User, Zap
+} from 'lucide-react';
 import useAppStore from '../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
 import { CARDIO_ACTIVITIES, sortAndSplitCardioActivities, getCardioActivityProfile } from '../data/cardioLibrary';
 import { getCardioPopularity } from '../services/workoutService';
+import { normalizeCardioWorkout, isCardioWorkoutLog } from '../utils/cardioAnalytics';
 import { useToast } from '../hooks/useToast';
 import GlassCard from '../components/GlassCard';
 import Spinner from '../components/Spinner';
 import CustomSelect from '../components/CustomSelect';
 import ModalPortal from '../components/ModalPortal';
+import IndoorLiveTimerModal from '../components/IndoorLiveTimerModal';
 import useModalLock from '../hooks/useModalLock';
 
 const INTENSITY_OPTIONS = [
@@ -20,6 +25,24 @@ const INTENSITY_OPTIONS = [
   { value: 'Alta', label: 'Alta' },
   { value: 'Máxima', label: 'Máxima' },
 ];
+
+const CLASS_DURATION_PRESETS = [15, 20, 30, 45, 50, 60, 75, 90];
+const SWIM_DISTANCE_PRESETS = [500, 1000, 1500, 2000, 2500];
+const SESSION_CONTEXT_OPTIONS = [
+  { id: 'coach', label: 'Con profesor', icon: GraduationCap },
+  { id: 'solo', label: 'Por mi cuenta', icon: User },
+  { id: 'watch', label: 'Con reloj', icon: Watch },
+];
+const LIVE_TIMER_KINDS = new Set(['boxing', 'intervals', 'rowing', 'mind']);
+
+const getSessionNotePlaceholder = (kind, activityId) => {
+  if (kind === 'boxing') return 'Ej: Saco pesado, esquivas o sparring suave';
+  if (kind === 'swimming') return 'Ej: Series 100m crol + tabla o pullbuoy';
+  if (activityId === 'pilates') return 'Ej: Clase de reformer, core y glúteo';
+  if (kind === 'mind') return 'Ej: Movilidad de cadera y respiración';
+  if (kind === 'intervals') return 'Ej: Circuito con profesor, buen ritmo';
+  return 'Ej: Sensaciones, técnica o apunte de clase';
+};
 
 // --- FUNCIONES PARA AÑADIR SEGURIDAD A LOS TABS ---
 const getTabClass = (isActive) => `mx-1.5 my-2 px-5 py-2.5 text-sm font-bold rounded-full transition-all duration-300 whitespace-nowrap outline-none flex items-center gap-2 flex-shrink-0 ${
@@ -41,7 +64,7 @@ const formatPaceSeconds = (totalSec) => {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 };
 
-const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onNotify }) => {
+const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onClose, onSave, onStartGPS, onNotify }) => {
   useModalLock(Boolean(activity));
   const [duration, setDuration] = useState(30);
   const [distanceKm, setDistanceKm] = useState('');
@@ -51,6 +74,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
   const [rpe, setRpe] = useState(0);
   const [customCalories, setCustomCalories] = useState('');
   const [levelMode, setLevelMode] = useState('hobby');
+  const [sessionContext, setSessionContext] = useState('');
   const [sessionFocus, setSessionFocus] = useState('');
   const [sessionBlock, setSessionBlock] = useState('');
   const [boxingRounds, setBoxingRounds] = useState('');
@@ -59,12 +83,55 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
   const [powerWatts, setPowerWatts] = useState('');
   const [cadenceSpm, setCadenceSpm] = useState('');
   const [intervalRounds, setIntervalRounds] = useState('');
+  const [userNote, setUserNote] = useState('');
+  const [timerOpen, setTimerOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const activityId = activity?.id || '';
   const profile = useMemo(() => getCardioActivityProfile(activityId), [activityId]);
 
+  const applySessionPrefill = useCallback((source) => {
+    if (!source) return;
+    if (source.durationMinutes > 0) {
+      setDuration(Math.min(180, Math.max(1, source.durationMinutes)));
+    }
+    if (source.distanceMeters > 0) {
+      if (activityId === 'swimming' || activityId === 'rowing') {
+        setSwimMeters(String(source.distanceMeters));
+        if (source.poolLength === 25 || source.poolLength === 50) {
+          setPoolLength(source.poolLength);
+        }
+        if (source.laps > 0) setSwimLaps(String(source.laps));
+      } else {
+        setDistanceKm((source.distanceMeters / 1000).toFixed(1));
+      }
+    }
+    if (source.sessionContext) setSessionContext(source.sessionContext);
+    if (source.sessionFocus) setSessionFocus(source.sessionFocus);
+    if (source.sessionBlock) setSessionBlock(source.sessionBlock);
+    if (source.boxingRounds > 0) {
+      setLevelMode('pro');
+      setBoxingRounds(String(source.boxingRounds));
+      if (source.boxingRoundMin > 0) setBoxingRoundMin(String(source.boxingRoundMin));
+    }
+    if (source.intervalRounds > 0) {
+      setLevelMode('pro');
+      setIntervalRounds(String(source.intervalRounds));
+    }
+    if (source.rpe > 0) setRpe(Math.round(source.rpe));
+    if (source.userNote) setUserNote(source.userNote);
+  }, [activityId]);
+
   useEffect(() => {
+    setDuration(activity?.hasGPS ? 30 : 45);
+    setDistanceKm('');
+    setPoolLength(25);
+    setSwimLaps('');
+    setSwimMeters('');
+    setRpe(0);
+    setCustomCalories('');
+    setLevelMode('hobby');
+    setSessionContext(activity?.hasGPS ? '' : 'coach');
     setSessionFocus('');
     setSessionBlock('');
     setBoxingRounds('');
@@ -73,7 +140,12 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
     setPowerWatts('');
     setCadenceSpm('');
     setIntervalRounds('');
-  }, [activityId]);
+    setUserNote('');
+    setTimerOpen(false);
+    if (initialPrefill) {
+      applySessionPrefill(initialPrefill);
+    }
+  }, [activityId, activity?.hasGPS, initialPrefill, applySessionPrefill]);
 
   const isSwim = SWIMMING_IDS.has(activity?.id);
   const isRow = ROWING_IDS.has(activity?.id);
@@ -128,11 +200,35 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
     }
   };
 
+  const handleApplySwimPreset = (metersVal) => {
+    setSwimMeters(String(metersVal));
+    setSwimLaps(String(Math.max(1, Math.round(metersVal / poolLength))));
+  };
+
   const handleApplyBoxingPreset = (preset) => {
     setBoxingRounds(String(preset.rounds));
     setBoxingRoundMin(String(preset.roundMin));
     const totalMin = Math.min(180, Math.max(5, preset.rounds * (preset.roundMin + preset.restMin)));
     setDuration(totalMin);
+  };
+
+  const handleTimerFinish = (timerResult) => {
+    setTimerOpen(false);
+    if (timerResult.minutes > 0) {
+      setDuration(Math.min(180, Math.max(1, timerResult.minutes)));
+    }
+    if (profile.kind === 'boxing' && timerResult.completedRounds > 0) {
+      setLevelMode('pro');
+      setBoxingRounds(String(timerResult.completedRounds));
+      if (timerResult.roundMinutes > 0) setBoxingRoundMin(String(timerResult.roundMinutes));
+    } else if (profile.kind === 'intervals' && timerResult.completedRounds > 0) {
+      setLevelMode('pro');
+      setIntervalRounds(String(timerResult.completedRounds));
+    }
+    if (!sessionFocus && timerResult.presetLabel && profile.kind === 'intervals') {
+      setSessionBlock(timerResult.presetLabel);
+    }
+    onNotify?.(`Timer completado (${timerResult.minutes} min). Pulsa Registrar Sesión para guardar.`, 'success');
   };
 
   const handleSaveInternal = async () => {
@@ -194,6 +290,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
       rpe: rpe > 0 ? rpe : 0,
       isCustomCalories: hasCustomCalories,
       levelMode,
+      sessionContext: sessionContext || '',
       sessionFocus: sessionFocus || '',
       sessionBlock: levelMode === 'pro' ? sessionBlock : '',
       boxingRounds: profile.kind === 'boxing' && levelMode === 'pro' && Number.isFinite(parsedRounds) && parsedRounds > 0 ? parsedRounds : 0,
@@ -202,12 +299,13 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
       powerWatts: profile.kind === 'cycling' && levelMode === 'pro' && Number.isFinite(parsedWatts) && parsedWatts > 0 ? parsedWatts : 0,
       cadenceSpm: profile.kind === 'rowing' && levelMode === 'pro' && Number.isFinite(parsedSpm) && parsedSpm > 0 ? parsedSpm : 0,
       intervalRounds: profile.kind === 'intervals' && levelMode === 'pro' && Number.isFinite(parsedIntRounds) && parsedIntRounds > 0 ? parsedIntRounds : 0,
+      userNote: userNote.trim(),
       liveSpecLabel: liveSpecLabel || '',
     });
     setIsSubmitting(false);
   };
 
-  const min = 5;
+  const min = 1;
   const max = 180;
   const percentage = ((duration - min) / (max - min)) * 100;
 
@@ -259,8 +357,74 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
           </div>
         </div>
 
-        <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar flex-1 space-y-8">
-          
+        <div className="p-5 sm:p-7 overflow-y-auto custom-scrollbar flex-1 space-y-6">
+          {/* MODALIDAD REAL + REPETIR ÚLTIMA (en 1 línea) */}
+          {!activity.hasGPS && (
+            <div className="space-y-3">
+              {lastSession && (
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-accent/10 border border-accent/25">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <RotateCcw size={14} className="text-accent shrink-0" />
+                    <span className="text-[11px] font-extrabold text-text-primary truncate">
+                      Última: {lastSession.durationMinutes} min
+                      {lastSession.summaryBadges?.[0] ? ` · ${lastSession.summaryBadges[0]}` : ''}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => applySessionPrefill(lastSession)}
+                    className="px-2.5 py-1 rounded-xl bg-accent text-accent-contrast text-[11px] font-black whitespace-nowrap shrink-0 hover:opacity-90"
+                  >
+                    Cargar
+                  </button>
+                </div>
+              )}
+
+              <div>
+                <span className="text-[10px] font-bold text-text-secondary uppercase tracking-wider block mb-1.5 px-1">
+                  ¿Cómo entrenas hoy?
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {SESSION_CONTEXT_OPTIONS.map((opt) => {
+                    const OptIcon = opt.icon;
+                    const active = sessionContext === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setSessionContext(opt.id)}
+                        className={`px-2 py-2 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1 whitespace-nowrap truncate transition-colors ${
+                          active
+                            ? 'bg-accent text-accent-contrast shadow-sm'
+                            : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary'
+                        }`}
+                      >
+                        <OptIcon size={13} className="shrink-0" />
+                        <span className="truncate">{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {sessionContext === 'solo' && LIVE_TIMER_KINDS.has(profile.kind) && (
+                <button
+                  type="button"
+                  onClick={() => setTimerOpen(true)}
+                  className="w-full py-3 px-4 rounded-2xl bg-amber-500/15 hover:bg-amber-500/20 border border-amber-500/30 text-amber-600 dark:text-amber-300 font-extrabold text-xs flex items-center justify-between gap-2 transition-colors whitespace-nowrap"
+                >
+                  <span className="flex items-center gap-2 min-w-0 truncate">
+                    <Bell size={15} className="shrink-0" />
+                    <span className="truncate">Abrir Timer en Vivo (campana y rondas)</span>
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-[10px] font-black uppercase shrink-0">
+                    Vivo
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
+
           {/* SECCIÓN GPS */}
           {activity.hasGPS && (
             <div className="space-y-4">
@@ -277,9 +441,9 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
             </div>
           )}
 
-          {/* SECCIÓN DURACIÓN */}
+          {/* SECCIÓN DURACIÓN + PRESETS EN UNA LÍNEA */}
           <div>
-            <div className="flex justify-between items-end mb-4 px-1">
+            <div className="flex justify-between items-end mb-3 px-1">
               <label className="text-[11px] sm:text-xs font-bold text-text-secondary uppercase tracking-wider flex items-center gap-2">
                 <Clock size={16} className="text-accent" /> Duración
               </label>
@@ -305,7 +469,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
                 type="range"
                 min={min}
                 max={max}
-                step="5"
+                step="1"
                 value={duration}
                 onInput={(e) => setDuration(parseInt(e.target.value, 10))}
                 onChange={(e) => setDuration(parseInt(e.target.value, 10))}
@@ -336,9 +500,29 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
               />
             </div>
 
-            <div className="flex justify-between text-[10px] font-bold text-text-tertiary uppercase tracking-widest mt-3 px-1">
-              <span>5 min</span>
+            <div className="flex justify-between text-[10px] font-bold text-text-tertiary uppercase tracking-widest mt-2 px-1">
+              <span>1 min</span>
               <span>3 h</span>
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pt-2.5 pb-0.5 touch-pan-x">
+              {CLASS_DURATION_PRESETS.map((presetMin) => {
+                const active = duration === presetMin;
+                return (
+                  <button
+                    key={presetMin}
+                    type="button"
+                    onClick={() => setDuration(presetMin)}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold whitespace-nowrap shrink-0 transition-colors ${
+                      active
+                        ? 'bg-accent text-accent-contrast shadow-sm'
+                        : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary'
+                    }`}
+                  >
+                    {presetMin} min
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -357,7 +541,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
                           key={len}
                           type="button"
                           onClick={() => handlePoolChange(len)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${
                             poolLength === len ? 'bg-accent text-accent-contrast' : 'text-text-secondary'
                           }`}
                         >
@@ -365,6 +549,25 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
                         </button>
                       ))}
                     </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-0.5 touch-pan-x">
+                    {SWIM_DISTANCE_PRESETS.map((distM) => {
+                      const active = Number(swimMeters) === distM;
+                      return (
+                        <button
+                          key={distM}
+                          type="button"
+                          onClick={() => handleApplySwimPreset(distM)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap shrink-0 transition-colors ${
+                            active
+                              ? 'bg-accent text-accent-contrast shadow-sm'
+                              : 'bg-bg-primary text-text-secondary hover:text-text-primary ring-1 ring-black/10 dark:ring-white/10'
+                          }`}
+                        >
+                          {distM}m
+                        </button>
+                      );
+                    })}
                   </div>
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
@@ -439,11 +642,11 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
 
           {/* ENFOQUE HOBBY VS PRO */}
           <div className="bg-black/5 dark:bg-white/5 rounded-2xl p-3.5 ring-1 ring-black/5 dark:ring-white/10 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider">
-                Enfoque de sesión
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider truncate">
+                Enfoque
               </span>
-              <div className="inline-flex items-center p-0.5 rounded-xl bg-black/10 dark:bg-white/10 gap-1">
+              <div className="inline-flex items-center p-0.5 rounded-xl bg-black/10 dark:bg-white/10 gap-1 shrink-0">
                 <button
                   type="button"
                   onClick={() => { setLevelMode('hobby'); setSessionFocus(''); setSessionBlock(''); }}
@@ -453,7 +656,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
                       : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
-                  Principiante / Hobby
+                  Hobby
                 </button>
                 <button
                   type="button"
@@ -473,7 +676,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
               {levelMode === 'pro' ? profile.proTip : profile.hobbyTip}
             </p>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-0.5 touch-pan-x">
               {(levelMode === 'pro' ? profile.proFocuses : profile.hobbyFocuses).map((focus) => {
                 const active = sessionFocus === focus;
                 return (
@@ -481,7 +684,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
                     key={focus}
                     type="button"
                     onClick={() => setSessionFocus((prev) => (prev === focus ? '' : focus))}
-                    className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap ${
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 ${
                       active
                         ? 'bg-accent text-accent-contrast'
                         : 'bg-bg-primary text-text-secondary hover:text-text-primary ring-1 ring-black/10 dark:ring-white/10'
@@ -496,11 +699,11 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
             {levelMode === 'pro' && profile.kind === 'boxing' && (
               <div className="space-y-2.5 pt-2 border-t border-black/10 dark:border-white/10">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider">
+                  <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider truncate">
                     Asaltos rápidos (+1 min descanso)
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-0.5 touch-pan-x">
                   {(profile.roundPresets || []).map((preset) => {
                     const isSelected = boxingRounds === String(preset.rounds) && boxingRoundMin === String(preset.roundMin);
                     return (
@@ -508,7 +711,7 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
                         key={preset.id}
                         type="button"
                         onClick={() => handleApplyBoxingPreset(preset)}
-                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap ${
+                        className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 ${
                           isSelected
                             ? 'bg-accent text-accent-contrast'
                             : 'bg-bg-primary text-text-secondary hover:text-text-primary ring-1 ring-black/10 dark:ring-white/10'
@@ -551,13 +754,13 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
                 <span className="block text-[11px] font-bold text-text-secondary uppercase tracking-wider">
                   Bloque / Estructura
                 </span>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-0.5 touch-pan-x">
                   {profile.proBlocks.map((block) => (
                     <button
                       key={block}
                       type="button"
                       onClick={() => setSessionBlock((prev) => (prev === block ? '' : block))}
-                      className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap ${
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 ${
                         sessionBlock === block
                           ? 'bg-accent text-accent-contrast'
                           : 'bg-bg-primary text-text-secondary hover:text-text-primary ring-1 ring-black/10 dark:ring-white/10'
@@ -668,6 +871,26 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
             </div>
           </div>
 
+          {/* APUNTE CORTO DE CLASE / TÉCNICA (1 LÍNEA) */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2 px-1">
+              <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider truncate">
+                Apunte rápido (opcional)
+              </span>
+              <span className="text-[10px] font-semibold text-text-muted shrink-0">
+                {userNote.length}/120
+              </span>
+            </div>
+            <input
+              type="text"
+              maxLength={120}
+              placeholder={getSessionNotePlaceholder(profile.kind, activityId)}
+              value={userNote}
+              onChange={(e) => setUserNote(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-primary placeholder:text-text-muted outline-none focus:ring-2 focus:ring-accent"
+            />
+          </div>
+
           {/* SECCIÓN QUEMA DE CALORÍAS (ESTIMADA O RELOJ) */}
           <div className="bg-black/5 dark:bg-white/5 rounded-[24px] p-4 sm:p-5 ring-1 ring-black/5 dark:ring-white/10 space-y-3 shadow-inner">
             <div className="flex items-center justify-between gap-2">
@@ -713,7 +936,9 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
               </div>
             </div>
             <p className="text-[11px] text-text-muted">
-              Déjalo vacío para guardar la estimación automática ({estimatedCalories} kcal) o introduce el dato exacto de tu reloj.
+              {sessionContext === 'watch'
+                ? 'Copia aquí las kcal totales que marcó tu reloj (Apple Watch, Garmin, etc.) para guardarlo exacto.'
+                : `Déjalo vacío para guardar la estimación automática (${estimatedCalories} kcal) o introduce el dato exacto de tu reloj.`}
             </p>
           </div>
         </div>
@@ -740,6 +965,16 @@ const ConfigModal = ({ activity, currentWeight, onClose, onSave, onStartGPS, onN
 
       </GlassCard>
       </div>
+      {timerOpen && (
+        <IndoorLiveTimerModal
+          activity={activity}
+          profileKind={profile.kind}
+          initialBoxingRounds={parseInt(boxingRounds, 10) || 0}
+          initialBoxingMin={parseInt(boxingRoundMin, 10) || 3}
+          onClose={() => setTimerOpen(false)}
+          onFinish={handleTimerFinish}
+        />
+      )}
     </ModalPortal>
   );
 };
@@ -757,6 +992,8 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
   })));
 
   const [selectedActivity, setSelectedActivity] = useState(null);
+  const [selectedPrefill, setSelectedPrefill] = useState(null);
+  const [repeatingId, setRepeatingId] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [intensityFilter, setIntensityFilter] = useState('all');
   const [appPopularity, setAppPopularity] = useState(() => {
@@ -797,6 +1034,22 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
     [appPopularity, workoutLog]
   );
 
+  const { lastSessionByActivityId, quickRepeatSessions } = useMemo(() => {
+    const byId = new Map();
+    const normalized = (Array.isArray(workoutLog) ? workoutLog : [])
+      .filter(isCardioWorkoutLog)
+      .map(normalizeCardioWorkout)
+      .sort((a, b) => b.date.getTime() - a.date.getTime());
+    normalized.forEach((s) => {
+      if (!s.activityId || !s.activity) return;
+      if (!byId.has(s.activityId)) byId.set(s.activityId, s);
+    });
+    const quick = Array.from(byId.values())
+      .filter((s) => !s.activity?.hasGPS)
+      .slice(0, 4);
+    return { lastSessionByActivityId: byId, quickRepeatSessions: quick };
+  }, [workoutLog]);
+
   const isFiltering = Boolean(searchTerm.trim()) || intensityFilter !== 'all';
 
   const filteredActivities = useMemo(() => {
@@ -820,7 +1073,17 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
   }, []);
 
   const handleSaveSession = useCallback(async (activity, duration, calories, extras = {}) => {
+    const contextLabel =
+      extras.sessionContext === 'coach'
+        ? 'Con profesor'
+        : extras.sessionContext === 'solo'
+        ? 'Por mi cuenta'
+        : extras.sessionContext === 'watch'
+        ? 'Con reloj'
+        : '';
+
     const detailParts = [];
+    if (contextLabel) detailParts.push(`Modalidad: ${contextLabel}`);
     if (extras.distanceKm > 0) detailParts.push(`Distancia: ${extras.distanceKm} km`);
     if (extras.meters > 0) {
       if (extras.laps > 0 && extras.poolLength > 0) {
@@ -842,6 +1105,8 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
     if (extras.intervalRounds > 0) detailParts.push(`Rondas: ${extras.intervalRounds}`);
     if (extras.rpe > 0) detailParts.push(`Esfuerzo ${extras.rpe}/10`);
     if (extras.isCustomCalories) detailParts.push('Calorías de reloj/manual');
+    const safeUserNote = String(extras.userNote || '').replace(/\s+/g, ' ').replace(/\./g, ',').trim();
+    if (safeUserNote) detailParts.push(`Apunte: ${safeUserNote}`);
 
     const noteSuffix = detailParts.length > 0 ? ` ${detailParts.join(' · ')}.` : '';
     const payload = {
@@ -865,6 +1130,7 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
         }
 
         setSelectedActivity(null);
+        setSelectedPrefill(null);
         handleGoBack();
       } else {
         addToast(result.message, 'error');
@@ -874,6 +1140,33 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
       addToast('Error al guardar la sesión', 'error');
     }
   }, [fetchInitialData, addToast, logWorkout]);
+
+  const handleQuickRepeat = useCallback(async (session) => {
+    if (!session?.activity || repeatingId) return;
+    setRepeatingId(session.id);
+    const durMin = Math.max(1, session.durationMinutes || 30);
+    const estCal = Math.round(session.activity.mets * currentWeight * (durMin / 60));
+    const cal = session.calories > 0 ? session.calories : estCal;
+    try {
+      await handleSaveSession(session.activity, durMin, cal, {
+        distanceKm: session.activityId === 'swimming' || session.activityId === 'rowing' ? 0 : session.distanceKm || 0,
+        meters: session.activityId === 'swimming' || session.activityId === 'rowing' ? session.distanceMeters || 0 : 0,
+        laps: session.laps || 0,
+        poolLength: session.poolLength || 0,
+        rpe: session.rpe || 0,
+        levelMode: session.boxingRounds > 0 || session.intervalRounds > 0 ? 'pro' : 'hobby',
+        sessionContext: session.sessionContext || 'coach',
+        sessionFocus: session.sessionFocus || '',
+        sessionBlock: session.sessionBlock || '',
+        boxingRounds: session.boxingRounds || 0,
+        boxingRoundMin: session.boxingRoundMin || 0,
+        intervalRounds: session.intervalRounds || 0,
+        userNote: session.userNote || '',
+      });
+    } finally {
+      setRepeatingId('');
+    }
+  }, [repeatingId, currentWeight, handleSaveSession]);
 
   const handleStartGPS = useCallback((activity) => {
     if (setView) {
@@ -914,7 +1207,10 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
     <GlassCard
       key={activity.id}
       className="glass p-0 overflow-hidden rounded-[26px] border-none ring-1 ring-black/5 dark:ring-white/10 hover:shadow-lg transition-all cursor-pointer group hover:-translate-y-1 flex flex-col"
-      onClick={() => setSelectedActivity(activity)}
+      onClick={() => {
+        setSelectedPrefill(null);
+        setSelectedActivity(activity);
+      }}
     >
       <div className="relative h-36 w-full overflow-hidden bg-black/15">
         {activity.image && (
@@ -1018,6 +1314,55 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
         )}
       </div>
 
+      {/* Barra 1-línea Repetir Clases / Sesiones en 1 toque */}
+      {quickRepeatSessions.length > 0 && (
+        <div className="mb-5">
+          <div className="flex items-center justify-between gap-2 mb-2 px-1">
+            <span className="text-[11px] font-black uppercase tracking-wider text-text-secondary flex items-center gap-1.5 whitespace-nowrap">
+              <Zap size={13} className="text-accent shrink-0" /> Repetir clase o sesión en 1 toque
+            </span>
+          </div>
+          <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar py-1 touch-pan-x">
+            {quickRepeatSessions.map((session) => {
+              const ActIcon = session.activity.icon;
+              const isBusy = repeatingId === session.id;
+              return (
+                <div
+                  key={session.id}
+                  className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1.5 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 shrink-0 whitespace-nowrap"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedPrefill(session);
+                      setSelectedActivity(session.activity);
+                    }}
+                    className="inline-flex items-center gap-2 text-left min-w-0 hover:text-accent transition-colors"
+                  >
+                    <ActIcon size={14} className={`${session.activity.color} shrink-0`} />
+                    <span className="text-xs font-extrabold text-text-primary whitespace-nowrap">
+                      {session.activity.name}
+                    </span>
+                    <span className="text-[11px] font-bold text-text-secondary whitespace-nowrap">
+                      · {session.distanceMeters > 0 ? `${session.distanceMeters}m` : `${session.durationMinutes}m`}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(repeatingId)}
+                    onClick={() => handleQuickRepeat(session)}
+                    className="px-2.5 py-1 rounded-xl bg-accent text-accent-contrast text-[11px] font-black flex items-center gap-1 whitespace-nowrap shrink-0 hover:opacity-90 disabled:opacity-50"
+                  >
+                    {isBusy ? <Spinner size={12} color="white" /> : <Zap size={11} className="fill-current shrink-0" />}
+                    <span>1 toque</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Buscador y Filtros */}
       <div id="tutorial-cardio-search" className="mb-8 flex flex-col sm:flex-row gap-5 sm:items-center">
         <div className="relative flex-1 max-w-md">
@@ -1091,9 +1436,15 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
 
       {selectedActivity && (
         <ConfigModal
+          key={`${selectedActivity.id}-${selectedPrefill?.id || 'fresh'}`}
           activity={selectedActivity}
           currentWeight={currentWeight}
-          onClose={() => setSelectedActivity(null)}
+          lastSession={lastSessionByActivityId.get(selectedActivity.id) || null}
+          initialPrefill={selectedPrefill}
+          onClose={() => {
+            setSelectedActivity(null);
+            setSelectedPrefill(null);
+          }}
           onSave={handleSaveSession}
           onStartGPS={handleStartGPS}
           onNotify={addToast}

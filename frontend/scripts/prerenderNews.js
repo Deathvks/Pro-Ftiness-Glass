@@ -899,6 +899,24 @@ async function main() {
     const matchingRoutines = PUBLIC_ROUTINES.filter((r) =>
       r.schedule.some((d) => d.exercises.some((item) => item.slug === ex.slug))
     );
+    const relatedExercises = (ex.relatedSlugs || [])
+      .map((relSlug) => findExerciseBySlug(relSlug))
+      .filter(Boolean);
+    const faqItems = [
+      {
+        q: `¿Cuántas repeticiones y series hacer en ${ex.shortName}?`,
+        a: `Para estimular el grupo muscular principal (${ex.muscleGroup}) con sobrecarga progresiva, trabaja habitualmente en un rango de ${ex.idealReps}, dejando entre 1 y 2 repeticiones en recámara (RIR 1-2) y descansando ${ex.restTime} entre series.`,
+      },
+      {
+        q: `¿Qué músculos secundarios intervienen al hacer ${ex.shortName}?`,
+        a: `Además de solicitar ${ex.muscleGroup}, ${ex.shortName} activa como sinergistas ${ex.secondaryMuscles} utilizando ${ex.equipment}.`,
+      },
+      {
+        q: `¿Cómo evitar lesiones o pérdida de estímulo en ${ex.shortName}?`,
+        a: `${ex.commonMistake} Registra tus cargas y repeticiones en cada sesión para consolidar el progreso técnico antes de subir el peso.`,
+      },
+    ];
+
     const exBody = `
   <article style="padding: 3rem 1.5rem; max-width: 860px; margin: 0 auto; color: #f8fafc; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.75;">
     <nav style="margin-bottom: 1.5rem;">
@@ -925,6 +943,11 @@ async function main() {
       <h2 style="font-size: 1.1rem; font-weight: 800; color: #f87171; margin: 0 0 0.5rem;">Error común a evitar</h2>
       <p style="margin: 0; color: #cbd5e1;">${escapeHtml(ex.commonMistake)}</p>
     </section>
+    <section style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 1.25rem; padding: 1.25rem; margin-bottom: 1.5rem;">
+      <h2 style="font-size: 1.25rem; font-weight: 800; margin: 0 0 0.75rem;">Preguntas frecuentes sobre ${escapeHtml(ex.shortName)}</h2>
+      ${faqItems.map((item) => `<h3 style="font-size: 1.05rem; font-weight: 800; color: #38bdf8; margin: 0.75rem 0 0.25rem;">${escapeHtml(item.q)}</h3><p style="margin: 0 0 0.5rem; color: #cbd5e1;">${escapeHtml(item.a)}</p>`).join('\n      ')}
+    </section>
+    ${relatedExercises.length > 0 ? `<section style="margin-bottom: 1.5rem;"><h2 style="font-size: 1.25rem; font-weight: 800;">Ejercicios relacionados para ${escapeHtml(ex.muscleGroup)} y sinergistas</h2><ul>${relatedExercises.map((rel) => `<li><a href="/ejercicios/${rel.slug}" style="color: #38bdf8; font-weight: 700;">${escapeHtml(rel.name)}</a> (${escapeHtml(rel.muscleGroup)})</li>`).join('')}</ul></section>` : ''}
     ${matchingRoutines.length > 0 ? `<section><h2 style="font-size: 1.25rem; font-weight: 800;">Rutinas que incluyen ${escapeHtml(ex.shortName)}</h2><ul>${matchingRoutines.map((r) => `<li><a href="/rutinas/${r.slug}" style="color: #a855f7; font-weight: 700;">${escapeHtml(r.name)}</a></li>`).join('')}</ul></section>` : ''}
   </article>`;
     const exJsonLd = {
@@ -945,6 +968,14 @@ async function main() {
           description: ex.seoDescription,
           supply: [{ '@type': 'HowToSupply', name: ex.equipment }],
           step: ex.technique.map((text, idx) => ({ '@type': 'HowToStep', position: idx + 1, text })),
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: faqItems.map((item) => ({
+            '@type': 'Question',
+            name: item.q,
+            acceptedAnswer: { '@type': 'Answer', text: item.a },
+          })),
         },
         {
           '@type': 'BreadcrumbList',

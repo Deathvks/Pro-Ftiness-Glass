@@ -81,6 +81,12 @@ export default function CardioShareModal({ session, onClose }) {
       ? 'Ritmo /100m'
       : session.paceSecPerKm > 0
       ? 'Ritmo medio'
+      : session.boxingRounds > 0
+      ? 'Asaltos'
+      : session.intervalRounds > 0
+      ? 'Rondas'
+      : session.sessionFocus
+      ? 'Enfoque'
       : session.rpe > 0
       ? 'Esfuerzo'
       : 'Calorías';
@@ -92,9 +98,21 @@ export default function CardioShareModal({ session, onClose }) {
       ? session.swimPaceLabel || '—'
       : session.paceSecPerKm > 0
       ? session.paceLabel
+      : session.boxingRounds > 0
+      ? `${session.boxingRounds}×${session.boxingRoundMin || 3} min`
+      : session.intervalRounds > 0
+      ? `${session.intervalRounds} rondas`
+      : session.sessionFocus
+      ? session.sessionFocus
       : session.rpe > 0
       ? `${session.rpe}/10`
       : `${session.calories} kcal`;
+
+  const thirdStatLabel = primaryStatLabel === 'Duración' ? 'Calorías' : 'Tiempo';
+  const thirdStatValue =
+    primaryStatLabel === 'Duración'
+      ? `${session.calories} kcal`
+      : formatDurationShort(session.durationSeconds);
 
   const generatePngBlob = async () => {
     if (!cardRef.current) throw new Error('No se encontró la tarjeta');
@@ -239,9 +257,33 @@ export default function CardioShareModal({ session, onClose }) {
                   </svg>
                 </div>
               ) : (
-                <div className="my-4 rounded-2xl bg-white/[0.04] border border-white/10 py-6 px-4 text-center">
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-white/50">{primaryStatLabel}</p>
-                  <p className="text-4xl font-black text-emerald-400 mt-1 tracking-tight">{primaryStatValue}</p>
+                <div className="my-4 rounded-2xl bg-white/[0.04] border border-white/10 py-5 px-4 text-center space-y-2">
+                  <div className="flex items-center justify-center gap-1.5">
+                    {session.sessionContextLabel && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[9px] font-black uppercase tracking-wider whitespace-nowrap">
+                        {session.sessionContextLabel}
+                      </span>
+                    )}
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-white/50 whitespace-nowrap">
+                      {primaryStatLabel}
+                    </span>
+                  </div>
+                  <p className="text-4xl font-black text-emerald-400 tracking-tight">{primaryStatValue}</p>
+                  {session.summaryBadges?.length > 0 && (
+                    <div className="flex items-center justify-center gap-1.5 overflow-hidden pt-1">
+                      {session.summaryBadges.slice(0, 3).map((b, i) => (
+                        <span
+                          key={i}
+                          className="px-2 py-0.5 rounded-full bg-white/10 text-[9px] font-extrabold text-white/80 whitespace-nowrap truncate max-w-[110px]"
+                        >
+                          {b}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {session.userNote && (
+                    <p className="text-[11px] font-medium text-white/70 truncate px-2">“{session.userNote}”</p>
+                  )}
                 </div>
               )}
 
@@ -255,8 +297,8 @@ export default function CardioShareModal({ session, onClose }) {
                   <p className="text-sm font-black text-emerald-400 mt-0.5 truncate">{secondaryStatValue}</p>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[9px] font-bold uppercase tracking-wider text-white/55 truncate">Tiempo</p>
-                  <p className="text-sm font-black text-white mt-0.5 truncate">{formatDurationShort(session.durationSeconds)}</p>
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-white/55 truncate">{thirdStatLabel}</p>
+                  <p className="text-sm font-black text-white mt-0.5 truncate">{thirdStatValue}</p>
                 </div>
               </div>
             </div>

@@ -37,6 +37,60 @@ if (typeof window !== 'undefined') {
  * Emite un doble pitido suave, deportivo y limpio usando la Web Audio API.
  * Cero dependencias de archivos de audio externos (0 KB de peso, sin latencia).
  */
+export const playBoxingBellSound = () => {
+  try {
+    const isSoundEnabled = useAppStore.getState().restSoundEnabled ?? true;
+    if (!isSoundEnabled) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const ring = (startAt) => {
+      [880, 1318.5, 1760].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, startAt);
+        gain.gain.setValueAtTime(0.001, startAt);
+        gain.gain.exponentialRampToValueAtTime(0.22 / (idx + 1), startAt + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startAt);
+        osc.stop(startAt + 0.46);
+      });
+    };
+
+    const now = ctx.currentTime;
+    ring(now);
+    ring(now + 0.22);
+  } catch (e) {
+    console.warn('Error al reproducir campana:', e);
+  }
+};
+
+export const playIntervalCueSound = (kind = 'warn') => {
+  try {
+    const isSoundEnabled = useAppStore.getState().restSoundEnabled ?? true;
+    if (!isSoundEnabled) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(kind === 'rest' ? 523.25 : 659.25, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.18, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  } catch (e) {
+    console.warn('Error al reproducir tono de intervalo:', e);
+  }
+};
+
 export const playRestTimerCompleteSound = () => {
   try {
     const isSoundEnabled = useAppStore.getState().restSoundEnabled ?? true;
