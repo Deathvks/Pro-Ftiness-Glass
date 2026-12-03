@@ -39,6 +39,11 @@ BugReport.init({
         type: DataTypes.STRING(32),
         defaultValue: 'open'
     },
+    priority: {
+        type: DataTypes.STRING(16),
+        allowNull: false,
+        defaultValue: 'medium'
+    },
     adminNote: {
         type: DataTypes.TEXT,
         allowNull: true,

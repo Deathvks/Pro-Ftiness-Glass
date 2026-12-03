@@ -400,6 +400,10 @@ const isProductionDB = process.env.NODE_ENV === 'production' || !!process.env.MY
         await db.sequelize.query(`ALTER TABLE \`${bugReportTable}\` ADD COLUMN resolved_at DATETIME NULL`).catch(() => {});
         console.log(`Columna resolved_at añadida a ${bugReportTable}.`);
       }
+      if (bugColNames.length > 0 && !bugColNames.includes('priority')) {
+        await db.sequelize.query(`ALTER TABLE \`${bugReportTable}\` ADD COLUMN priority VARCHAR(16) NOT NULL DEFAULT 'medium'`).catch(() => {});
+        console.log(`Columna priority añadida a ${bugReportTable}.`);
+      }
     } catch (schemaErr) {
       console.warn('Verificación defensiva de esquema en users:', schemaErr.message);
     }

@@ -1,8 +1,8 @@
 {
-  "version": "7.19.22",
-  "releaseNotes": "Actualización v7.19.22: Ajustes responsive en gestión y seguimiento de reportes.",
+  "version": "7.19.23",
+  "releaseNotes": "Actualización v7.19.23: Mejoras en el seguimiento de fallos y organización del sistema de reportes.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.22)",
+    "title": "Novedades Pro Fitness Glass (v7.19.23)",
     "subtitle": "Tus últimas rutas GPS en el panel, modos Hobby y Pro por deporte, y respuestas directas cuando envías un reporte.",
     "features": [
       {

@@ -282,13 +282,28 @@ export function parseReportTelemetry(rawDeviceInfo) {
 }
 
 /**
+ * Clasifica la plataforma origen del reporte en un bucket unificado para filtrado ('web' | 'android' | 'ios' | 'unknown').
+ */
+export function detectReportPlatformBucket(rawDeviceInfo) {
+  const telemetry = parseReportTelemetry(rawDeviceInfo);
+  if (!telemetry) return 'unknown';
+  const rawRuntime = String(telemetry.raw?.runtime || '').toLowerCase();
+  const rawPlatform = String(telemetry.raw?.platform || '').toLowerCase();
+  const ua = String(telemetry.userAgent || '').toLowerCase();
+  const combined = `${rawRuntime} ${rawPlatform} ${ua}`;
+  if (/android|capacitor-android|expo-android/.test(combined)) return 'android';
+  if (/ios|iphone|ipad|ipod|capacitor-ios|expo-ios/.test(combined)) return 'ios';
+  return 'web';
+}
+
+/**
  * Construye una ficha de texto lista para copiar al portapapeles al depurar un reporte.
  */
 export function buildReportDebugDump(report, categoryLabels = {}) {
   const telemetry = parseReportTelemetry(report?.deviceInfo);
   const category = categoryLabels[report?.category] || report?.category || 'Reporte';
   const lines = [
-    `[Reporte #${report?.id ?? '?'}] ${category} (${report?.status || 'open'})`,
+    `[Reporte #${report?.id ?? '?'}] ${category} (${report?.status || 'open'}${report?.priority ? ` · ${report.priority}` : ''})`,
     `Asunto: ${report?.subject || 'Sin asunto'}`,
     `Autor: @${report?.username || 'Anónimo'}${report?.email ? ` (${report.email})` : ''}`,
     `Fecha: ${report?.created_at || 'Desconocida'}`,

@@ -30,11 +30,11 @@ export const getBugReports = async () => {
     return await apiClient('/admin/reports');
 };
 
-// Actualizar estado y respuesta al usuario de un reporte (Admin)
-export const updateBugReportStatus = async (id, { status, adminNote, notifyUser = true }) => {
+// Actualizar estado, prioridad y respuesta al usuario de un reporte (Admin)
+export const updateBugReportStatus = async (id, { status, priority, adminNote, notifyUser = true }) => {
     return await apiClient(`/admin/reports/${id}`, {
         method: 'PATCH',
-        body: { status, adminNote, notifyUser },
+        body: { status, priority, adminNote, notifyUser },
         queueWhenOffline: false
     });
 };

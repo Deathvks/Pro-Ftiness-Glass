@@ -23,7 +23,12 @@ import ImageCropModal, { getCroppedImg } from '../components/ImageCropModal';
 
 import { getAllUsers, updateUser, deleteUser, createUser, freeServerMemory, getSystemStats, updateTrainerProfileImage, deleteTrainerProfileImage } from '../services/adminService';
 import { getBugReports, updateBugReportStatus, deleteBugReport } from '../services/reportService';
-import { parseReportTelemetry, buildReportDebugDump, copyTextToClipboard } from '../utils/reportTelemetry';
+import {
+  parseReportTelemetry,
+  buildReportDebugDump,
+  copyTextToClipboard,
+  detectReportPlatformBucket
+} from '../utils/reportTelemetry';
 import { useToast } from '../hooks/useToast';
 import useAppStore from '../store/useAppStore';
 import apiClient, { API_BASE_URL } from '../services/apiClient';
@@ -124,8 +129,44 @@ const REPORT_CATEGORY_LABELS = {
   account: 'Cuenta',
   content: 'Datos',
   feature: 'Mejora',
+  suggestion: 'Sugerencia',
+  performance: 'Rendimiento',
   other: 'Otro'
 };
+
+const REPORT_PRIORITY_META = {
+  critical: {
+    label: 'Crítica',
+    rank: 4,
+    badgeClass: 'bg-red-500 text-white ring-red-500/40 shadow-sm',
+  },
+  high: {
+    label: 'Alta',
+    rank: 3,
+    badgeClass: 'bg-amber-500/20 text-amber-600 dark:text-amber-400 ring-amber-500/35',
+  },
+  medium: {
+    label: 'Media',
+    rank: 2,
+    badgeClass: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 ring-sky-500/30',
+  },
+  low: {
+    label: 'Baja',
+    rank: 1,
+    badgeClass: 'bg-black/5 dark:bg-white/5 text-text-muted ring-black/10 dark:ring-white/10',
+  },
+};
+
+const getReportPriority = (report) => {
+  if (report?.priority && REPORT_PRIORITY_META[report.priority]) return report.priority;
+  const cat = String(report?.category || '').toLowerCase().trim();
+  if (['bug', 'account', 'performance'].includes(cat)) return 'high';
+  if (['feature', 'suggestion', 'other'].includes(cat)) return 'low';
+  return 'medium';
+};
+
+const normalizeReportSearch = (value) =>
+  String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 const REPORT_STATUS_META = {
   open: {
@@ -168,6 +209,7 @@ const ReportManageModal = ({ report, isSaving, onSave, onCancel }) => {
     ? 'resolved'
     : (report?.status || 'resolved');
   const [status, setStatus] = useState(initialStatus);
+  const [priority, setPriority] = useState(() => getReportPriority(report));
   const [adminNote, setAdminNote] = useState(report?.adminNote || '');
   const [notifyUser, setNotifyUser] = useState(true);
 
@@ -239,6 +281,32 @@ const ReportManageModal = ({ report, isSaving, onSave, onCancel }) => {
           </div>
 
           <div className="space-y-2">
+            <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary">
+              Prioridad
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {['low', 'medium', 'high', 'critical'].map((prioId) => {
+                const prioMeta = REPORT_PRIORITY_META[prioId];
+                const active = priority === prioId;
+                return (
+                  <button
+                    key={prioId}
+                    type="button"
+                    onClick={() => setPriority(prioId)}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold ring-1 transition-all ${
+                      active
+                        ? 'bg-accent text-accent-contrast ring-accent shadow-sm'
+                        : 'bg-black/5 dark:bg-white/5 text-text-secondary ring-black/5 dark:ring-white/10 hover:text-text-primary'
+                    }`}
+                  >
+                    {prioMeta.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <label className="text-xs font-bold uppercase tracking-wider text-text-secondary">
                 Respuesta al usuario (opcional)
@@ -295,7 +363,7 @@ const ReportManageModal = ({ report, isSaving, onSave, onCancel }) => {
             <button
               type="button"
               disabled={isSaving}
-              onClick={() => onSave({ status, adminNote, notifyUser: willNotify && notifyUser })}
+              onClick={() => onSave({ status, priority, adminNote, notifyUser: willNotify && notifyUser })}
               className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-accent text-accent-contrast font-bold text-sm hover:brightness-110 transition-all active:scale-95 disabled:opacity-60"
             >
               {isSaving ? <Spinner size={16} /> : <Send size={15} />}
@@ -688,6 +756,11 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
   const [reportStatusFilter, setReportStatusFilter] = useState(() =>
     readStoredAdminPref('admin_report_status_filter', 'pending', ['pending', 'open', 'in_progress', 'resolved', 'dismissed', 'all'])
   );
+  const [reportCategoryFilter, setReportCategoryFilter] = useState('all');
+  const [reportPriorityFilter, setReportPriorityFilter] = useState('all');
+  const [reportPlatformFilter, setReportPlatformFilter] = useState('all');
+  const [reportSortBy, setReportSortBy] = useState('newest');
+  const [reportSearchQuery, setReportSearchQuery] = useState('');
   const REPORTS_PER_PAGE = 20;
 
   const [reports, setReports] = useState([]);
@@ -993,14 +1066,15 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
     }
   };
 
-  const handleUpdateReportStatus = async ({ status, adminNote, notifyUser }) => {
+  const handleUpdateReportStatus = async ({ status, priority, adminNote, notifyUser }) => {
     if (!reportToManage) return;
     setIsUpdating(true);
     try {
-      const res = await updateBugReportStatus(reportToManage.id, { status, adminNote, notifyUser });
+      const res = await updateBugReportStatus(reportToManage.id, { status, priority, adminNote, notifyUser });
       const updated = res?.report || {
         ...reportToManage,
         status,
+        priority: priority || getReportPriority(reportToManage),
         adminNote: String(adminNote || '').trim(),
         resolvedAt: ['resolved', 'dismissed'].includes(status) ? new Date().toISOString() : null,
       };
@@ -1164,22 +1238,93 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
   }, [users, sortBy, searchQuery, roleFilter, platformFilter, versionFilter, levelFilter, funnelStageFilter, funnelRange, consentFilter, christmasFilter]);
 
   const reportStatusCounts = useMemo(() => {
-    const counts = { open: 0, in_progress: 0, resolved: 0, dismissed: 0, pending: 0, all: reports.length };
+    const counts = { open: 0, in_progress: 0, resolved: 0, dismissed: 0, pending: 0, urgentPending: 0, all: reports.length };
     reports.forEach((r) => {
       const st = r?.status || 'open';
+      const prio = getReportPriority(r);
       if (counts[st] !== undefined) counts[st] += 1;
-      if (st === 'open' || st === 'in_progress') counts.pending += 1;
+      if (st === 'open' || st === 'in_progress') {
+        counts.pending += 1;
+        if (prio === 'high' || prio === 'critical') counts.urgentPending += 1;
+      }
     });
     return counts;
   }, [reports]);
 
+  const hasActiveReportFilters = Boolean(
+    reportSearchQuery.trim()
+    || reportCategoryFilter !== 'all'
+    || reportPriorityFilter !== 'all'
+    || reportPlatformFilter !== 'all'
+    || reportSortBy !== 'newest'
+  );
+
+  const resetReportFilters = () => {
+    setReportSearchQuery('');
+    setReportCategoryFilter('all');
+    setReportPriorityFilter('all');
+    setReportPlatformFilter('all');
+    setReportSortBy('newest');
+    setReportPage(1);
+  };
+
   const filteredReports = useMemo(() => {
-    if (reportStatusFilter === 'all') return reports;
-    if (reportStatusFilter === 'pending') {
-      return reports.filter(r => !r?.status || r.status === 'open' || r.status === 'in_progress');
-    }
-    return reports.filter(r => (r?.status || 'open') === reportStatusFilter);
-  }, [reports, reportStatusFilter]);
+    const needle = normalizeReportSearch(reportSearchQuery.trim());
+    const list = reports.filter((r) => {
+      const st = r?.status || 'open';
+      if (reportStatusFilter === 'pending') {
+        if (st !== 'open' && st !== 'in_progress') return false;
+      } else if (reportStatusFilter !== 'all' && st !== reportStatusFilter) {
+        return false;
+      }
+
+      if (reportCategoryFilter !== 'all' && (r?.category || 'other') !== reportCategoryFilter) {
+        return false;
+      }
+
+      const prio = getReportPriority(r);
+      if (reportPriorityFilter === 'urgent') {
+        if (prio !== 'high' && prio !== 'critical') return false;
+      } else if (reportPriorityFilter !== 'all' && prio !== reportPriorityFilter) {
+        return false;
+      }
+
+      if (reportPlatformFilter !== 'all') {
+        const bucket = detectReportPlatformBucket(r?.deviceInfo);
+        if (bucket !== reportPlatformFilter) return false;
+      }
+
+      if (needle) {
+        const telemetry = parseReportTelemetry(r?.deviceInfo);
+        const haystack = normalizeReportSearch([
+          `#${r?.id ?? ''}`,
+          r?.subject,
+          r?.description,
+          r?.username,
+          r?.email,
+          r?.adminNote,
+          telemetry?.routeLabel,
+          telemetry?.appVersion,
+          telemetry?.runtimeLabel,
+          telemetry?.osLabel,
+        ].filter(Boolean).join(' '));
+        if (!haystack.includes(needle)) return false;
+      }
+
+      return true;
+    });
+
+    return [...list].sort((a, b) => {
+      if (reportSortBy === 'priority_desc') {
+        const rankA = REPORT_PRIORITY_META[getReportPriority(a)]?.rank || 2;
+        const rankB = REPORT_PRIORITY_META[getReportPriority(b)]?.rank || 2;
+        if (rankB !== rankA) return rankB - rankA;
+      }
+      const timeA = getTime(a?.created_at);
+      const timeB = getTime(b?.created_at);
+      return reportSortBy === 'oldest' ? timeA - timeB : timeB - timeA;
+    });
+  }, [reports, reportStatusFilter, reportCategoryFilter, reportPriorityFilter, reportPlatformFilter, reportSearchQuery, reportSortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filteredReports.length / REPORTS_PER_PAGE));
   const currentReports = useMemo(() => {
@@ -2451,6 +2596,174 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
               </button>
             </div>
 
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5 text-left">
+              <button
+                type="button"
+                onClick={() => {
+                  setReportStatusFilter('pending');
+                  setReportPriorityFilter('all');
+                  setReportPage(1);
+                }}
+                className={`rounded-[20px] p-4 ring-1 transition-all text-left active:scale-[0.99] ${
+                  reportStatusFilter === 'pending' && reportPriorityFilter === 'all'
+                    ? 'bg-accent/15 ring-accent/40'
+                    : 'bg-black/5 dark:bg-white/5 ring-black/5 dark:ring-white/10 hover:bg-black/10 dark:hover:bg-white/10'
+                }`}
+              >
+                <div className="text-[11px] font-bold uppercase tracking-wider text-text-secondary">Pendientes</div>
+                <div className="text-2xl font-black text-text-primary mt-1">{reportStatusCounts.pending}</div>
+                <div className="text-[11px] text-text-muted mt-0.5">{reportStatusCounts.open} sin revisar</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setReportStatusFilter('in_progress');
+                  setReportPriorityFilter('all');
+                  setReportPage(1);
+                }}
+                className={`rounded-[20px] p-4 ring-1 transition-all text-left active:scale-[0.99] ${
+                  reportStatusFilter === 'in_progress'
+                    ? 'bg-amber-500/15 ring-amber-500/40'
+                    : 'bg-black/5 dark:bg-white/5 ring-black/5 dark:ring-white/10 hover:bg-black/10 dark:hover:bg-white/10'
+                }`}
+              >
+                <div className="text-[11px] font-bold uppercase tracking-wider text-text-secondary">En revisión</div>
+                <div className="text-2xl font-black text-amber-500 mt-1">{reportStatusCounts.in_progress}</div>
+                <div className="text-[11px] text-text-muted mt-0.5">En seguimiento</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setReportStatusFilter('pending');
+                  setReportPriorityFilter('urgent');
+                  setReportPage(1);
+                }}
+                className={`rounded-[20px] p-4 ring-1 transition-all text-left active:scale-[0.99] ${
+                  reportPriorityFilter === 'urgent'
+                    ? 'bg-red-500/15 ring-red-500/40'
+                    : 'bg-black/5 dark:bg-white/5 ring-black/5 dark:ring-white/10 hover:bg-black/10 dark:hover:bg-white/10'
+                }`}
+              >
+                <div className="text-[11px] font-bold uppercase tracking-wider text-text-secondary">Alta / Crítica</div>
+                <div className="text-2xl font-black text-red-500 mt-1">{reportStatusCounts.urgentPending}</div>
+                <div className="text-[11px] text-text-muted mt-0.5">Prioridad urgente</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setReportStatusFilter('resolved');
+                  setReportPriorityFilter('all');
+                  setReportPage(1);
+                }}
+                className={`rounded-[20px] p-4 ring-1 transition-all text-left active:scale-[0.99] ${
+                  reportStatusFilter === 'resolved'
+                    ? 'bg-emerald-500/15 ring-emerald-500/40'
+                    : 'bg-black/5 dark:bg-white/5 ring-black/5 dark:ring-white/10 hover:bg-black/10 dark:hover:bg-white/10'
+                }`}
+              >
+                <div className="text-[11px] font-bold uppercase tracking-wider text-text-secondary">Resueltos</div>
+                <div className="text-2xl font-black text-emerald-500 mt-1">{reportStatusCounts.resolved}</div>
+                <div className="text-[11px] text-text-muted mt-0.5">
+                  {reportStatusCounts.all > 0
+                    ? `${Math.round((reportStatusCounts.resolved / reportStatusCounts.all) * 100)}% del total`
+                    : 'Histórico'}
+                </div>
+              </button>
+            </div>
+
+            <div className="rounded-[22px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 p-3.5 sm:p-4 mb-5 space-y-3 text-left">
+              <div className="relative">
+                <Search className="w-4 h-4 text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={reportSearchQuery}
+                  onChange={(e) => {
+                    setReportSearchQuery(e.target.value);
+                    setReportPage(1);
+                  }}
+                  placeholder="Buscar por #ID, asunto, @usuario, email, vista (/ruta) o versión..."
+                  className="w-full rounded-xl bg-bg-primary/60 ring-1 ring-black/10 dark:ring-white/10 pl-10 pr-9 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent"
+                />
+                {reportSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => { setReportSearchQuery(''); setReportPage(1); }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-text-muted hover:text-text-primary"
+                    title="Limpiar búsqueda"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <CustomSelect
+                  value={reportCategoryFilter}
+                  onChange={(val) => { setReportCategoryFilter(val); setReportPage(1); }}
+                  options={[
+                    { value: 'all', label: 'Todas las categorías' },
+                    { value: 'bug', label: 'Bug técnico' },
+                    { value: 'ui', label: 'Interfaz / Diseño' },
+                    { value: 'account', label: 'Cuenta / Acceso' },
+                    { value: 'content', label: 'Datos / Rutinas' },
+                    { value: 'performance', label: 'Rendimiento' },
+                    { value: 'feature', label: 'Sugerencia / Mejora' },
+                    { value: 'other', label: 'Otros' },
+                  ]}
+                />
+                <CustomSelect
+                  value={reportPriorityFilter}
+                  onChange={(val) => { setReportPriorityFilter(val); setReportPage(1); }}
+                  options={[
+                    { value: 'all', label: 'Cualquier prioridad' },
+                    { value: 'urgent', label: 'Urgentes (Alta + Crítica)' },
+                    { value: 'critical', label: 'Crítica' },
+                    { value: 'high', label: 'Alta' },
+                    { value: 'medium', label: 'Media' },
+                    { value: 'low', label: 'Baja' },
+                  ]}
+                />
+                <CustomSelect
+                  value={reportPlatformFilter}
+                  onChange={(val) => { setReportPlatformFilter(val); setReportPage(1); }}
+                  options={[
+                    { value: 'all', label: 'Todas las plataformas' },
+                    { value: 'web', label: 'Web / PWA' },
+                    { value: 'android', label: 'Android' },
+                    { value: 'ios', label: 'iOS' },
+                  ]}
+                />
+                <CustomSelect
+                  value={reportSortBy}
+                  onChange={(val) => { setReportSortBy(val); setReportPage(1); }}
+                  options={[
+                    { value: 'newest', label: 'Más recientes' },
+                    { value: 'priority_desc', label: 'Mayor prioridad primero' },
+                    { value: 'oldest', label: 'Más antiguos' },
+                  ]}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span className="text-xs font-semibold text-text-muted">
+                  Mostrando <strong className="text-text-primary">{filteredReports.length}</strong> de {reports.length} reportes
+                </span>
+                {hasActiveReportFilters && (
+                  <button
+                    type="button"
+                    onClick={resetReportFilters}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-accent hover:underline"
+                  >
+                    <X size={13} />
+                    Limpiar filtros
+                  </button>
+                )}
+              </div>
+            </div>
+
             <div className="flex flex-wrap gap-2 mb-6">
               {REPORT_STATUS_FILTERS.map((filterItem) => {
                 const active = reportStatusFilter === filterItem.id;
@@ -2495,18 +2808,23 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                   {currentReports.map((report) => {
                     const statusKey = report.status || 'open';
                     const statusMeta = REPORT_STATUS_META[statusKey] || REPORT_STATUS_META.open;
+                    const prioKey = getReportPriority(report);
+                    const prioMeta = REPORT_PRIORITY_META[prioKey] || REPORT_PRIORITY_META.medium;
                     return (
                     <div key={report.id} className="bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 rounded-[24px] p-5 md:p-6 hover:shadow-md transition-all animate-[fade-in_0.3s_ease-out]">
                       <div className="flex flex-col md:flex-row gap-5 justify-between items-start">
                         <div className="w-full flex-1 space-y-4 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2.5">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="px-3 py-1 bg-accent text-accent-contrast ring-1 ring-accent/30 text-[10px] font-black rounded-md uppercase tracking-widest">
                               {REPORT_CATEGORY_LABELS[report.category] || report.category}
                             </span>
                             <span className={`px-2.5 py-1 ring-1 text-[10px] font-black rounded-md uppercase tracking-wider ${statusMeta.badgeClass}`}>
                               {statusMeta.label}
                             </span>
-                            <span className="text-xs font-mono font-medium text-text-muted">{formatDateSafe(report.created_at)}</span>
+                            <span className={`px-2.5 py-1 ring-1 text-[10px] font-black rounded-md uppercase tracking-wider ${prioMeta.badgeClass}`}>
+                              Prioridad {prioMeta.label}
+                            </span>
+                            <span className="text-xs font-mono font-medium text-text-muted">#{report.id} · {formatDateSafe(report.created_at)}</span>
                             <span className="text-xs text-text-primary font-bold bg-black/5 dark:bg-white/5 px-2 py-1 rounded-md">@{report.username || 'Anónimo'}</span>
                           </div>
                           <h3 className="text-xl font-extrabold text-text-primary leading-tight">{report.subject}</h3>

@@ -11,6 +11,14 @@ import { emitToAdmins } from '../services/socketBus.js';
 
 const PENDING_REPORT_STATUSES = ['open', 'in_progress'];
 const VALID_REPORT_STATUSES = ['open', 'in_progress', 'resolved', 'dismissed'];
+const VALID_REPORT_PRIORITIES = ['low', 'medium', 'high', 'critical'];
+
+const getDefaultPriorityForCategory = (category = '') => {
+    const key = String(category).toLowerCase().trim();
+    if (['bug', 'account', 'performance'].includes(key)) return 'high';
+    if (['feature', 'suggestion', 'other'].includes(key)) return 'low';
+    return 'medium';
+};
 
 const formatReportRecord = (r) => ({
     id: r.id,
@@ -21,6 +29,7 @@ const formatReportRecord = (r) => ({
     deviceInfo: r.deviceInfo,
     images: r.images || [],
     status: VALID_REPORT_STATUSES.includes(r.status) ? r.status : 'open',
+    priority: VALID_REPORT_PRIORITIES.includes(r.priority) ? r.priority : getDefaultPriorityForCategory(r.category),
     adminNote: r.adminNote || '',
     resolvedBy: r.resolvedBy || null,
     resolvedAt: r.resolvedAt || null,
@@ -109,6 +118,10 @@ export const createReport = async (req, res) => {
             }
         }
 
+        const initialPriority = VALID_REPORT_PRIORITIES.includes(req.body?.priority)
+            ? req.body.priority
+            : getDefaultPriorityForCategory(category);
+
         const newReport = await BugReport.create({
             user_id: userId,
             category,
@@ -116,7 +129,8 @@ export const createReport = async (req, res) => {
             description,
             deviceInfo,
             images,
-            status: 'open'
+            status: 'open',
+            priority: initialPriority
         });
 
         const total = await countPendingReports().catch(() => null);
@@ -181,30 +195,44 @@ export const getReports = async (req, res) => {
 export const updateReportStatus = async (req, res) => {
     try {
         const { id } = req.params;
-        const nextStatus = typeof req.body?.status === 'string' ? req.body.status.trim() : '';
-        if (!VALID_REPORT_STATUSES.includes(nextStatus)) {
-            return res.status(400).json({ error: 'Estado de reporte no válido.' });
+        const hasStatusInput = typeof req.body?.status === 'string' && req.body.status.trim().length > 0;
+        const hasPriorityInput = typeof req.body?.priority === 'string' && req.body.priority.trim().length > 0;
+        if (!hasStatusInput && !hasPriorityInput) {
+            return res.status(400).json({ error: 'Indica estado o prioridad válida.' });
         }
 
         const report = await BugReport.findByPk(id);
         if (!report) return res.status(404).json({ error: 'Reporte no encontrado' });
 
         const previousStatus = report.status || 'open';
+        const nextStatus = hasStatusInput ? req.body.status.trim() : previousStatus;
+        if (hasStatusInput && !VALID_REPORT_STATUSES.includes(nextStatus)) {
+            return res.status(400).json({ error: 'Estado de reporte no válido.' });
+        }
+
+        const nextPriority = hasPriorityInput
+            ? req.body.priority.trim()
+            : (report.priority || getDefaultPriorityForCategory(report.category));
+        if (hasPriorityInput && !VALID_REPORT_PRIORITIES.includes(nextPriority)) {
+            return res.status(400).json({ error: 'Prioridad de reporte no válida.' });
+        }
+
         const hasAdminNoteInput = typeof req.body?.adminNote === 'string';
         const cleanNote = hasAdminNoteInput
             ? req.body.adminNote.trim().slice(0, 2000)
             : (report.adminNote || '');
-        const shouldNotifyUser = req.body?.notifyUser !== false && ['in_progress', 'resolved', 'dismissed'].includes(nextStatus);
+        const shouldNotifyUser = hasStatusInput && req.body?.notifyUser !== false && ['in_progress', 'resolved', 'dismissed'].includes(nextStatus);
         const actorId = req.user?.userId || req.user?.id || null;
 
         report.status = nextStatus;
+        report.priority = nextPriority;
         if (hasAdminNoteInput) {
             report.adminNote = cleanNote || null;
         }
         if (nextStatus === 'open') {
             report.resolvedBy = null;
             report.resolvedAt = null;
-        } else {
+        } else if (hasStatusInput) {
             report.resolvedBy = actorId;
             report.resolvedAt = ['resolved', 'dismissed'].includes(nextStatus)
                 ? (report.resolvedAt && previousStatus === nextStatus ? report.resolvedAt : new Date())

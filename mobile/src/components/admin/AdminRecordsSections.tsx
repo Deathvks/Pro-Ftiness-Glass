@@ -8,9 +8,9 @@ import { adminWrite } from '@/services/adminService';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { useToastStore } from '@/store/toastStore';
 import useAppStore from '@/store/useAppStore';
-import { buildReportDebugDump, parseReportTelemetry } from '@/utils/reportTelemetry';
+import { buildReportDebugDump, detectReportPlatformBucket, parseReportTelemetry } from '@/utils/reportTelemetry';
 import { AdminButton, AdminCard, AdminChoices, AdminEditor, AdminInput, AdminLoad, AdminMetrics, AdminRecords, AdminText, AdminToggle, adminDate, adminSearch, confirmAdmin, styles, useAdminAction } from './AdminUI';
-import { AdminBadge, AdminIconButton, AdminMeter, AdminSegments, AdminTiles } from './AdminControls';
+import { AdminBadge, AdminIconButton, AdminMeter, AdminSegments, AdminSelect, AdminTiles } from './AdminControls';
 
 const loadReports = () => apiClient('/admin/reports');
 const loadRatings = () => apiClient('/admin/ratings');
@@ -18,13 +18,18 @@ const loadUploads = () => apiClient('/admin/upload-logs');
 const loadServer = () => apiClient('/admin/server-resources');
 
 type ReportStatus = 'open' | 'in_progress' | 'resolved' | 'dismissed';
+type ReportPriority = 'low' | 'medium' | 'high' | 'critical';
 type ReportFilter = 'pending' | ReportStatus | 'all';
+type ReportPriorityFilter = 'all' | 'urgent' | ReportPriority;
+type ReportPlatformFilter = 'all' | 'web' | 'android' | 'ios';
+type ReportSort = 'newest' | 'priority_desc' | 'oldest';
 type Report = {
   id: number;
   subject: string;
   description: string;
   category?: string;
   status?: string;
+  priority?: string;
   adminNote?: string;
   resolvedAt?: string | null;
   resolverUsername?: string;
@@ -40,6 +45,30 @@ const REPORT_STATUS_META: Record<ReportStatus, { label: string; tone: 'danger' |
   in_progress: { label: 'En revisión', tone: 'warning' },
   resolved: { label: 'Resuelto', tone: 'positive' },
   dismissed: { label: 'Descartado', tone: 'neutral' },
+};
+
+const REPORT_PRIORITY_META: Record<ReportPriority, { label: string; rank: number; tone: 'danger' | 'warning' | 'blue' | 'neutral' }> = {
+  critical: { label: 'Crítica', rank: 4, tone: 'danger' },
+  high: { label: 'Alta', rank: 3, tone: 'warning' },
+  medium: { label: 'Media', rank: 2, tone: 'blue' },
+  low: { label: 'Baja', rank: 1, tone: 'neutral' },
+};
+
+const REPORT_PRIORITY_OPTIONS = [
+  ['low', 'Baja'],
+  ['medium', 'Media'],
+  ['high', 'Alta'],
+  ['critical', 'Crítica'],
+] as const;
+
+const getReportPriority = (report: Report): ReportPriority => {
+  if (report.priority && report.priority in REPORT_PRIORITY_META) {
+    return report.priority as ReportPriority;
+  }
+  const cat = String(report.category || '').toLowerCase().trim();
+  if (['bug', 'account', 'performance'].includes(cat)) return 'high';
+  if (['feature', 'suggestion', 'other'].includes(cat)) return 'low';
+  return 'medium';
 };
 
 const REPORT_STATUS_OPTIONS = [
@@ -100,6 +129,8 @@ function ReportCard({
   const telemetry = parseReportTelemetry(report.deviceInfo);
   const statusKey = (report.status && report.status in REPORT_STATUS_META ? report.status : 'open') as ReportStatus;
   const statusMeta = REPORT_STATUS_META[statusKey];
+  const prioKey = getReportPriority(report);
+  const prioMeta = REPORT_PRIORITY_META[prioKey];
 
   const handleCopyDebug = async () => {
     try {
@@ -118,7 +149,8 @@ function ReportCard({
       <View style={styles.actions}>
         <AdminBadge tone="accent">{reportCategories[report.category ?? ''] ?? report.category ?? 'Reporte'}</AdminBadge>
         <AdminBadge tone={statusMeta.tone}>{statusMeta.label}</AdminBadge>
-        <AdminText secondary>{adminDate(report.created_at)}</AdminText>
+        <AdminBadge tone={prioMeta.tone}>{`Prioridad ${prioMeta.label}`}</AdminBadge>
+        <AdminText secondary>{`#${report.id} · ${adminDate(report.created_at)}`}</AdminText>
       </View>
       <AdminText secondary>@{report.username || 'Anónimo'}</AdminText>
       {!!report.email && <AdminText secondary>{report.email}</AdminText>}
@@ -231,12 +263,13 @@ function ReportManageSheet({
   report: Report;
   busy: boolean;
   onClose: () => void;
-  onSave: (payload: { status: ReportStatus; adminNote: string; notifyUser: boolean }) => void;
+  onSave: (payload: { status: ReportStatus; priority: ReportPriority; adminNote: string; notifyUser: boolean }) => void;
 }) {
   const initialStatus: ReportStatus = isPendingReport(report)
     ? 'resolved'
     : ((report.status && report.status in REPORT_STATUS_META ? report.status : 'resolved') as ReportStatus);
   const [status, setStatus] = useState<ReportStatus>(initialStatus);
+  const [priority, setPriority] = useState<ReportPriority>(() => getReportPriority(report));
   const [adminNote, setAdminNote] = useState(report.adminNote || '');
   const [notifyUser, setNotifyUser] = useState(true);
   const willNotify = status !== 'open';
@@ -248,6 +281,9 @@ function ReportManageSheet({
 
       <AdminText strong>Nuevo estado</AdminText>
       <AdminChoices options={REPORT_STATUS_OPTIONS} value={status} onChange={setStatus} />
+
+      <AdminText strong>Prioridad</AdminText>
+      <AdminChoices options={REPORT_PRIORITY_OPTIONS} value={priority} onChange={setPriority} />
 
       <AdminText strong>Respuestas rápidas</AdminText>
       <View style={styles.actions}>
@@ -278,7 +314,7 @@ function ReportManageSheet({
           label={busy ? 'Guardando...' : 'Guardar cambio'}
           variant="primary"
           disabled={busy}
-          onPress={() => onSave({ status, adminNote, notifyUser: willNotify && notifyUser })}
+          onPress={() => onSave({ status, priority, adminNote, notifyUser: willNotify && notifyUser })}
         />
       </View>
     </AdminEditor>
@@ -292,7 +328,28 @@ export function AdminReports() {
   const setAdminReportsCount = useAppStore((state: any) => state.setAdminReportsCount);
   const [previewSource, setPreviewSource] = useState<{ uri: string; headers?: Record<string, string> } | null>(null);
   const [statusFilter, setStatusFilter] = useState<ReportFilter>('pending');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [priorityFilter, setPriorityFilter] = useState<ReportPriorityFilter>('all');
+  const [platformFilter, setPlatformFilter] = useState<ReportPlatformFilter>('all');
+  const [sortBy, setSortBy] = useState<ReportSort>('newest');
+  const [searchQuery, setSearchQuery] = useState('');
   const [managingReport, setManagingReport] = useState<Report | null>(null);
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim()
+    || categoryFilter !== 'all'
+    || priorityFilter !== 'all'
+    || platformFilter !== 'all'
+    || sortBy !== 'newest'
+  );
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setCategoryFilter('all');
+    setPriorityFilter('all');
+    setPlatformFilter('all');
+    setSortBy('newest');
+  };
 
   return <AdminLoad<Report[]> load={async () => {
     const res = await loadReports();
@@ -303,24 +360,118 @@ export function AdminReports() {
       pending: reports.filter(isPendingReport).length,
       open: reports.filter(r => !r.status || r.status === 'open').length,
       in_progress: reports.filter(r => r.status === 'in_progress').length,
+      urgentPending: reports.filter(r => isPendingReport(r) && ['high', 'critical'].includes(getReportPriority(r))).length,
       resolved: reports.filter(r => r.status === 'resolved').length,
       dismissed: reports.filter(r => r.status === 'dismissed').length,
       all: reports.length,
     };
-    const visibleReports = reports.filter(r => {
-      if (statusFilter === 'all') return true;
-      if (statusFilter === 'pending') return isPendingReport(r);
-      return (r.status || 'open') === statusFilter;
-    });
+
+    const visibleReports = reports
+      .filter(r => {
+        if (statusFilter === 'pending') {
+          if (!isPendingReport(r)) return false;
+        } else if (statusFilter !== 'all' && (r.status || 'open') !== statusFilter) {
+          return false;
+        }
+
+        if (categoryFilter !== 'all' && (r.category || 'other') !== categoryFilter) {
+          return false;
+        }
+
+        const prio = getReportPriority(r);
+        if (priorityFilter === 'urgent') {
+          if (prio !== 'high' && prio !== 'critical') return false;
+        } else if (priorityFilter !== 'all' && prio !== priorityFilter) {
+          return false;
+        }
+
+        if (platformFilter !== 'all' && detectReportPlatformBucket(r.deviceInfo) !== platformFilter) {
+          return false;
+        }
+
+        if (searchQuery.trim()) {
+          const telemetry = parseReportTelemetry(r.deviceInfo);
+          return adminSearch(
+            searchQuery,
+            `#${r.id}`,
+            r.subject,
+            r.description,
+            r.username,
+            r.email,
+            r.adminNote,
+            telemetry?.routeLabel,
+            telemetry?.appVersion,
+            telemetry?.runtimeLabel,
+            telemetry?.osLabel,
+          );
+        }
+
+        return true;
+      })
+      .sort((a, b) => {
+        if (sortBy === 'priority_desc') {
+          const rankDiff = REPORT_PRIORITY_META[getReportPriority(b)].rank - REPORT_PRIORITY_META[getReportPriority(a)].rank;
+          if (rankDiff !== 0) return rankDiff;
+        }
+        const tA = new Date(a.created_at).getTime() || 0;
+        const tB = new Date(b.created_at).getTime() || 0;
+        return sortBy === 'oldest' ? tA - tB : tB - tA;
+      });
+
+    const resolvedPct = counts.all > 0 ? Math.round((counts.resolved / counts.all) * 100) : 0;
 
     return <>
+      <AdminTiles tiles={[
+        {
+          label: 'Pendientes',
+          value: counts.pending,
+          icon: AlertTriangle,
+          color: '#ef4444',
+          detail: `${counts.open} sin revisar`,
+          onPress: () => { setStatusFilter('pending'); setPriorityFilter('all'); },
+        },
+        {
+          label: 'En revisión',
+          value: counts.in_progress,
+          icon: Clock,
+          color: '#f59e0b',
+          detail: 'En seguimiento',
+          onPress: () => { setStatusFilter('in_progress'); setPriorityFilter('all'); },
+        },
+        {
+          label: 'Alta / Crítica',
+          value: counts.urgentPending,
+          icon: Zap,
+          color: '#dc2626',
+          detail: 'Prioridad urgente',
+          onPress: () => { setStatusFilter('pending'); setPriorityFilter('urgent'); },
+        },
+        {
+          label: 'Resueltos',
+          value: counts.resolved,
+          icon: CheckSquare,
+          color: '#22c55e',
+          detail: counts.all > 0 ? `${resolvedPct}% del total` : 'Histórico',
+          onPress: () => { setStatusFilter('resolved'); setPriorityFilter('all'); },
+        },
+      ]} />
+
       <AdminCard>
         <View style={styles.toggle}>
           <AdminBadge tone={counts.pending > 0 ? 'danger' : 'positive'} style={{ alignSelf: 'center' }}>
-            {counts.pending} reportes pendientes
+            {`${visibleReports.length} de ${reports.length} reportes`}
           </AdminBadge>
-          <AdminIconButton icon={RefreshCw} label="Actualizar reportes" onPress={reload} />
+          <View style={styles.actions}>
+            {hasActiveFilters && <AdminButton label="Limpiar" icon={X} onPress={resetFilters} />}
+            <AdminIconButton icon={RefreshCw} label="Actualizar reportes" onPress={reload} />
+          </View>
         </View>
+        <AdminInput
+          search
+          label="Buscar #ID, asunto, @usuario, ruta o versión..."
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+        />
         <AdminSegments
           value={statusFilter}
           onChange={setStatusFilter}
@@ -333,6 +484,65 @@ export function AdminReports() {
             ['all', `Todos (${counts.all})`],
           ]}
         />
+        <View style={styles.recordGrid}>
+          <View style={styles.recordCell}>
+            <AdminSelect
+              label="Categoría"
+              value={categoryFilter}
+              onChange={setCategoryFilter}
+              options={[
+                ['all', 'Todas'],
+                ['bug', 'Bug técnico'],
+                ['ui', 'Interfaz'],
+                ['account', 'Cuenta'],
+                ['content', 'Datos / Rutinas'],
+                ['performance', 'Rendimiento'],
+                ['feature', 'Mejora'],
+                ['other', 'Otro'],
+              ]}
+            />
+          </View>
+          <View style={styles.recordCell}>
+            <AdminSelect
+              label="Prioridad"
+              value={priorityFilter}
+              onChange={setPriorityFilter}
+              options={[
+                ['all', 'Todas'],
+                ['urgent', 'Urgentes (Alta+Crítica)'],
+                ['critical', 'Crítica'],
+                ['high', 'Alta'],
+                ['medium', 'Media'],
+                ['low', 'Baja'],
+              ]}
+            />
+          </View>
+          <View style={styles.recordCell}>
+            <AdminSelect
+              label="Plataforma"
+              value={platformFilter}
+              onChange={setPlatformFilter}
+              options={[
+                ['all', 'Todas'],
+                ['web', 'Web / PWA'],
+                ['android', 'Android'],
+                ['ios', 'iOS'],
+              ]}
+            />
+          </View>
+          <View style={styles.recordCell}>
+            <AdminSelect
+              label="Orden"
+              value={sortBy}
+              onChange={setSortBy}
+              options={[
+                ['newest', 'Más recientes'],
+                ['priority_desc', 'Mayor prioridad'],
+                ['oldest', 'Más antiguos'],
+              ]}
+            />
+          </View>
+        </View>
       </AdminCard>
       <AdminRecords
         items={visibleReports}
@@ -367,9 +577,9 @@ export function AdminReports() {
           report={managingReport}
           busy={busy}
           onClose={() => setManagingReport(null)}
-          onSave={({ status, adminNote, notifyUser }) => void run(
-            () => adminWrite(`/admin/reports/${managingReport.id}`, 'PATCH', { status, adminNote, notifyUser }),
-            `Estado actualizado a ${REPORT_STATUS_META[status].label}.`,
+          onSave={({ status, priority, adminNote, notifyUser }) => void run(
+            () => adminWrite(`/admin/reports/${managingReport.id}`, 'PATCH', { status, priority, adminNote, notifyUser }),
+            `Reporte #${managingReport.id} actualizado.`,
             (res: any) => {
               if (typeof res?.pendingCount === 'number') setAdminReportsCount?.(res.pendingCount);
               setManagingReport(null);
