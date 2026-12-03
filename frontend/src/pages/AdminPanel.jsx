@@ -736,7 +736,7 @@ const VersionBadge = ({ user }) => {
     return (
       <span
         title={`Beta activa · ${sessionsTooltip}`}
-        className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black tracking-wider rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 ring-1 ring-amber-500/30"
+        className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black tracking-wider rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/30"
       >
         BETA · v{version}{osLabel ? ` · ${osLabel}` : ''}
       </span>
@@ -746,7 +746,7 @@ const VersionBadge = ({ user }) => {
   return (
     <span
       title={`Versión detectada · ${sessionsTooltip}`}
-      className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold tracking-wider rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400 ring-1 ring-sky-500/20"
+      className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold tracking-wider rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300 ring-1 ring-sky-500/25"
     >
       v{version}{osLabel ? ` · ${osLabel}` : ''}
     </span>
@@ -804,11 +804,11 @@ const StatusIndicator = ({ lastSeen }) => {
   return (
     <div className="flex flex-col items-center justify-center">
       <div className="flex items-center gap-1.5">
-        <div className="w-2 h-2 rounded-full bg-text-muted" />
-        <span className="text-xs font-bold text-text-muted">Offline</span>
+        <div className="w-2 h-2 rounded-full bg-slate-400" />
+        <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Offline</span>
       </div>
       {lastSeen && (
-        <span className="text-[10px] text-text-secondary mt-0.5">
+        <span className="text-[10px] text-text-secondary dark:text-slate-300 mt-0.5">
           {formatAccurateOfflineDistance(new Date(lastSeen))}
         </span>
       )}
@@ -2039,7 +2039,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
                     versionFilter === 'UNKNOWN'
                       ? 'bg-slate-500/20 border-slate-500/50 text-text-primary'
-                      : 'bg-bg-primary/60 border-black/5 dark:border-white/10 text-text-muted hover:text-text-primary'
+                      : 'bg-bg-primary/60 border-black/5 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:text-text-primary'
                   }`}
                 >
                   <span>Sin versión</span>
@@ -2264,7 +2264,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                 {/* Tabla Desktop (lg en adelante) */}
                 <div className="hidden lg:block w-full overflow-x-auto custom-scrollbar bg-black/5 dark:bg-white/5 rounded-[28px] ring-1 ring-black/5 dark:ring-white/10 p-2">
                   <table className="w-full table-auto text-left border-collapse">
-                    <thead className="text-text-muted text-[10px] uppercase tracking-[0.16em] font-black border-b border-black/5 dark:border-white/5">
+                    <thead className="text-slate-600 dark:text-slate-300 text-[10px] uppercase tracking-[0.16em] font-black border-b border-black/5 dark:border-white/10">
                       <tr>
                         <th className="py-3.5 pl-4 pr-2">Usuario</th>
                         <th className="py-3.5 px-2.5">Detalles</th>
@@ -2314,7 +2314,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                 <span className="font-extrabold text-[14px] text-text-primary truncate max-w-[140px] xl:max-w-[200px]" title={user.username || user.name}>
                                   {user.username || user.name}
                                 </span>
-                                <span className="font-medium text-xs text-text-muted truncate max-w-[140px] xl:max-w-[200px]" title={user.email}>
+                                <span className="font-medium text-xs text-slate-600 dark:text-slate-300 truncate max-w-[140px] xl:max-w-[200px]" title={user.email}>
                                   {user.email}
                                 </span>
                               </div>
@@ -2324,19 +2324,19 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           {/* 2. Detalles (Rol + Verificado + Nivel) */}
                           <td className="py-3.5 px-2.5 align-middle">
                             <div className="flex items-center gap-1.5 flex-wrap max-w-[180px] xl:max-w-[230px]">
-                              <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md ${user.role === 'admin' ? 'bg-accent text-accent-contrast ring-1 ring-accent/30' : user.role === 'trainer' ? 'bg-orange-500/10 text-orange-500 ring-1 ring-orange-500/30' : 'bg-black/5 dark:bg-white/5 text-text-secondary ring-1 ring-black/5 dark:ring-white/10'}`}>
+                              <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md ${user.role === 'admin' ? 'bg-accent text-accent-contrast ring-1 ring-accent/30' : user.role === 'trainer' ? 'bg-orange-500/15 text-orange-600 dark:text-orange-300 ring-1 ring-orange-500/30' : 'bg-black/5 dark:bg-white/10 text-text-primary dark:text-slate-200 ring-1 ring-black/5 dark:ring-white/15'}`}>
                                 {user.role}
                               </span>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-black/5 dark:bg-white/5 text-text-secondary ring-1 ring-black/5 dark:ring-white/10">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-black/5 dark:bg-white/10 text-text-primary dark:text-slate-200 ring-1 ring-black/5 dark:ring-white/15">
                                 Lvl {user.level || 1}
                               </span>
                               <VersionBadge user={user} />
                               {user.is_verified ? (
-                                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-500/10 text-green-500 ring-1 ring-green-500/30 shrink-0" title="Verificado">
+                                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-500/15 text-green-600 dark:text-emerald-300 ring-1 ring-green-500/30 shrink-0" title="Verificado">
                                   <Check size={12} strokeWidth={3} />
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red/10 text-red ring-1 ring-red/30 shrink-0" title="No Verificado">
+                                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red/15 text-red dark:text-rose-300 ring-1 ring-red/30 shrink-0" title="No Verificado">
                                   <X size={12} strokeWidth={3} />
                                 </span>
                               )}
@@ -2347,7 +2347,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           <td className="py-3.5 px-2.5 align-middle">
                             <div className="flex flex-col items-start gap-1">
                               <StatusIndicator lastSeen={user.lastSeen} />
-                              <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider">
+                              <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                                 Reg: {formatDateSafe(getUserDate(user))}
                               </span>
                               <div className="flex flex-nowrap items-center gap-1 mt-0.5 whitespace-nowrap">
@@ -2356,8 +2356,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                   onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'profile' }); }}
                                   className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
                                     user.goal && (Number(user.height) > 0 || Number(user.age) > 0)
-                                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                                      : 'bg-black/5 dark:bg-white/5 text-text-muted'
+                                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                      : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                                   }`}
                                   title="Ver perfil físico"
                                 >
@@ -2368,8 +2368,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                   onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'routines' }); }}
                                   className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
                                     Number(user.routineCount || 0) >= 1
-                                      ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400'
-                                      : 'bg-black/5 dark:bg-white/5 text-text-muted'
+                                      ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                                      : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                                   }`}
                                   title="Ver rutinas del usuario"
                                 >
@@ -2380,8 +2380,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                   onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'workouts' }); }}
                                   className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
                                     Number(user.workoutCount || 0) >= 1
-                                      ? 'bg-violet-500/15 text-violet-600 dark:text-violet-400'
-                                      : 'bg-black/5 dark:bg-white/5 text-text-muted'
+                                      ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
+                                      : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                                   }`}
                                   title="Ver entrenamientos del usuario"
                                 >
@@ -2392,8 +2392,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                   onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'nutrition' }); }}
                                   className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
                                     Number(user.nutritionCount || 0) >= 1
-                                      ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                                      : 'bg-black/5 dark:bg-white/5 text-text-muted'
+                                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                      : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                                   }`}
                                   title="Ver nutrición del usuario"
                                 >
@@ -2404,8 +2404,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                   onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'ai' }); }}
                                   className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
                                     Number(user.aiCount || 0) >= 1
-                                      ? 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400'
-                                      : 'bg-black/5 dark:bg-white/5 text-text-muted'
+                                      ? 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300'
+                                      : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                                   }`}
                                   title="Ver actividad con la IA"
                                 >
@@ -2424,7 +2424,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                   )}
                                   {user.hasVoluntaryEmail && (
                                     <span
-                                      className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-sky-500/15 text-sky-500"
+                                      className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-sky-500/15 text-sky-700 dark:text-sky-300"
                                       title="Email voluntario activado"
                                     >
                                       Email ✓
@@ -2432,7 +2432,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                   )}
                                   {user.onlyMandatoryNotifications && (
                                     <span
-                                      className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-black/5 dark:bg-white/5 text-text-muted"
+                                      className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300"
                                       title="Solo notificaciones obligatorias"
                                     >
                                       Solo oblig.
@@ -2440,7 +2440,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                   )}
                                   {(Boolean(user.hasChristmasTheme) || (user.referralCount || 0) >= 1 || user.role === 'admin') && (
                                     <span
-                                      className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-[#e11d48]/15 text-[#e11d48]"
+                                      className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-[#e11d48]/15 text-[#e11d48] dark:text-rose-300"
                                       title={user.hasChristmasBadge ? 'Tema Navidad 2026 reclamado' : 'Tema Navidad 2026 desbloqueado por referido/admin'}
                                     >
                                       {user.hasChristmasBadge ? 'Navidad ✓' : 'Navidad · Auto'}
@@ -2454,7 +2454,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           {/* 4. Invitaciones */}
                           <td className="py-3.5 px-2 align-middle text-center whitespace-nowrap">
                             <div className="flex justify-center items-center gap-1">
-                              <span className="text-xs font-black text-text-primary bg-black/5 dark:bg-white/5 w-7 h-7 rounded-full flex items-center justify-center ring-1 ring-black/5 dark:ring-white/10">{user.referralCount || 0}</span>
+                              <span className="text-xs font-black text-text-primary bg-black/5 dark:bg-white/10 w-7 h-7 rounded-full flex items-center justify-center ring-1 ring-black/5 dark:ring-white/15">{user.referralCount || 0}</span>
                               <div className="flex -space-x-1">
                                 {(Boolean(user.hasChristmasTheme) || (user.referralCount || 0) >= 1 || user.role === 'admin') && (
                                   <div
@@ -2485,12 +2485,12 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
 
                           {/* 5. Acciones */}
                           <td className="py-3.5 pl-2 pr-4 align-middle text-right whitespace-nowrap">
-                            <div className="inline-flex items-center justify-end gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+                            <div className="inline-flex items-center justify-end gap-1 opacity-85 group-hover:opacity-100 transition-opacity">
                               <button
                                 type="button"
                                 onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'profile' }); }}
                                 title="Ver ficha completa (perfil, rutinas, nutrición, IA)"
-                                className="p-1.5 rounded-lg bg-black/5 dark:bg-white/5 text-text-secondary hover:bg-accent hover:text-accent-contrast transition-all active:scale-95"
+                                className="p-1.5 rounded-lg bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-200 hover:bg-accent hover:text-accent-contrast transition-all active:scale-95"
                               >
                                 <Eye size={14} />
                               </button>
@@ -2498,15 +2498,15 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                 <button
                                   onClick={(e) => { e.stopPropagation(); handleStartTrainerPhoto(user); }}
                                   title="Cambiar foto de perfil del entrenador"
-                                  className="p-1.5 rounded-lg bg-orange-500/10 text-orange-500 hover:bg-orange-500 hover:text-white transition-all active:scale-95"
+                                  className="p-1.5 rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-300 hover:bg-orange-500 hover:text-white transition-all active:scale-95"
                                 >
                                   <Camera size={14} />
                                 </button>
                               )}
-                              <button onClick={(e) => { e.stopPropagation(); setUserToEdit(user); }} title="Editar usuario" className="p-1.5 rounded-lg bg-black/5 dark:bg-white/5 text-text-secondary hover:bg-accent hover:text-accent-contrast transition-all active:scale-95">
+                              <button onClick={(e) => { e.stopPropagation(); setUserToEdit(user); }} title="Editar usuario" className="p-1.5 rounded-lg bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-200 hover:bg-accent hover:text-accent-contrast transition-all active:scale-95">
                                 <Edit size={14} />
                               </button>
-                              <button onClick={(e) => { e.stopPropagation(); setUserToDelete(user); }} title="Eliminar usuario" className="p-1.5 rounded-lg bg-black/5 dark:bg-white/5 text-text-secondary hover:text-red hover:bg-red/10 transition-all active:scale-95">
+                              <button onClick={(e) => { e.stopPropagation(); setUserToDelete(user); }} title="Eliminar usuario" className="p-1.5 rounded-lg bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-200 hover:text-red hover:bg-red/15 transition-all active:scale-95">
                                 <Trash2 size={14} />
                               </button>
                             </div>
@@ -2555,7 +2555,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           </div>
                           <div className="flex flex-col overflow-hidden">
                             <h3 className="font-extrabold text-lg truncate text-text-primary">{user.username || user.name}</h3>
-                            <p className="text-text-secondary font-medium text-xs truncate mt-0.5">{user.email}</p>
+                            <p className="text-slate-600 dark:text-slate-300 font-medium text-xs truncate mt-0.5">{user.email}</p>
                           </div>
                         </div>
                         <div className="flex flex-col gap-2 shrink-0">
@@ -2563,13 +2563,13 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                             <button
                               onClick={(e) => { e.stopPropagation(); handleStartTrainerPhoto(user); }}
                               title="Cambiar foto del entrenador"
-                              className="p-2.5 bg-orange-500/10 rounded-xl text-orange-500 hover:bg-orange-500 hover:text-white transition-all active:scale-95 flex items-center justify-center"
+                              className="p-2.5 bg-orange-500/15 rounded-xl text-orange-600 dark:text-orange-300 hover:bg-orange-500 hover:text-white transition-all active:scale-95 flex items-center justify-center"
                             >
                               <Camera size={16} />
                             </button>
                           )}
-                          <button onClick={(e) => { e.stopPropagation(); setUserToEdit(user); }} className="p-2.5 bg-black/5 dark:bg-white/5 rounded-xl text-text-secondary hover:bg-accent hover:text-accent-contrast transition-all active:scale-95"><Edit size={16} /></button>
-                          <button onClick={(e) => { e.stopPropagation(); setUserToDelete(user); }} className="p-2.5 bg-black/5 dark:bg-white/5 rounded-xl text-text-secondary hover:text-red hover:bg-red/10 transition-all active:scale-95"><Trash2 size={16} /></button>
+                          <button onClick={(e) => { e.stopPropagation(); setUserToEdit(user); }} className="p-2.5 bg-black/5 dark:bg-white/10 rounded-xl text-slate-600 dark:text-slate-200 hover:bg-accent hover:text-accent-contrast transition-all active:scale-95"><Edit size={16} /></button>
+                          <button onClick={(e) => { e.stopPropagation(); setUserToDelete(user); }} className="p-2.5 bg-black/5 dark:bg-white/10 rounded-xl text-slate-600 dark:text-slate-200 hover:text-red hover:bg-red/15 transition-all active:scale-95"><Trash2 size={16} /></button>
                         </div>
                       </div>
 
@@ -2578,21 +2578,21 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                         
                         <div className="flex items-center justify-between">
                            <div className="flex items-center gap-2 flex-wrap">
-                             <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md ${user.role === 'admin' ? 'bg-accent text-accent-contrast ring-1 ring-accent/30' : user.role === 'trainer' ? 'bg-orange-500/10 text-orange-500 ring-1 ring-orange-500/30' : 'bg-black/5 dark:bg-white/5 text-text-secondary ring-1 ring-black/5 dark:ring-white/10'}`}>
+                             <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md ${user.role === 'admin' ? 'bg-accent text-accent-contrast ring-1 ring-accent/30' : user.role === 'trainer' ? 'bg-orange-500/15 text-orange-600 dark:text-orange-300 ring-1 ring-orange-500/30' : 'bg-black/5 dark:bg-white/10 text-text-primary dark:text-slate-200 ring-1 ring-black/5 dark:ring-white/15'}`}>
                                {user.role}
                              </span>
-                             <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-black/5 dark:bg-white/5 text-text-secondary ring-1 ring-black/5 dark:ring-white/10">
+                             <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-black/5 dark:bg-white/10 text-text-primary dark:text-slate-200 ring-1 ring-black/5 dark:ring-white/15">
                                Lvl {user.level || 1}
                              </span>
                              <VersionBadge user={user} />
                            </div>
                            <div className="flex items-center gap-1.5">
                              {user.is_verified ? (
-                               <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-500/10 text-green-500 ring-1 ring-green-500/30" title="Verificado">
+                               <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-500/15 text-green-600 dark:text-emerald-300 ring-1 ring-green-500/30" title="Verificado">
                                  <Check size={12} strokeWidth={3} />
                                </span>
                              ) : (
-                               <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red/10 text-red ring-1 ring-red/30" title="No Verificado">
+                               <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red/15 text-red dark:text-rose-300 ring-1 ring-red/30" title="No Verificado">
                                  <X size={12} strokeWidth={3} />
                                </span>
                              )}
@@ -2606,17 +2606,17 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                             </span>
                           )}
                           {user.hasVoluntaryEmail && (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-sky-500/15 text-sky-500">
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-sky-500/15 text-sky-700 dark:text-sky-300">
                               Email voluntario ✓
                             </span>
                           )}
                           {user.onlyMandatoryNotifications && (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-black/5 dark:bg-white/5 text-text-muted">
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300">
                               Solo obligatorias
                             </span>
                           )}
                           {(Boolean(user.hasChristmasTheme) || (user.referralCount || 0) >= 1 || user.role === 'admin') && (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-[#e11d48]/15 text-[#e11d48]">
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-[#e11d48]/15 text-[#e11d48] dark:text-rose-300">
                               {user.hasChristmasBadge ? 'Navidad ✓' : 'Navidad · Auto'}
                             </span>
                           )}
@@ -2624,12 +2624,12 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
 
                         <div className="flex items-center justify-between border-t border-black/5 dark:border-white/5 pt-3">
                           <div className="flex flex-col gap-1">
-                             <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider">Reg: {formatDateSafe(getUserDate(user))}</span>
+                             <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Reg: {formatDateSafe(getUserDate(user))}</span>
                              <StatusIndicator lastSeen={user.lastSeen} />
                           </div>
                           
                           <div className="flex justify-center items-center gap-1.5 mt-1 sm:mt-0">
-                            <span className="text-sm font-black text-text-primary bg-black/5 dark:bg-white/5 w-8 h-8 rounded-full flex items-center justify-center ring-1 ring-black/5 dark:ring-white/10">{user.referralCount || 0}</span>
+                            <span className="text-sm font-black text-text-primary bg-black/5 dark:bg-white/10 w-8 h-8 rounded-full flex items-center justify-center ring-1 ring-black/5 dark:ring-white/15">{user.referralCount || 0}</span>
                             <div className="flex -space-x-1 ml-1">
                               {(Boolean(user.hasChristmasTheme) || (user.referralCount || 0) >= 1 || user.role === 'admin') && (
                                 <div
@@ -2664,8 +2664,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                             onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'profile' }); }}
                             className={`px-1 py-1 rounded-md text-[10px] font-black uppercase tracking-tight whitespace-nowrap text-center truncate hover:ring-1 hover:ring-current transition-all ${
                               user.goal && (Number(user.height) > 0 || Number(user.age) > 0)
-                                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                                : 'bg-black/5 dark:bg-white/5 text-text-muted'
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                             }`}
                           >
                             Perfil {user.goal && (Number(user.height) > 0 || Number(user.age) > 0) ? '✓' : '—'}
@@ -2675,8 +2675,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                             onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'routines' }); }}
                             className={`px-1 py-1 rounded-md text-[10px] font-black uppercase tracking-tight whitespace-nowrap text-center truncate hover:ring-1 hover:ring-current transition-all ${
                               Number(user.routineCount || 0) >= 1
-                                ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400'
-                                : 'bg-black/5 dark:bg-white/5 text-text-muted'
+                                ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                                : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                             }`}
                           >
                             <span className="sm:hidden md:inline">Rut {Number(user.routineCount || 0)}</span>
@@ -2687,8 +2687,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                             onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'workouts' }); }}
                             className={`px-1 py-1 rounded-md text-[10px] font-black uppercase tracking-tight whitespace-nowrap text-center truncate hover:ring-1 hover:ring-current transition-all ${
                               Number(user.workoutCount || 0) >= 1
-                                ? 'bg-violet-500/15 text-violet-600 dark:text-violet-400'
-                                : 'bg-black/5 dark:bg-white/5 text-text-muted'
+                                ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
+                                : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                             }`}
                           >
                             <span className="sm:hidden md:inline">Ent {Number(user.workoutCount || 0)}</span>
@@ -2699,8 +2699,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                             onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'nutrition' }); }}
                             className={`px-1 py-1 rounded-md text-[10px] font-black uppercase tracking-tight whitespace-nowrap text-center truncate hover:ring-1 hover:ring-current transition-all ${
                               Number(user.nutritionCount || 0) >= 1
-                                ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                                : 'bg-black/5 dark:bg-white/5 text-text-muted'
+                                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                             }`}
                           >
                             <span className="sm:hidden md:inline">Com {Number(user.nutritionCount || 0)}</span>
@@ -2711,8 +2711,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                             onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'ai' }); }}
                             className={`px-1 py-1 rounded-md text-[10px] font-black uppercase tracking-tight whitespace-nowrap text-center truncate hover:ring-1 hover:ring-current transition-all ${
                               Number(user.aiCount || 0) >= 1
-                                ? 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400'
-                                : 'bg-black/5 dark:bg-white/5 text-text-muted'
+                                ? 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300'
+                                : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                             }`}
                           >
                             IA {Number(user.aiCount || 0)}

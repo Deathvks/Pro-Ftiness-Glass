@@ -1,8 +1,8 @@
 {
-  "version": "7.19.28",
-  "releaseNotes": "Actualización v7.19.28: Ajuste de tabla del Panel Admin en PC para encajar columnas y botones de acción dentro del contenedor.",
+  "version": "7.19.29",
+  "releaseNotes": "Actualización v7.19.29: Mejora de contraste y legibilidad de textos, etiquetas e insignias del Panel Admin en modos Dark, OLED y Galaxy.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.28)",
+    "title": "Novedades Pro Fitness Glass (v7.19.29)",
     "subtitle": "Panel de administración mejorado, ficha interactiva de usuarios y mejoras en deportes sin mapa.",
     "features": [
       {
