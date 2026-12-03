@@ -23,6 +23,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { trackRetentionEvent } from './services/notificationService';
 import { getPushTarget } from './config/pushRoutes';
 import { hasUnseenChristmasMission } from './utils/christmasTheme';
+import './utils/reportTelemetry';
 
 import AuthScreens from './components/AuthScreens';
 import MainAppLayout from './components/MainAppLayout';

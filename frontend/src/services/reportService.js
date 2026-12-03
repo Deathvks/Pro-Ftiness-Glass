@@ -1,16 +1,10 @@
 /* frontend/src/services/reportService.js */
 import apiClient from './apiClient';
+import { collectWebReportTelemetry } from '../utils/reportTelemetry';
 
 // Enviar un nuevo reporte (Usuario) con soporte para imágenes
 export const createBugReport = async (category, subject, description, images = []) => {
-    // Capturamos info técnica básica
-    const deviceInfo = {
-        userAgent: navigator.userAgent,
-        platform: navigator.platform || 'unknown',
-        language: navigator.language,
-        screenSize: `${window.screen.width}x${window.screen.height}`,
-        url: window.location.href
-    };
+    const deviceInfo = collectWebReportTelemetry();
 
     // Usamos FormData para permitir la subida de archivos
     const formData = new FormData();

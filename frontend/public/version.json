@@ -1,9 +1,9 @@
 {
-  "version": "7.19.19",
-  "releaseNotes": "Actualización v7.19.19: Icono propio diferenciado en navegación y ajustes visuales.",
+  "version": "7.19.20",
+  "releaseNotes": "Actualización v7.19.20: Diagnóstico técnico automático al enviar un reporte de fallo y mejoras en administración.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.19)",
-    "subtitle": "Tus últimas rutas GPS en el panel, modos Hobby y Pro por deporte, validación en modales y navegación más clara.",
+    "title": "Novedades Pro Fitness Glass (v7.19.20)",
+    "subtitle": "Tus últimas rutas GPS en el panel, modos Hobby y Pro por deporte, reportes con diagnóstico automático y temas pulidos.",
     "features": [
       {
         "title": "Últimas Rutas y Gestión Completa",

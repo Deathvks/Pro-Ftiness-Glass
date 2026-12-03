@@ -28,6 +28,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { usePathname } from 'expo-router';
 import { LiquidCloseButton } from '@/components/ui/GlassButton';
 
 import { useAppColors } from '@/hooks/useAppColors';
@@ -166,6 +167,8 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
     setFormError('');
   };
 
+  const pathname = usePathname();
+
   const handleSubmit = async () => {
     setFormError('');
 
@@ -188,7 +191,7 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
 
     setIsSubmitting(true);
     try {
-      await createBugReport(category, subject.trim(), description.trim(), attachments);
+      await createBugReport(category, subject.trim(), description.trim(), attachments, { route: pathname });
 
       // Limpieza de borrador tras envío exitoso
       await AsyncStorage.removeItem(STORAGE_KEY);

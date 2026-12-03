@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Image, Linking, Modal, Pressable, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Activity, Clock, Cpu, Database, FileCheck, FileWarning, HardDrive, Info, Layers, Radio, RefreshCw, Star, Users, X, Zap } from 'lucide-react-native';
+import { Activity, AlertTriangle, Check, ChevronDown, ChevronUp, Clock, Copy, Cpu, Database, FileCheck, FileWarning, HardDrive, Info, Layers, Radio, RefreshCw, Star, Users, X, Zap } from 'lucide-react-native';
 import apiClient, { BACKEND_BASE_URL } from '@/services/apiClient';
 import { adminWrite } from '@/services/adminService';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
+import { useToastStore } from '@/store/toastStore';
 import useAppStore from '@/store/useAppStore';
+import { buildReportDebugDump, parseReportTelemetry } from '@/utils/reportTelemetry';
 import { AdminButton, AdminCard, AdminEditor, AdminInput, AdminLoad, AdminMetrics, AdminRecords, AdminText, adminDate, adminSearch, confirmAdmin, styles, useAdminAction } from './AdminUI';
 import { AdminBadge, AdminIconButton, AdminMeter, AdminSegments, AdminTiles } from './AdminControls';
 
@@ -14,7 +17,7 @@ const loadRatings = () => apiClient('/admin/ratings');
 const loadUploads = () => apiClient('/admin/upload-logs');
 const loadServer = () => apiClient('/admin/server-resources');
 
-type Report = { id: number; subject: string; description: string; category?: string; username: string; email?: string; created_at: string; deviceInfo?: string | Record<string, unknown>; images?: string[] };
+type Report = { id: number; subject: string; description: string; category?: string; status?: string; username: string; email?: string; created_at: string; deviceInfo?: string | Record<string, unknown>; images?: string[] };
 type Rating = { id: number; User?: { id?: number; username?: string; name?: string; profile_image_url?: string | null; role?: string }; rating: number; comment?: string; createdAt: string };
 type Upload = { id: number; file_name: string; file_type?: string; status: string; createdAt: string; uploader_id?: number; cloudinary_url?: string; error_message?: string };
 
@@ -38,6 +41,120 @@ const protectedReportSource = (rawPath: string, token?: string | null) => {
   };
 };
 
+function ReportCard({
+  report,
+  busy,
+  token,
+  onPreview,
+  onResolve,
+}: {
+  report: Report;
+  busy: boolean;
+  token?: string | null;
+  onPreview: (source: { uri: string; headers?: Record<string, string> }) => void;
+  onResolve: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [showRaw, setShowRaw] = useState(false);
+  const telemetry = parseReportTelemetry(report.deviceInfo);
+
+  const handleCopyDebug = async () => {
+    try {
+      const dump = buildReportDebugDump(report, reportCategories);
+      await Clipboard.setStringAsync(dump);
+      setCopied(true);
+      useToastStore.getState().showToast('Ficha técnica copiada al portapapeles', 'success');
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      useToastStore.getState().showToast('No se pudo copiar al portapapeles', 'error');
+    }
+  };
+
+  return (
+    <AdminCard title={report.subject}>
+      <View style={styles.actions}>
+        <AdminBadge tone="accent">{reportCategories[report.category ?? ''] ?? report.category ?? 'Reporte'}</AdminBadge>
+        <AdminText secondary>{adminDate(report.created_at)}</AdminText>
+      </View>
+      <AdminText secondary>@{report.username || 'Anónimo'}</AdminText>
+      {!!report.email && <AdminText secondary>{report.email}</AdminText>}
+      <AdminText>{report.description}</AdminText>
+
+      <View style={{ gap: 8, paddingTop: 4 }}>
+        <AdminText strong secondary>Telemetría y diagnóstico</AdminText>
+        {telemetry && telemetry.chips.length > 0 ? (
+          <View style={styles.actions}>
+            {telemetry.chips.map(chip => (
+              <AdminBadge
+                key={chip.key}
+                tone={
+                  chip.tone === 'accent'
+                    ? 'accent'
+                    : chip.tone === 'warning'
+                    ? 'warning'
+                    : chip.kind === 'route'
+                    ? 'blue'
+                    : 'neutral'
+                }
+              >
+                {chip.label}
+              </AdminBadge>
+            ))}
+          </View>
+        ) : (
+          <AdminText secondary>Sin datos de dispositivo adjuntos en este reporte.</AdminText>
+        )}
+
+        {!!telemetry?.lastError && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <AlertTriangle size={14} color="#f59e0b" />
+            <AdminBadge tone="warning">
+              {`Error: ${telemetry.lastError.message}${telemetry.lastError.source ? ` (${telemetry.lastError.source})` : ''}`}
+            </AdminBadge>
+          </View>
+        )}
+
+        {!!telemetry?.userAgent && (
+          <View style={{ gap: 6 }}>
+            <AdminButton
+              label={showRaw ? 'Ocultar detalle técnico' : 'Ver detalle técnico'}
+              icon={showRaw ? ChevronUp : ChevronDown}
+              onPress={() => setShowRaw(prev => !prev)}
+            />
+            {showRaw && (
+              <AdminText secondary>
+                {telemetry.capturedAt ? `Captura: ${telemetry.capturedAt}\n` : ''}
+                {`UA: ${telemetry.userAgent}`}
+              </AdminText>
+            )}
+          </View>
+        )}
+      </View>
+
+      {!!report.images?.length && <View style={styles.actions}>{report.images.map((path, index) => {
+        const source = protectedReportSource(path, token);
+        return (
+          <View key={index} style={{ gap: 6 }}>
+            <Pressable onPress={() => onPreview(source)}>
+              <Image source={source} accessibilityLabel={`Captura ${index + 1}`} style={{ width: 100, height: 100, borderRadius: 12 }} resizeMode="cover" />
+            </Pressable>
+            <AdminButton label="Ver captura" onPress={() => onPreview(source)} />
+          </View>
+        );
+      })}</View>}
+
+      <View style={styles.actions}>
+        <AdminButton
+          label={copied ? 'Copiado' : 'Copiar debug'}
+          icon={copied ? Check : Copy}
+          onPress={() => void handleCopyDebug()}
+        />
+        <AdminButton label="Resolver" variant="primary" disabled={busy} onPress={onResolve} />
+      </View>
+    </AdminCard>
+  );
+}
+
 export function AdminReports() {
   const { busy, run } = useAdminAction();
   const insets = useSafeAreaInsets();
@@ -55,28 +172,13 @@ export function AdminReports() {
       <AdminIconButton icon={RefreshCw} label="Actualizar reportes" onPress={reload} />
     </View></AdminCard>
     <AdminRecords items={reports} keyFor={report => String(report.id)} render={report => (
-      <AdminCard title={report.subject}>
-        <View style={styles.actions}>
-          <AdminBadge tone="accent">{reportCategories[report.category ?? ''] ?? report.category ?? 'Reporte'}</AdminBadge>
-          <AdminText secondary>{adminDate(report.created_at)}</AdminText>
-        </View>
-        <AdminText secondary>{report.username}</AdminText>
-        {!!report.email && <AdminText secondary>{report.email}</AdminText>}
-        <AdminText>{report.description}</AdminText>
-        {!!report.deviceInfo && <AdminText secondary>{typeof report.deviceInfo === 'string' ? report.deviceInfo : Object.values(report.deviceInfo).filter(value => typeof value === 'string').join(' · ')}</AdminText>}
-        {!!report.images?.length && <View style={styles.actions}>{report.images.map((path, index) => {
-          const source = protectedReportSource(path, token);
-          return (
-            <View key={index} style={{ gap: 6 }}>
-              <Pressable onPress={() => setPreviewSource(source)}>
-                <Image source={source} accessibilityLabel={`Captura ${index + 1}`} style={{ width: 100, height: 100, borderRadius: 12 }} resizeMode="cover" />
-              </Pressable>
-              <AdminButton label="Ver captura" onPress={() => setPreviewSource(source)} />
-            </View>
-          );
-        })}</View>}
-        <AdminButton label="Resolver" variant="primary" disabled={busy} onPress={() => confirmAdmin('Resolver reporte', 'El reporte se retirará de la lista de pendientes.', () => void run(() => adminWrite(`/admin/reports/${report.id}`, 'DELETE'), 'Reporte resuelto.', () => { setAdminReportsCount?.(Math.max(0, reports.length - 1)); reload(); }), 'Resolver')} />
-      </AdminCard>
+      <ReportCard
+        report={report}
+        busy={busy}
+        token={token}
+        onPreview={setPreviewSource}
+        onResolve={() => confirmAdmin('Resolver reporte', 'El reporte se retirará de la lista de pendientes.', () => void run(() => adminWrite(`/admin/reports/${report.id}`, 'DELETE'), 'Reporte resuelto.', () => { setAdminReportsCount?.(Math.max(0, reports.length - 1)); reload(); }), 'Resolver')}
+      />
     )} />
     <Modal visible={!!previewSource} transparent animationType="fade" onRequestClose={() => setPreviewSource(null)}>
       <Pressable

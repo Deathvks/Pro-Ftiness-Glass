@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import {
   ChevronLeft, Edit, Trash2, Plus, CheckCircle, XCircle, Check, Camera,
   Users, CheckSquare, Smartphone, Monitor, Globe, ZoomIn, X, ChevronRight, Calendar, Search, Sparkles, Sun, Droplets, Snowflake, RefreshCw,
-  BellRing, Mail, Lock, Tag
+  BellRing, Mail, Lock, Tag, Copy, AlertTriangle, ChevronDown, ChevronUp, WifiOff, Layers, Palette
 } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
 import MobileSectionList from '../components/MobileSectionList';
@@ -21,6 +21,7 @@ import ImageCropModal, { getCroppedImg } from '../components/ImageCropModal';
 
 import { getAllUsers, updateUser, deleteUser, createUser, freeServerMemory, getSystemStats, updateTrainerProfileImage, deleteTrainerProfileImage } from '../services/adminService';
 import { getBugReports, deleteBugReport } from '../services/reportService';
+import { parseReportTelemetry, buildReportDebugDump, copyTextToClipboard } from '../utils/reportTelemetry';
 import { useToast } from '../hooks/useToast';
 import useAppStore from '../store/useAppStore';
 import apiClient, { API_BASE_URL } from '../services/apiClient';
@@ -122,6 +123,119 @@ const REPORT_CATEGORY_LABELS = {
   content: 'Datos',
   feature: 'Mejora',
   other: 'Otro'
+};
+
+const renderTelemetryChipIcon = (kind) => {
+  switch (kind) {
+    case 'version': return <Tag size={12} />;
+    case 'mobile':
+    case 'device': return <Smartphone size={13} />;
+    case 'desktop':
+    case 'screen': return <Monitor size={13} />;
+    case 'route': return <Layers size={12} />;
+    case 'mode': return <Sparkles size={12} />;
+    case 'theme': return <Palette size={12} />;
+    case 'offline': return <WifiOff size={12} />;
+    case 'lang':
+    default: return <Globe size={12} />;
+  }
+};
+
+const ReportTelemetryBlock = ({ report, onNotify }) => {
+  const [copied, setCopied] = useState(false);
+  const [showRaw, setShowRaw] = useState(false);
+  const telemetry = useMemo(() => parseReportTelemetry(report?.deviceInfo), [report?.deviceInfo]);
+
+  const handleCopyDebug = async () => {
+    const dump = buildReportDebugDump(report, REPORT_CATEGORY_LABELS);
+    const ok = await copyTextToClipboard(dump);
+    if (ok) {
+      setCopied(true);
+      onNotify?.('Ficha técnica copiada al portapapeles', 'success');
+      setTimeout(() => setCopied(false), 2000);
+    } else {
+      onNotify?.('No se pudo copiar al portapapeles', 'error');
+    }
+  };
+
+  return (
+    <div className="mt-5 rounded-[18px] bg-bg-primary/45 ring-1 ring-black/5 dark:ring-white/10 p-3.5 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[10px] font-bold text-text-secondary uppercase tracking-widest">
+          Telemetría y diagnóstico
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {telemetry?.userAgent && (
+            <button
+              type="button"
+              onClick={() => setShowRaw((prev) => !prev)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-text-secondary hover:text-text-primary bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 transition-colors"
+            >
+              {showRaw ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+              {showRaw ? 'Ocultar detalle técnico' : 'Ver detalle técnico'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleCopyDebug}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold transition-all active:scale-95 ring-1 ${
+              copied
+                ? 'bg-emerald-500/15 text-emerald-500 ring-emerald-500/30'
+                : 'bg-accent/10 text-accent hover:bg-accent/20 ring-accent/25'
+            }`}
+          >
+            {copied ? <Check size={13} strokeWidth={2.5} /> : <Copy size={13} />}
+            {copied ? 'Copiado' : 'Copiar debug'}
+          </button>
+        </div>
+      </div>
+
+      {telemetry && telemetry.chips.length > 0 ? (
+        <div className="flex flex-wrap gap-2 text-[11px] font-bold">
+          {telemetry.chips.map((chip) => {
+            const chipClass = chip.tone === 'accent'
+              ? 'bg-accent/15 text-accent ring-accent/25'
+              : chip.tone === 'warning'
+              ? 'bg-amber-500/15 text-amber-500 ring-amber-500/30'
+              : 'bg-black/5 dark:bg-white/5 text-text-secondary ring-black/5 dark:ring-white/10';
+            return (
+              <span
+                key={chip.key}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md ring-1 ${chipClass}`}
+              >
+                {renderTelemetryChipIcon(chip.kind)}
+                <span className="break-all">{chip.label}</span>
+              </span>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="text-xs font-medium text-text-muted">
+          Sin datos de dispositivo adjuntos en este reporte.
+        </p>
+      )}
+
+      {telemetry?.lastError && (
+        <div className="flex items-start gap-2 rounded-xl bg-amber-500/10 ring-1 ring-amber-500/25 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <span className="font-bold">Último error detectado: </span>
+            <span className="font-mono break-all">{telemetry.lastError.message}</span>
+            {telemetry.lastError.source && (
+              <span className="opacity-75"> ({telemetry.lastError.source})</span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showRaw && telemetry?.userAgent && (
+        <div className="rounded-xl bg-black/5 dark:bg-black/30 ring-1 ring-black/5 dark:ring-white/10 p-3 text-[11px] font-mono text-text-muted space-y-1 break-all">
+          {telemetry.capturedAt && <div>Captura: {telemetry.capturedAt}</div>}
+          <div>UA: {telemetry.userAgent}</div>
+        </div>
+      )}
+    </div>
+  );
 };
 
 class AdminTabErrorBoundary extends React.Component {
@@ -2136,18 +2250,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                             </>
                           )}
 
-                          {report.deviceInfo && (
-                            <div className="mt-5 flex flex-wrap gap-3 text-[11px] font-bold text-text-muted">
-                              <div className="flex items-center gap-1.5 bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 px-2.5 py-1.5 rounded-md">
-                                {report.deviceInfo.userAgent?.includes('Mobile') ? <Smartphone size={14} /> : <Monitor size={14} />}
-                                <span>{report.deviceInfo.platform}</span>
-                              </div>
-                              <div className="flex items-center gap-1.5 bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 px-2.5 py-1.5 rounded-md">
-                                <Globe size={14} />
-                                <span className="truncate max-w-[150px]" title={report.deviceInfo.userAgent}>{report.deviceInfo.userAgent}</span>
-                              </div>
-                            </div>
-                          )}
+                          <ReportTelemetryBlock report={report} onNotify={addToast} />
                         </div>
 
                         <button

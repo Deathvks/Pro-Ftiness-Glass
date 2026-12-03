@@ -1,23 +1,10 @@
 /* mobile/src/services/reportService.js */
 import apiClient from './apiClient';
-import { Platform, Dimensions } from 'react-native';
+import { collectMobileReportTelemetry } from '../utils/reportTelemetry';
 
 // Enviar un nuevo reporte (Usuario) con soporte para imágenes
-export const createBugReport = async (category, subject, description, images = []) => {
-    // Capturamos info técnica básica
-    let screenStr = 'unknown';
-    try {
-        const { width, height } = Dimensions.get('window');
-        screenStr = `${Math.round(width)}x${Math.round(height)}`;
-    } catch {}
-
-    const deviceInfo = {
-        userAgent: typeof navigator !== 'undefined' && navigator.userAgent ? navigator.userAgent : `ProFitnessGlass/${Platform.OS}`,
-        platform: Platform.OS || 'mobile',
-        language: 'es',
-        screenSize: screenStr,
-        url: typeof window !== 'undefined' && window.location ? window.location.href : 'mobile://app/support'
-    };
+export const createBugReport = async (category, subject, description, images = [], context = {}) => {
+    const deviceInfo = collectMobileReportTelemetry(context?.route);
 
     // Usamos FormData para permitir la subida de archivos
     const formData = new FormData();
