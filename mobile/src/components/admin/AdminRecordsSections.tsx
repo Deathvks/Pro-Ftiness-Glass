@@ -50,11 +50,11 @@ const REPORT_STATUS_OPTIONS = [
 ] as const;
 
 const REPORT_QUICK_REPLIES = [
-  'Ya está corregido en la última versión.',
-  'Lo estamos revisando con el equipo.',
-  '¿Podrías enviarnos más detalles o captura?',
-  'Incidencia duplicada, ya resuelta.',
-];
+  { label: 'Ya corregido', text: 'Ya está corregido en la última versión.' },
+  { label: 'En revisión', text: 'Lo estamos revisando con el equipo.' },
+  { label: 'Pedir detalles', text: '¿Podrías enviarnos más detalles o captura?' },
+  { label: 'Duplicado', text: 'Incidencia duplicada, ya resuelta.' },
+] as const;
 
 const isPendingReport = (r: Report) => !r.status || r.status === 'open' || r.status === 'in_progress';
 type Rating = { id: number; User?: { id?: number; username?: string; name?: string; profile_image_url?: string | null; role?: string }; rating: number; comment?: string; createdAt: string };
@@ -251,8 +251,8 @@ function ReportManageSheet({
 
       <AdminText strong>Respuestas rápidas</AdminText>
       <View style={styles.actions}>
-        {REPORT_QUICK_REPLIES.map(snippet => (
-          <AdminButton key={snippet} label={snippet} onPress={() => setAdminNote(snippet)} />
+        {REPORT_QUICK_REPLIES.map(item => (
+          <AdminButton key={item.label} label={item.label} onPress={() => setAdminNote(item.text)} />
         ))}
       </View>
 

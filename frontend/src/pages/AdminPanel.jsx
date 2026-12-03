@@ -183,7 +183,7 @@ const ReportManageModal = ({ report, isSaving, onSave, onCancel }) => {
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full sm:max-w-lg bg-bg-primary border border-glass-border rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto"
+          className="w-full sm:max-w-lg bg-bg-primary border border-glass-border rounded-t-[28px] sm:rounded-[28px] p-5 pb-[calc(1.25rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] sm:p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -2498,7 +2498,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                     return (
                     <div key={report.id} className="bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 rounded-[24px] p-5 md:p-6 hover:shadow-md transition-all animate-[fade-in_0.3s_ease-out]">
                       <div className="flex flex-col md:flex-row gap-5 justify-between items-start">
-                        <div className="flex-1 space-y-4 min-w-0">
+                        <div className="w-full flex-1 space-y-4 min-w-0">
                           <div className="flex flex-wrap items-center gap-2.5">
                             <span className="px-3 py-1 bg-accent text-accent-contrast ring-1 ring-accent/30 text-[10px] font-black rounded-md uppercase tracking-widest">
                               {REPORT_CATEGORY_LABELS[report.category] || report.category}
@@ -2556,7 +2556,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           <ReportTelemetryBlock report={report} onNotify={addToast} />
                         </div>
 
-                        <div className="flex flex-row md:flex-col gap-2 shrink-0 mt-2 md:mt-0 w-full md:w-auto">
+                        <div className="flex flex-wrap flex-row md:flex-col gap-2 shrink-0 mt-2 md:mt-0 w-full md:w-auto">
                           <button
                             onClick={() => setReportToManage(report)}
                             className="flex-1 md:flex-initial flex items-center gap-2 px-5 py-3 bg-accent text-accent-contrast hover:brightness-110 ring-1 ring-accent/30 rounded-[18px] font-bold text-sm transition-all active:scale-95 justify-center shadow-sm"
