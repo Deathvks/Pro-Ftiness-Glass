@@ -1,8 +1,8 @@
 {
-  "version": "7.19.27",
-  "releaseNotes": "Actualización v7.19.27: Panel Admin con seguimiento completo de IA por usuario, origen de rutinas/entrenos (IA vs Acercamiento inicial), barra en una línea y ajustes visuales en móvil.",
+  "version": "7.19.28",
+  "releaseNotes": "Actualización v7.19.28: Ajuste de tabla del Panel Admin en PC para encajar columnas y botones de acción dentro del contenedor.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.27)",
+    "title": "Novedades Pro Fitness Glass (v7.19.28)",
     "subtitle": "Panel de administración mejorado, ficha interactiva de usuarios y mejoras en deportes sin mapa.",
     "features": [
       {

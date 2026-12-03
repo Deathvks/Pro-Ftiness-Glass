@@ -1602,7 +1602,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
   }, [users]);
 
   return (
-    <div id="tutorial-admin-panel" className="w-full max-w-6xl mx-auto px-4 py-2 md:p-6 lg:p-8 animate-[fade-in_0.5s_ease-out]">
+    <div id="tutorial-admin-panel" className="w-full max-w-6xl xl:max-w-7xl mx-auto px-4 py-2 md:p-6 lg:p-8 animate-[fade-in_0.5s_ease-out]">
       {showSystemControls && <div className="flex items-center justify-end gap-2 mb-6 sm:mb-8 md:justify-between md:gap-6">
         <div className="hidden items-center gap-4 md:flex">
           <button 
@@ -2133,7 +2133,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
               </div>
 
               {/* Controles de Filtrado en Grid para mejor ajuste */}
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 w-full">
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 w-full">
                 
                 {/* Filtro: Rol */}
                 <div className="w-full z-40">
@@ -2261,16 +2261,16 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
               </div>
             ) : (
               <>
-                {/* Tabla Desktop (md en adelante) */}
-                <div className="hidden md:block overflow-x-auto custom-scrollbar bg-black/5 dark:bg-white/5 rounded-[28px] ring-1 ring-black/5 dark:ring-white/10 p-2">
-                  <table className="w-full text-left border-collapse">
-                    <thead className="text-text-muted text-[10px] uppercase tracking-[0.2em] font-black border-b border-black/5 dark:border-white/5">
+                {/* Tabla Desktop (lg en adelante) */}
+                <div className="hidden lg:block w-full overflow-x-auto custom-scrollbar bg-black/5 dark:bg-white/5 rounded-[28px] ring-1 ring-black/5 dark:ring-white/10 p-2">
+                  <table className="w-full table-auto text-left border-collapse">
+                    <thead className="text-text-muted text-[10px] uppercase tracking-[0.16em] font-black border-b border-black/5 dark:border-white/5">
                       <tr>
-                        <th className="p-4 pl-6">Usuario</th>
-                        <th className="p-4">Detalles</th>
-                        <th className="p-4">Actividad</th>
-                        <th className="p-4 text-center">Invitaciones</th>
-                        <th className="p-4 text-right pr-6">Acciones</th>
+                        <th className="py-3.5 pl-4 pr-2">Usuario</th>
+                        <th className="py-3.5 px-2.5">Detalles</th>
+                        <th className="py-3.5 px-2.5">Actividad</th>
+                        <th className="py-3.5 px-2 text-center whitespace-nowrap">Invit.</th>
+                        <th className="py-3.5 pl-2 pr-4 text-right whitespace-nowrap">Acciones</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2282,14 +2282,14 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                         >
                           
                           {/* 1. Usuario (Avatar + Nombre + Email) */}
-                          <td className="p-4 pl-6 align-middle">
-                            <div className="flex items-center gap-4">
+                          <td className="py-3.5 pl-4 pr-2 align-middle">
+                            <div className="flex items-center gap-3 min-w-0">
                               <div className="relative shrink-0 group/avatar" onClick={(e) => {
                                 if (user.role === 'trainer' || user.role === 'entrenador') e.stopPropagation();
                               }}>
                                 <UserAvatar
                                   user={user}
-                                  size={12}
+                                  size={10}
                                   className={`ring-2 ring-black/5 dark:ring-white/10 shadow-sm ${
                                     (user.role === 'trainer' || user.role === 'entrenador') ? 'cursor-pointer hover:ring-orange-500/50 transition-all' : ''
                                   }`}
@@ -2310,11 +2310,11 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                   <PlatformBadge user={user} />
                                 </div>
                               </div>
-                              <div className="flex flex-col">
-                                <span className="font-extrabold text-[15px] text-text-primary truncate max-w-[150px] lg:max-w-[250px]" title={user.username || user.name}>
+                              <div className="flex flex-col min-w-0">
+                                <span className="font-extrabold text-[14px] text-text-primary truncate max-w-[140px] xl:max-w-[200px]" title={user.username || user.name}>
                                   {user.username || user.name}
                                 </span>
-                                <span className="font-medium text-xs text-text-muted truncate max-w-[150px] lg:max-w-[250px]" title={user.email}>
+                                <span className="font-medium text-xs text-text-muted truncate max-w-[140px] xl:max-w-[200px]" title={user.email}>
                                   {user.email}
                                 </span>
                               </div>
@@ -2322,8 +2322,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           </td>
 
                           {/* 2. Detalles (Rol + Verificado + Nivel) */}
-                          <td className="p-4 align-middle">
-                            <div className="flex items-center gap-2 flex-wrap">
+                          <td className="py-3.5 px-2.5 align-middle">
+                            <div className="flex items-center gap-1.5 flex-wrap max-w-[180px] xl:max-w-[230px]">
                               <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md ${user.role === 'admin' ? 'bg-accent text-accent-contrast ring-1 ring-accent/30' : user.role === 'trainer' ? 'bg-orange-500/10 text-orange-500 ring-1 ring-orange-500/30' : 'bg-black/5 dark:bg-white/5 text-text-secondary ring-1 ring-black/5 dark:ring-white/10'}`}>
                                 {user.role}
                               </span>
@@ -2332,11 +2332,11 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                               </span>
                               <VersionBadge user={user} />
                               {user.is_verified ? (
-                                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-500/10 text-green-500 ring-1 ring-green-500/30" title="Verificado">
+                                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-500/10 text-green-500 ring-1 ring-green-500/30 shrink-0" title="Verificado">
                                   <Check size={12} strokeWidth={3} />
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red/10 text-red ring-1 ring-red/30" title="No Verificado">
+                                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red/10 text-red ring-1 ring-red/30 shrink-0" title="No Verificado">
                                   <X size={12} strokeWidth={3} />
                                 </span>
                               )}
@@ -2344,7 +2344,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           </td>
 
                           {/* 3. Actividad (Estado + Registro + Progreso Embudo) */}
-                          <td className="p-4 align-middle">
+                          <td className="py-3.5 px-2.5 align-middle">
                             <div className="flex flex-col items-start gap-1">
                               <StatusIndicator lastSeen={user.lastSeen} />
                               <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider">
@@ -2452,31 +2452,31 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           </td>
 
                           {/* 4. Invitaciones */}
-                          <td className="p-4 align-middle text-center">
-                            <div className="flex justify-center items-center gap-1.5">
-                              <span className="text-sm font-black text-text-primary bg-black/5 dark:bg-white/5 w-8 h-8 rounded-full flex items-center justify-center ring-1 ring-black/5 dark:ring-white/10">{user.referralCount || 0}</span>
-                              <div className="flex -space-x-1 ml-1">
+                          <td className="py-3.5 px-2 align-middle text-center whitespace-nowrap">
+                            <div className="flex justify-center items-center gap-1">
+                              <span className="text-xs font-black text-text-primary bg-black/5 dark:bg-white/5 w-7 h-7 rounded-full flex items-center justify-center ring-1 ring-black/5 dark:ring-white/10">{user.referralCount || 0}</span>
+                              <div className="flex -space-x-1">
                                 {(Boolean(user.hasChristmasTheme) || (user.referralCount || 0) >= 1 || user.role === 'admin') && (
                                   <div
-                                    className="w-5 h-5 rounded-full bg-[#e11d48] flex items-center justify-center ring-2 ring-bg-primary z-40"
+                                    className="w-4 h-4 rounded-full bg-[#e11d48] flex items-center justify-center ring-2 ring-bg-primary z-40"
                                     title={user.hasChristmasBadge ? 'Navidad 2026 (conseguido/reclamado)' : 'Navidad 2026 (desbloqueado por referido/admin)'}
                                   >
-                                    <Snowflake size={10} className="text-white" />
+                                    <Snowflake size={9} className="text-white" />
                                   </div>
                                 )}
                                 {(user.referralCount >= 3 || user.role === 'admin') && (
-                                  <div className="w-5 h-5 rounded-full bg-[#a855f7] flex items-center justify-center ring-2 ring-bg-primary z-30" title="Galaxia">
-                                    <Sparkles size={10} className="text-white" />
+                                  <div className="w-4 h-4 rounded-full bg-[#a855f7] flex items-center justify-center ring-2 ring-bg-primary z-30" title="Galaxia">
+                                    <Sparkles size={9} className="text-white" />
                                   </div>
                                 )}
                                 {(user.referralCount >= 5 || user.role === 'admin') && (
-                                  <div className="w-5 h-5 rounded-full bg-[#f59e0b] flex items-center justify-center ring-2 ring-bg-primary z-20" title="Desierto">
-                                    <Sun size={10} className="text-white" />
+                                  <div className="w-4 h-4 rounded-full bg-[#f59e0b] flex items-center justify-center ring-2 ring-bg-primary z-20" title="Desierto">
+                                    <Sun size={9} className="text-white" />
                                   </div>
                                 )}
                                 {(user.referralCount >= 7 || user.role === 'admin') && (
-                                  <div className="w-5 h-5 rounded-full bg-[#0ea5e9] flex items-center justify-center ring-2 ring-bg-primary z-10" title="Océano">
-                                    <Droplets size={10} className="text-white" />
+                                  <div className="w-4 h-4 rounded-full bg-[#0ea5e9] flex items-center justify-center ring-2 ring-bg-primary z-10" title="Océano">
+                                    <Droplets size={9} className="text-white" />
                                   </div>
                                 )}
                               </div>
@@ -2484,30 +2484,30 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           </td>
 
                           {/* 5. Acciones */}
-                          <td className="p-4 pr-6 align-middle text-right">
-                            <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <td className="py-3.5 pl-2 pr-4 align-middle text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
                               <button
                                 type="button"
                                 onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'profile' }); }}
-                                title="Ver ficha completa (perfil, rutinas, nutrición)"
-                                className="p-2 rounded-xl bg-black/5 dark:bg-white/5 text-text-secondary hover:bg-accent hover:text-accent-contrast transition-all active:scale-95"
+                                title="Ver ficha completa (perfil, rutinas, nutrición, IA)"
+                                className="p-1.5 rounded-lg bg-black/5 dark:bg-white/5 text-text-secondary hover:bg-accent hover:text-accent-contrast transition-all active:scale-95"
                               >
-                                <Eye size={16} />
+                                <Eye size={14} />
                               </button>
                               {(user.role === 'trainer' || user.role === 'entrenador') && (
                                 <button
                                   onClick={(e) => { e.stopPropagation(); handleStartTrainerPhoto(user); }}
                                   title="Cambiar foto de perfil del entrenador"
-                                  className="p-2 rounded-xl bg-orange-500/10 text-orange-500 hover:bg-orange-500 hover:text-white transition-all active:scale-95"
+                                  className="p-1.5 rounded-lg bg-orange-500/10 text-orange-500 hover:bg-orange-500 hover:text-white transition-all active:scale-95"
                                 >
-                                  <Camera size={16} />
+                                  <Camera size={14} />
                                 </button>
                               )}
-                              <button onClick={(e) => { e.stopPropagation(); setUserToEdit(user); }} className="p-2 rounded-xl bg-black/5 dark:bg-white/5 text-text-secondary hover:bg-accent hover:text-accent-contrast transition-all active:scale-95">
-                                <Edit size={16} />
+                              <button onClick={(e) => { e.stopPropagation(); setUserToEdit(user); }} title="Editar usuario" className="p-1.5 rounded-lg bg-black/5 dark:bg-white/5 text-text-secondary hover:bg-accent hover:text-accent-contrast transition-all active:scale-95">
+                                <Edit size={14} />
                               </button>
-                              <button onClick={(e) => { e.stopPropagation(); setUserToDelete(user); }} className="p-2 rounded-xl bg-black/5 dark:bg-white/5 text-text-secondary hover:text-red hover:bg-red/10 transition-all active:scale-95">
-                                <Trash2 size={16} />
+                              <button onClick={(e) => { e.stopPropagation(); setUserToDelete(user); }} title="Eliminar usuario" className="p-1.5 rounded-lg bg-black/5 dark:bg-white/5 text-text-secondary hover:text-red hover:bg-red/10 transition-all active:scale-95">
+                                <Trash2 size={14} />
                               </button>
                             </div>
                           </td>
@@ -2517,8 +2517,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                   </table>
                 </div>
 
-                {/* Vista Tarjetas Móvil (Menos de md) */}
-                <div className="md:hidden space-y-4">
+                {/* Vista Tarjetas Móvil / Tablet (< lg) */}
+                <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-4">
                   {filteredAndSortedUsers.map(user => (
                     <div
                       key={user.id}
@@ -2679,8 +2679,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                 : 'bg-black/5 dark:bg-white/5 text-text-muted'
                             }`}
                           >
-                            <span className="sm:hidden">Rut {Number(user.routineCount || 0)}</span>
-                            <span className="hidden sm:inline">Rutinas {Number(user.routineCount || 0)}</span>
+                            <span className="sm:hidden md:inline">Rut {Number(user.routineCount || 0)}</span>
+                            <span className="hidden sm:inline md:hidden">Rutinas {Number(user.routineCount || 0)}</span>
                           </button>
                           <button
                             type="button"
@@ -2691,8 +2691,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                 : 'bg-black/5 dark:bg-white/5 text-text-muted'
                             }`}
                           >
-                            <span className="sm:hidden">Ent {Number(user.workoutCount || 0)}</span>
-                            <span className="hidden sm:inline">Entrenos {Number(user.workoutCount || 0)}</span>
+                            <span className="sm:hidden md:inline">Ent {Number(user.workoutCount || 0)}</span>
+                            <span className="hidden sm:inline md:hidden">Entrenos {Number(user.workoutCount || 0)}</span>
                           </button>
                           <button
                             type="button"
@@ -2703,8 +2703,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                 : 'bg-black/5 dark:bg-white/5 text-text-muted'
                             }`}
                           >
-                            <span className="sm:hidden">Com {Number(user.nutritionCount || 0)}</span>
-                            <span className="hidden sm:inline">Comidas {Number(user.nutritionCount || 0)}</span>
+                            <span className="sm:hidden md:inline">Com {Number(user.nutritionCount || 0)}</span>
+                            <span className="hidden sm:inline md:hidden">Comidas {Number(user.nutritionCount || 0)}</span>
                           </button>
                           <button
                             type="button"
