@@ -17,6 +17,13 @@ export const getAllUsers = () => {
 };
 
 /**
+ * Obtiene la ficha completa de un usuario (perfil, rutinas, entrenos y nutrición).
+ */
+export const getUserDetail = (userId) => {
+    return apiClient(`/admin/users/${userId}/detail`);
+};
+
+/**
  * Actualiza los datos de un usuario.
  * @param {number} userId - ID del usuario a actualizar.
  * @param {object} userData - Datos a actualizar (name, email, role).

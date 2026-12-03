@@ -13,8 +13,8 @@ android {
         applicationId "com.profitnessglass.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 832
-        versionName "7.19.25"
+        versionCode 836
+        versionName "7.19.26"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

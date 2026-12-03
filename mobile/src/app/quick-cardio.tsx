@@ -33,6 +33,7 @@ import useAppStore from '@/store/useAppStore';
 import { getCardioPopularity } from '@/services/workoutService';
 import { estimateCardioCalories, getCardioActivity, getCardioWeight, loadCardioSession, saveCardioWorkout, type CardioManualExtras } from '@/utils/cardio';
 import { isCardioWorkoutLog, normalizeCardioWorkout, type NormalizedCardioSession } from '@/utils/cardioAnalytics';
+import { getInitialTabRouteForMode, readStoredAppMode } from '@/utils/appMode';
 import { getContrastTextColor } from '@/utils/routineHelpers';
 
 const DISTANCE_INPUT_IDS = new Set(['running', 'jogging', 'cycling', 'spinning', 'walking', 'hiking']);
@@ -1088,7 +1089,7 @@ export function QuickCardioContent({ embedded = false }: { embedded?: boolean })
       return;
     }
     if (router.canGoBack()) router.back();
-    else router.replace('/(tabs)');
+    else router.replace(getInitialTabRouteForMode(readStoredAppMode(user), user) as any);
   };
 
   const openGPS = (activity: CardioActivity) => {

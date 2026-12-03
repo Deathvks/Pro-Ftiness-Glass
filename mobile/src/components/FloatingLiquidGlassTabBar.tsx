@@ -17,20 +17,19 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import * as Haptics from 'expo-haptics';
 import {
-  Activity,
   Bell,
   BookOpen,
+  Compass,
   Dumbbell,
-  Flame,
+  Footprints,
+  HeartPulse,
   Home,
-  LayoutGrid,
-  Map as MapIcon,
   MessageCircle,
-  Navigation,
-  ShieldAlert,
+  Route,
+  Shield,
   UserCog,
   Users,
-  Zap,
+  Utensils,
 } from 'lucide-react-native';
 
 import useAppStore from '@/store/useAppStore';
@@ -38,23 +37,24 @@ import { selectFirstAvailableStoryTarget } from '@/store/storySlice';
 import { useAppColors } from '@/hooks/useAppColors';
 import { getInactiveTabColor, getThemeBaseBackground, getThemeSurfaceMode } from '@/constants/theme';
 import { hasUnseenChristmasMission } from '@/utils/christmasTheme';
+import { MODE_VISIBLE_TABS, useAppMode } from '@/utils/appMode';
 
 const TAB_ITEMS = {
   index: { label: 'Dashboard', icon: Home },
   social: { label: 'Comunidad', icon: Users },
-  nutrition: { label: 'Nutrición', icon: Flame },
-  routines: { label: 'Rutinas', icon: Zap },
-  'cardio-dashboard': { label: 'Resumen', icon: Activity },
-  'cardio-start': { label: 'Cardio', icon: Navigation },
-  'cardio-routes': { label: 'Rutas', icon: MapIcon },
+  nutrition: { label: 'Nutrición', icon: Utensils },
+  routines: { label: 'Rutinas', icon: Dumbbell },
+  'cardio-dashboard': { label: 'Resumen', icon: HeartPulse },
+  'cardio-start': { label: 'Cardio', icon: Footprints },
+  'cardio-routes': { label: 'Rutas', icon: Route },
   'trainer-clients': { label: 'Clientes', icon: Users },
   'trainer-chats': { label: 'Asesorías', icon: MessageCircle },
   'trainer-routines': { label: 'Rutinas', icon: Dumbbell },
   'trainer-exercises': { label: 'Ejercicios', icon: BookOpen },
   'admin-panel': { label: 'Admin', icon: UserCog },
   'admin-notifications': { label: 'Alertas', icon: Bell },
-  'admin-security': { label: 'Seguridad', icon: ShieldAlert },
-  hub: { label: 'Menú', icon: LayoutGrid },
+  'admin-security': { label: 'Seguridad', icon: Shield },
+  hub: { label: 'Menú', icon: Compass },
 };
 
 const CAPSULE_HEIGHT = 60;
@@ -62,8 +62,9 @@ export const FLOATING_TAB_BAR_HEIGHT = CAPSULE_HEIGHT;
 export const getFloatingTabBarBottomOffset = (bottomInset = 0) => Math.max(bottomInset + 12, 20);
 const DROP_WIDTH = 48;
 const DROP_HEIGHT = 44;
-const SLIDE = { duration: 135, easing: Easing.out(Easing.cubic) };
+const SLIDE = { duration: 115, easing: Easing.out(Easing.cubic) };
 const RETURN_TO_SHAPE = { stiffness: 420, damping: 28, mass: 0.55, overshootClamping: true };
+const NAV_DEFER_MS = 120;
 
 const SURFACES = {
   oled: { alpha: 'c9', border: '#ffffff1f', drop: '#ffffff1a', dropBorder: '#ffffff2e' },
@@ -254,9 +255,10 @@ const TabItem = memo(function TabItem({
   );
 });
 
-export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
+export function FloatingLiquidGlassTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const colors = useAppColors();
   const activeTheme = useAppStore(state => state.theme);
+  const userProfile = useAppStore(state => state.userProfile);
   const surface = getThemeSurfaceMode(activeTheme);
   const theme = SURFACES[surface];
   const baseBg = getThemeBaseBackground(activeTheme);
@@ -264,8 +266,24 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
   const inactiveInk = getInactiveTabColor(activeTheme, colors.text);
   const reduceMotion = useReducedMotion();
   const [width, setWidth] = useState(0);
-  const activeIndex = Math.max(0, state.index);
-  const count = state.routes.length;
+  const { appMode } = useAppMode(userProfile);
+  const activeModeTabs = MODE_VISIBLE_TABS[appMode] || MODE_VISIBLE_TABS.normal;
+  const visibleRoutes = useMemo(() => {
+    const filtered = state.routes.filter(route => {
+      const name = route.name as keyof typeof TAB_ITEMS;
+      if (!TAB_ITEMS[name]) return false;
+      const hidden = (descriptors?.[route.key]?.options as any)?.hidden === true;
+      return !hidden;
+    });
+    return [...filtered].sort((a, b) => {
+      const ia = activeModeTabs.indexOf(a.name);
+      const ib = activeModeTabs.indexOf(b.name);
+      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    });
+  }, [activeModeTabs, descriptors, state.routes]);
+  const focusedKey = state.routes[state.index]?.key;
+  const activeIndex = Math.max(0, visibleRoutes.findIndex(r => r.key === focusedKey));
+  const count = visibleRoutes.length;
   const cell = count ? width / count : 0;
   const rtl = I18nManager.isRTL;
 
@@ -278,11 +296,11 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
   const startPosition = useSharedValue(0);
   const dragIndex = useSharedValue(activeIndex);
   const previousCell = useRef(0);
-  const routesKey = state.routes.map(r => r.name).join(',');
+  const routesKey = visibleRoutes.map(r => r.name).join(',');
   const previousRoutesKey = useRef(routesKey);
 
   const latestRef = useRef({
-    routes: state.routes,
+    routes: visibleRoutes,
     activeIndex,
     cell,
     emitter,
@@ -291,13 +309,13 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
   });
 
   const targetIndexRef = useRef(activeIndex);
-  const navFrameRef = useRef<number | null>(null);
+  const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
-      if (navFrameRef.current !== null) {
-        cancelAnimationFrame(navFrameRef.current);
-        navFrameRef.current = null;
+      if (navTimerRef.current !== null) {
+        clearTimeout(navTimerRef.current);
+        navTimerRef.current = null;
       }
     };
   }, []);
@@ -325,7 +343,7 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
 
   useLayoutEffect(() => {
     latestRef.current = {
-      routes: state.routes,
+      routes: visibleRoutes,
       activeIndex,
       cell,
       emitter,
@@ -341,17 +359,17 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
     previousRoutesKey.current = routesKey;
 
     // External navigation (deep-link/router push), mode change, or initial layout: sync without fighting in-flight tap
-    if (resized || modeChanged || (navFrameRef.current === null && activeIndex !== targetIndexRef.current)) {
+    if (resized || modeChanged || (navTimerRef.current === null && activeIndex !== targetIndexRef.current)) {
       targetIndexRef.current = activeIndex;
       scheduleOnUI(moveDrop, dropLeft(activeIndex, cell), resized || modeChanged);
-    } else if (activeIndex === targetIndexRef.current && navFrameRef.current === null) {
+    } else if (activeIndex === targetIndexRef.current && navTimerRef.current === null) {
       scheduleOnUI(moveDrop, dropLeft(activeIndex, cell), false);
     }
-  }, [activeIndex, activeIndexSV, cell, cellSV, emitter, moveDrop, navigateToTab, reduceMotion, routesKey, state.routes]);
+  }, [activeIndex, activeIndexSV, cell, cellSV, emitter, moveDrop, navigateToTab, reduceMotion, routesKey, visibleRoutes]);
 
   const selectDraggedTab = useCallback(
     (index: number) => {
-      const route = state.routes[index];
+      const route = visibleRoutes[index];
       if (!route) return;
       const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
       if (event.defaultPrevented) {
@@ -362,7 +380,7 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
         navigateToTab(route.key);
       }
     },
-    [activeIndex, cell, emitter, moveDrop, navigateToTab, state.routes]
+    [activeIndex, cell, emitter, moveDrop, navigateToTab, visibleRoutes]
   );
 
   const selectTab = useCallback(
@@ -376,9 +394,9 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
       if (index === targetIndexRef.current && index === currentActive) return;
 
       targetIndexRef.current = index;
-      if (navFrameRef.current !== null) {
-        cancelAnimationFrame(navFrameRef.current);
-        navFrameRef.current = null;
+      if (navTimerRef.current !== null) {
+        clearTimeout(navTimerRef.current);
+        navTimerRef.current = null;
       }
 
       if (currentCell) {
@@ -393,12 +411,12 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
         return;
       }
 
-      // Lanza la gota en el hilo UI en este frame y cambia de pantalla en el siguiente (~8-16ms) sin retardo artificial.
+      // Completa el deslizamiento de la gota en el hilo UI antes de montar/enfocar la pantalla destino.
       const routeKey = route.key;
-      navFrameRef.current = requestAnimationFrame(() => {
-        navFrameRef.current = null;
+      navTimerRef.current = setTimeout(() => {
+        navTimerRef.current = null;
         go(routeKey);
-      });
+      }, NAV_DEFER_MS);
     },
     [moveDrop]
   );
@@ -462,7 +480,7 @@ export function FloatingLiquidGlassTabBar({ state, emitter, navigateToTab, inset
               pointerEvents="none"
               style={[styles.drop, { backgroundColor: theme.drop, borderColor: theme.dropBorder }, dropStyle]}
             />
-            {state.routes.map((route, index) => {
+            {visibleRoutes.map((route, index) => {
               const name = route.name as keyof typeof TAB_ITEMS;
               if (!TAB_ITEMS[name]) return null;
               return (

@@ -124,8 +124,11 @@ export function AppModeSwitcherSheet({
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch {}
     const applied = setAppMode(modeId);
+    const targetRoute = getInitialTabRouteForMode(applied, userProfile);
     onClose();
-    router.replace(getInitialTabRouteForMode(applied, userProfile) as any);
+    setTimeout(() => {
+      router.replace(targetRoute as any);
+    }, 40);
   };
 
   return (

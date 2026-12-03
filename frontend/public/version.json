@@ -1,9 +1,9 @@
 {
-  "version": "7.19.25",
-  "releaseNotes": "Actualización v7.19.25: Mejoras en deportes sin mapa (1 toque, timer en vivo, notas), emails legibles en modo oscuro y optimización SEO.",
+  "version": "7.19.26",
+  "releaseNotes": "Actualización v7.19.26: Ficha completa de usuarios en Panel Admin (perfil, rutinas, entrenos y nutrición en bottom-sheet) y mejoras de navegación en app nativa.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.25)",
-    "subtitle": "Registro en 1 toque para boxeo, natación o pilates, timer en vivo de rondas y tarjetas mejoradas.",
+    "title": "Novedades Pro Fitness Glass (v7.19.26)",
+    "subtitle": "Panel de administración mejorado, ficha interactiva de usuarios y mejoras en deportes sin mapa.",
     "features": [
       {
         "title": "Repetir Clases en 1 Toque",
@@ -14,8 +14,8 @@
         "description": "Reloj de asaltos y tabatas para entrenar por libre, presets rápidos de duración y piscina, y apuntes breves en tus tarjetas e historial."
       },
       {
-        "title": "Correos y SEO Optimizados",
-        "description": "Lectura perfecta de correos en modo oscuro de Gmail y caché pública y enlazado mejorado para todas las fichas de ejercicios."
+        "title": "Panel Admin con Ficha Completa",
+        "description": "Pulsa sobre cualquier usuario en Web, Capacitor o Nativo para inspeccionar al detalle su perfil, rutinas, entrenos y nutrición."
       }
     ]
   }

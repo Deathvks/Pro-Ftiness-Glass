@@ -11,6 +11,7 @@ import { initLocalStorage } from '@/utils/localStoragePolyfill';
 import { installHapticsInterceptor } from '@/utils/haptics';
 import { loadCardioSession, syncPendingCardio } from '@/utils/cardio';
 import { resolveDeepLink } from '@/utils/deepLinking';
+import { getInitialTabRouteForMode, readStoredAppMode } from '@/utils/appMode';
 import { syncPushOnAppStart } from '@/services/nativeNotifications';
 import { trackRetentionEvent } from '@/services/notificationService';
 import { initNativeTimerSync } from '@/services/nativeRestTimer';
@@ -145,7 +146,8 @@ export default function RootLayout() {
           localStorage.removeItem('post_auth_redirect');
           router.replace(pendingRedirect as any);
         } else {
-          router.replace('/(tabs)');
+          const homeTab = getInitialTabRouteForMode(readStoredAppMode(userProfile), userProfile);
+          router.replace(homeTab as any);
         }
       }
     }

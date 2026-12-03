@@ -1,5 +1,10 @@
 import { AdminIndexContent } from '@/app/admin/index';
+import { RoleTabGuard } from '@/components/RoleTabGuard';
 
 export default function AdminPanelTab() {
-  return <AdminIndexContent embedded />;
+  return (
+    <RoleTabGuard allowedRoles={['admin']}>
+      <AdminIndexContent embedded />
+    </RoleTabGuard>
+  );
 }

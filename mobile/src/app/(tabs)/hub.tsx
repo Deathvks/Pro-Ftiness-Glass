@@ -37,7 +37,7 @@ import {
   Sparkles
 } from 'lucide-react-native';
 import { AppModeSwitcherSheet } from '@/components/AppModeSwitcherSheet';
-import { APP_MODES, isModeAllowedForUser, useAppMode } from '@/utils/appMode';
+import { APP_MODES, getModeForTabRoute, isModeAllowedForUser, useAppMode } from '@/utils/appMode';
 
 const HubButton = ({
   icon: Icon,
@@ -315,16 +315,35 @@ export default function Hub() {
     const store: any = useAppStore.getState();
     const completionAction = TUTORIAL_COMPLETION_ACTIONS[tutorial.id];
     if (completionAction && store[completionAction]) store[completionAction]();
-    if (Array.isArray(tutorial.modeViews) && tutorial.modeViews.length > 0 && !tutorial.modeViews.includes(appMode as any)) {
-      const targetMode = tutorial.modeViews.find(m => isModeAllowedForUser(m, userProfile));
-      if (targetMode) setAppMode(targetMode);
+    let modeChanged = false;
+    if (Array.isArray(tutorial.modeViews) && tutorial.modeViews.length > 0) {
+      if (!tutorial.modeViews.includes(appMode as any)) {
+        const targetMode = tutorial.modeViews.find(m => isModeAllowedForUser(m, userProfile));
+        if (targetMode) {
+          setAppMode(targetMode);
+          modeChanged = true;
+        }
+      }
+    } else {
+      const inferredMode = getModeForTabRoute(tutorial.route, appMode, userProfile);
+      if (inferredMode) {
+        setAppMode(inferredMode);
+        modeChanged = true;
+      }
     }
     setShowTutorialsCenter(false);
     startPageTutorial(tutorial, true);
-    if (tutorial.id === 'routines') {
-      router.push({ pathname: '/(tabs)/routines', params: { tab: 'myRoutines' } } as any);
+    const navigate = () => {
+      if (tutorial.id === 'routines') {
+        router.push({ pathname: '/(tabs)/routines', params: { tab: 'myRoutines' } } as any);
+      } else {
+        router.push(tutorial.route as any);
+      }
+    };
+    if (modeChanged) {
+      setTimeout(navigate, 40);
     } else {
-      router.push(tutorial.route as any);
+      navigate();
     }
   };
 

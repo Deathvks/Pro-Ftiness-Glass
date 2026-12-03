@@ -15,6 +15,7 @@ import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { getThemeBaseBackground } from '@/constants/theme';
 import { androidHeaderBlurAvailable, type HeaderBlurRef } from '@/components/AndroidHeaderBlur';
 import { AppModePill, AppModeSwitcherSheet } from '@/components/AppModeSwitcherSheet';
+import { getInitialTabRouteForMode, readStoredAppMode } from '@/utils/appMode';
 
 // Tinte de fondo para el efecto cristal en web
 const getHeaderThemeBg = (theme: string) => {
@@ -214,7 +215,8 @@ export default function GlobalHeader({
                             } else if (router.canGoBack()) {
                                 router.back();
                             } else {
-                                router.replace('/(tabs)');
+                                const fallbackTab = getInitialTabRouteForMode(readStoredAppMode(userProfile), userProfile);
+                                router.replace(fallbackTab as any);
                             }
                         }} 
                         theme={theme} 

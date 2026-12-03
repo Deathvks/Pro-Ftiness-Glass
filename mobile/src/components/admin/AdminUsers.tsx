@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Bell, Camera, Check, Droplets, Globe, Lock, Mail, Pencil, Plus, RefreshCw, Smartphone, Snowflake, Sparkles, Sun, Trash2, Users, X } from 'lucide-react-native';
+import { Bell, Camera, Check, Droplets, Eye, Globe, Lock, Mail, Pencil, Plus, RefreshCw, Smartphone, Snowflake, Sparkles, Sun, Trash2, Users, X } from 'lucide-react-native';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { adminWrite, createUser, deleteUser, getAllUsers, updateUser } from '@/services/adminService';
 import useAppStore from '@/store/useAppStore';
 import { AdminButton, AdminCard, AdminChoices, AdminEditor, AdminInput, AdminLoad, AdminRecords, AdminText, AdminToggle, adminDate, adminSearch, confirmAdmin, styles, useAdminAction } from './AdminUI';
 import { AdminBadge, AdminIconButton, AdminMeter, AdminSegments, AdminSelect, AdminTiles } from './AdminControls';
 import { AdminSystemBar } from './AdminSystemBar';
+import { AdminUserDetailSheet, type UserDetailTabId } from './AdminUserDetailSheet';
 import { useAppColors } from '@/hooks/useAppColors';
 import { getContrastTextColor } from '@/utils/colorUtils';
 
@@ -86,6 +87,7 @@ function UserDirectory({ users, reload }: { users: AdminUser[]; reload: () => vo
   const [consentFilter, setConsentFilter] = useState('all');
   const [christmasFilter, setChristmasFilter] = useState<'all' | 'has' | 'claimed' | 'none'>('all');
   const [editor, setEditor] = useState<{ user?: AdminUser; photo?: boolean } | null>(null);
+  const [detailTarget, setDetailTarget] = useState<{ user: AdminUser; tab: UserDetailTabId } | null>(null);
   const { busy, run } = useAdminAction();
   const regularUsers = users.filter(user => !['admin', 'trainer', 'entrenador'].includes(user.role));
   const consentStats = (() => {
@@ -356,6 +358,7 @@ function UserDirectory({ users, reload }: { users: AdminUser[]; reload: () => vo
       </AdminCard>
       <AdminRecords key={JSON.stringify([search, role, device, versionFilter, level, stage, consentFilter, christmasFilter, period, sort])} items={filtered} keyFor={user => String(user.id)} render={user => (
         <UserSummaryCard user={user} online={now - dateValue(user.lastSeen) < 5 * 60_000} profileComplete={!stages.profile(user)}
+          onOpenDetail={tab => setDetailTarget({ user, tab })}
           onEdit={() => setEditor({ user })} onPhoto={() => setEditor({ user, photo: true })}
           deleteDisabled={busy || String(user.id) === String(currentUser?.id)}
           onDelete={() => confirmAdmin('Eliminar usuario', `Se eliminará la cuenta de ${getName(user)}.`, () => void run(() => deleteUser(user.id), 'Usuario eliminado.', reload), 'Eliminar')} />
@@ -365,13 +368,25 @@ function UserDirectory({ users, reload }: { users: AdminUser[]; reload: () => vo
         <AdminButton icon={Sparkles} label="Restablecer animaciones de nivel" variant="danger" disabled={busy}
           onPress={() => confirmAdmin('Restablecer animaciones de nivel', 'Se restablecerán las animaciones de nivel de todos los usuarios.', () => void run(() => adminWrite('/admin/reset-milestones', 'POST'), 'Animaciones restablecidas.'))} />
       </AdminCard>
+      {detailTarget && (
+        <AdminUserDetailSheet
+          user={detailTarget.user}
+          initialTab={detailTarget.tab}
+          onClose={() => setDetailTarget(null)}
+          onEditUser={u => {
+            setDetailTarget(null);
+            setEditor({ user: u });
+          }}
+        />
+      )}
       {editor && <UserEditor user={editor.user} photoOnly={editor.photo} onClose={() => { setEditor(null); if (editor.photo) reload(); }} onSave={() => { setEditor(null); reload(); }} />}
     </>
   );
 }
 
-function UserSummaryCard({ user, online, profileComplete, onEdit, onPhoto, onDelete, deleteDisabled }: {
+function UserSummaryCard({ user, online, profileComplete, onOpenDetail, onEdit, onPhoto, onDelete, deleteDisabled }: {
   user: AdminUser; online: boolean; profileComplete: boolean;
+  onOpenDetail: (tab: UserDetailTabId) => void;
   onEdit: () => void; onPhoto: () => void; onDelete: () => void; deleteDisabled: boolean;
 }) {
   const colors = useAppColors();
@@ -401,11 +416,12 @@ function UserSummaryCard({ user, online, profileComplete, onEdit, onPhoto, onDel
             </View>
           </View>
         </Pressable>
-        <View style={userCardStyles.identity}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Ver ficha de ${getName(user)}`} onPress={() => onOpenDetail('profile')} style={userCardStyles.identity}>
           <Text numberOfLines={1} style={[userCardStyles.name, { color: colors.text }]}>{getName(user)}</Text>
           <Text numberOfLines={1} style={[userCardStyles.smallText, { color: colors.textSecondary }]}>{user.email}</Text>
-        </View>
+        </Pressable>
         <View style={userCardStyles.actions}>
+          <AdminIconButton icon={Eye} label="Ver ficha" onPress={() => onOpenDetail('profile')} />
           <AdminIconButton icon={Pencil} label="Editar usuario" onPress={onEdit} />
           <AdminIconButton icon={Trash2} label="Eliminar usuario" danger disabled={deleteDisabled} onPress={onDelete} />
         </View>
@@ -464,10 +480,18 @@ function UserSummaryCard({ user, online, profileComplete, onEdit, onPhoto, onDel
       </View>
 
       <View style={[userCardStyles.progress, divider]}>
-        <AdminBadge tone={profileComplete ? 'positive' : 'neutral'}>Perfil {profileComplete ? '✓' : '—'}</AdminBadge>
-        <AdminBadge tone={user.routineCount ? 'blue' : 'neutral'}>Rutinas {user.routineCount ?? 0}</AdminBadge>
-        <AdminBadge tone={user.workoutCount ? 'violet' : 'neutral'}>Entrenos {user.workoutCount ?? 0}</AdminBadge>
-        <AdminBadge tone={user.nutritionCount ? 'warning' : 'neutral'}>Comidas {user.nutritionCount ?? 0}</AdminBadge>
+        <Pressable accessibilityRole="button" onPress={() => onOpenDetail('profile')}>
+          <AdminBadge tone={profileComplete ? 'positive' : 'neutral'}>Perfil {profileComplete ? '✓' : '—'}</AdminBadge>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => onOpenDetail('routines')}>
+          <AdminBadge tone={user.routineCount ? 'blue' : 'neutral'}>Rutinas {user.routineCount ?? 0}</AdminBadge>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => onOpenDetail('workouts')}>
+          <AdminBadge tone={user.workoutCount ? 'violet' : 'neutral'}>Entrenos {user.workoutCount ?? 0}</AdminBadge>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => onOpenDetail('nutrition')}>
+          <AdminBadge tone={user.nutritionCount ? 'warning' : 'neutral'}>Comidas {user.nutritionCount ?? 0}</AdminBadge>
+        </Pressable>
         {!!user.hasVoluntaryPush && <AdminBadge tone="accent">Push ✓</AdminBadge>}
         {!!user.hasVoluntaryEmail && <AdminBadge tone="blue">Email ✓</AdminBadge>}
         {(Boolean(user.onlyMandatoryNotifications) || (!user.hasVoluntaryPush && !user.hasVoluntaryEmail)) && (

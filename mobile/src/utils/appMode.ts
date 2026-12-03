@@ -3,6 +3,13 @@ import { useCallback, useEffect, useState } from 'react';
 export type AppModeId = 'normal' | 'cardio' | 'trainer' | 'admin';
 export type CardioDisciplineId = 'all' | 'running' | 'cycling' | 'swimming' | 'mind' | 'hiit' | 'walking';
 
+export const MODE_VISIBLE_TABS: Record<AppModeId, readonly string[]> = {
+  normal: ['index', 'social', 'nutrition', 'routines', 'hub'],
+  cardio: ['cardio-dashboard', 'cardio-start', 'cardio-routes', 'nutrition', 'hub'],
+  trainer: ['trainer-clients', 'trainer-chats', 'trainer-routines', 'trainer-exercises', 'hub'],
+  admin: ['admin-panel', 'admin-notifications', 'admin-security', 'trainer-exercises', 'hub'],
+};
+
 export interface AppModeDefinition {
   id: AppModeId;
   label: string;
@@ -202,6 +209,31 @@ export function getInitialTabRouteForMode(mode: AppModeId, userProfile: any): st
     default:
       return '/(tabs)';
   }
+}
+
+export function getModeForTabRoute(
+  route: string,
+  currentMode: AppModeId,
+  userProfile: any
+): AppModeId | null {
+  const clean = String(route || '').split('?')[0].replace(/\/+$/, '');
+  if (!clean.startsWith('/(tabs)') && clean !== '/' && clean !== '') return null;
+  const rawSegment =
+    clean === '/' || clean === '' || clean === '/(tabs)' || clean === '/(tabs)/index'
+      ? 'index'
+      : clean.replace(/^\/\(tabs\)\//, '');
+  const activeTabs = MODE_VISIBLE_TABS[currentMode] || MODE_VISIBLE_TABS.normal;
+  if (activeTabs.includes(rawSegment)) return null;
+
+  const allowed = getAllowedAppModes(userProfile);
+  // Prioriza normal -> cardio -> trainer -> admin para rutas compartidas como nutrition o trainer-exercises
+  const priorityOrder: AppModeId[] = ['normal', 'cardio', 'trainer', 'admin'];
+  for (const candidate of priorityOrder) {
+    if (allowed.includes(candidate) && MODE_VISIBLE_TABS[candidate].includes(rawSegment)) {
+      return candidate;
+    }
+  }
+  return null;
 }
 
 export function useAppMode(userProfile: any) {

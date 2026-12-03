@@ -1534,3 +1534,261 @@ export const toggleAdminTrainerAutoLeads = async (req, res, next) => {
     next(error);
   }
 };
+
+const summarizeWorkoutNotes = (rawNotes) => {
+  if (!rawNotes || typeof rawNotes !== 'string') return null;
+  const trimmed = rawNotes.trim();
+  if (!trimmed) return null;
+  if (!trimmed.startsWith('{')) return { isCardio: false, text: trimmed.slice(0, 280) };
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (parsed && typeof parsed === 'object') {
+      const distanceMeters = Number(parsed.distanceMeters ?? parsed.distance_meters ?? 0) || 0;
+      const laps = Number(parsed.laps ?? 0) || 0;
+      return {
+        isCardio: Boolean(parsed.isCardio || parsed.activityId || parsed.activityType || distanceMeters > 0 || laps > 0),
+        activityId: parsed.activityId || parsed.activityType || null,
+        activityName: parsed.activityName || null,
+        distanceMeters,
+        laps,
+        sessionContext: parsed.sessionContext || null,
+        note: typeof parsed.note === 'string' ? parsed.note.trim().slice(0, 200) : null,
+        rpe: parsed.rpe != null ? Number(parsed.rpe) : null,
+        hasGpsRoute: Array.isArray(parsed.path) && parsed.path.length >= 2,
+      };
+    }
+  } catch {}
+  return { isCardio: false, text: trimmed.slice(0, 280) };
+};
+
+export const getAdminUserDetail = async (req, res, next) => {
+  try {
+    const uid = Number.parseInt(req.params.userId, 10);
+    if (!Number.isFinite(uid) || uid <= 0) {
+      return res.status(400).json({ error: 'ID de usuario inválido.' });
+    }
+
+    const userRecord = await User.findByPk(uid, {
+      attributes: [
+        'id',
+        'name',
+        'username',
+        'email',
+        'role',
+        'is_verified',
+        'profile_image_url',
+        'lastSeen',
+        'level',
+        'xp',
+        'streak',
+        'last_activity_date',
+        'goal',
+        'height',
+        'age',
+        'gender',
+        'activity_level',
+        'target_calories',
+        'target_protein',
+        'timezone',
+        'training_reminder_hour',
+        'is_public_profile',
+        'two_factor_enabled',
+        'login_email_notifications',
+        'email_activity_notifications',
+        'email_marketing_consent',
+        'email_coaching_consent',
+        'push_consents',
+        'ai_requests_count',
+        'trainer_id',
+        'lead_trainer_id',
+        'assignment_source',
+        'referred_by',
+        'referral_code',
+        'google_id',
+        'discord_id',
+        'x_id',
+        'github_id',
+        'spotify_id',
+        'facebook_id',
+        'gym_data',
+        ['created_at', 'createdAt'],
+      ],
+    });
+
+    if (!userRecord) {
+      return res.status(404).json({ error: 'Usuario no encontrado.' });
+    }
+
+    const plainUser = userRecord.get({ plain: true });
+    let parsedPush = plainUser.push_consents;
+    if (typeof parsedPush === 'string') {
+      try { parsedPush = JSON.parse(parsedPush); } catch { parsedPush = null; }
+    }
+    let parsedGym = plainUser.gym_data;
+    if (typeof parsedGym === 'string') {
+      try { parsedGym = JSON.parse(parsedGym); } catch {}
+    }
+
+    const trainerLookupId = plainUser.trainer_id || plainUser.lead_trainer_id || null;
+
+    const [
+      routines,
+      workouts,
+      nutritionLogs,
+      bodyWeights,
+      waterLogs,
+      sessions,
+      routineTotal,
+      workoutTotal,
+      nutritionTotal,
+      referralCount,
+      trainerRow,
+    ] = await Promise.all([
+      db.Routine.findAll({
+        where: { user_id: uid },
+        include: [
+          {
+            model: db.RoutineExercise,
+            as: 'RoutineExercises',
+            required: false,
+            attributes: ['id', 'name', 'muscle_group', 'sets', 'reps', 'rest_seconds', 'exercise_order'],
+          },
+        ],
+        order: [['id', 'DESC'], [{ model: db.RoutineExercise, as: 'RoutineExercises' }, 'exercise_order', 'ASC']],
+        limit: 25,
+      }).catch(() => []),
+      db.WorkoutLog.findAll({
+        where: { user_id: uid },
+        include: [
+          {
+            model: db.WorkoutLogDetail,
+            as: 'WorkoutLogDetails',
+            required: false,
+            include: [
+              {
+                model: db.WorkoutLogSet,
+                as: 'WorkoutLogSets',
+                required: false,
+                attributes: ['id', 'set_number', 'reps', 'weight_kg', 'is_warmup', 'is_dropset', 'rir'],
+              },
+            ],
+          },
+        ],
+        order: [['workout_date', 'DESC'], ['id', 'DESC']],
+        limit: 25,
+      }).catch(() => []),
+      db.NutritionLog.findAll({
+        where: { user_id: uid },
+        order: [['log_date', 'DESC'], ['id', 'DESC']],
+        limit: 50,
+        raw: true,
+      }).catch(() => []),
+      db.BodyWeightLog.findAll({
+        where: { user_id: uid },
+        order: [['log_date', 'DESC'], ['id', 'DESC']],
+        limit: 10,
+        raw: true,
+      }).catch(() => []),
+      db.WaterLog.findAll({
+        where: { user_id: uid },
+        order: [['log_date', 'DESC']],
+        limit: 14,
+        raw: true,
+      }).catch(() => []),
+      db.sequelize
+        .query(
+          'SELECT device_type, app_version, app_channel, app_os, last_active FROM user_sessions WHERE user_id = :uid ORDER BY last_active DESC LIMIT 8',
+          { replacements: { uid }, type: db.sequelize.QueryTypes.SELECT }
+        )
+        .catch(() => []),
+      db.Routine.count({ where: { user_id: uid } }).catch(() => 0),
+      db.WorkoutLog.count({ where: { user_id: uid } }).catch(() => 0),
+      db.NutritionLog.count({ where: { user_id: uid } }).catch(() => 0),
+      User.count({ where: { referred_by: uid } }).catch(() => 0),
+      trainerLookupId
+        ? User.findByPk(trainerLookupId, {
+            attributes: ['id', 'name', 'username', 'role', 'profile_image_url'],
+            raw: true,
+          }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    const normalizedRoutines = routines.map((r) => {
+      const p = r.get({ plain: true });
+      const exercises = Array.isArray(p.RoutineExercises) ? p.RoutineExercises : [];
+      return {
+        id: p.id,
+        name: p.name,
+        description: p.description || null,
+        folder: p.folder || null,
+        visibility: p.visibility || (p.is_public ? 'public' : 'private'),
+        is_trainer_template: Boolean(p.is_trainer_template),
+        createdAt: p.created_at || null,
+        updatedAt: p.updated_at || null,
+        exerciseCount: exercises.length,
+        exercises,
+      };
+    });
+
+    const normalizedWorkouts = workouts.map((w) => {
+      const p = w.get({ plain: true });
+      const details = Array.isArray(p.WorkoutLogDetails) ? p.WorkoutLogDetails : [];
+      const sortedDetails = details.map((d) => ({
+        id: d.id,
+        exercise_name: d.exercise_name,
+        total_volume: d.total_volume != null ? Number(d.total_volume) : null,
+        best_set_weight: d.best_set_weight != null ? Number(d.best_set_weight) : null,
+        estimated_1rm: d.estimated_1rm != null ? Number(d.estimated_1rm) : null,
+        setsCount: Array.isArray(d.WorkoutLogSets) ? d.WorkoutLogSets.length : 0,
+        sets: (Array.isArray(d.WorkoutLogSets) ? d.WorkoutLogSets : []).sort(
+          (a, b) => (Number(a.set_number) || 0) - (Number(b.set_number) || 0)
+        ),
+      }));
+      return {
+        id: p.id,
+        routine_id: p.routine_id,
+        routine_name: p.routine_name,
+        workout_date: p.workout_date,
+        duration_seconds: Number(p.duration_seconds) || 0,
+        calories_burned: p.calories_burned != null ? Number(p.calories_burned) : null,
+        visibility: p.visibility || 'friends',
+        notesSummary: summarizeWorkoutNotes(p.notes),
+        detailsCount: sortedDetails.length,
+        details: sortedDetails,
+      };
+    });
+
+    const latestWeight = bodyWeights[0] || null;
+
+    res.json({
+      user: {
+        ...plainUser,
+        push_consents: parsedPush || null,
+        gym_data: parsedGym || null,
+        referralCount,
+        latestWeightKg: latestWeight?.weight_kg != null ? Number(latestWeight.weight_kg) : null,
+        latestWeightDate: latestWeight?.log_date || null,
+        trainer: trainerRow
+          ? {
+              ...trainerRow,
+              relationship: plainUser.trainer_id ? 'assigned' : 'lead',
+            }
+          : null,
+      },
+      counts: {
+        routines: routineTotal,
+        workouts: workoutTotal,
+        nutrition: nutritionTotal,
+      },
+      routines: normalizedRoutines,
+      workouts: normalizedWorkouts,
+      nutritionLogs,
+      bodyWeights,
+      waterLogs,
+      sessions,
+    });
+  } catch (error) {
+    console.error('Error en getAdminUserDetail:', error);
+    next(error);
+  }
+};

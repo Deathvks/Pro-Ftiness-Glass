@@ -1,5 +1,10 @@
 import { TrainerWorkspaceContent } from '@/app/trainerPanel/index';
+import { RoleTabGuard } from '@/components/RoleTabGuard';
 
 export default function TrainerChatsTab() {
-  return <TrainerWorkspaceContent lockedSection="chats" embedded />;
+  return (
+    <RoleTabGuard allowedRoles={['admin', 'trainer']}>
+      <TrainerWorkspaceContent lockedSection="chats" embedded />
+    </RoleTabGuard>
+  );
 }

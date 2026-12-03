@@ -1,7 +1,7 @@
 /* frontend/src/pages/AdminPanel.jsx */
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
-  ChevronLeft, Edit, Trash2, Plus, CheckCircle, XCircle, Check, Camera,
+  ChevronLeft, Edit, Trash2, Plus, CheckCircle, XCircle, Check, Camera, Eye,
   Users, CheckSquare, Smartphone, Monitor, Globe, ZoomIn, X, ChevronRight, Calendar, Search, Sparkles, Sun, Droplets, Snowflake, RefreshCw,
   BellRing, Mail, Lock, Tag, Copy, AlertTriangle, ChevronDown, ChevronUp, WifiOff, Layers, Palette, MessageSquare, Clock, Ban, Send, Info
 } from 'lucide-react';
@@ -17,6 +17,7 @@ import Spinner from '../components/Spinner';
 import ConfirmationModal from '../components/ConfirmationModal';
 import UserEditModal from './UserEditModal';
 import UserCreateModal from './UserCreateModal';
+import AdminUserDetailModal from '../components/Admin/AdminUserDetailModal';
 import UserAvatar from '../components/UserAvatar';
 import CustomSelect from '../components/CustomSelect';
 import ImageCropModal, { getCroppedImg } from '../components/ImageCropModal';
@@ -888,6 +889,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
   const [usersError, setUsersError] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [userToEdit, setUserToEdit] = useState(null);
+  const [userDetailTarget, setUserDetailTarget] = useState(null);
   const [userToDelete, setUserToDelete] = useState(null);
   const [isCreatingUser, setIsCreatingUser] = useState(false);
   const [systemStats, setSystemStats] = useState(null);
@@ -2273,12 +2275,18 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                     </thead>
                     <tbody>
                       {filteredAndSortedUsers.map(user => (
-                        <tr key={user.id} className="border-b border-black/5 dark:border-white/5 last:border-b-0 hover:bg-black/5 dark:hover:bg-white/5 transition-colors group">
+                        <tr
+                          key={user.id}
+                          onClick={() => setUserDetailTarget({ user, tab: 'profile' })}
+                          className="border-b border-black/5 dark:border-white/5 last:border-b-0 hover:bg-black/5 dark:hover:bg-white/5 transition-colors group cursor-pointer"
+                        >
                           
                           {/* 1. Usuario (Avatar + Nombre + Email) */}
                           <td className="p-4 pl-6 align-middle">
                             <div className="flex items-center gap-4">
-                              <div className="relative shrink-0 group/avatar">
+                              <div className="relative shrink-0 group/avatar" onClick={(e) => {
+                                if (user.role === 'trainer' || user.role === 'entrenador') e.stopPropagation();
+                              }}>
                                 <UserAvatar
                                   user={user}
                                   size={12}
@@ -2290,7 +2298,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                 {(user.role === 'trainer' || user.role === 'entrenador') && (
                                   <button
                                     type="button"
-                                    onClick={() => handleStartTrainerPhoto(user)}
+                                    onClick={(e) => { e.stopPropagation(); handleStartTrainerPhoto(user); }}
                                     className="absolute -top-1 -left-1 p-1 rounded-full bg-orange-500 text-white shadow-md opacity-0 group-hover/avatar:opacity-100 hover:scale-110 active:scale-95 transition-all"
                                     title="Cambiar foto de perfil del entrenador"
                                   >
@@ -2343,26 +2351,30 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                 Reg: {formatDateSafe(getUserDate(user))}
                               </span>
                               <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                                <span
-                                  className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'profile' }); }}
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
                                     user.goal && (Number(user.height) > 0 || Number(user.age) > 0)
                                       ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                                       : 'bg-black/5 dark:bg-white/5 text-text-muted'
                                   }`}
-                                  title="Perfil físico completado"
+                                  title="Ver perfil físico"
                                 >
                                   Perfil {user.goal && (Number(user.height) > 0 || Number(user.age) > 0) ? '✓' : '—'}
-                                </span>
-                                <span
-                                  className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'routines' }); }}
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
                                     Number(user.routineCount || 0) >= 1
                                       ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400'
                                       : 'bg-black/5 dark:bg-white/5 text-text-muted'
                                   }`}
-                                  title="Rutinas creadas"
+                                  title="Ver rutinas del usuario"
                                 >
                                   Rut: {Number(user.routineCount || 0)}
-                                </span>
+                                </button>
                                 {user.hasVoluntaryPush && (
                                   <span
                                     className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-accent/15 text-accent"
@@ -2395,26 +2407,30 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                     {user.hasChristmasBadge ? 'Navidad ✓' : 'Navidad · Auto'}
                                   </span>
                                 )}
-                                <span
-                                  className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'workouts' }); }}
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
                                     Number(user.workoutCount || 0) >= 1
                                       ? 'bg-violet-500/15 text-violet-600 dark:text-violet-400'
                                       : 'bg-black/5 dark:bg-white/5 text-text-muted'
                                   }`}
-                                  title="Entrenos completados"
+                                  title="Ver entrenamientos del usuario"
                                 >
                                   Ent: {Number(user.workoutCount || 0)}
-                                </span>
-                                <span
-                                  className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'nutrition' }); }}
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
                                     Number(user.nutritionCount || 0) >= 1
                                       ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
                                       : 'bg-black/5 dark:bg-white/5 text-text-muted'
                                   }`}
-                                  title="Comidas registradas"
+                                  title="Ver nutrición del usuario"
                                 >
                                   Nut: {Number(user.nutritionCount || 0)}
-                                </span>
+                                </button>
                               </div>
                             </div>
                           </td>
@@ -2454,19 +2470,27 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           {/* 5. Acciones */}
                           <td className="p-4 pr-6 align-middle text-right">
                             <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'profile' }); }}
+                                title="Ver ficha completa (perfil, rutinas, nutrición)"
+                                className="p-2 rounded-xl bg-black/5 dark:bg-white/5 text-text-secondary hover:bg-accent hover:text-accent-contrast transition-all active:scale-95"
+                              >
+                                <Eye size={16} />
+                              </button>
                               {(user.role === 'trainer' || user.role === 'entrenador') && (
                                 <button
-                                  onClick={() => handleStartTrainerPhoto(user)}
+                                  onClick={(e) => { e.stopPropagation(); handleStartTrainerPhoto(user); }}
                                   title="Cambiar foto de perfil del entrenador"
                                   className="p-2 rounded-xl bg-orange-500/10 text-orange-500 hover:bg-orange-500 hover:text-white transition-all active:scale-95"
                                 >
                                   <Camera size={16} />
                                 </button>
                               )}
-                              <button onClick={() => setUserToEdit(user)} className="p-2 rounded-xl bg-black/5 dark:bg-white/5 text-text-secondary hover:bg-accent hover:text-accent-contrast transition-all active:scale-95">
+                              <button onClick={(e) => { e.stopPropagation(); setUserToEdit(user); }} className="p-2 rounded-xl bg-black/5 dark:bg-white/5 text-text-secondary hover:bg-accent hover:text-accent-contrast transition-all active:scale-95">
                                 <Edit size={16} />
                               </button>
-                              <button onClick={() => setUserToDelete(user)} className="p-2 rounded-xl bg-black/5 dark:bg-white/5 text-text-secondary hover:text-red hover:bg-red/10 transition-all active:scale-95">
+                              <button onClick={(e) => { e.stopPropagation(); setUserToDelete(user); }} className="p-2 rounded-xl bg-black/5 dark:bg-white/5 text-text-secondary hover:text-red hover:bg-red/10 transition-all active:scale-95">
                                 <Trash2 size={16} />
                               </button>
                             </div>
@@ -2480,10 +2504,16 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                 {/* Vista Tarjetas Móvil (Menos de md) */}
                 <div className="md:hidden space-y-4">
                   {filteredAndSortedUsers.map(user => (
-                    <div key={user.id} className="bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 rounded-[28px] p-5 text-left shadow-sm">
+                    <div
+                      key={user.id}
+                      onClick={() => setUserDetailTarget({ user, tab: 'profile' })}
+                      className="bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 rounded-[28px] p-5 text-left shadow-sm cursor-pointer active:scale-[0.99] transition-transform"
+                    >
                       <div className="flex justify-between items-start mb-4">
                         <div className="flex-1 min-w-0 pr-2 flex items-center gap-4">
-                          <div className="relative shrink-0">
+                          <div className="relative shrink-0" onClick={(e) => {
+                            if (user.role === 'trainer' || user.role === 'entrenador') e.stopPropagation();
+                          }}>
                             <UserAvatar
                               user={user}
                               size={14}
@@ -2495,7 +2525,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                             {(user.role === 'trainer' || user.role === 'entrenador') && (
                               <button
                                 type="button"
-                                onClick={() => handleStartTrainerPhoto(user)}
+                                onClick={(e) => { e.stopPropagation(); handleStartTrainerPhoto(user); }}
                                 className="absolute -top-1 -left-1 p-1.5 rounded-full bg-orange-500 text-white shadow-md active:scale-95 transition-all"
                                 title="Cambiar foto de perfil del entrenador"
                               >
@@ -2513,17 +2543,25 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           </div>
                         </div>
                         <div className="flex flex-col gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'profile' }); }}
+                            title="Ver ficha completa"
+                            className="p-2.5 bg-black/5 dark:bg-white/5 rounded-xl text-text-secondary hover:bg-accent hover:text-accent-contrast transition-all active:scale-95 flex items-center justify-center"
+                          >
+                            <Eye size={16} />
+                          </button>
                           {(user.role === 'trainer' || user.role === 'entrenador') && (
                             <button
-                              onClick={() => handleStartTrainerPhoto(user)}
+                              onClick={(e) => { e.stopPropagation(); handleStartTrainerPhoto(user); }}
                               title="Cambiar foto del entrenador"
                               className="p-2.5 bg-orange-500/10 rounded-xl text-orange-500 hover:bg-orange-500 hover:text-white transition-all active:scale-95 flex items-center justify-center"
                             >
                               <Camera size={16} />
                             </button>
                           )}
-                          <button onClick={() => setUserToEdit(user)} className="p-2.5 bg-black/5 dark:bg-white/5 rounded-xl text-text-secondary hover:bg-accent hover:text-accent-contrast transition-all active:scale-95"><Edit size={16} /></button>
-                          <button onClick={() => setUserToDelete(user)} className="p-2.5 bg-black/5 dark:bg-white/5 rounded-xl text-text-secondary hover:text-red hover:bg-red/10 transition-all active:scale-95"><Trash2 size={16} /></button>
+                          <button onClick={(e) => { e.stopPropagation(); setUserToEdit(user); }} className="p-2.5 bg-black/5 dark:bg-white/5 rounded-xl text-text-secondary hover:bg-accent hover:text-accent-contrast transition-all active:scale-95"><Edit size={16} /></button>
+                          <button onClick={(e) => { e.stopPropagation(); setUserToDelete(user); }} className="p-2.5 bg-black/5 dark:bg-white/5 rounded-xl text-text-secondary hover:text-red hover:bg-red/10 transition-all active:scale-95"><Trash2 size={16} /></button>
                         </div>
                       </div>
 
@@ -2613,42 +2651,50 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5 border-t border-black/5 dark:border-white/5 pt-2.5">
-                          <span
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'profile' }); }}
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
                               user.goal && (Number(user.height) > 0 || Number(user.age) > 0)
                                 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                                 : 'bg-black/5 dark:bg-white/5 text-text-muted'
                             }`}
                           >
                             Perfil {user.goal && (Number(user.height) > 0 || Number(user.age) > 0) ? '✓' : '—'}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'routines' }); }}
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
                               Number(user.routineCount || 0) >= 1
                                 ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400'
                                 : 'bg-black/5 dark:bg-white/5 text-text-muted'
                             }`}
                           >
                             Rutinas: {Number(user.routineCount || 0)}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'workouts' }); }}
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
                               Number(user.workoutCount || 0) >= 1
                                 ? 'bg-violet-500/15 text-violet-600 dark:text-violet-400'
                                 : 'bg-black/5 dark:bg-white/5 text-text-muted'
                             }`}
                           >
                             Entrenos: {Number(user.workoutCount || 0)}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'nutrition' }); }}
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
                               Number(user.nutritionCount || 0) >= 1
                                 ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
                                 : 'bg-black/5 dark:bg-white/5 text-text-muted'
                             }`}
                           >
                             Comidas: {Number(user.nutritionCount || 0)}
-                          </span>
+                          </button>
                         </div>
 
                       </div>
@@ -3084,6 +3130,18 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
             onClick={(e) => e.stopPropagation()}
           />
         </div>
+      )}
+
+      {userDetailTarget && (
+        <AdminUserDetailModal
+          user={userDetailTarget.user}
+          initialTab={userDetailTarget.tab}
+          onClose={() => setUserDetailTarget(null)}
+          onEditUser={(u) => {
+            setUserDetailTarget(null);
+            setUserToEdit(u);
+          }}
+        />
       )}
 
       {userToEdit && (
