@@ -36,6 +36,7 @@ import News from './newsModel.js';
 import NewsVisitLog from './newsVisitLogModel.js';
 import RetentionRescueLog from './retentionRescueLogModel.js';
 import LeadAssignmentLog from './leadAssignmentLogModel.js';
+import AiActivityLog from './aiActivityLogModel.js';
 
 // Nuevos modelos de Squads
 import Squad from './squadModel.js';
@@ -215,6 +216,10 @@ LeadAssignmentLog.belongsTo(User, { foreignKey: 'trainer_id', as: 'Trainer' });
 LeadAssignmentLog.belongsTo(User, { foreignKey: 'previous_trainer_id', as: 'PreviousTrainer' });
 LeadAssignmentLog.belongsTo(User, { foreignKey: 'assigned_by_id', as: 'AssignedBy' });
 
+// --- ACTIVIDAD DE IA POR USUARIO ---
+User.hasMany(AiActivityLog, { foreignKey: 'user_id', as: 'AiActivityLogs', onDelete: 'CASCADE' });
+AiActivityLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+
 const models = {
   sequelize,
   User,
@@ -259,7 +264,8 @@ const models = {
   News,
   NewsVisitLog,
   RetentionRescueLog,
-  LeadAssignmentLog
+  LeadAssignmentLog,
+  AiActivityLog
 };
 
 export default models;

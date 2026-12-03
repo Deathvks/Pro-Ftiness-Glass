@@ -24,6 +24,69 @@ const SystemSettings = db.SystemSettings;
 const CHRISTMAS_THEME_BADGE_ID = 'theme_christmas_2026';
 const CHRISTMAS_MISSION_BADGE_ID = 'event_christmas_2026';
 
+const AI_CHALLENGE_META = {
+  ai_ask_query: { label: 'Consultas al Entrenador IA', kind: 'coach_query' },
+  ai_create_routine: { label: 'Rutinas creadas con IA', kind: 'routine_generate' },
+  ai_explain_exercise: { label: 'Explicaciones de ejercicios con IA', kind: 'exercise_explain' },
+};
+
+const STARTER_ROUTINE_NAMES = new Set([
+  'día 1: circuito metabólico a',
+  'día 2: circuito metabólico b',
+  'día 3: full body burn',
+  'día 1: empuje (push)',
+  'día 2: tracción (pull)',
+  'día 3: pierna (legs)',
+  'día 1: torso pesado',
+  'día 2: pierna pesada',
+  'día 3: full body hipertrofia',
+  'día 1: full body a',
+  'día 2: movilidad y core',
+  'día 3: full body b',
+]);
+
+const TEMPLATE_ROUTINE_NAMES = new Set([
+  'full body (mancuernas)',
+  'torso (upper body)',
+  'pierna (lower body)',
+  'push (empuje)',
+  'pull (tracción)',
+]);
+
+const classifyRoutineOrigin = (routine, aiRoutineNames = new Set()) => {
+  const folder = String(routine?.folder || '').trim().toLowerCase();
+  const name = String(routine?.name || '').trim().toLowerCase();
+  const desc = String(routine?.description || '').trim().toLowerCase();
+
+  if (
+    folder === 'ia' ||
+    /generad[ao]\s+por\s+ia|rutina\s+ia/.test(desc) ||
+    /^rutina\s+ia\b/.test(name) ||
+    aiRoutineNames.has(name)
+  ) {
+    return 'ai';
+  }
+
+  if (
+    folder === 'plan inicial' ||
+    STARTER_ROUTINE_NAMES.has(name) ||
+    name.startsWith('plan base:') ||
+    desc.includes('rutina inicial')
+  ) {
+    return 'starter';
+  }
+
+  if (routine?.is_trainer_template) {
+    return 'trainer';
+  }
+
+  if (TEMPLATE_ROUTINE_NAMES.has(name)) {
+    return 'template';
+  }
+
+  return 'manual';
+};
+
 const parseUserBadges = (raw) => {
   if (Array.isArray(raw)) return raw.map(String);
   if (typeof raw === 'string') {
@@ -48,6 +111,9 @@ export const getAllUsers = async (req, res, next) => {
       workoutCounts,
       nutritionCounts,
       pushCounts,
+      aiLogCounts,
+      aiChallengeCounts,
+      aiRoutineCounts,
     ] = await Promise.all([
       User.findAll({
         attributes: [
@@ -74,6 +140,8 @@ export const getAllUsers = async (req, res, next) => {
           'email_marketing_consent',
           'email_coaching_consent',
           'push_consents',
+          'ai_requests_count',
+          'last_ai_request_date',
           'unlocked_badges',
           ['created_at', 'createdAt'],
         ],
@@ -117,6 +185,23 @@ export const getAllUsers = async (req, res, next) => {
         .query('SELECT user_id, COUNT(*) AS cnt FROM push_subscriptions GROUP BY user_id', {
           type: db.sequelize.QueryTypes.SELECT,
         })
+        .catch(() => []),
+      db.sequelize
+        .query('SELECT user_id, COUNT(*) AS cnt, MAX(created_at) AS last_at FROM ai_activity_logs GROUP BY user_id', {
+          type: db.sequelize.QueryTypes.SELECT,
+        })
+        .catch(() => []),
+      db.sequelize
+        .query(
+          "SELECT userId AS user_id, COALESCE(SUM(progress), 0) AS hits, MAX(updated_at) AS last_at FROM user_challenges WHERE challengeId IN ('ai_ask_query', 'ai_create_routine', 'ai_explain_exercise') GROUP BY userId",
+          { type: db.sequelize.QueryTypes.SELECT }
+        )
+        .catch(() => []),
+      db.sequelize
+        .query(
+          "SELECT user_id, COUNT(*) AS cnt FROM routines WHERE LOWER(TRIM(COALESCE(folder, ''))) = 'ia' OR LOWER(COALESCE(description, '')) LIKE '%generada por ia%' GROUP BY user_id",
+          { type: db.sequelize.QueryTypes.SELECT }
+        )
         .catch(() => []),
     ]);
 
@@ -173,6 +258,9 @@ export const getAllUsers = async (req, res, next) => {
     const wMap = new Map(workoutCounts.map(w => [Number(w.user_id), parseInt(w.cnt, 10) || 0]));
     const nMap = new Map(nutritionCounts.map(n => [Number(n.user_id), parseInt(n.cnt, 10) || 0]));
     const pMap = new Map(pushCounts.map(p => [Number(p.user_id), parseInt(p.cnt, 10) || 0]));
+    const aiLogMap = new Map(aiLogCounts.map(a => [Number(a.user_id), { cnt: parseInt(a.cnt, 10) || 0, lastAt: a.last_at || null }]));
+    const aiChalMap = new Map(aiChallengeCounts.map(a => [Number(a.user_id), { hits: parseInt(a.hits, 10) || 0, lastAt: a.last_at || null }]));
+    const aiRotMap = new Map(aiRoutineCounts.map(a => [Number(a.user_id), parseInt(a.cnt, 10) || 0]));
 
     const [trainingEmailStatuses, coachingEmailStatuses] = await Promise.all([
       getOptionalEmailEligibility(users, 'training'),
@@ -198,6 +286,14 @@ export const getAllUsers = async (req, res, next) => {
       const hasEmailActivity = Boolean(u.email_activity_notifications);
       const pushSubCount = pMap.get(uid) || 0;
       const versionMeta = versionMap.get(uid);
+      const aiLogEntry = aiLogMap.get(uid);
+      const aiChalEntry = aiChalMap.get(uid);
+      const aiRoutineCount = aiRotMap.get(uid) || 0;
+      const aiLogCount = aiLogEntry?.cnt || 0;
+      const aiChallengeHits = aiChalEntry?.hits || 0;
+      const aiRequestsToday = Number(u.ai_requests_count || 0);
+      const aiCount = Math.max(aiLogCount, aiChallengeHits, aiRoutineCount, aiRequestsToday);
+      const aiLastAt = aiLogEntry?.lastAt || aiChalEntry?.lastAt || u.last_ai_request_date || null;
 
       return {
         ...userFields,
@@ -216,6 +312,12 @@ export const getAllUsers = async (req, res, next) => {
         routineCount: rMap.get(uid) || 0,
         workoutCount: wMap.get(uid) || 0,
         nutritionCount: nMap.get(uid) || 0,
+        aiCount,
+        aiLogCount,
+        aiChallengeHits,
+        aiRoutineCount,
+        aiRequestsToday,
+        aiLastAt,
         pushSubCount,
         hasVoluntaryPush,
         hasTrainingEmail,
@@ -1599,6 +1701,7 @@ export const getAdminUserDetail = async (req, res, next) => {
         'email_coaching_consent',
         'push_consents',
         'ai_requests_count',
+        'last_ai_request_date',
         'trainer_id',
         'lead_trainer_id',
         'assignment_source',
@@ -1643,6 +1746,8 @@ export const getAdminUserDetail = async (req, res, next) => {
       nutritionTotal,
       referralCount,
       trainerRow,
+      aiActivityLogs,
+      aiChallenges,
     ] = await Promise.all([
       db.Routine.findAll({
         where: { user_id: uid },
@@ -1711,7 +1816,32 @@ export const getAdminUserDetail = async (req, res, next) => {
             raw: true,
           }).catch(() => null)
         : Promise.resolve(null),
+      db.AiActivityLog
+        ? db.AiActivityLog.findAll({
+            where: { user_id: uid },
+            order: [['created_at', 'DESC'], ['id', 'DESC']],
+            limit: 40,
+            raw: true,
+          }).catch(() => [])
+        : Promise.resolve([]),
+      db.UserChallenge
+        ? db.UserChallenge.findAll({
+            where: {
+              userId: uid,
+              challengeId: { [Op.in]: Object.keys(AI_CHALLENGE_META) },
+            },
+            order: [['updated_at', 'DESC']],
+            raw: true,
+          }).catch(() => [])
+        : Promise.resolve([]),
     ]);
+
+    const aiGeneratedRoutineNames = new Set(
+      (aiActivityLogs || [])
+        .filter((l) => l.action_type === 'routine_generate' && l.status === 'success' && l.response_preview)
+        .map((l) => String(l.response_preview).split('(')[0].trim().toLowerCase())
+        .filter(Boolean)
+    );
 
     const normalizedRoutines = routines.map((r) => {
       const p = r.get({ plain: true });
@@ -1723,6 +1853,7 @@ export const getAdminUserDetail = async (req, res, next) => {
         folder: p.folder || null,
         visibility: p.visibility || (p.is_public ? 'public' : 'private'),
         is_trainer_template: Boolean(p.is_trainer_template),
+        origin: classifyRoutineOrigin(p, aiGeneratedRoutineNames),
         createdAt: p.created_at || null,
         updatedAt: p.updated_at || null,
         exerciseCount: exercises.length,
@@ -1730,9 +1861,20 @@ export const getAdminUserDetail = async (req, res, next) => {
       };
     });
 
+    const routineOriginById = new Map(normalizedRoutines.map((r) => [Number(r.id), r.origin]));
+    const routineOriginByName = new Map(
+      normalizedRoutines.map((r) => [String(r.name || '').trim().toLowerCase(), r.origin])
+    );
+
     const normalizedWorkouts = workouts.map((w) => {
       const p = w.get({ plain: true });
       const details = Array.isArray(p.WorkoutLogDetails) ? p.WorkoutLogDetails : [];
+      const notesSummary = summarizeWorkoutNotes(p.notes);
+      const fallbackOrigin = classifyRoutineOrigin({ name: p.routine_name }, aiGeneratedRoutineNames);
+      const matchedOrigin =
+        (p.routine_id != null ? routineOriginById.get(Number(p.routine_id)) : null) ||
+        routineOriginByName.get(String(p.routine_name || '').trim().toLowerCase()) ||
+        (fallbackOrigin !== 'manual' ? fallbackOrigin : notesSummary?.isCardio ? 'cardio' : 'manual');
       const sortedDetails = details.map((d) => ({
         id: d.id,
         exercise_name: d.exercise_name,
@@ -1752,11 +1894,57 @@ export const getAdminUserDetail = async (req, res, next) => {
         duration_seconds: Number(p.duration_seconds) || 0,
         calories_burned: p.calories_burned != null ? Number(p.calories_burned) : null,
         visibility: p.visibility || 'friends',
-        notesSummary: summarizeWorkoutNotes(p.notes),
+        origin: matchedOrigin,
+        notesSummary,
         detailsCount: sortedDetails.length,
         details: sortedDetails,
       };
     });
+
+    const foodScanLogs = (aiActivityLogs || []).filter((l) => l.action_type === 'food_scan');
+    const normalizedNutritionLogs = (nutritionLogs || []).map((item) => {
+      const descLower = String(item.description || '').trim().toLowerCase();
+      const matchedFoodAi = descLower && foodScanLogs.some((log) => {
+        const respLower = String(log.response_preview || '').toLowerCase();
+        return respLower.includes(descLower);
+      });
+      return {
+        ...item,
+        origin: matchedFoodAi ? 'ai' : 'manual',
+      };
+    });
+
+    const originCounts = {
+      routines: { ai: 0, starter: 0, trainer: 0, template: 0, manual: 0 },
+      workouts: { ai: 0, starter: 0, trainer: 0, template: 0, cardio: 0, manual: 0 },
+      nutrition: { ai: 0, manual: 0 },
+    };
+    for (const r of normalizedRoutines) {
+      originCounts.routines[r.origin] = (originCounts.routines[r.origin] || 0) + 1;
+    }
+    for (const w of normalizedWorkouts) {
+      originCounts.workouts[w.origin] = (originCounts.workouts[w.origin] || 0) + 1;
+    }
+    for (const n of normalizedNutritionLogs) {
+      originCounts.nutrition[n.origin] = (originCounts.nutrition[n.origin] || 0) + 1;
+    }
+
+    const mappedAiChallenges = (aiChallenges || []).map((ch) => ({
+      challengeId: ch.challengeId,
+      label: AI_CHALLENGE_META[ch.challengeId]?.label || ch.challengeId,
+      kind: AI_CHALLENGE_META[ch.challengeId]?.kind || 'coach_query',
+      progress: Number(ch.progress) || 0,
+      completed: Boolean(ch.completed),
+      updatedAt: ch.updated_at || ch.last_completed_at || null,
+    }));
+    const challengeProgressSum = mappedAiChallenges.reduce((sum, c) => sum + c.progress, 0);
+    const aiTodayCount = Number(plainUser.ai_requests_count || 0);
+    const aiTotalActions = Math.max(
+      (aiActivityLogs || []).length,
+      challengeProgressSum,
+      originCounts.routines.ai,
+      aiTodayCount
+    );
 
     const latestWeight = bodyWeights[0] || null;
 
@@ -1779,10 +1967,22 @@ export const getAdminUserDetail = async (req, res, next) => {
         routines: routineTotal,
         workouts: workoutTotal,
         nutrition: nutritionTotal,
+        ai: aiTotalActions,
+      },
+      originSummary: originCounts,
+      aiActivity: {
+        totalActions: aiTotalActions,
+        logsCount: (aiActivityLogs || []).length,
+        todayCount: aiTodayCount,
+        lastRequestDate: plainUser.last_ai_request_date || null,
+        lastActivityAt: aiActivityLogs?.[0]?.created_at || mappedAiChallenges?.[0]?.updatedAt || plainUser.last_ai_request_date || null,
+        aiRoutinesCount: originCounts.routines.ai,
+        challenges: mappedAiChallenges,
+        logs: aiActivityLogs || [],
       },
       routines: normalizedRoutines,
       workouts: normalizedWorkouts,
-      nutritionLogs,
+      nutritionLogs: normalizedNutritionLogs,
       bodyWeights,
       waterLogs,
       sessions,

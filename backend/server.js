@@ -419,6 +419,9 @@ const isProductionDB = process.env.NODE_ENV === 'production' || !!process.env.MY
       if (db.LeadAssignmentLog) {
         await db.LeadAssignmentLog.sync();
       }
+      if (db.AiActivityLog) {
+        await db.AiActivityLog.sync();
+      }
     } catch (newsErr) {
       console.warn('Verificación defensiva de tablas auxiliares:', newsErr.message);
     }

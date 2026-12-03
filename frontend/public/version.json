@@ -1,8 +1,8 @@
 {
-  "version": "7.19.26",
-  "releaseNotes": "Actualización v7.19.26: Ficha completa de usuarios en Panel Admin (perfil, rutinas, entrenos y nutrición en bottom-sheet) y mejoras de navegación en app nativa.",
+  "version": "7.19.27",
+  "releaseNotes": "Actualización v7.19.27: Panel Admin con seguimiento completo de IA por usuario, origen de rutinas/entrenos (IA vs Acercamiento inicial), barra en una línea y ajustes visuales en móvil.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.26)",
+    "title": "Novedades Pro Fitness Glass (v7.19.27)",
     "subtitle": "Panel de administración mejorado, ficha interactiva de usuarios y mejoras en deportes sin mapa.",
     "features": [
       {
@@ -14,8 +14,8 @@
         "description": "Reloj de asaltos y tabatas para entrenar por libre, presets rápidos de duración y piscina, y apuntes breves en tus tarjetas e historial."
       },
       {
-        "title": "Panel Admin con Ficha Completa",
-        "description": "Pulsa sobre cualquier usuario en Web, Capacitor o Nativo para inspeccionar al detalle su perfil, rutinas, entrenos y nutrición."
+        "title": "Panel Admin con Ficha Completa e IA",
+        "description": "Pulsa sobre cualquier usuario en Web, Capacitor o Nativo para ver su perfil, rutinas, origen (IA o acercamiento inicial), entrenos, nutrición e historial IA."
       }
     ]
   }

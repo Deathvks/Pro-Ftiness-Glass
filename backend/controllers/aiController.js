@@ -1,6 +1,92 @@
 /* backend/controllers/aiController.js */
 import User from '../models/userModel.js';
-import { getTrainerAdvice } from '../services/aiService.js';
+import AiActivityLog from '../models/aiActivityLogModel.js';
+import { getTrainerAdvice, MODEL_ADMIN, MODEL_USER } from '../services/aiService.js';
+
+const truncateText = (val, max = 360) => {
+  const s = String(val || '').replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+};
+
+const extractAskAiActivityMeta = (prompt, context, advice, isErrorResponse) => {
+  const rawPrompt = String(prompt || '').trim();
+  const lower = rawPrompt.toLowerCase();
+
+  // 1. Generación de rutina (Web o Nativo)
+  if (lower.includes('evalua si el mensaje') || lower.includes('evalúa si el mensaje') || lower.includes('pide crear una rutina')) {
+    const webMatch = rawPrompt.match(/pide crear una rutina con este mensaje:\s*"([^"]+)"/i);
+    const nativeMatch = rawPrompt.match(/el usuario dice:\s*"([^"]+)"/i);
+    const userPrompt = (webMatch?.[1] || nativeMatch?.[1] || '').trim();
+
+    let parsedSummary = null;
+    try {
+      const cleaned = String(advice || '').replace(/```json/gi, '').replace(/```/g, '').trim();
+      const parsed = JSON.parse(cleaned);
+      if (parsed?.isValid === false || parsed?.error) {
+        parsedSummary = parsed.error || 'Petición rechazada por la IA';
+      } else if (parsed?.name) {
+        const count = Array.isArray(parsed.exercises) ? parsed.exercises.length : 0;
+        parsedSummary = count > 0 ? `${parsed.name} (${count} ejercicios)` : parsed.name;
+      }
+    } catch {}
+
+    return {
+      action_type: 'routine_generate',
+      title: 'Generar rutina con IA',
+      prompt_preview: truncateText(userPrompt || rawPrompt, 400),
+      response_preview: truncateText(parsedSummary || advice, 360),
+      status: isErrorResponse ? 'rejected' : 'success',
+    };
+  }
+
+  // 2. Análisis de rutina dividida
+  if (lower.includes('analiza esta sesión') || lower.includes('analiza esta sesion')) {
+    const contextLines = String(context || '')
+      .split('\n')
+      .map((l) => l.replace(/^-\s*/, '').trim())
+      .filter(Boolean)
+      .slice(0, 6)
+      .join(' · ');
+    return {
+      action_type: 'routine_analyze',
+      title: 'Análisis de rutina con IA',
+      prompt_preview: truncateText(contextLines || 'Análisis de sesión de entrenamiento', 400),
+      response_preview: truncateText(advice, 360),
+      status: isErrorResponse ? 'rejected' : 'success',
+    };
+  }
+
+  // 3. Explicación de ejercicio
+  if (lower.includes('explica detalladamente el ejercicio') || lower.includes('técnica correcta')) {
+    const exMatch = rawPrompt.match(/ejercicio\s+"([^"]+)"/i);
+    const exName = (exMatch?.[1] || '').trim();
+    return {
+      action_type: 'exercise_explain',
+      title: exName ? `Técnica IA: ${truncateText(exName, 80)}` : 'Explicación de ejercicio con IA',
+      prompt_preview: truncateText(exName || rawPrompt, 300),
+      response_preview: truncateText(advice, 360),
+      status: isErrorResponse ? 'rejected' : 'success',
+    };
+  }
+
+  // 4. Consulta general al entrenador IA
+  return {
+    action_type: 'coach_query',
+    title: 'Consulta Entrenador IA',
+    prompt_preview: truncateText(rawPrompt, 400),
+    response_preview: truncateText(advice, 360),
+    status: isErrorResponse ? 'rejected' : 'success',
+  };
+};
+
+const recordAiActivity = async (payload) => {
+  try {
+    await AiActivityLog.create(payload);
+  } catch (err) {
+    console.warn('No se pudo registrar actividad IA:', err?.message || err);
+  }
+};
 
 const DAILY_LIMIT = 5;
 
@@ -114,6 +200,13 @@ export const askAI = async (req, res) => {
       await user.save();
     }
 
+    const aiMeta = extractAskAiActivityMeta(prompt, context, advice, isErrorResponse);
+    await recordAiActivity({
+      user_id: userId,
+      model_used: isAdmin ? MODEL_ADMIN : MODEL_USER,
+      ...aiMeta,
+    });
+
     if (!isErrorResponse) {
         // Gamification: Solo otorgamos XP/retos si la petición fue válida
         try {
@@ -183,6 +276,24 @@ export const scanFood = async (req, res) => {
       userLastRequestTimes.set(`food_${userId}`, Date.now());
       cleanupOldCooldowns();
     }
+
+    const foodDesc = foodData?.description || foodData?.name || 'Alimento analizado';
+    const foodMetrics = [
+      foodData?.calories != null ? `${Math.round(Number(foodData.calories) || 0)} kcal` : null,
+      foodData?.protein_g != null ? `P ${Math.round(Number(foodData.protein_g) || 0)}g` : null,
+      foodData?.carbs_g != null ? `C ${Math.round(Number(foodData.carbs_g) || 0)}g` : null,
+      foodData?.fats_g != null ? `G ${Math.round(Number(foodData.fats_g) || 0)}g` : null,
+    ].filter(Boolean).join(' · ');
+
+    await recordAiActivity({
+      user_id: userId,
+      action_type: 'food_scan',
+      title: 'Escáner nutricional con IA',
+      prompt_preview: 'Foto de comida escaneada',
+      response_preview: truncateText(foodMetrics ? `${foodDesc} (${foodMetrics})` : foodDesc, 360),
+      model_used: isAdmin ? MODEL_ADMIN : MODEL_USER,
+      status: 'success',
+    });
 
     return res.json({ success: true, data: foodData, isAdmin });
   } catch (error) {

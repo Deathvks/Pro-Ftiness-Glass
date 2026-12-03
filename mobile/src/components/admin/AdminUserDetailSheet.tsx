@@ -10,12 +10,14 @@ import {
 } from 'react-native';
 import {
   Activity,
+  Bot,
   Dumbbell,
   Pencil,
   RefreshCw,
   User as UserIcon,
   Utensils,
 } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SwipeableBottomSheet } from '@/components/ui/SwipeableBottomSheet';
 import { LiquidCloseButton } from '@/components/ui/GlassButton';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
@@ -27,7 +29,29 @@ import { AdminBadge, AdminIconButton } from './AdminControls';
 import { AdminButton, AdminCard, AdminText, adminDate, styles as adminStyles } from './AdminUI';
 import { getContrastTextColor } from '@/utils/colorUtils';
 
-export type UserDetailTabId = 'profile' | 'routines' | 'workouts' | 'nutrition';
+export type UserDetailTabId = 'profile' | 'routines' | 'workouts' | 'nutrition' | 'ai';
+
+const ORIGIN_META: Record<string, { label: string; tone: 'neutral' | 'accent' | 'positive' | 'warning' | 'danger' | 'blue' | 'violet' }> = {
+  ai: { label: 'Con IA', tone: 'violet' },
+  starter: { label: 'Acercamiento inicial', tone: 'positive' },
+  trainer: { label: 'Plantilla Coach', tone: 'warning' },
+  template: { label: 'Plantilla', tone: 'blue' },
+  cardio: { label: 'Cardio libre', tone: 'positive' },
+  manual: { label: 'Manual', tone: 'neutral' },
+};
+
+const AI_ACTION_LABELS: Record<string, string> = {
+  routine_generate: 'Rutina generada con IA',
+  routine_analyze: 'Análisis de rutina',
+  exercise_explain: 'Técnica de ejercicio',
+  food_scan: 'Escáner de comida IA',
+  coach_query: 'Consulta Entrenador IA',
+};
+
+function OriginBadge({ origin }: { origin?: string | null }) {
+  const meta = ORIGIN_META[origin || 'manual'] || ORIGIN_META.manual;
+  return <AdminBadge tone={meta.tone}>{meta.label}</AdminBadge>;
+}
 
 const GOAL_LABELS: Record<string, string> = {
   lose: 'Perder grasa',
@@ -104,6 +128,7 @@ export function AdminUserDetailSheet({
   onEditUser?: (u: any) => void;
 }) {
   const colors = useAppColors();
+  const insets = useSafeAreaInsets();
   const theme = useAppStore((s) => s.theme);
   const isDark = getThemeSurfaceMode(theme) !== 'light';
   const controlColors = getUnselectedControlColors(theme);
@@ -149,6 +174,7 @@ export function AdminUserDetailSheet({
     routines: detail?.counts?.routines ?? Number(user?.routineCount || 0),
     workouts: detail?.counts?.workouts ?? Number(user?.workoutCount || 0),
     nutrition: detail?.counts?.nutrition ?? Number(user?.nutritionCount || 0),
+    ai: detail?.counts?.ai ?? Number(user?.aiCount || 0),
   };
 
   const nutritionByDate = useMemo(() => {
@@ -189,6 +215,7 @@ export function AdminUserDetailSheet({
     { id: 'routines', label: `Rutinas (${counts.routines})`, icon: Dumbbell },
     { id: 'workouts', label: `Entrenos (${counts.workouts})`, icon: Activity },
     { id: 'nutrition', label: `Nutrición (${counts.nutrition})`, icon: Utensils },
+    { id: 'ai', label: `IA (${counts.ai})`, icon: Bot },
   ];
 
   const linkedProviders = OAUTH_PROVIDERS.filter(([field]) => Boolean(mergedUser?.[field])).map(
@@ -200,6 +227,7 @@ export function AdminUserDetailSheet({
       visible
       onClose={onClose}
       scrollable
+      edgeToEdge
       maxHeight="92%"
       isDark={isDark}
       backgroundColor={colors.background === 'transparent' ? colors.card : colors.background}
@@ -266,7 +294,11 @@ export function AdminUserDetailSheet({
         </ScrollView>
       </View>
 
-      <ScrollView contentContainerStyle={sheetStyles.body} nestedScrollEnabled>
+      <ScrollView
+        style={{ flexShrink: 1, minHeight: 0 }}
+        contentContainerStyle={[sheetStyles.body, { paddingBottom: Math.max(insets.bottom, 20) + 12 }]}
+        nestedScrollEnabled
+      >
         {loading ? (
           <View style={sheetStyles.centerBox}>
             <ActivityIndicator color={colors.tint} size="large" />
@@ -366,6 +398,22 @@ export function AdminUserDetailSheet({
               )}
             </AdminCard>
 
+            <AdminCard title="Acercamiento inicial y uso de IA">
+              <View style={sheetStyles.badgesWrap}>
+                <AdminBadge tone={(detail?.originSummary?.routines?.starter || 0) > 0 ? 'positive' : 'neutral'}>
+                  Acercamiento inicial: {detail?.originSummary?.routines?.starter || 0} rut.
+                </AdminBadge>
+                <AdminBadge tone={(detail?.originSummary?.routines?.ai || 0) > 0 ? 'violet' : 'neutral'}>
+                  Rutinas IA: {detail?.originSummary?.routines?.ai || 0}
+                </AdminBadge>
+                <AdminBadge tone={counts.ai > 0 ? 'violet' : 'neutral'}>Acciones IA: {counts.ai}</AdminBadge>
+                {Number(detail?.aiActivity?.todayCount || 0) > 0 && (
+                  <AdminBadge tone="accent">Hoy con IA: {detail.aiActivity.todayCount}</AdminBadge>
+                )}
+              </View>
+              <AdminButton icon={Bot} label="Ver detalle IA" onPress={() => setActiveTab('ai')} />
+            </AdminCard>
+
             {Array.isArray(detail?.sessions) && detail.sessions.length > 0 && (
               <AdminCard title="Dispositivos recientes">
                 {detail.sessions.map((s: any, idx: number) => (
@@ -386,9 +434,19 @@ export function AdminUserDetailSheet({
           </View>
         ) : activeTab === 'routines' ? (
           <View style={adminStyles.stack}>
+            <View style={sheetStyles.badgesWrap}>
+              <AdminBadge tone="violet">Con IA: {detail?.originSummary?.routines?.ai || 0}</AdminBadge>
+              <AdminBadge tone="positive">Acercamiento: {detail?.originSummary?.routines?.starter || 0}</AdminBadge>
+              <AdminBadge>Manual: {detail?.originSummary?.routines?.manual || 0}</AdminBadge>
+              {(detail?.originSummary?.routines?.trainer || 0) > 0 && (
+                <AdminBadge tone="warning">Coach: {detail.originSummary.routines.trainer}</AdminBadge>
+              )}
+            </View>
             {!detail?.routines?.length ? (
-              <AdminCard>
-                <AdminText secondary>Este usuario todavía no ha creado rutinas.</AdminText>
+              <AdminCard title="Sin rutinas todavía">
+                <AdminText secondary>
+                  Cuando el usuario está vacío y completa el onboarding se genera el plan de acercamiento inicial automáticamente, o puede crear sus rutinas manuales o con IA.
+                </AdminText>
               </AdminCard>
             ) : (
               detail.routines.map((routine: any) => (
@@ -397,10 +455,18 @@ export function AdminUserDetailSheet({
                     <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                       <AdminText strong>{routine.name}</AdminText>
                       <View style={sheetStyles.badgesWrap}>
+                        <OriginBadge origin={routine.origin} />
                         {!!routine.folder && <AdminBadge tone="blue">{routine.folder}</AdminBadge>}
-                        {!!routine.is_trainer_template && <AdminBadge tone="warning">Plantilla Coach</AdminBadge>}
                         <AdminBadge>{VISIBILITY_LABELS[routine.visibility] || routine.visibility}</AdminBadge>
                       </View>
+                      {routine.origin === 'starter' && (
+                        <AdminText secondary>
+                          Info de acercamiento inicial generada al estar vacío para que empiece.
+                        </AdminText>
+                      )}
+                      {routine.origin === 'ai' && (
+                        <AdminText secondary>Diseñada mediante el generador de rutinas con IA.</AdminText>
+                      )}
                       {!!routine.description && (
                         <AdminText secondary numberOfLines={2}>
                           {routine.description}
@@ -434,8 +500,12 @@ export function AdminUserDetailSheet({
         ) : activeTab === 'workouts' ? (
           <View style={adminStyles.stack}>
             {!detail?.workouts?.length ? (
-              <AdminCard>
-                <AdminText secondary>No hay entrenamientos registrados para este usuario.</AdminText>
+              <AdminCard title="Sin entrenamientos">
+                <AdminText secondary>
+                  {(detail?.originSummary?.routines?.starter || 0) > 0
+                    ? 'Tiene rutinas de acercamiento inicial listas, pero todavía no ha completado su primera sesión.'
+                    : 'No hay entrenamientos registrados para este usuario.'}
+                </AdminText>
               </AdminCard>
             ) : (
               detail.workouts.map((w: any) => {
@@ -450,14 +520,17 @@ export function AdminUserDetailSheet({
                 return (
                   <AdminCard key={w.id}>
                     <View style={sheetStyles.cardTop}>
-                      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                         <AdminText strong>{w.routine_name}</AdminText>
+                        <View style={sheetStyles.badgesWrap}>
+                          {!!w.origin && <OriginBadge origin={w.origin} />}
+                          {isCardio && w.origin !== 'cardio' && <AdminBadge tone="positive">Cardio</AdminBadge>}
+                        </View>
                         <AdminText secondary>
                           {adminDate(w.workout_date)} · {formatDuration(w.duration_seconds)}
                           {w.calories_burned ? ` · ${w.calories_burned} kcal` : ''}
                         </AdminText>
                       </View>
-                      {isCardio && <AdminBadge tone="positive">Cardio</AdminBadge>}
                     </View>
 
                     {isCardio && (
@@ -500,11 +573,13 @@ export function AdminUserDetailSheet({
               })
             )}
           </View>
-        ) : (
+        ) : activeTab === 'nutrition' ? (
           <View style={adminStyles.stack}>
             {nutritionByDate.length === 0 ? (
-              <AdminCard>
-                <AdminText secondary>Este usuario aún no ha registrado comidas.</AdminText>
+              <AdminCard title="Sin comidas registradas">
+                <AdminText secondary>
+                  Aún no ha registrado comidas manualmente ni con el escáner nutricional IA.
+                </AdminText>
               </AdminCard>
             ) : (
               nutritionByDate.map((day) => (
@@ -525,16 +600,99 @@ export function AdminUserDetailSheet({
                         key={item.id}
                         style={[sheetStyles.rowItem, { borderColor: colors.border, backgroundColor: colors.card }]}
                       >
-                        <Text numberOfLines={1} style={[sheetStyles.rowTitle, { color: colors.text }]}>
-                          {(MEAL_LABELS[item.meal_type] || item.meal_type) + ': '}
-                          {item.description}
-                        </Text>
+                        <View style={sheetStyles.rowLeft}>
+                          <Text numberOfLines={1} style={[sheetStyles.rowTitle, { color: colors.text }]}>
+                            {(MEAL_LABELS[item.meal_type] || item.meal_type) + ': '}
+                            {item.description}
+                          </Text>
+                          {item.origin === 'ai' && <AdminBadge tone="violet">IA</AdminBadge>}
+                        </View>
                         <Text style={[sheetStyles.rowMeta, { color: colors.textSecondary }]}>
                           {Math.round(Number(item.calories) || 0)} kcal
                         </Text>
                       </View>
                     ))}
                   </View>
+                </AdminCard>
+              ))
+            )}
+          </View>
+        ) : (
+          <View style={adminStyles.stack}>
+            <AdminCard title="Resumen de uso de IA">
+              <View style={sheetStyles.grid}>
+                <View style={[sheetStyles.statBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <Text style={[sheetStyles.statLabel, { color: colors.textSecondary }]}>TOTAL IA</Text>
+                  <Text style={[sheetStyles.statValue, { color: colors.text }]}>{counts.ai} acciones</Text>
+                </View>
+                <View style={[sheetStyles.statBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <Text style={[sheetStyles.statLabel, { color: colors.textSecondary }]}>HOY</Text>
+                  <Text style={[sheetStyles.statValue, { color: colors.text }]}>
+                    {detail?.aiActivity?.todayCount || 0} {mergedUser?.role === 'admin' ? '(∞)' : '/ 5'}
+                  </Text>
+                </View>
+                <View style={[sheetStyles.statBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <Text style={[sheetStyles.statLabel, { color: colors.textSecondary }]}>RUTINAS IA</Text>
+                  <Text style={[sheetStyles.statValue, { color: colors.text }]}>
+                    {detail?.aiActivity?.aiRoutinesCount || 0}
+                  </Text>
+                </View>
+                <View style={[sheetStyles.statBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <Text style={[sheetStyles.statLabel, { color: colors.textSecondary }]}>ÚLTIMO USO</Text>
+                  <Text style={[sheetStyles.statValue, { color: colors.text }]}>
+                    {formatDateShort(detail?.aiActivity?.lastActivityAt)}
+                  </Text>
+                </View>
+              </View>
+            </AdminCard>
+
+            {Array.isArray(detail?.aiActivity?.challenges) && detail.aiActivity.challenges.length > 0 && (
+              <AdminCard title="Actividad IA acumulada (retos)">
+                {detail.aiActivity.challenges.map((ch: any) => (
+                  <View
+                    key={ch.challengeId}
+                    style={[sheetStyles.rowItem, { borderColor: colors.border, backgroundColor: colors.card }]}
+                  >
+                    <Text numberOfLines={1} style={[sheetStyles.rowTitle, { color: colors.text }]}>
+                      {ch.label}
+                    </Text>
+                    <Text style={[sheetStyles.rowMeta, { color: colors.tint }]}>
+                      {ch.progress} {ch.progress === 1 ? 'vez' : 'veces'}
+                    </Text>
+                  </View>
+                ))}
+              </AdminCard>
+            )}
+
+            {!detail?.aiActivity?.logs?.length ? (
+              <AdminCard title={counts.ai > 0 ? 'Uso previo por contador/retos' : 'Sin historial IA'}>
+                <AdminText secondary>
+                  {counts.ai > 0
+                    ? 'Las próximas consultas, análisis de rutinas, explicaciones o escaneos de comida se mostrarán aquí con lo que pidió y lo que respondió.'
+                    : 'Cuando genere una rutina con IA, pida análisis, explicaciones o escanee comida, verás aquí cada acción.'}
+                </AdminText>
+              </AdminCard>
+            ) : (
+              detail.aiActivity.logs.map((log: any) => (
+                <AdminCard key={log.id}>
+                  <View style={sheetStyles.badgesWrap}>
+                    <AdminBadge tone="violet">{AI_ACTION_LABELS[log.action_type] || log.title}</AdminBadge>
+                    {!!log.model_used && <AdminBadge>{log.model_used}</AdminBadge>}
+                    {log.status === 'rejected' && <AdminBadge tone="warning">Rechazada</AdminBadge>}
+                  </View>
+                  <AdminText secondary>{adminDate(log.created_at)}</AdminText>
+                  {!!log.prompt_preview && (
+                    <View style={[sheetStyles.aiBox, { borderColor: colors.border, backgroundColor: colors.card }]}>
+                      <Text style={[sheetStyles.statLabel, { color: colors.textSecondary }]}>QUÉ PIDIÓ</Text>
+                      <Text style={{ color: colors.text, fontSize: 12.5 }}>{log.prompt_preview}</Text>
+                    </View>
+                  )}
+                  {!!log.response_preview && (
+                    <View style={[sheetStyles.aiBox, { borderColor: colors.border, backgroundColor: colors.card }]}>
+                      <Text style={[sheetStyles.statLabel, { color: colors.tint }]}>RESPUESTA IA</Text>
+                      <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{log.response_preview}</Text>
+                    </View>
+                  )}
                 </AdminCard>
               ))
             )}
@@ -593,4 +751,5 @@ const sheetStyles = StyleSheet.create({
   rowLeft: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 },
   rowTitle: { fontSize: 12.5, fontWeight: '700', flex: 1 },
   rowMeta: { fontSize: 11.5, fontWeight: '700', flexShrink: 0 },
+  aiBox: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, padding: 10, gap: 4 },
 });

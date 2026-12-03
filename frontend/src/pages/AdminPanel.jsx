@@ -2350,7 +2350,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                               <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider">
                                 Reg: {formatDateSafe(getUserDate(user))}
                               </span>
-                              <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                              <div className="flex flex-nowrap items-center gap-1 mt-0.5 whitespace-nowrap">
                                 <button
                                   type="button"
                                   onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'profile' }); }}
@@ -2375,38 +2375,6 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                 >
                                   Rut: {Number(user.routineCount || 0)}
                                 </button>
-                                {user.hasVoluntaryPush && (
-                                  <span
-                                    className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-accent/15 text-accent"
-                                    title="Push voluntario activado"
-                                  >
-                                    Push ✓
-                                  </span>
-                                )}
-                                {user.hasVoluntaryEmail && (
-                                  <span
-                                    className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-sky-500/15 text-sky-500"
-                                    title="Email voluntario activado"
-                                  >
-                                    Email ✓
-                                  </span>
-                                )}
-                                {user.onlyMandatoryNotifications && (
-                                  <span
-                                    className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-black/5 dark:bg-white/5 text-text-muted"
-                                    title="Solo notificaciones obligatorias"
-                                  >
-                                    Solo oblig.
-                                  </span>
-                                )}
-                                {(Boolean(user.hasChristmasTheme) || (user.referralCount || 0) >= 1 || user.role === 'admin') && (
-                                  <span
-                                    className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-[#e11d48]/15 text-[#e11d48]"
-                                    title={user.hasChristmasBadge ? 'Tema Navidad 2026 reclamado' : 'Tema Navidad 2026 desbloqueado por referido/admin'}
-                                  >
-                                    {user.hasChristmasBadge ? 'Navidad ✓' : 'Navidad · Auto'}
-                                  </span>
-                                )}
                                 <button
                                   type="button"
                                   onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'workouts' }); }}
@@ -2431,7 +2399,55 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                 >
                                   Nut: {Number(user.nutritionCount || 0)}
                                 </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'ai' }); }}
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
+                                    Number(user.aiCount || 0) >= 1
+                                      ? 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400'
+                                      : 'bg-black/5 dark:bg-white/5 text-text-muted'
+                                  }`}
+                                  title="Ver actividad con la IA"
+                                >
+                                  IA: {Number(user.aiCount || 0)}
+                                </button>
                               </div>
+                              {(user.hasVoluntaryPush || user.hasVoluntaryEmail || user.onlyMandatoryNotifications || Boolean(user.hasChristmasTheme) || (user.referralCount || 0) >= 1 || user.role === 'admin') && (
+                                <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                                  {user.hasVoluntaryPush && (
+                                    <span
+                                      className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-accent/15 text-accent"
+                                      title="Push voluntario activado"
+                                    >
+                                      Push ✓
+                                    </span>
+                                  )}
+                                  {user.hasVoluntaryEmail && (
+                                    <span
+                                      className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-sky-500/15 text-sky-500"
+                                      title="Email voluntario activado"
+                                    >
+                                      Email ✓
+                                    </span>
+                                  )}
+                                  {user.onlyMandatoryNotifications && (
+                                    <span
+                                      className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-black/5 dark:bg-white/5 text-text-muted"
+                                      title="Solo notificaciones obligatorias"
+                                    >
+                                      Solo oblig.
+                                    </span>
+                                  )}
+                                  {(Boolean(user.hasChristmasTheme) || (user.referralCount || 0) >= 1 || user.role === 'admin') && (
+                                    <span
+                                      className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-[#e11d48]/15 text-[#e11d48]"
+                                      title={user.hasChristmasBadge ? 'Tema Navidad 2026 reclamado' : 'Tema Navidad 2026 desbloqueado por referido/admin'}
+                                    >
+                                      {user.hasChristmasBadge ? 'Navidad ✓' : 'Navidad · Auto'}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </td>
 
@@ -2543,14 +2559,6 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           </div>
                         </div>
                         <div className="flex flex-col gap-2 shrink-0">
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'profile' }); }}
-                            title="Ver ficha completa"
-                            className="p-2.5 bg-black/5 dark:bg-white/5 rounded-xl text-text-secondary hover:bg-accent hover:text-accent-contrast transition-all active:scale-95 flex items-center justify-center"
-                          >
-                            <Eye size={16} />
-                          </button>
                           {(user.role === 'trainer' || user.role === 'entrenador') && (
                             <button
                               onClick={(e) => { e.stopPropagation(); handleStartTrainerPhoto(user); }}
@@ -2650,11 +2658,11 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1.5 border-t border-black/5 dark:border-white/5 pt-2.5">
+                        <div className="grid grid-cols-5 gap-1 border-t border-black/5 dark:border-white/5 pt-2.5">
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'profile' }); }}
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
+                            className={`px-1 py-1 rounded-md text-[10px] font-black uppercase tracking-tight whitespace-nowrap text-center truncate hover:ring-1 hover:ring-current transition-all ${
                               user.goal && (Number(user.height) > 0 || Number(user.age) > 0)
                                 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                                 : 'bg-black/5 dark:bg-white/5 text-text-muted'
@@ -2665,35 +2673,49 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'routines' }); }}
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
+                            className={`px-1 py-1 rounded-md text-[10px] font-black uppercase tracking-tight whitespace-nowrap text-center truncate hover:ring-1 hover:ring-current transition-all ${
                               Number(user.routineCount || 0) >= 1
                                 ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400'
                                 : 'bg-black/5 dark:bg-white/5 text-text-muted'
                             }`}
                           >
-                            Rutinas: {Number(user.routineCount || 0)}
+                            <span className="sm:hidden">Rut {Number(user.routineCount || 0)}</span>
+                            <span className="hidden sm:inline">Rutinas {Number(user.routineCount || 0)}</span>
                           </button>
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'workouts' }); }}
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
+                            className={`px-1 py-1 rounded-md text-[10px] font-black uppercase tracking-tight whitespace-nowrap text-center truncate hover:ring-1 hover:ring-current transition-all ${
                               Number(user.workoutCount || 0) >= 1
                                 ? 'bg-violet-500/15 text-violet-600 dark:text-violet-400'
                                 : 'bg-black/5 dark:bg-white/5 text-text-muted'
                             }`}
                           >
-                            Entrenos: {Number(user.workoutCount || 0)}
+                            <span className="sm:hidden">Ent {Number(user.workoutCount || 0)}</span>
+                            <span className="hidden sm:inline">Entrenos {Number(user.workoutCount || 0)}</span>
                           </button>
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'nutrition' }); }}
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider hover:ring-1 hover:ring-current transition-all ${
+                            className={`px-1 py-1 rounded-md text-[10px] font-black uppercase tracking-tight whitespace-nowrap text-center truncate hover:ring-1 hover:ring-current transition-all ${
                               Number(user.nutritionCount || 0) >= 1
                                 ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
                                 : 'bg-black/5 dark:bg-white/5 text-text-muted'
                             }`}
                           >
-                            Comidas: {Number(user.nutritionCount || 0)}
+                            <span className="sm:hidden">Com {Number(user.nutritionCount || 0)}</span>
+                            <span className="hidden sm:inline">Comidas {Number(user.nutritionCount || 0)}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setUserDetailTarget({ user, tab: 'ai' }); }}
+                            className={`px-1 py-1 rounded-md text-[10px] font-black uppercase tracking-tight whitespace-nowrap text-center truncate hover:ring-1 hover:ring-current transition-all ${
+                              Number(user.aiCount || 0) >= 1
+                                ? 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400'
+                                : 'bg-black/5 dark:bg-white/5 text-text-muted'
+                            }`}
+                          >
+                            IA {Number(user.aiCount || 0)}
                           </button>
                         </div>
 

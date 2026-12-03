@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Bell, Camera, Check, Droplets, Eye, Globe, Lock, Mail, Pencil, Plus, RefreshCw, Smartphone, Snowflake, Sparkles, Sun, Trash2, Users, X } from 'lucide-react-native';
+import { Bell, Camera, Check, Droplets, Globe, Lock, Mail, Pencil, Plus, RefreshCw, Smartphone, Snowflake, Sparkles, Sun, Trash2, Users, X } from 'lucide-react-native';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { adminWrite, createUser, deleteUser, getAllUsers, updateUser } from '@/services/adminService';
 import useAppStore from '@/store/useAppStore';
@@ -18,7 +18,7 @@ type AdminUser = {
   latest_app_version?: string | null; latest_app_channel?: string | null; latest_app_os?: string | null;
   app_versions?: string[] | null;
   beta_version?: string | null; is_beta?: boolean;
-  goal?: string; height?: number; age?: number; routineCount?: number; workoutCount?: number; nutritionCount?: number;
+  goal?: string; height?: number; age?: number; routineCount?: number; workoutCount?: number; nutritionCount?: number; aiCount?: number;
   profile_image_url?: string;
   hasChristmasBadge?: boolean; hasChristmasTheme?: boolean; hasChristmasMission?: boolean;
   hasVoluntaryPush?: boolean; hasVoluntaryEmail?: boolean; hasTrainingEmail?: boolean; onlyMandatoryNotifications?: boolean; pushSubCount?: number;
@@ -421,7 +421,6 @@ function UserSummaryCard({ user, online, profileComplete, onOpenDetail, onEdit, 
           <Text numberOfLines={1} style={[userCardStyles.smallText, { color: colors.textSecondary }]}>{user.email}</Text>
         </Pressable>
         <View style={userCardStyles.actions}>
-          <AdminIconButton icon={Eye} label="Ver ficha" onPress={() => onOpenDetail('profile')} />
           <AdminIconButton icon={Pencil} label="Editar usuario" onPress={onEdit} />
           <AdminIconButton icon={Trash2} label="Eliminar usuario" danger disabled={deleteDisabled} onPress={onDelete} />
         </View>
@@ -440,6 +439,11 @@ function UserSummaryCard({ user, online, profileComplete, onOpenDetail, onEdit, 
                 ? `Beta · v${user.beta_version || user.latest_app_version}${osLabel ? ` · ${osLabel}` : ''}`
                 : `v${user.latest_app_version}${osLabel ? ` · ${osLabel}` : ''}`}
             </AdminBadge>
+          )}
+          {!!user.hasVoluntaryPush && <AdminBadge tone="accent">Push ✓</AdminBadge>}
+          {!!user.hasVoluntaryEmail && <AdminBadge tone="blue">Email ✓</AdminBadge>}
+          {(Boolean(user.onlyMandatoryNotifications) || (!user.hasVoluntaryPush && !user.hasVoluntaryEmail)) && (
+            <AdminBadge tone="neutral">Solo oblig.</AdminBadge>
           )}
         </View>
         <View accessible accessibilityLabel={user.is_verified ? 'Cuenta verificada' : 'Cuenta sin verificar'}
@@ -480,23 +484,24 @@ function UserSummaryCard({ user, online, profileComplete, onOpenDetail, onEdit, 
       </View>
 
       <View style={[userCardStyles.progress, divider]}>
-        <Pressable accessibilityRole="button" onPress={() => onOpenDetail('profile')}>
-          <AdminBadge tone={profileComplete ? 'positive' : 'neutral'}>Perfil {profileComplete ? '✓' : '—'}</AdminBadge>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => onOpenDetail('routines')}>
-          <AdminBadge tone={user.routineCount ? 'blue' : 'neutral'}>Rutinas {user.routineCount ?? 0}</AdminBadge>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => onOpenDetail('workouts')}>
-          <AdminBadge tone={user.workoutCount ? 'violet' : 'neutral'}>Entrenos {user.workoutCount ?? 0}</AdminBadge>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => onOpenDetail('nutrition')}>
-          <AdminBadge tone={user.nutritionCount ? 'warning' : 'neutral'}>Comidas {user.nutritionCount ?? 0}</AdminBadge>
-        </Pressable>
-        {!!user.hasVoluntaryPush && <AdminBadge tone="accent">Push ✓</AdminBadge>}
-        {!!user.hasVoluntaryEmail && <AdminBadge tone="blue">Email ✓</AdminBadge>}
-        {(Boolean(user.onlyMandatoryNotifications) || (!user.hasVoluntaryPush && !user.hasVoluntaryEmail)) && (
-          <AdminBadge tone="neutral">Solo oblig.</AdminBadge>
-        )}
+        {[
+          { tab: 'profile' as const, label: `Perfil ${profileComplete ? '✓' : '—'}`, active: profileComplete, tone: 'positive' as const },
+          { tab: 'routines' as const, label: `Rut ${user.routineCount ?? 0}`, active: Boolean(user.routineCount), tone: 'blue' as const },
+          { tab: 'workouts' as const, label: `Ent ${user.workoutCount ?? 0}`, active: Boolean(user.workoutCount), tone: 'violet' as const },
+          { tab: 'nutrition' as const, label: `Com ${user.nutritionCount ?? 0}`, active: Boolean(user.nutritionCount), tone: 'warning' as const },
+          { tab: 'ai' as const, label: `IA ${user.aiCount ?? 0}`, active: Boolean(user.aiCount), tone: 'violet' as const },
+        ].map((chip) => (
+          <Pressable
+            key={chip.tab}
+            accessibilityRole="button"
+            onPress={() => onOpenDetail(chip.tab)}
+            style={userCardStyles.progressChip}
+          >
+            <AdminBadge singleLine tone={chip.active ? chip.tone : 'neutral'} style={userCardStyles.progressBadge}>
+              {chip.label}
+            </AdminBadge>
+          </Pressable>
+        ))}
       </View>
     </AdminCard>
   );
@@ -525,7 +530,9 @@ const userCardStyles = StyleSheet.create({
   referrals: { flexDirection: 'row', alignItems: 'center', paddingRight: 3 },
   referralCount: { minWidth: 23, height: 23, paddingHorizontal: 4, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 3 },
   unlock: { marginRight: -3, width: 18, height: 18, borderRadius: 9, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  progress: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  progress: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 4 },
+  progressChip: { flex: 1, minWidth: 0 },
+  progressBadge: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, width: '100%' },
 });
 
 function UserEditor({ user, photoOnly, onClose, onSave }: { user?: AdminUser; photoOnly?: boolean; onClose: () => void; onSave: () => void }) {

@@ -18,13 +18,13 @@ const tonePairs = {
   violet: ['#6b21a8', '#d8b4fe'],
 } as const;
 
-export function AdminBadge({ children, tone = 'neutral', style }: { children: ReactNode; tone?: Tone; style?: StyleProp<ViewStyle> }) {
+export function AdminBadge({ children, tone = 'neutral', style, singleLine = false }: { children: ReactNode; tone?: Tone; style?: StyleProp<ViewStyle>; singleLine?: boolean }) {
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme);
   const dark = getThemeSurfaceMode(theme) !== 'light';
   const ink = tone === 'neutral' ? colors.textSecondary : tone === 'accent' ? colors.text : tonePairs[tone][dark ? 1 : 0];
   const fill = tone === 'neutral' ? colors.border : (tone === 'accent' ? colors.tint : ink) + '19';
-  return <View style={[styles.badge, { backgroundColor: fill }, style]}><Text style={{ color: ink, fontSize: 11, fontWeight: '700' }}>{children}</Text></View>;
+  return <View style={[styles.badge, { backgroundColor: fill }, style]}><Text numberOfLines={singleLine ? 1 : undefined} adjustsFontSizeToFit={singleLine} minimumFontScale={0.78} style={{ color: ink, fontSize: 11, fontWeight: '700' }}>{children}</Text></View>;
 }
 
 export function AdminIconButton({ icon: Glyph, label, onPress, danger = false, disabled = false }: {
