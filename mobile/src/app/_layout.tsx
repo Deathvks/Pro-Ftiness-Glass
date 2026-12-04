@@ -432,6 +432,7 @@ export default function RootLayout() {
       } else {
         void store.fetchAdminReportsCount?.();
       }
+      DeviceEventEmitter.emit('admin-reports-updated', payload || {});
       if (payload?.action === 'created') {
         useToastStore.getState().showToast(
           `Nuevo reporte: ${payload.subject || 'Feedback de usuario'}`,
@@ -440,6 +441,18 @@ export default function RootLayout() {
         );
       }
     };
+
+    const emitAdminDeviceEvent = (evtName: string) => (payload: any) => {
+      if (!isAdminUser) return;
+      DeviceEventEmitter.emit(evtName, payload || {});
+    };
+
+    const handleAdminUsersUpdated = emitAdminDeviceEvent('admin-users-updated');
+    const handleAdminRatingsUpdated = emitAdminDeviceEvent('admin-ratings-updated');
+    const handleAdminUploadsUpdated = emitAdminDeviceEvent('admin-uploads-updated');
+    const handleAdminExercisesUpdated = emitAdminDeviceEvent('admin-exercises-updated');
+    const handleAdminRetentionUpdated = emitAdminDeviceEvent('admin-retention-updated');
+    const handleAdminTrainersUpdated = emitAdminDeviceEvent('admin-trainers-updated');
 
     if (isAdminUser) {
       void (useAppStore.getState() as any).fetchAdminReportsCount?.();
@@ -453,6 +466,12 @@ export default function RootLayout() {
       if (isAdminUser) {
         activeSocket.on('admin_security_event', handleAdminSecurityEvent);
         activeSocket.on('admin_reports_updated', handleAdminReportsUpdated);
+        activeSocket.on('admin_users_updated', handleAdminUsersUpdated);
+        activeSocket.on('admin_ratings_updated', handleAdminRatingsUpdated);
+        activeSocket.on('admin_uploads_updated', handleAdminUploadsUpdated);
+        activeSocket.on('admin_exercises_updated', handleAdminExercisesUpdated);
+        activeSocket.on('admin_retention_updated', handleAdminRetentionUpdated);
+        activeSocket.on('admin_trainers_updated', handleAdminTrainersUpdated);
       }
     }, 450);
 
@@ -463,6 +482,12 @@ export default function RootLayout() {
         activeSocket.off('new_notification', handleNewNotification);
         activeSocket.off('admin_security_event', handleAdminSecurityEvent);
         activeSocket.off('admin_reports_updated', handleAdminReportsUpdated);
+        activeSocket.off('admin_users_updated', handleAdminUsersUpdated);
+        activeSocket.off('admin_ratings_updated', handleAdminRatingsUpdated);
+        activeSocket.off('admin_uploads_updated', handleAdminUploadsUpdated);
+        activeSocket.off('admin_exercises_updated', handleAdminExercisesUpdated);
+        activeSocket.off('admin_retention_updated', handleAdminRetentionUpdated);
+        activeSocket.off('admin_trainers_updated', handleAdminTrainersUpdated);
       }
     };
   }, [isReady, isAuthenticated, userProfile?.id, userProfile?.role]);

@@ -101,14 +101,14 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
   useEffect(() => {
     const onSecurityEvent = () => {
       clearAdminSecurityAlerts?.();
-      fetchData();
+      fetchData(true);
     };
     window.addEventListener('admin-security-updated', onSecurityEvent);
     return () => window.removeEventListener('admin-security-updated', onSecurityEvent);
   }, [timeRange, activeTab, logsPage, clearAdminSecurityAlerts]);
 
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       let logType = 'ALL';
       if (activeTab === 'alerts') logType = 'ALERTS';

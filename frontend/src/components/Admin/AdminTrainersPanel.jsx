@@ -56,21 +56,21 @@ export default function AdminTrainersPanel() {
   const [loadingRouter, setLoadingRouter] = useState(false);
   const [togglingCoachId, setTogglingCoachId] = useState(null);
 
-  const fetchTrainers = useCallback(async () => {
+  const fetchTrainers = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const data = await apiClient('/admin/trainers');
       setTrainers(Array.isArray(data) ? data : []);
     } catch {
-      addToast('Error al cargar entrenadores', 'error');
+      if (!silent) addToast('Error al cargar entrenadores', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [addToast]);
 
-  const fetchLeadRouter = useCallback(async () => {
+  const fetchLeadRouter = useCallback(async (silent = false) => {
     try {
-      setLoadingRouter(true);
+      if (!silent) setLoadingRouter(true);
       const data = await apiClient('/admin/lead-router');
       setLeadRouterData({
         queue: Array.isArray(data?.queue) ? data.queue : [],
@@ -78,15 +78,30 @@ export default function AdminTrainersPanel() {
         logs: Array.isArray(data?.logs) ? data.logs : [],
       });
     } catch {
-      addToast('Error al cargar el registro del reparto automático', 'error');
+      if (!silent) addToast('Error al cargar el registro del reparto automático', 'error');
     } finally {
-      setLoadingRouter(false);
+      if (!silent) setLoadingRouter(false);
     }
   }, [addToast]);
 
   useEffect(() => {
-    fetchTrainers();
-    fetchLeadRouter();
+    fetchTrainers(false);
+    fetchLeadRouter(false);
+    let timer;
+    const handleLiveUpdate = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        fetchTrainers(true);
+        fetchLeadRouter(true);
+      }, 600);
+    };
+    window.addEventListener('admin-trainers-updated', handleLiveUpdate);
+    window.addEventListener('admin-users-updated', handleLiveUpdate);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('admin-trainers-updated', handleLiveUpdate);
+      window.removeEventListener('admin-users-updated', handleLiveUpdate);
+    };
   }, [fetchTrainers, fetchLeadRouter]);
 
   const loadTrainerPanel = useCallback(

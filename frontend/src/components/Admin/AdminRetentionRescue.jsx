@@ -168,6 +168,18 @@ export default function AdminRetentionRescue() {
 
   useEffect(() => {
     fetchDashboard();
+    let timer;
+    const handleLiveUpdate = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fetchDashboard(true), 600);
+    };
+    window.addEventListener('admin-retention-updated', handleLiveUpdate);
+    window.addEventListener('admin-users-updated', handleLiveUpdate);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('admin-retention-updated', handleLiveUpdate);
+      window.removeEventListener('admin-users-updated', handleLiveUpdate);
+    };
   }, [fetchDashboard]);
 
   useEffect(() => {

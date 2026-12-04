@@ -37,7 +37,7 @@ export default function AdminExercises({ trainerMode = false }: { trainerMode?: 
   const { busy, run } = useAdminAction();
   const colors = useAppColors();
   const { width, height } = useWindowDimensions();
-  return <AdminLoad<Exercise[]> load={loadExercises}>{(exercises, reload) => {
+  return <AdminLoad<Exercise[]> realtimeEvent="admin-exercises-updated" load={loadExercises}>{(exercises, reload) => {
     const muscles = [...new Set(exercises.map(row => row.muscle_group).filter((value): value is string => Boolean(value)))].sort();
     const visible = exercises.filter(row => (!muscle || row.muscle_group === muscle) && adminSearch(search, row.name, row.muscle_group))
       .sort((a, b) => a.name.localeCompare(b.name, 'es'));

@@ -120,7 +120,7 @@ export default function AdminTrainers() {
   const [selectedTrainerId, setSelectedTrainerId] = useState<number | null>(null);
 
   return (
-    <AdminLoad<AdminTrainerSummary[]> load={() => apiClient('/admin/trainers')}>
+    <AdminLoad<AdminTrainerSummary[]> realtimeEvent={['admin-trainers-updated', 'admin-users-updated']} load={() => apiClient('/admin/trainers')}>
       {(trainers, reloadTrainers) => {
         if (selectedTrainerId !== null) {
           return (

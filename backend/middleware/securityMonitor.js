@@ -1,7 +1,7 @@
 import models from '../models/index.js';
 const { SecurityLog, IpBlacklist } = models;
 import { Op } from 'sequelize';
-import { notifyAdminsOfIpBlock } from '../services/securityNotificationService.js';
+import { notifyAdminsOfIpBlock, notifyAdminsOfSecurityAlert } from '../services/securityNotificationService.js';
 import { emitToAdmins } from '../services/socketBus.js';
 
 const BLOCKED_EMIT_THROTTLE_MS = 60 * 1000;
@@ -64,6 +64,16 @@ export const checkBlacklist = async (req, res, next) => {
         details: `Intento de acceso a ${req.originalUrl} desde IP bloqueada.`
       });
       emitBlockedAttemptThrottled(ip, req.originalUrl);
+      void notifyAdminsOfSecurityAlert({
+        eventType: 'BLOCKED_ACCESS_ATTEMPT',
+        ipAddress: ip,
+        title: `Ataque bloqueado (${ip})`,
+        message: `La IP bloqueada ${ip} intentó acceder a ${req.originalUrl}.`,
+        details: req.originalUrl,
+        reason: blocked.reason,
+        severity: 'medium',
+        cooldownMs: 10 * 60 * 1000,
+      });
       return res.status(403).json({ error: 'Tu dirección IP ha sido bloqueada temporalmente por motivos de seguridad.' });
     }
 
@@ -129,29 +139,55 @@ export const logSecurityEvent = async ({ eventType, ipAddress, userId, userAgent
 
     // AUTO-BAN LÓGICA (Si es LOGIN_FAILED)
     if (eventType === 'LOGIN_FAILED') {
-      const oneMinuteAgo = new Date(Date.now() - 60 * 1000);
-      const failedCount = await SecurityLog.count({
-        where: {
-          ipAddress: targetIp,
-          eventType: 'LOGIN_FAILED',
-          createdAt: { [Op.gt]: oneMinuteAgo }
-        }
-      });
+      const nowMs = Date.now();
+      const oneMinuteAgo = new Date(nowMs - 60 * 1000);
+      const fiveMinutesAgo = new Date(nowMs - 5 * 60 * 1000);
+      const [failedCount, failedCount5m] = await Promise.all([
+        SecurityLog.count({
+          where: {
+            ipAddress: targetIp,
+            eventType: 'LOGIN_FAILED',
+            createdAt: { [Op.gt]: oneMinuteAgo }
+          }
+        }),
+        SecurityLog.count({
+          where: {
+            ipAddress: targetIp,
+            eventType: 'LOGIN_FAILED',
+            createdAt: { [Op.gt]: fiveMinutesAgo }
+          }
+        }),
+      ]);
 
       if (failedCount >= 10) {
         // Bloquear por 24 horas
-        const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-        
+        const expiresAt = new Date(nowMs + 24 * 60 * 60 * 1000);
+        const banReason = 'Autobloqueo: Múltiples intentos de inicio de sesión fallidos (Fuerza Bruta)';
         const [blockedIp, wasCreated] = await IpBlacklist.findOrCreate({
           where: { ipAddress: targetIp },
           defaults: {
-            reason: 'Autobloqueo: Múltiples intentos de inicio de sesión fallidos (Fuerza Bruta)',
+            reason: banReason,
             expiresAt
           }
         });
 
-        if (wasCreated) {
+        const wasExpired = !wasCreated && blockedIp.expiresAt && new Date(blockedIp.expiresAt).getTime() <= nowMs;
+        if (wasExpired) {
+          await blockedIp.update({ reason: banReason, expiresAt });
+        }
+
+        if (wasCreated || wasExpired) {
           void notifyAdminsOfIpBlock({ ipAddress: targetIp, reason: blockedIp.reason });
+        } else {
+          void notifyAdminsOfSecurityAlert({
+            eventType: 'AUTO_BAN',
+            ipAddress: targetIp,
+            title: `Bloqueo repetido (${targetIp})`,
+            message: `${failedCount} logins fallidos en 1 min desde ${targetIp}.`,
+            reason: banReason,
+            severity: 'high',
+            cooldownMs: 10 * 60 * 1000,
+          });
         }
 
         console.log(`[SECURITY LOG] Auto-banning IP por fuerza bruta: ${targetIp}`);
@@ -163,6 +199,17 @@ export const logSecurityEvent = async ({ eventType, ipAddress, userId, userAgent
           details: `IP bloqueada automáticamente tras ${failedCount} intentos fallidos en menos de 1 minuto.`,
           country,
           city
+        });
+      } else if (failedCount5m >= 4) {
+        const geoLabel = [city, country].filter(Boolean).join(', ');
+        void notifyAdminsOfSecurityAlert({
+          eventType: 'LOGIN_FAILED',
+          ipAddress: targetIp,
+          title: `Posible fuerza bruta (${targetIp})`,
+          message: `${failedCount5m} intentos de acceso fallidos en 5 min desde ${targetIp}${geoLabel ? ` (${geoLabel})` : ''}.`,
+          details: details || `${failedCount5m} logins fallidos`,
+          severity: 'high',
+          cooldownMs: 10 * 60 * 1000,
         });
       }
     }
@@ -206,7 +253,8 @@ export const sniffingDetector = async (req, res, next) => {
     '/wp-config', '/wp-admin', '/wp-login', '/wp-includes', '/xmlrpc.php',
     '/phpmyadmin', '/pma', '/adminer', '/myadmin', '/sqladmin', '/dbadmin', '/pgadmin',
     // Credenciales, claves privadas y accesos cloud
-    '/.aws', '/.ssh', 'id_rsa', 'id_ed25519', '/credentials', '/.kube',
+    '/.aws', '/.ssh', 'id_rsa', 'id_ed25519', '/credentials', '/creds.json', '/vertex-key.json',
+    '/google_auth.json', '/service-account', '/secrets.json', '/.kube',
     // Configuración del servidor, paquetes y contenedores
     '/docker-compose', '/dockerfile', '/.htaccess', '/.htpasswd', '/web.config',
     '/nginx.conf', '/caddyfile', '/package.json', '/package-lock.json', '/yarn.lock', '/.npmrc',
@@ -230,16 +278,30 @@ export const sniffingDetector = async (req, res, next) => {
 
     // Auto-ban IP permanentemente
     try {
+      const banReason = `Autobloqueo: ${reasonType} (${rawPath})`;
       const [blockedIp, wasCreated] = await IpBlacklist.findOrCreate({
         where: { ipAddress: ip },
         defaults: {
-          reason: `Autobloqueo: ${reasonType} (${rawPath})`,
+          reason: banReason,
           expiresAt: null
         }
       });
 
       if (wasCreated) {
         void notifyAdminsOfIpBlock({ ipAddress: ip, reason: blockedIp.reason });
+      } else {
+        if (blockedIp.expiresAt !== null) {
+          await blockedIp.update({ reason: banReason, expiresAt: null });
+        }
+        void notifyAdminsOfSecurityAlert({
+          eventType: 'AUTO_BAN_SNIFFING',
+          ipAddress: ip,
+          title: `Ataque Honeypot (${ip})`,
+          message: `La IP ${ip} intentó escanear ${rawPath} (${reasonType}).`,
+          reason: banReason,
+          severity: 'high',
+          cooldownMs: 10 * 60 * 1000,
+        });
       }
 
       await logSecurityEvent({

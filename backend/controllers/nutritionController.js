@@ -16,6 +16,7 @@ import {
   addWaterXpToday
 } from '../services/gamificationService.js';
 import { createNotification } from '../services/notificationService.js';
+import { emitToAdminsThrottled } from '../services/socketBus.js';
 import { supportContact } from '../config/mailContacts.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -446,6 +447,7 @@ const addFoodLog = async (req, res, next) => {
       console.error('Error gamification nutrition:', gError);
     }
 
+    emitToAdminsThrottled('admin_users_updated', { userId, reason: 'nutrition' }, 3000);
     res.status(201).json({ ...newLog.toJSON(), gamification: gamificationEvents });
 
   } catch (error) {

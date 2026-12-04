@@ -230,7 +230,7 @@ export function AdminRetention() {
   const { busy, run } = useAdminAction();
 
   return (
-    <AdminLoad<RetentionData> load={loadRetention}>
+    <AdminLoad<RetentionData> realtimeEvent={['admin-retention-updated', 'admin-users-updated']} load={loadRetention}>
       {(data, reload) => {
         const summary = data.summary;
         const recoveryChannels = data.recoveryChannels || [];

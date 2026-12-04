@@ -99,7 +99,7 @@ function DeliveryHistory({ email = false, initialTitle = '' }: { email?: boolean
         </View>
       </>}
     </AdminCard>
-    <AdminLoad load={load} query={JSON.stringify([page, range, status, typeFilter, submittedTitle, submittedSearch])} refreshMs={email ? undefined : 10000}>{({ logs, stats }, reload) => <>
+    <AdminLoad load={load} query={JSON.stringify([page, range, status, typeFilter, submittedTitle, submittedSearch])} refreshMs={email ? 15000 : 10000}>{({ logs, stats }, reload) => <>
       {!!stats && <AdminTiles tiles={[
         { label: 'Total de correos', value: stats.total, icon: Mail },
         { label: 'Enviados', value: stats.success, icon: CircleCheck, color: '#22c55e', detail: `${stats.successRate}% de éxito` },

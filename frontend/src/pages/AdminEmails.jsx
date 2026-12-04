@@ -38,11 +38,13 @@ const AdminEmails = () => {
   const [totalPages, setTotalPages] = useState(() => cachedEmailTotalPages);
 
   useEffect(() => {
-    fetchLogs();
+    fetchLogs(false);
+    const interval = setInterval(() => fetchLogs(true), 15000);
+    return () => clearInterval(interval);
   }, [filterStatus, filterRange, page]);
 
-  const fetchLogs = async () => {
-    if (!cachedEmailLogs) setLoading(true);
+  const fetchLogs = async (silent = false) => {
+    if (!silent && !cachedEmailLogs) setLoading(true);
     try {
       const [logsRes, statsRes] = await Promise.all([
         getEmailLogs({
@@ -62,8 +64,10 @@ const AdminEmails = () => {
       setTotalPages(safePages);
       setStats(statsRes || null);
     } catch (err) {
-      setLogs([]);
-      addToast('Error al cargar historial de correos', 'error');
+      if (!silent) {
+        setLogs([]);
+        addToast('Error al cargar historial de correos', 'error');
+      }
     } finally {
       setLoading(false);
     }

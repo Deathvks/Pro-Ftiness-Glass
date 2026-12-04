@@ -7,6 +7,10 @@ export const getAllUsers = () => {
     return apiClient('/admin/users');
 };
 
+export const getUserAnalytics = () => {
+    return apiClient('/admin/users/analytics');
+};
+
 /**
  * Obtiene la ficha completa de un usuario (perfil, rutinas, entrenos y nutrición).
  */

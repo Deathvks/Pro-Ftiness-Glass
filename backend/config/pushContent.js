@@ -186,6 +186,16 @@ export function getPushContent({ id, type, title, message, data, purpose }) {
     };
   }
 
+  if (type === 'security' || data?.type === 'security') {
+    const fallbackTitle = 'Bloqueo de seguridad';
+    const fallbackBody = 'El sistema bloqueó un acceso. Revisa el incidente en Ciberseguridad.';
+    return {
+      title: compactText(title || fallbackTitle, 70) || fallbackTitle,
+      body: compactText(message || fallbackBody, 160) || fallbackBody,
+      url: '/adminPanel?section=security',
+    };
+  }
+
   let preview = byEvent.get(type) ?? byEvent.get(data?.type) ?? byTitle.get(title);
 
   if (purpose === 'news' && type !== 'notification_test') {

@@ -2,6 +2,7 @@
 import jwt from 'jsonwebtoken';
 import models from '../models/index.js';
 import { extractClientMetadata } from '../utils/clientVersion.js';
+import { emitToAdminsThrottled } from '../services/socketBus.js';
 
 const { UserSession } = models;
 
@@ -31,16 +32,23 @@ const authenticateToken = async (req, res, next) => {
         }
 
         // --- OPTIMIZACIÓN CRÍTICA (AHORRO DE DINERO) ---
-        // Problema: Actualizar la DB en cada petición consume I/O y CPU excesivo.
-        // Solución: Solo actualizamos 'last_active' y 'lastSeen' si han pasado más de 5 MINUTOS.
-        const fiveMinutes = 5 * 60 * 1000;
+        // Solo actualizamos 'last_active', 'lastSeen' y 'active_seconds' si han pasado > 2 MINUTOS.
+        const twoMinutes = 2 * 60 * 1000;
+        const maxActiveGapMs = 15 * 60 * 1000;
         const now = new Date();
         const lastActive = new Date(session.last_active);
+        const gapMs = Math.max(0, now.getTime() - lastActive.getTime());
         const clientMeta = extractClientMetadata(req);
         const sessionUpdates = {};
+        let heartbeatTriggered = false;
 
-        if (now - lastActive > fiveMinutes) {
+        if (gapMs > twoMinutes) {
+            heartbeatTriggered = true;
             sessionUpdates.last_active = now;
+            if (gapMs <= maxActiveGapMs) {
+                const deltaSeconds = Math.max(1, Math.round(gapMs / 1000));
+                sessionUpdates.active_seconds = Number(session.active_seconds || 0) + deltaSeconds;
+            }
             models.User.update({ lastSeen: now }, { where: { id: session.user_id } }).catch(err =>
                 console.error("[Auth] Error actualizando lastSeen de usuario:", err.message)
             );
@@ -57,9 +65,20 @@ const authenticateToken = async (req, res, next) => {
 
         if (Object.keys(sessionUpdates).length > 0) {
             // Ejecutamos update en segundo plano (sin await) para no frenar la respuesta
-            session.update(sessionUpdates).catch(err =>
-                console.error("[Auth] Error actualizando heartbeat de sesión:", err.message)
-            );
+            session.update(sessionUpdates).catch(async (err) => {
+                // Fallback seguro si active_seconds aún no existe en BD
+                if (sessionUpdates.active_seconds !== undefined) {
+                    const { active_seconds: _ignored, ...safeUpdates } = sessionUpdates;
+                    if (Object.keys(safeUpdates).length > 0) {
+                        await session.update(safeUpdates).catch(() => {});
+                    }
+                    return;
+                }
+                console.error("[Auth] Error actualizando heartbeat de sesión:", err.message);
+            });
+        }
+        if (heartbeatTriggered) {
+            emitToAdminsThrottled('admin_users_updated', { userId: session.user_id, reason: 'heartbeat' }, 4000);
         }
         // ----------------------------------------------
 

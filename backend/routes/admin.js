@@ -40,6 +40,7 @@ const userCreateValidationRules = [
 
 // Rutas del CRUD de usuarios
 router.get('/users', adminController.getAllUsers);
+router.get('/users/analytics', adminController.getUserAnalytics);
 router.get('/users/:userId/detail', adminController.getAdminUserDetail);
 router.post('/users', userCreateValidationRules, adminController.createUser);
 router.put('/users/:userId', userUpdateValidationRules, adminController.updateUser);

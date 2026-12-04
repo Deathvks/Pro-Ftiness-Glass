@@ -4,6 +4,7 @@ import models from '../models/index.js';
 import { Op } from 'sequelize';
 import { addXp } from '../services/gamificationService.js';
 import { deleteFile } from '../services/imageService.js';
+import { emitToAdminsThrottled } from '../services/socketBus.js';
 import { sanitizePlainText } from '../utils/sanitizer.js';
 
 const {
@@ -325,6 +326,7 @@ export const createRoutine = async (req, res, next) => {
         ['RoutineExercises', 'id', 'ASC']
       ],
     });
+    emitToAdminsThrottled('admin_users_updated', { userId, reason: 'routine' }, 3000);
     res.status(201).json(result);
   } catch (error) {
     await t.rollback();

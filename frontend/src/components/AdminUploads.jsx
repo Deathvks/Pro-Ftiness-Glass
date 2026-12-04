@@ -11,10 +11,13 @@ export default function AdminUploads() {
   const { addToast } = useToast();
 
   useEffect(() => {
-    fetchLogs();
+    fetchLogs(false);
+    const onUploadsUpdated = () => fetchLogs(true);
+    window.addEventListener('admin-uploads-updated', onUploadsUpdated);
+    return () => window.removeEventListener('admin-uploads-updated', onUploadsUpdated);
   }, []);
 
-  const fetchLogs = async () => {
+  const fetchLogs = async (silent = false) => {
     try {
       const res = await apiClient('/admin/upload-logs');
       const safe = Array.isArray(res) ? res : [];
@@ -22,8 +25,10 @@ export default function AdminUploads() {
       setLogs(safe);
     } catch (e) {
       console.error(e);
-      setLogs([]);
-      addToast('Error al cargar historial', 'error');
+      if (!silent) {
+        setLogs([]);
+        addToast('Error al cargar historial', 'error');
+      }
     } finally {
       setLoading(false);
     }

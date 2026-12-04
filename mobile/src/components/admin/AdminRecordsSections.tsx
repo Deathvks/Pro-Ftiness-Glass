@@ -386,7 +386,7 @@ export function AdminReports() {
     setSortBy('newest');
   };
 
-  return <AdminLoad<Report[]> load={async () => {
+  return <AdminLoad<Report[]> realtimeEvent="admin-reports-updated" load={async () => {
     const res = await loadReports();
     if (Array.isArray(res)) setAdminReportsCount?.(res.filter(isPendingReport).length);
     return res;
@@ -662,7 +662,7 @@ export function AdminReports() {
 
 export function AdminRatings() {
   const [score, setScore] = useState<number>(0);
-  return <AdminLoad<Rating[]> load={loadRatings}>{(ratings, reload) => {
+  return <AdminLoad<Rating[]> realtimeEvent="admin-ratings-updated" load={loadRatings}>{(ratings, reload) => {
     const total = ratings.length;
     const avg = total ? (ratings.reduce((sum, row) => sum + Number(row.rating), 0) / total).toFixed(1) : '—';
     return <>
@@ -719,7 +719,7 @@ export function AdminUploads() {
   const [status, setStatus] = useState('all');
   const [search, setSearch] = useState('');
   const { run } = useAdminAction();
-  return <AdminLoad<Upload[]> load={loadUploads}>{(uploads, reload) => <>
+  return <AdminLoad<Upload[]> realtimeEvent="admin-uploads-updated" load={loadUploads}>{(uploads, reload) => <>
     <AdminTiles tiles={[
       { label: 'Subidas correctas', value: uploads.filter(row => row.status === 'success').length, icon: FileCheck, color: '#22c55e' },
       { label: 'Errores', value: uploads.filter(row => row.status === 'error').length, icon: FileWarning, color: '#ef4444' },

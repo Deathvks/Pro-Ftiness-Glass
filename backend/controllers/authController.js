@@ -14,6 +14,7 @@ import { syncUserStreak, unlockBadge, addXp, DAILY_LOGIN_XP } from '../services/
 
 import { setAuthCookie, clearAuthCookie } from '../utils/authCookies.js';
 import { buildClientSessionFields } from '../utils/clientVersion.js';
+import { emitToAdminsThrottled } from '../services/socketBus.js';
 
 const { User, UserSession } = models;
 
@@ -93,6 +94,7 @@ const createUserSession = async (userId, token, req) => {
         ...buildClientSessionFields(req),
         last_active: new Date()
       });
+      emitToAdminsThrottled('admin_users_updated', { userId, reason: 'login' }, 2500);
 
     // AUDITORÍA DE SEGURIDAD: Log de éxito
     try {
@@ -1430,6 +1432,7 @@ export const register = async (req, res, next) => {
     });
     if (!registered) return res.status(409).json({ error: 'La cuenta ya está verificada.' });
 
+    emitToAdminsThrottled('admin_users_updated', { reason: 'register' }, 2000);
     res.status(200).json({ message: 'Código de verificación enviado al email', email });
 
   } catch (error) {

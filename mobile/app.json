@@ -2,7 +2,7 @@
   "expo": {
     "name": "Pro Fitness Glass",
     "slug": "mobile",
-    "version": "8.1.2-beta2",
+    "version": "8.1.2-beta3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "profitnessglass",
@@ -21,7 +21,7 @@
       }
     },
     "android": {
-      "versionCode": 835,
+      "versionCode": 836,
       "package": "com.profitnessglass.app",
       "googleServicesFile": "./google-services.json",
       "blockedPermissions": [

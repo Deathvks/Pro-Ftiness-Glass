@@ -1,6 +1,7 @@
 import models from '../models/index.js';
 import { Op } from 'sequelize';
 import { processUploadedFile } from '../services/uploadService.js';
+import { emitToAdmins } from '../services/socketBus.js';
 
 const { ExerciseList } = models;
 
@@ -140,6 +141,9 @@ export const importYouTubePlaylist = async (req, res, next) => {
             nextPageToken = data.nextPageToken || null;
         } while (nextPageToken);
 
+        if (totalImported > 0) {
+            emitToAdmins('admin_exercises_updated', { action: 'imported', count: totalImported });
+        }
         res.json({ message: `Importación completada. ${totalImported} ejercicios nuevos creados.`, count: totalImported });
     } catch (error) {
         next(error);
@@ -218,6 +222,7 @@ export const updateExercise = async (req, res, next) => {
             image_url_end: finalImages[1] || null
         });
 
+        emitToAdmins('admin_exercises_updated', { action: 'updated', exerciseId: exercise.id });
         res.json(exercise);
     } catch (error) {
         next(error);
@@ -231,6 +236,7 @@ export const deleteExercise = async (req, res, next) => {
         if (!exercise) return res.status(404).json({ message: 'Ejercicio no encontrado.' });
 
         await exercise.destroy();
+        emitToAdmins('admin_exercises_updated', { action: 'deleted', exerciseId: Number(id) });
         res.json({ message: 'Ejercicio eliminado correctamente.' });
     } catch (error) {
         next(error);

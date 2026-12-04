@@ -216,14 +216,17 @@ export const blockIp = async (req, res) => {
     if (!ipAddress) return res.status(400).json({ error: 'IP requerida' });
     ipAddress = ipAddress.split(',')[0].trim();
 
+    const resolvedReason = reason || 'Bloqueo manual por admin';
     const [blockedIp, wasCreated] = await IpBlacklist.findOrCreate({
       where: { ipAddress },
-      defaults: { reason: reason || 'Bloqueo manual por admin', expiresAt: null }
+      defaults: { reason: resolvedReason, expiresAt: null }
     });
 
-    if (wasCreated) {
-      void notifyAdminsOfIpBlock({ ipAddress, reason: blockedIp.reason });
+    if (!wasCreated) {
+      await blockedIp.update({ reason: resolvedReason, expiresAt: null });
     }
+
+    void notifyAdminsOfIpBlock({ ipAddress, reason: blockedIp.reason });
 
     const clientIp = getClientIp(req);
 
@@ -265,6 +268,13 @@ export const unblockIp = async (req, res) => {
       userId: req.user?.id || null,
       userAgent: req.headers['user-agent'] || 'Unknown',
       details: `Admin desbloqueó la IP: ${ip}`
+    });
+    emitToAdmins('admin_security_event', {
+      eventType: 'ADMIN_MANUAL_UNBLOCK',
+      ipAddress: ip,
+      details: `Admin desbloqueó la IP: ${ip}`,
+      severity: 'info',
+      createdAt: new Date().toISOString(),
     });
 
     res.json({ message: 'IP desbloqueada con éxito' });

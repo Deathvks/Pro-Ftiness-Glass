@@ -499,6 +499,9 @@ const AdminExercises = ({ isTrainerMode = false }) => {
       }
     };
     loadSettings();
+    const onExercisesUpdated = () => fetchExercises();
+    window.addEventListener('admin-exercises-updated', onExercisesUpdated);
+    return () => window.removeEventListener('admin-exercises-updated', onExercisesUpdated);
   }, []);
 
   const handleImport = async () => {

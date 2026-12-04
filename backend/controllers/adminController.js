@@ -18,6 +18,40 @@ import {
 } from '../services/retentionRescueService.js';
 import { buildTrainerClientsWithAdherence } from './trainerController.js';
 import { buildAutoLeadQueueState, recordLeadAssignmentEvent } from '../services/leadRouterService.js';
+import { emitToAdmins, emitToAdminsThrottled } from '../services/socketBus.js';
+
+const getSessionSecondsEstimate = (session) => {
+  const tracked = Number(session?.active_seconds || 0);
+  if (tracked > 0) return tracked;
+  const createdMs = Date.parse(session?.created_at || '');
+  const lastActiveMs = Date.parse(session?.last_active || '');
+  if (!createdMs || !lastActiveMs || lastActiveMs <= createdMs) return 0;
+  const spanSec = Math.round((lastActiveMs - createdMs) / 1000);
+  if (spanSec <= 4 * 3600) return Math.min(2400, spanSec);
+  return 600;
+};
+
+const toMadridDateKey = (value) => {
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Madrid',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d);
+};
+
+const getMadridWeekStartKey = (value) => {
+  const dateKey = toMadridDateKey(value);
+  if (!dateKey) return null;
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const utc = new Date(Date.UTC(y, m - 1, d));
+  const dayOfWeek = utc.getUTCDay();
+  const offsetToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  utc.setUTCDate(utc.getUTCDate() + offsetToMonday);
+  return utc.toISOString().slice(0, 10);
+};
 
 const User = db.User;
 const SystemSettings = db.SystemSettings;
@@ -156,15 +190,22 @@ export const getAllUsers = async (req, res, next) => {
         .catch(() => []),
       db.sequelize
         .query(
-          'SELECT user_id, device_type, app_version, app_channel, app_os, last_active FROM user_sessions ORDER BY last_active DESC',
+          'SELECT user_id, device_type, app_version, app_channel, app_os, last_active, created_at, active_seconds FROM user_sessions ORDER BY last_active DESC',
           { type: db.sequelize.QueryTypes.SELECT }
         )
         .catch(() =>
           db.sequelize
-            .query('SELECT user_id, device_type, last_active FROM user_sessions ORDER BY last_active DESC', {
-              type: db.sequelize.QueryTypes.SELECT,
-            })
-            .catch(() => [])
+            .query(
+              'SELECT user_id, device_type, app_version, app_channel, app_os, last_active, created_at FROM user_sessions ORDER BY last_active DESC',
+              { type: db.sequelize.QueryTypes.SELECT }
+            )
+            .catch(() =>
+              db.sequelize
+                .query('SELECT user_id, device_type, last_active, created_at FROM user_sessions ORDER BY last_active DESC', {
+                  type: db.sequelize.QueryTypes.SELECT,
+                })
+                .catch(() => [])
+            )
         ),
       db.sequelize
         .query('SELECT user_id, COUNT(*) AS cnt FROM routines GROUP BY user_id', {
@@ -172,7 +213,7 @@ export const getAllUsers = async (req, res, next) => {
         })
         .catch(() => []),
       db.sequelize
-        .query('SELECT user_id, COUNT(*) AS cnt FROM workout_logs GROUP BY user_id', {
+        .query('SELECT user_id, COUNT(*) AS cnt, COALESCE(SUM(LEAST(GREATEST(COALESCE(duration_seconds, 0), 0), 10800)), 0) AS total_sec FROM workout_logs GROUP BY user_id', {
           type: db.sequelize.QueryTypes.SELECT,
         })
         .catch(() => []),
@@ -214,9 +255,15 @@ export const getAllUsers = async (req, res, next) => {
 
     const devMap = new Map();
     const versionMap = new Map();
+    const sessionStatsMap = new Map();
     for (const s of sessionDevices) {
       const uid = Number(s.user_id);
       if (!devMap.has(uid) && s.device_type) devMap.set(uid, s.device_type);
+
+      const sStat = sessionStatsMap.get(uid) || { count: 0, seconds: 0 };
+      sStat.count += 1;
+      sStat.seconds += getSessionSecondsEstimate(s);
+      sessionStatsMap.set(uid, sStat);
 
       const channel = inferChannel(s.app_channel, s.app_version);
       if (!versionMap.has(uid)) {
@@ -255,7 +302,7 @@ export const getAllUsers = async (req, res, next) => {
       }
     }
     const rMap = new Map(routineCounts.map(r => [Number(r.user_id), parseInt(r.cnt, 10) || 0]));
-    const wMap = new Map(workoutCounts.map(w => [Number(w.user_id), parseInt(w.cnt, 10) || 0]));
+    const wMap = new Map(workoutCounts.map(w => [Number(w.user_id), { cnt: parseInt(w.cnt, 10) || 0, sec: parseInt(w.total_sec, 10) || 0 }]));
     const nMap = new Map(nutritionCounts.map(n => [Number(n.user_id), parseInt(n.cnt, 10) || 0]));
     const pMap = new Map(pushCounts.map(p => [Number(p.user_id), parseInt(p.cnt, 10) || 0]));
     const aiLogMap = new Map(aiLogCounts.map(a => [Number(a.user_id), { cnt: parseInt(a.cnt, 10) || 0, lastAt: a.last_at || null }]));
@@ -295,6 +342,11 @@ export const getAllUsers = async (req, res, next) => {
       const aiCount = Math.max(aiLogCount, aiChallengeHits, aiRoutineCount, aiRequestsToday);
       const aiLastAt = aiLogEntry?.lastAt || aiChalEntry?.lastAt || u.last_ai_request_date || null;
 
+      const sStats = sessionStatsMap.get(uid) || { count: 0, seconds: 0 };
+      const wStats = wMap.get(uid) || { cnt: 0, sec: 0 };
+      const sessionMinutes = Math.round(sStats.seconds / 60);
+      const workoutMinutes = Math.round(wStats.sec / 60);
+
       return {
         ...userFields,
         push_consents: parsedPush || null,
@@ -309,8 +361,12 @@ export const getAllUsers = async (req, res, next) => {
         beta_version: versionMeta?.beta_version || null,
         is_beta: Boolean(versionMeta?.is_beta),
         app_versions: versionMeta?.app_versions || [],
+        sessionCount: sStats.count,
+        sessionMinutes,
+        workoutMinutes,
+        appMinutes: sessionMinutes + workoutMinutes,
         routineCount: rMap.get(uid) || 0,
-        workoutCount: wMap.get(uid) || 0,
+        workoutCount: wStats.cnt,
         nutritionCount: nMap.get(uid) || 0,
         aiCount,
         aiLogCount,
@@ -368,6 +424,7 @@ export const createUser = async (req, res, next) => {
     });
 
     // Sequelize puebla automáticamente los campos virtuales/mapeados tras crear
+    emitToAdminsThrottled('admin_users_updated', { userId: newUser.id, reason: 'created' }, 1000);
     res.status(201).json({
       id: newUser.id,
       username: newUser.username,
@@ -438,6 +495,7 @@ export const updateUser = async (req, res, next) => {
 
     await user.update(updateData);
 
+    emitToAdminsThrottled('admin_users_updated', { userId: user.id, reason: 'updated' }, 1000);
     res.json({
       id: user.id,
       username: user.username,
@@ -467,6 +525,7 @@ export const deleteUser = async (req, res, next) => {
     await User.update({ trainer_id: null }, { where: { trainer_id: userId } });
 
     await user.destroy();
+    emitToAdminsThrottled('admin_users_updated', { userId: Number(userId), reason: 'deleted' }, 1000);
     res.status(200).json({ message: 'Usuario eliminado correctamente' });
   } catch (error) {
     next(error);
@@ -517,6 +576,7 @@ export const updateTrainerProfileImage = async (req, res, next) => {
 
     const oldImageUrl = user.profile_image_url;
     await user.update({ profile_image_url: newImagePath });
+    emitToAdminsThrottled('admin_users_updated', { userId: user.id, reason: 'avatar' }, 1000);
 
     if (oldImageUrl && oldImageUrl !== newImagePath) {
       try {
@@ -1307,6 +1367,7 @@ export const triggerRetentionRescue = async (req, res, next) => {
       onlyEarlyCohort: Boolean(onlyEarlyCohort),
     });
     const updatedOverview = await getRetentionRescueOverview();
+    emitToAdminsThrottled('admin_retention_updated', { processedCount: batchResult.processedCount }, 1000);
     res.json({
       success: true,
       processedCount: batchResult.processedCount,
@@ -1566,6 +1627,8 @@ export const reassignAdminClient = async (req, res, next) => {
       if (prevCoachId) io.to(String(prevCoachId)).emit('chat_message', { type: 'refresh' });
       if (nextTrainerId) io.to(String(nextTrainerId)).emit('chat_message', { type: 'refresh' });
     }
+    emitToAdminsThrottled('admin_trainers_updated', { clientId: client.id }, 1000);
+    emitToAdminsThrottled('admin_users_updated', { userId: client.id, reason: 'trainer_reassigned' }, 1000);
 
     return res.json({
       success: true,
@@ -1622,6 +1685,7 @@ export const toggleAdminTrainerAutoLeads = async (req, res, next) => {
     }
     target.accepts_auto_leads = Boolean(acceptsAutoLeads);
     await target.save();
+    emitToAdminsThrottled('admin_trainers_updated', { trainerId: target.id }, 1000);
 
     res.json({
       success: true,
@@ -1989,6 +2053,246 @@ export const getAdminUserDetail = async (req, res, next) => {
     });
   } catch (error) {
     console.error('Error en getAdminUserDetail:', error);
+    next(error);
+  }
+};
+
+export const getUserAnalytics = async (req, res, next) => {
+  try {
+    const now = Date.now();
+    const fiveMinutesAgo = now - 5 * 60 * 1000;
+    const oneDayAgo = now - 24 * 3600 * 1000;
+    const sevenDaysAgo = now - 7 * 24 * 3600 * 1000;
+    const thirtyDaysAgo = now - 30 * 24 * 3600 * 1000;
+    const lookbackDate = new Date(now - 63 * 24 * 3600 * 1000);
+
+    const [users, sessions, workouts] = await Promise.all([
+      User.findAll({
+        attributes: ['id', 'role', 'is_verified', 'lastSeen', ['created_at', 'createdAt']],
+        raw: true,
+      }),
+      db.sequelize
+        .query(
+          'SELECT id, user_id, device_type, app_os, last_active, created_at, active_seconds FROM user_sessions',
+          { type: db.sequelize.QueryTypes.SELECT }
+        )
+        .catch(() =>
+          db.sequelize
+            .query(
+              'SELECT id, user_id, device_type, last_active, created_at FROM user_sessions',
+              { type: db.sequelize.QueryTypes.SELECT }
+            )
+            .catch(() => [])
+        ),
+      db.sequelize
+        .query(
+          'SELECT user_id, COALESCE(LEAST(GREATEST(duration_seconds, 0), 10800), 0) AS duration_sec, created_at FROM workout_logs WHERE created_at >= :since',
+          {
+            replacements: { since: lookbackDate },
+            type: db.sequelize.QueryTypes.SELECT,
+          }
+        )
+        .catch(() => []),
+    ]);
+
+    let onlineNow = 0;
+    let active24h = 0;
+    let active7d = 0;
+    let active30d = 0;
+    let verifiedUsers = 0;
+    let regularUsers = 0;
+    let trainers = 0;
+    let admins = 0;
+
+    // Inicializar últimas 8 semanas (lunes -> domingo) y últimos 14 días en Madrid
+    const weeklyMap = new Map();
+    const currentWeekKey = getMadridWeekStartKey(now);
+    const [cy, cm, cd] = currentWeekKey.split('-').map(Number);
+    const currentWeekUtc = new Date(Date.UTC(cy, cm - 1, cd));
+    for (let i = 7; i >= 0; i -= 1) {
+      const d = new Date(currentWeekUtc);
+      d.setUTCDate(d.getUTCDate() - i * 7);
+      const key = d.toISOString().slice(0, 10);
+      weeklyMap.set(key, {
+        weekKey: key,
+        label: `${key.slice(8, 10)}/${key.slice(5, 7)}`,
+        newUsers: 0,
+        activeSet: new Set(),
+        sessions: 0,
+        workouts: 0,
+        appSeconds: 0,
+      });
+    }
+
+    const dailyMap = new Map();
+    for (let i = 13; i >= 0; i -= 1) {
+      const dateKey = toMadridDateKey(now - i * 24 * 3600 * 1000);
+      dailyMap.set(dateKey, {
+        date: dateKey,
+        label: `${dateKey.slice(8, 10)}/${dateKey.slice(5, 7)}`,
+        newUsers: 0,
+        activeSet: new Set(),
+        sessions: 0,
+        workouts: 0,
+        appSeconds: 0,
+      });
+    }
+
+    for (const u of users) {
+      if (u.is_verified) verifiedUsers += 1;
+      if (u.role === 'admin') admins += 1;
+      else if (u.role === 'trainer' || u.role === 'entrenador') trainers += 1;
+      else regularUsers += 1;
+
+      const lastMs = u.lastSeen ? Date.parse(u.lastSeen) : 0;
+      if (lastMs) {
+        if (lastMs >= fiveMinutesAgo) onlineNow += 1;
+        if (lastMs >= oneDayAgo) active24h += 1;
+        if (lastMs >= sevenDaysAgo) active7d += 1;
+        if (lastMs >= thirtyDaysAgo) active30d += 1;
+
+        const wKey = getMadridWeekStartKey(lastMs);
+        if (wKey && weeklyMap.has(wKey)) weeklyMap.get(wKey).activeSet.add(Number(u.id));
+        const dKey = toMadridDateKey(lastMs);
+        if (dKey && dailyMap.has(dKey)) dailyMap.get(dKey).activeSet.add(Number(u.id));
+      }
+
+      const createdMs = u.createdAt ? Date.parse(u.createdAt) : 0;
+      if (createdMs) {
+        const wKey = getMadridWeekStartKey(createdMs);
+        if (wKey && weeklyMap.has(wKey)) weeklyMap.get(wKey).newUsers += 1;
+        const dKey = toMadridDateKey(createdMs);
+        if (dKey && dailyMap.has(dKey)) dailyMap.get(dKey).newUsers += 1;
+      }
+    }
+
+    const platformMap = new Map([
+      ['app_android', { platform: 'app_android', label: 'Android App', usersSet: new Set(), sessions: 0, appSeconds: 0 }],
+      ['app_ios', { platform: 'app_ios', label: 'iOS App', usersSet: new Set(), sessions: 0, appSeconds: 0 }],
+      ['pwa', { platform: 'pwa', label: 'PWA', usersSet: new Set(), sessions: 0, appSeconds: 0 }],
+      ['web_mobile', { platform: 'web_mobile', label: 'Web Móvil', usersSet: new Set(), sessions: 0, appSeconds: 0 }],
+      ['web_desktop', { platform: 'web_desktop', label: 'Web Escritorio', usersSet: new Set(), sessions: 0, appSeconds: 0 }],
+    ]);
+
+    let activeSessions = 0;
+    let totalSessionSeconds = 0;
+    for (const s of sessions) {
+      const uid = Number(s.user_id);
+      const sec = getSessionSecondsEstimate(s);
+      totalSessionSeconds += sec;
+      const lastActiveMs = s.last_active ? Date.parse(s.last_active) : 0;
+      if (lastActiveMs >= thirtyDaysAgo) activeSessions += 1;
+
+      const refMs = lastActiveMs || (s.created_at ? Date.parse(s.created_at) : 0);
+      if (refMs) {
+        const wKey = getMadridWeekStartKey(refMs);
+        if (wKey && weeklyMap.has(wKey)) {
+          const w = weeklyMap.get(wKey);
+          w.activeSet.add(uid);
+          w.sessions += 1;
+          w.appSeconds += sec;
+        }
+        const dKey = toMadridDateKey(refMs);
+        if (dKey && dailyMap.has(dKey)) {
+          const d = dailyMap.get(dKey);
+          d.activeSet.add(uid);
+          d.sessions += 1;
+          d.appSeconds += sec;
+        }
+      }
+
+      let pKey = 'web_desktop';
+      if (s.device_type === 'app') {
+        pKey = s.app_os === 'ios' ? 'app_ios' : 'app_android';
+      } else if (s.device_type === 'pwa') {
+        pKey = 'pwa';
+      } else if (s.device_type === 'mobile' || s.device_type === 'tablet') {
+        pKey = 'web_mobile';
+      }
+      const plat = platformMap.get(pKey);
+      if (plat) {
+        plat.usersSet.add(uid);
+        plat.sessions += 1;
+        plat.appSeconds += sec;
+      }
+    }
+
+    let totalWorkoutSeconds = 0;
+    for (const w of workouts) {
+      const uid = Number(w.user_id);
+      const sec = Math.max(0, Number(w.duration_sec) || 0);
+      totalWorkoutSeconds += sec;
+      const wMs = w.created_at ? Date.parse(w.created_at) : 0;
+      if (!wMs) continue;
+      const wKey = getMadridWeekStartKey(wMs);
+      if (wKey && weeklyMap.has(wKey)) {
+        const entry = weeklyMap.get(wKey);
+        entry.activeSet.add(uid);
+        entry.workouts += 1;
+        entry.appSeconds += sec;
+      }
+      const dKey = toMadridDateKey(wMs);
+      if (dKey && dailyMap.has(dKey)) {
+        const entry = dailyMap.get(dKey);
+        entry.activeSet.add(uid);
+        entry.workouts += 1;
+        entry.appSeconds += sec;
+      }
+    }
+
+    const totalSessionMinutes = Math.round(totalSessionSeconds / 60);
+    const totalWorkoutMinutes = Math.round(totalWorkoutSeconds / 60);
+    const totalAppMinutes = totalSessionMinutes + totalWorkoutMinutes;
+    const avgAppMinutesPerActiveUser = active30d > 0 ? Math.round(totalAppMinutes / active30d) : 0;
+
+    res.json({
+      summary: {
+        totalUsers: users.length,
+        regularUsers,
+        verifiedUsers,
+        verificationRate: users.length > 0 ? Math.round((verifiedUsers / users.length) * 100) : 0,
+        trainers,
+        admins,
+        onlineNow,
+        active24h,
+        active7d,
+        active30d,
+        activeSessions,
+        totalSessionMinutes,
+        totalWorkoutMinutes,
+        totalAppMinutes,
+        avgAppMinutesPerActiveUser,
+      },
+      weeklyVolume: Array.from(weeklyMap.values()).map((w) => ({
+        weekKey: w.weekKey,
+        label: w.label,
+        newUsers: w.newUsers,
+        activeUsers: w.activeSet.size,
+        sessions: w.sessions,
+        workouts: w.workouts,
+        appMinutes: Math.round(w.appSeconds / 60),
+      })),
+      dailyVolume: Array.from(dailyMap.values()).map((d) => ({
+        date: d.date,
+        label: d.label,
+        newUsers: d.newUsers,
+        activeUsers: d.activeSet.size,
+        sessions: d.sessions,
+        workouts: d.workouts,
+        appMinutes: Math.round(d.appSeconds / 60),
+      })),
+      platforms: Array.from(platformMap.values())
+        .map((p) => ({
+          platform: p.platform,
+          label: p.label,
+          users: p.usersSet.size,
+          sessions: p.sessions,
+          appMinutes: Math.round(p.appSeconds / 60),
+        }))
+        .filter((p) => p.users > 0 || p.sessions > 0),
+    });
+  } catch (error) {
+    console.error('Error en getUserAnalytics:', error);
     next(error);
   }
 };

@@ -1,4 +1,5 @@
 import db from '../models/index.js';
+import { emitToAdmins } from '../services/socketBus.js';
 
 const { AppRating, User } = db;
 
@@ -15,6 +16,7 @@ export const createRating = async (req, res) => {
         const existing = await AppRating.findOne({ where: { user_id: userId } });
         if (existing) {
             await existing.update({ rating, comment });
+            emitToAdmins('admin_ratings_updated', { userId, action: 'updated' });
             return res.status(200).json({ message: 'Valoración actualizada correctamente.' });
         }
 
@@ -23,6 +25,7 @@ export const createRating = async (req, res) => {
             rating,
             comment
         });
+        emitToAdmins('admin_ratings_updated', { userId, action: 'created' });
 
         res.status(201).json({ message: 'Valoración guardada correctamente.' });
     } catch (error) {

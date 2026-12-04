@@ -124,8 +124,18 @@ export function resolveDeepLink(rawUrl: string | null | undefined): ResolvedDeep
   if (lowerNormalized === '/forgot-password' || lowerNormalized === '/forgotpassword') {
     return { pathname: '/forgot-password' };
   }
-  if (normalized === '/' && queryParams.view === 'securityDashboard') {
-    return { pathname: '/settings' };
+  if ((normalized === '/' && queryParams.view === 'securityDashboard') || normalized === '/securityDashboard') {
+    return { pathname: '/admin/security' };
+  }
+  if (normalized === '/adminPanel') {
+    const validSections = new Set([
+      'users', 'trainers', 'server', 'retention', 'reports', 'exercises',
+      'ratings', 'notifications', 'emails', 'notificationTests', 'uploads', 'news', 'security',
+    ]);
+    const targetSection = queryParams.section && validSections.has(queryParams.section)
+      ? queryParams.section
+      : null;
+    return { pathname: targetSection ? `/admin/${targetSection}` : '/admin' };
   }
   if (normalized === '/' || normalized === '/dashboard') {
     return { pathname: '/(tabs)' };

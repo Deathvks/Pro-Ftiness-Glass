@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Svg, { Line, Rect } from 'react-native-svg';
 import * as ImagePicker from 'expo-image-picker';
-import { Bell, Camera, Check, Droplets, Globe, Lock, Mail, Pencil, Plus, RefreshCw, Smartphone, Snowflake, Sparkles, Sun, Trash2, Users, X } from 'lucide-react-native';
+import { Activity, Bell, Camera, Check, ChevronDown, ChevronUp, Clock, Droplets, Globe, Layers, Lock, Mail, Pencil, Plus, RefreshCw, Smartphone, Snowflake, Sparkles, Sun, Trash2, TrendingUp, Users, X } from 'lucide-react-native';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
-import { adminWrite, createUser, deleteUser, getAllUsers, updateUser } from '@/services/adminService';
+import { adminWrite, createUser, deleteUser, getAllUsers, getUserAnalytics, updateUser } from '@/services/adminService';
 import useAppStore from '@/store/useAppStore';
 import { AdminButton, AdminCard, AdminChoices, AdminEditor, AdminInput, AdminLoad, AdminRecords, AdminText, AdminToggle, adminDate, adminSearch, confirmAdmin, styles, useAdminAction } from './AdminUI';
 import { AdminBadge, AdminIconButton, AdminMeter, AdminSegments, AdminSelect, AdminTiles } from './AdminControls';
@@ -18,6 +19,7 @@ type AdminUser = {
   latest_app_version?: string | null; latest_app_channel?: string | null; latest_app_os?: string | null;
   app_versions?: string[] | null;
   beta_version?: string | null; is_beta?: boolean;
+  sessionCount?: number; sessionMinutes?: number; workoutMinutes?: number; appMinutes?: number;
   goal?: string; height?: number; age?: number; routineCount?: number; workoutCount?: number; nutritionCount?: number; aiCount?: number;
   profile_image_url?: string;
   hasChristmasBadge?: boolean; hasChristmasTheme?: boolean; hasChristmasMission?: boolean;
@@ -66,14 +68,44 @@ const formatAccurateOfflineDistance = (lastSeen?: string, nowMs = Date.now()) =>
 };
 const filterField = { flexBasis: '46%' as const, flexGrow: 1 };
 
+type AnalyticsBucket = { label: string; newUsers: number; activeUsers: number; sessions: number; workouts: number; appMinutes: number; weekKey?: string; date?: string };
+type AnalyticsData = {
+  summary: {
+    totalUsers: number; regularUsers: number; verifiedUsers: number; verificationRate: number;
+    onlineNow: number; active24h: number; active7d: number; active30d: number; activeSessions: number;
+    totalAppMinutes: number; totalWorkoutMinutes: number; avgAppMinutesPerActiveUser: number;
+  };
+  weeklyVolume: AnalyticsBucket[];
+  dailyVolume: AnalyticsBucket[];
+  platforms: { platform: string; label: string; users: number; sessions: number; appMinutes: number }[];
+};
+type UsersPayload = { users: AdminUser[]; analytics: AnalyticsData | null };
+const loadUsersPayload = async (): Promise<UsersPayload> => {
+  const [users, analytics] = await Promise.all([
+    getAllUsers(),
+    getUserAnalytics().catch(() => null),
+  ]);
+  return { users: Array.isArray(users) ? users : [], analytics };
+};
+const formatDurationShort = (minutes?: number) => {
+  const mins = Math.max(0, Math.round(Number(minutes) || 0));
+  if (mins < 60) return `${mins}m`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return h >= 100 ? `${h}h` : m > 0 ? `${h}h ${m}m` : `${h}h`;
+};
+
 export default function AdminUsers() {
   return <>
     <AdminSystemBar />
-    <AdminLoad<AdminUser[]> load={getAllUsers} refreshMs={15000}>{(users, reload) => <UserDirectory users={users} reload={reload} />}</AdminLoad>
+    <AdminLoad<UsersPayload> load={loadUsersPayload} refreshMs={30000} realtimeEvent="admin-users-updated">
+      {(payload, reload) => <UserDirectory users={payload.users} analytics={payload.analytics} reload={reload} />}
+    </AdminLoad>
   </>;
 }
 
-function UserDirectory({ users, reload }: { users: AdminUser[]; reload: () => void }) {
+function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analytics: AnalyticsData | null; reload: () => void }) {
+  const colors = useAppColors();
   const currentUser = useAppStore(state => state.userProfile);
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('all');
@@ -86,6 +118,13 @@ function UserDirectory({ users, reload }: { users: AdminUser[]; reload: () => vo
   const [stage, setStage] = useState('all');
   const [consentFilter, setConsentFilter] = useState('all');
   const [christmasFilter, setChristmasFilter] = useState<'all' | 'has' | 'claimed' | 'none'>('all');
+  const [timeframe, setTimeframe] = useState<'weekly' | 'daily'>('weekly');
+  const [chartSelectedIdx, setChartSelectedIdx] = useState<number | null>(null);
+  const [showFunnel, setShowFunnel] = useState(false);
+  const [showConsents, setShowConsents] = useState(false);
+  const [showThemes, setShowThemes] = useState(false);
+  const [showVersions, setShowVersions] = useState(false);
+  const [showPlatforms, setShowPlatforms] = useState(false);
   const [editor, setEditor] = useState<{ user?: AdminUser; photo?: boolean } | null>(null);
   const [detailTarget, setDetailTarget] = useState<{ user: AdminUser; tab: UserDetailTabId } | null>(null);
   const { busy, run } = useAdminAction();
@@ -196,137 +235,284 @@ function UserDirectory({ users, reload }: { users: AdminUser[]; reload: () => vo
     return dateValue(b.lastSeen) - dateValue(a.lastSeen);
   });
 
+  const summary = analytics?.summary ?? {
+    totalUsers: users.length,
+    regularUsers: regularUsers.length,
+    verifiedUsers: users.filter(u => u.is_verified).length,
+    verificationRate: users.length ? Math.round((users.filter(u => u.is_verified).length / users.length) * 100) : 0,
+    onlineNow: users.filter(u => u.lastSeen && now - dateValue(u.lastSeen) < 5 * 60_000).length,
+    active24h: users.filter(u => u.lastSeen && now - dateValue(u.lastSeen) < 86_400_000).length,
+    active7d: users.filter(u => u.lastSeen && now - dateValue(u.lastSeen) < 7 * 86_400_000).length,
+    active30d: users.filter(u => u.lastSeen && now - dateValue(u.lastSeen) < 30 * 86_400_000).length,
+    activeSessions: users.reduce((sum, u) => sum + (Number(u.sessionCount) || 0), 0),
+    totalAppMinutes: users.reduce((sum, u) => sum + (Number(u.appMinutes) || 0), 0),
+    totalWorkoutMinutes: users.reduce((sum, u) => sum + (Number(u.workoutMinutes) || 0), 0),
+    avgAppMinutesPerActiveUser: 0,
+  };
+  const seriesData = (timeframe === 'daily' ? analytics?.dailyVolume : analytics?.weeklyVolume) ?? [];
+  const platformsData = analytics?.platforms ?? [];
+  const activeBarIdx = chartSelectedIdx != null && seriesData[chartSelectedIdx] ? chartSelectedIdx : Math.max(0, seriesData.length - 1);
+  const activeBucket = seriesData[activeBarIdx];
+  const peakUsers = Math.max(1, ...seriesData.map(b => Math.max(b.activeUsers, b.newUsers)));
+  const peakMinutes = Math.max(1, ...seriesData.map(b => b.appMinutes));
+
   return (
     <>
-      <AdminTiles tiles={[
-        { label: 'Total usuarios', value: users.length, icon: Users, onPress: () => { setStage('all'); setConsentFilter('all'); setChristmasFilter('all'); setVersionFilter('all'); } },
-        { label: 'Navidad', value: christmasUsersCount, detail: `${christmasClaimedCount} reclamados · Pulsa para filtrar`, icon: Snowflake, color: '#e11d48', onPress: () => setChristmasFilter(prev => prev === 'has' ? 'all' : 'has') },
-        ...unlocks.map(({ label, count, icon, color }) => ({ label, icon, color, value: users.filter(user => user.role === 'admin' || (user.referralCount ?? 0) >= count).length })),
-      ]} />
-      <AdminCard title="Embudo de activación y abandono">
-        <AdminBadge tone="accent">{funnel.length} usuarios evaluados</AdminBadge>
-        <AdminSegments options={[[7, '7 días'], [30, '30 días'], [0, 'Todo']]} value={period} onChange={setPeriod} />
-        {steps.map((step, index) => {
-          const percent = funnel.length ? Math.round(step.count / funnel.length * 100) : 0;
-          return <View key={step.id} style={{ gap: 6 }}>
-            <View style={styles.toggle}><AdminText strong>{index + 1}. {step.label}</AdminText><AdminText strong>{percent}%</AdminText></View>
-            <AdminMeter label={step.label} value={percent} color={step.color} />
-            <View style={styles.toggle}>
-              <View style={{ flex: 1 }}><AdminText secondary>{step.detail} · {step.count}</AdminText></View>
-              <Pressable accessibilityRole="button" onPress={() => setStage(prev => prev === step.id ? 'all' : step.id)}>
-                <AdminBadge tone={stage === step.id ? 'accent' : 'neutral'}>{funnel.filter(stages[step.id]).length} pendientes</AdminBadge>
-              </Pressable>
+      {/* KPIs en una línea horizontal scrolleable */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={userCardStyles.kpiStrip}>
+        {[
+          { label: 'Registrados', value: String(summary.totalUsers), sub: `${summary.verificationRate}% verif.`, icon: Users, color: colors.tint },
+          { label: 'En línea', value: String(summary.onlineNow), sub: `24h: ${summary.active24h}`, icon: Activity, color: '#22c55e' },
+          { label: 'Activos 7d', value: String(summary.active7d), sub: `30d: ${summary.active30d}`, icon: TrendingUp, color: '#0ea5e9' },
+          { label: 'Tiempo app', value: formatDurationShort(summary.totalAppMinutes), sub: `Med ${formatDurationShort(summary.avgAppMinutesPerActiveUser)}`, icon: Clock, color: '#8b5cf6' },
+          { label: 'Sesiones', value: String(summary.activeSessions), sub: `Entr ${formatDurationShort(summary.totalWorkoutMinutes)}`, icon: Layers, color: '#f59e0b' },
+        ].map(({ label, value, sub, icon: KpiIcon, color }) => (
+          <View key={label} style={[userCardStyles.kpiCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={userCardStyles.kpiTop}>
+              <Text numberOfLines={1} style={[userCardStyles.kpiLabel, { color: colors.textSecondary }]}>{label}</Text>
+              <View style={[userCardStyles.kpiIcon, { backgroundColor: color + '22' }]}>
+                <KpiIcon size={12} color={color} />
+              </View>
             </View>
-          </View>;
-        })}
-        {drop.count > 0 && <AdminBadge tone="warning">Mayor abandono · {drop.from} → {drop.to} · {drop.count}</AdminBadge>}
-        <AdminSelect label="Filtrar por etapa" options={[[ 'all', 'Todas las etapas'], ...steps.map(step => [step.id, 'Pendientes · ' + step.label] as const)]} value={stage} onChange={setStage} />
-      </AdminCard>
-      <AdminCard title="Consentimiento de notificaciones (Push / Email)">
-        <AdminTiles tiles={[
-          {
-            label: `Con voluntarias (${consentStats.voluntaryAnyPct}%)`,
-            value: consentStats.voluntaryAny,
-            icon: Bell,
-            detail: 'Push o Email activado · Pulsa para filtrar',
-            color: '#10b981',
-            onPress: () => setConsentFilter(prev => prev === 'voluntary_any' ? 'all' : 'voluntary_any'),
-          },
-          {
-            label: `Push voluntarias (${consentStats.voluntaryPushPct}%)`,
-            value: consentStats.voluntaryPush,
-            icon: Smartphone,
-            detail: `${consentStats.voluntaryPushWithDevice} con dispositivo push activo`,
-            color: '#6366f1',
-            onPress: () => setConsentFilter(prev => prev === 'voluntary_push' ? 'all' : 'voluntary_push'),
-          },
-          {
-            label: `Email voluntarias (${consentStats.voluntaryEmailPct}%)`,
-            value: consentStats.voluntaryEmail,
-            icon: Mail,
-            detail: `${consentStats.voluntaryTrainingEmail} autorizados entreno (Retención)`,
-            color: '#0ea5e9',
-            onPress: () => setConsentFilter(prev => prev === 'voluntary_email' ? 'all' : 'voluntary_email'),
-          },
-          {
-            label: `Solo obligatorias (${consentStats.onlyMandatoryPct}%)`,
-            value: consentStats.onlyMandatory,
-            icon: Lock,
-            detail: 'Sin avisos voluntarios Push ni Email',
-            color: '#f59e0b',
-            onPress: () => setConsentFilter(prev => prev === 'only_mandatory' ? 'all' : 'only_mandatory'),
-          },
-        ]} />
-        <AdminSelect
-          label="Filtrar por avisos"
-          options={[
-            ['all', 'Todos los avisos'],
-            ['voluntary_any', 'Con voluntarias (Push/Email)'],
-            ['voluntary_push', 'Push activadas'],
-            ['voluntary_email', 'Email voluntario'],
-            ['only_mandatory', 'Solo obligatorias'],
-          ]}
-          value={consentFilter}
-          onChange={setConsentFilter}
-        />
-      </AdminCard>
-      <AdminCard title="Tema Navidad 2026">
-        <AdminText secondary>
-          Con acceso: {christmasUsersCount} · Reclamados: {christmasClaimedCount} · Sin él: {Math.max(0, users.length - christmasUsersCount)}
-        </AdminText>
-        <AdminSegments
-          options={[
-            ['all', 'Todos'],
-            ['has', `Con Navidad (${christmasUsersCount})`],
-            ['claimed', `Reclamados (${christmasClaimedCount})`],
-            ['none', 'Sin Navidad'],
-          ]}
-          value={christmasFilter}
-          onChange={setChristmasFilter}
-        />
-      </AdminCard>
-      <AdminCard title="Versiones y canal Beta">
-        <AdminText secondary>
-          Pulsa un chip para filtrar el directorio · En Beta: {betaCount} · Detectadas: {trackedCount} · Sin versión: {Math.max(0, users.length - trackedCount)}
-        </AdminText>
-        <View style={userCardStyles.tags}>
-          <Pressable accessibilityRole="button" onPress={() => setVersionFilter(prev => prev === 'beta' ? 'all' : 'beta')}>
-            <AdminBadge tone={versionFilter === 'beta' ? 'accent' : 'warning'}>En Beta · {betaCount}</AdminBadge>
-          </Pressable>
-          {versionBreakdown.map(item => {
-            const key = `ver:${item.version}`;
-            const active = versionFilter === key;
-            const isBetaVer = /(?:^|[-.])(beta|alpha|rc)(?:[.-]|\d|$)/i.test(item.version);
-            return (
-              <Pressable key={item.version} accessibilityRole="button" onPress={() => setVersionFilter(prev => prev === key ? 'all' : key)}>
-                <AdminBadge tone={active ? 'accent' : isBetaVer ? 'warning' : 'blue'}>
-                  {isBetaVer ? `Beta · v${item.version}` : `v${item.version}`} · {item.count}
-                </AdminBadge>
-              </Pressable>
-            );
-          })}
-          <Pressable accessibilityRole="button" onPress={() => setVersionFilter(prev => prev === 'unknown' ? 'all' : 'unknown')}>
-            <AdminBadge tone={versionFilter === 'unknown' ? 'accent' : 'neutral'}>Sin versión · {Math.max(0, users.length - trackedCount)}</AdminBadge>
-          </Pressable>
-          {versionFilter !== 'all' && (
-            <Pressable accessibilityRole="button" onPress={() => setVersionFilter('all')}>
-              <AdminBadge tone="danger">Quitar filtro</AdminBadge>
-            </Pressable>
-          )}
+            <View style={userCardStyles.kpiBottom}>
+              <Text numberOfLines={1} style={[userCardStyles.kpiVal, { color: colors.text }]}>{value}</Text>
+              <Text numberOfLines={1} style={[userCardStyles.kpiSub, { color: colors.textSecondary }]}>{sub}</Text>
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+
+      {/* Gráfica de volumen semanal / diario y tiempo en la app */}
+      <AdminCard>
+        <View style={styles.toggle}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <AdminText strong numberOfLines={1}>Volumen y tiempo en la app</AdminText>
+            <AdminText secondary numberOfLines={1}>{timeframe === 'weekly' ? 'Últimas 8 semanas · En vivo' : 'Últimos 14 días · En vivo'}</AdminText>
+          </View>
+          <AdminSegments options={[['weekly', 'Semanal'], ['daily', 'Diario']]} value={timeframe} onChange={v => { setTimeframe(v); setChartSelectedIdx(null); }} />
         </View>
+        {seriesData.length > 0 ? (
+          <>
+            <Svg width="100%" height={118} viewBox="0 0 320 118" accessibilityLabel="Gráfico de volumen de usuarios y tiempo en la app">
+              {[14, 58, 102].map(y => <Line key={y} x1={10} x2={310} y1={y} y2={y} stroke={colors.border} strokeDasharray="3,3" />)}
+              {seriesData.map((row, idx) => {
+                const slot = 300 / seriesData.length;
+                const cx = 10 + idx * slot + slot / 2;
+                const barW = Math.max(3, Math.min(11, slot * 0.28));
+                const hAct = Math.max(row.activeUsers > 0 ? 4 : 0, (row.activeUsers / peakUsers) * 86);
+                const hMin = Math.max(row.appMinutes > 0 ? 4 : 0, (row.appMinutes / peakMinutes) * 86);
+                const sel = idx === activeBarIdx;
+                return (
+                  <React.Fragment key={row.weekKey || row.date || idx}>
+                    {hAct > 0 && <Rect x={cx - barW - 1} y={102 - hAct} width={barW} height={hAct} rx={2} fill="#0ea5e9" opacity={sel ? 1 : 0.72} onPress={() => setChartSelectedIdx(idx)} />}
+                    {hMin > 0 && <Rect x={cx + 1} y={102 - hMin} width={barW} height={hMin} rx={2} fill="#8b5cf6" opacity={sel ? 1 : 0.72} onPress={() => setChartSelectedIdx(idx)} />}
+                  </React.Fragment>
+                );
+              })}
+            </Svg>
+            {!!activeBucket && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={userCardStyles.oneLineRow}>
+                <AdminBadge tone="accent">{activeBucket.label}</AdminBadge>
+                <AdminBadge tone="blue">{`Activos: ${activeBucket.activeUsers}`}</AdminBadge>
+                <AdminBadge tone="positive">{`Nuevos: ${activeBucket.newUsers}`}</AdminBadge>
+                <AdminBadge tone="violet">{`App: ${formatDurationShort(activeBucket.appMinutes)}`}</AdminBadge>
+                <AdminBadge tone="warning">{`Entrenos: ${activeBucket.workouts}`}</AdminBadge>
+              </ScrollView>
+            )}
+          </>
+        ) : (
+          <AdminText secondary>Sin datos históricos suficientes aún.</AdminText>
+        )}
+        {platformsData.length > 0 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={userCardStyles.oneLineRow}>
+            {platformsData.map(p => (
+              <AdminBadge key={p.platform} tone="neutral" singleLine>
+                {`${p.label}: ${p.users}u · ${formatDurationShort(p.appMinutes)}`}
+              </AdminBadge>
+            ))}
+          </ScrollView>
+        )}
       </AdminCard>
-      <AdminCard title="Origen de conexión">
-        <View style={userCardStyles.tags}>
-          {(['app', 'pwa', 'mobile', 'desktop'] as const).map(key => {
-            const { bg, label, Icon } = getPlatformVisual(key);
-            return (
-              <Pressable key={key} accessibilityRole="button" onPress={() => setDevice(prev => prev === key ? 'all' : (key === 'desktop' ? 'web' : key))} style={userCardStyles.legendItem}>
-                <View style={[userCardStyles.platformDot, { backgroundColor: bg }]}><Icon size={10} color="#fff" /></View>
-                <AdminText secondary>{label}</AdminText>
+
+      {/* Secciones plegables en móvil para mantener el directorio accesible */}
+      <AdminCard>
+        <Pressable accessibilityRole="button" onPress={() => setShowFunnel(v => !v)} style={styles.toggle}>
+          <View style={userCardStyles.accordionLeft}>
+            <AdminText strong numberOfLines={1}>Embudo de activación</AdminText>
+            <AdminBadge tone="accent">{funnel.length} eval.</AdminBadge>
+          </View>
+          {showFunnel ? <ChevronUp size={17} color={colors.textSecondary} /> : <ChevronDown size={17} color={colors.textSecondary} />}
+        </Pressable>
+        {showFunnel && (
+          <View style={{ gap: 10 }}>
+            <AdminSegments options={[[7, '7 días'], [30, '30 días'], [0, 'Todo']]} value={period} onChange={setPeriod} />
+            {steps.map((step, index) => {
+              const percent = funnel.length ? Math.round(step.count / funnel.length * 100) : 0;
+              return <View key={step.id} style={{ gap: 6 }}>
+                <View style={styles.toggle}><AdminText strong>{index + 1}. {step.label}</AdminText><AdminText strong>{percent}%</AdminText></View>
+                <AdminMeter label={step.label} value={percent} color={step.color} />
+                <View style={styles.toggle}>
+                  <View style={{ flex: 1 }}><AdminText secondary>{step.detail} · {step.count}</AdminText></View>
+                  <Pressable accessibilityRole="button" onPress={() => setStage(prev => prev === step.id ? 'all' : step.id)}>
+                    <AdminBadge tone={stage === step.id ? 'accent' : 'neutral'}>{funnel.filter(stages[step.id]).length} pendientes</AdminBadge>
+                  </Pressable>
+                </View>
+              </View>;
+            })}
+            {drop.count > 0 && <AdminBadge tone="warning">Mayor abandono · {drop.from} → {drop.to} · {drop.count}</AdminBadge>}
+            <AdminSelect label="Filtrar por etapa" options={[[ 'all', 'Todas las etapas'], ...steps.map(step => [step.id, 'Pendientes · ' + step.label] as const)]} value={stage} onChange={setStage} />
+          </View>
+        )}
+      </AdminCard>
+
+      <AdminCard>
+        <Pressable accessibilityRole="button" onPress={() => setShowConsents(v => !v)} style={styles.toggle}>
+          <View style={userCardStyles.accordionLeft}>
+            <AdminText strong numberOfLines={1}>Notificaciones ({consentStats.voluntaryAnyPct}% vol.)</AdminText>
+            {consentFilter !== 'ALL' && consentFilter !== 'all' && <AdminBadge tone="accent">Filtrado</AdminBadge>}
+          </View>
+          {showConsents ? <ChevronUp size={17} color={colors.textSecondary} /> : <ChevronDown size={17} color={colors.textSecondary} />}
+        </Pressable>
+        {showConsents && (
+          <View style={{ gap: 10 }}>
+            <AdminTiles tiles={[
+              {
+                label: `Con voluntarias (${consentStats.voluntaryAnyPct}%)`,
+                value: consentStats.voluntaryAny,
+                icon: Bell,
+                detail: 'Push o Email activado · Pulsa para filtrar',
+                color: '#10b981',
+                onPress: () => setConsentFilter(prev => prev === 'voluntary_any' ? 'all' : 'voluntary_any'),
+              },
+              {
+                label: `Push voluntarias (${consentStats.voluntaryPushPct}%)`,
+                value: consentStats.voluntaryPush,
+                icon: Smartphone,
+                detail: `${consentStats.voluntaryPushWithDevice} con dispositivo push activo`,
+                color: '#6366f1',
+                onPress: () => setConsentFilter(prev => prev === 'voluntary_push' ? 'all' : 'voluntary_push'),
+              },
+              {
+                label: `Email voluntarias (${consentStats.voluntaryEmailPct}%)`,
+                value: consentStats.voluntaryEmail,
+                icon: Mail,
+                detail: `${consentStats.voluntaryTrainingEmail} autorizados entreno (Retención)`,
+                color: '#0ea5e9',
+                onPress: () => setConsentFilter(prev => prev === 'voluntary_email' ? 'all' : 'voluntary_email'),
+              },
+              {
+                label: `Solo obligatorias (${consentStats.onlyMandatoryPct}%)`,
+                value: consentStats.onlyMandatory,
+                icon: Lock,
+                detail: 'Sin avisos voluntarios Push ni Email',
+                color: '#f59e0b',
+                onPress: () => setConsentFilter(prev => prev === 'only_mandatory' ? 'all' : 'only_mandatory'),
+              },
+            ]} />
+            <AdminSelect
+              label="Filtrar por avisos"
+              options={[
+                ['all', 'Todos los avisos'],
+                ['voluntary_any', 'Con voluntarias (Push/Email)'],
+                ['voluntary_push', 'Push activadas'],
+                ['voluntary_email', 'Email voluntario'],
+                ['only_mandatory', 'Solo obligatorias'],
+              ]}
+              value={consentFilter}
+              onChange={setConsentFilter}
+            />
+          </View>
+        )}
+      </AdminCard>
+
+      <AdminCard>
+        <Pressable accessibilityRole="button" onPress={() => setShowThemes(v => !v)} style={styles.toggle}>
+          <View style={userCardStyles.accordionLeft}>
+            <AdminText strong numberOfLines={1}>Temas especiales</AdminText>
+            <AdminBadge tone="danger">{`Navidad ${christmasUsersCount}`}</AdminBadge>
+          </View>
+          {showThemes ? <ChevronUp size={17} color={colors.textSecondary} /> : <ChevronDown size={17} color={colors.textSecondary} />}
+        </Pressable>
+        {showThemes && (
+          <View style={{ gap: 10 }}>
+            <AdminTiles tiles={[
+              { label: 'Navidad', value: christmasUsersCount, detail: `${christmasClaimedCount} reclamados · Pulsa para filtrar`, icon: Snowflake, color: '#e11d48', onPress: () => setChristmasFilter(prev => prev === 'has' ? 'all' : 'has') },
+              ...unlocks.map(({ label, count, icon, color }) => ({ label, icon, color, value: users.filter(user => user.role === 'admin' || (user.referralCount ?? 0) >= count).length })),
+            ]} />
+            <AdminSegments
+              options={[
+                ['all', 'Todos'],
+                ['has', `Con Navidad (${christmasUsersCount})`],
+                ['claimed', `Reclamados (${christmasClaimedCount})`],
+                ['none', 'Sin Navidad'],
+              ]}
+              value={christmasFilter}
+              onChange={setChristmasFilter}
+            />
+          </View>
+        )}
+      </AdminCard>
+
+      <AdminCard>
+        <Pressable accessibilityRole="button" onPress={() => setShowVersions(v => !v)} style={styles.toggle}>
+          <View style={userCardStyles.accordionLeft}>
+            <AdminText strong numberOfLines={1}>Versiones y canal Beta</AdminText>
+            <AdminBadge tone="warning">{`${betaCount} beta`}</AdminBadge>
+          </View>
+          {showVersions ? <ChevronUp size={17} color={colors.textSecondary} /> : <ChevronDown size={17} color={colors.textSecondary} />}
+        </Pressable>
+        {showVersions && (
+          <View style={{ gap: 8 }}>
+            <AdminText secondary>
+              Pulsa un chip para filtrar el directorio · En Beta: {betaCount} · Detectadas: {trackedCount} · Sin versión: {Math.max(0, users.length - trackedCount)}
+            </AdminText>
+            <View style={userCardStyles.tags}>
+              <Pressable accessibilityRole="button" onPress={() => setVersionFilter(prev => prev === 'beta' ? 'all' : 'beta')}>
+                <AdminBadge tone={versionFilter === 'beta' ? 'accent' : 'warning'}>En Beta · {betaCount}</AdminBadge>
               </Pressable>
-            );
-          })}
-        </View>
+              {versionBreakdown.map(item => {
+                const key = `ver:${item.version}`;
+                const active = versionFilter === key;
+                const isBetaVer = /(?:^|[-.])(beta|alpha|rc)(?:[.-]|\d|$)/i.test(item.version);
+                return (
+                  <Pressable key={item.version} accessibilityRole="button" onPress={() => setVersionFilter(prev => prev === key ? 'all' : key)}>
+                    <AdminBadge tone={active ? 'accent' : isBetaVer ? 'warning' : 'blue'}>
+                      {isBetaVer ? `Beta · v${item.version}` : `v${item.version}`} · {item.count}
+                    </AdminBadge>
+                  </Pressable>
+                );
+              })}
+              <Pressable accessibilityRole="button" onPress={() => setVersionFilter(prev => prev === 'unknown' ? 'all' : 'unknown')}>
+                <AdminBadge tone={versionFilter === 'unknown' ? 'accent' : 'neutral'}>Sin versión · {Math.max(0, users.length - trackedCount)}</AdminBadge>
+              </Pressable>
+              {versionFilter !== 'all' && (
+                <Pressable accessibilityRole="button" onPress={() => setVersionFilter('all')}>
+                  <AdminBadge tone="danger">Quitar filtro</AdminBadge>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        )}
+      </AdminCard>
+
+      <AdminCard>
+        <Pressable accessibilityRole="button" onPress={() => setShowPlatforms(v => !v)} style={styles.toggle}>
+          <AdminText strong numberOfLines={1}>Origen de conexión</AdminText>
+          {showPlatforms ? <ChevronUp size={17} color={colors.textSecondary} /> : <ChevronDown size={17} color={colors.textSecondary} />}
+        </Pressable>
+        {showPlatforms && (
+          <View style={userCardStyles.tags}>
+            {(['app', 'pwa', 'mobile', 'desktop'] as const).map(key => {
+              const { bg, label, Icon } = getPlatformVisual(key);
+              return (
+                <Pressable key={key} accessibilityRole="button" onPress={() => setDevice(prev => prev === key ? 'all' : (key === 'desktop' ? 'web' : key))} style={userCardStyles.legendItem}>
+                  <View style={[userCardStyles.platformDot, { backgroundColor: bg }]}><Icon size={10} color="#fff" /></View>
+                  <AdminText secondary>{label}</AdminText>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
       </AdminCard>
       <AdminCard title="Gestión de usuarios">
         <View style={styles.actions}>
@@ -459,6 +645,7 @@ function UserSummaryCard({ user, online, profileComplete, onOpenDetail, onEdit, 
             <View style={[userCardStyles.statusDot, { backgroundColor: online ? colors.success : colors.textMuted }]} />
             <Text numberOfLines={1} style={[userCardStyles.smallText, { color: colors.textSecondary }]}>
               {online ? 'Online' : formatAccurateOfflineDistance(user.lastSeen)}
+              {Number(user.appMinutes || 0) > 0 ? ` · ⏱ ${formatDurationShort(user.appMinutes)}` : ''}
             </Text>
           </View>
         </View>
@@ -533,6 +720,16 @@ const userCardStyles = StyleSheet.create({
   progress: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 4 },
   progressChip: { flex: 1, minWidth: 0 },
   progressBadge: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, width: '100%' },
+  kpiStrip: { flexDirection: 'row', gap: 8, paddingVertical: 2 },
+  kpiCard: { minWidth: 126, paddingHorizontal: 11, paddingVertical: 9, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, gap: 6 },
+  kpiTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  kpiLabel: { fontSize: 10, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.4, flexShrink: 1 },
+  kpiIcon: { width: 22, height: 22, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
+  kpiBottom: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 },
+  kpiVal: { fontSize: 19, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  kpiSub: { fontSize: 10, fontWeight: '700', flexShrink: 1 },
+  oneLineRow: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 6 },
+  accordionLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
 });
 
 function UserEditor({ user, photoOnly, onClose, onSave }: { user?: AdminUser; photoOnly?: boolean; onClose: () => void; onSave: () => void }) {

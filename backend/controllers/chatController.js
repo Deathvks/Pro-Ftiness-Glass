@@ -6,6 +6,7 @@ import { uploadVideoToCloudinary } from '../services/cloudinaryService.js';
 import { sendChatReplyEmail, sendNewClientMessageEmail } from '../services/emailService.js';
 import { createNotification } from '../services/notificationService.js';
 import { assignAutoLeadToUser } from '../services/leadRouterService.js';
+import { emitToAdmins } from '../services/socketBus.js';
 import { sanitizePlainText } from '../utils/sanitizer.js';
 
 const { User, Message, UploadLog } = models;
@@ -886,6 +887,7 @@ export const uploadAttachment = async (req, res, next) => {
         status: 'success',
         cloudinary_url: uploadResult.webViewLink
       });
+      emitToAdmins('admin_uploads_updated', { uploaderId: userId, status: 'success' });
 
     } catch (uploadError) {
       // Log failed upload
@@ -896,6 +898,7 @@ export const uploadAttachment = async (req, res, next) => {
         status: 'error',
         error_message: uploadError.message || String(uploadError)
       });
+      emitToAdmins('admin_uploads_updated', { uploaderId: userId, status: 'error' });
       console.error('Error uploading to Cloudinary:', uploadError);
       return res.status(500).json({ message: 'Error al subir el archivo a Cloudinary.' });
     }

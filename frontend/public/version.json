@@ -1,21 +1,21 @@
 {
-  "version": "7.19.29",
-  "releaseNotes": "Actualización v7.19.29: Mejora de contraste y legibilidad de textos, etiquetas e insignias del Panel Admin en modos Dark, OLED y Galaxy.",
+  "version": "7.19.30",
+  "releaseNotes": "Actualización v7.19.30: Panel Admin en tiempo real sin recargar, gráficas de volumen semanal y tiempo en la app, diseño móvil optimizado en una línea y notificaciones push de seguridad activas.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.29)",
-    "subtitle": "Panel de administración mejorado, ficha interactiva de usuarios y mejoras en deportes sin mapa.",
+    "title": "Novedades Pro Fitness Glass (v7.19.30)",
+    "subtitle": "Panel de administración en tiempo real, métricas semanales de uso y alertas push de seguridad mejoradas.",
     "features": [
       {
-        "title": "Repetir Clases en 1 Toque",
-        "description": "Guarda al instante tus últimas sesiones de boxeo, natación, pilates o HIIT indicando si vas con profesor, por tu cuenta o con reloj."
+        "title": "Gráficas de Volumen y Tiempo en la App",
+        "description": "Analiza el volumen semanal y diario de usuarios activos, nuevos registros, sesiones, plataformas y tiempo real dentro de la app."
       },
       {
-        "title": "Timer en Vivo con Campana y Apuntes",
-        "description": "Reloj de asaltos y tabatas para entrenar por libre, presets rápidos de duración y piscina, y apuntes breves en tus tarjetas e historial."
+        "title": "Panel Admin en Tiempo Real",
+        "description": "Usuarios, Ciberseguridad, Reportes, Valoraciones, Subidas, Ejercicios, Entrenadores y Retención se actualizan en vivo sin recargar."
       },
       {
-        "title": "Panel Admin con Ficha Completa e IA",
-        "description": "Pulsa sobre cualquier usuario en Web, Capacitor o Nativo para ver su perfil, rutinas, origen (IA o acercamiento inicial), entrenos, nutrición e historial IA."
+        "title": "Alertas Push de Ciberseguridad",
+        "description": "Notificaciones push prioritarias inmediatas ante ataques bloqueados, intentos de fuerza bruta y bloqueos automáticos o manuales."
       }
     ]
   }

@@ -79,9 +79,10 @@ export const createNotification = async (userId, { type = 'info', title, message
         .filter(sub => isSupportedPushEndpoint(sub.endpoint));
 
       if (subscriptions.length > 0) {
-        const ttl = pushPurpose === 'service' ? 900 : 300;
+        const isSecurityPush = type === 'security';
+        const ttl = isSecurityPush ? 3600 : pushPurpose === 'service' ? 900 : 300;
         const { title: pushTitle, body: pushBody, url } = content;
-        const pushData = { url };
+        const pushData = { url, type: String(type || 'info') };
         const webPayload = {
           title: pushTitle,
           body: pushBody,
@@ -107,10 +108,12 @@ export const createNotification = async (userId, { type = 'info', title, message
                 data: pushData,
                 token: token,
                 android: {
+                  priority: isSecurityPush || pushPurpose === 'service' ? 'high' : 'normal',
                   ttl: ttl * 1000,
                   notification: {
                     icon: 'ic_notification', // Usa el icono que tienes en capacitor para notificaciones locales
-                    color: '#00E676',
+                    color: isSecurityPush ? '#EF4444' : '#00E676',
+                    sound: 'default',
                     clickAction: 'FCM_PLUGIN_ACTIVITY' // Crucial para que Capacitor procese el click
                   }
                 }

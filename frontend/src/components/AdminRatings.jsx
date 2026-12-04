@@ -18,20 +18,24 @@ export default function AdminRatings() {
     const ITEMS_PER_PAGE = 10;
 
     useEffect(() => {
-        const fetchRatings = async () => {
+        const fetchRatings = async (silent = false) => {
             try {
+                if (!silent && !cachedRatings) setLoading(true);
                 const data = await getAppRatings();
                 const safe = Array.isArray(data) ? data : [];
                 cachedRatings = safe;
                 setRatings(safe);
             } catch (error) {
                 console.error("Error fetching ratings:", error);
-                setRatings([]);
+                if (!silent) setRatings([]);
             } finally {
                 setLoading(false);
             }
         };
-        fetchRatings();
+        fetchRatings(false);
+        const onRatingsUpdated = () => fetchRatings(true);
+        window.addEventListener('admin-ratings-updated', onRatingsUpdated);
+        return () => window.removeEventListener('admin-ratings-updated', onRatingsUpdated);
     }, []);
 
     if (loading) {

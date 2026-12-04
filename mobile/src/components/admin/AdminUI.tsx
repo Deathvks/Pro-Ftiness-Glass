@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Alert, DeviceEventEmitter, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { GlassView } from 'expo-glass-effect';
 import { Search, type LucideProps } from 'lucide-react-native';
@@ -210,13 +210,30 @@ export function AdminRecords<T>({ items, render, keyFor, pageSize = 20, columns 
   );
 }
 
-export function AdminLoad<T>({ load, query = '', refreshMs, children }: { load: () => Promise<T>; query?: string; refreshMs?: number; children: (data: T, reload: () => void) => ReactNode }) {
+export function AdminLoad<T>({ load, query = '', refreshMs, realtimeEvent, children }: { load: () => Promise<T>; query?: string; refreshMs?: number; realtimeEvent?: string | readonly string[]; children: (data: T, reload: () => void) => ReactNode }) {
   const colors = useAppColors();
   const [revision, setRevision] = useState(0);
+  const [silentRev, setSilentRev] = useState(0);
   const [result, setResult] = useState<{ query: string; key: string; data: T } | { query: string; key: string; error: string }>();
   const key = JSON.stringify([query, revision]);
   const request = useEffectEvent(load);
   const reload = () => setRevision(value => value + 1);
+
+  useEffect(() => {
+    if (!realtimeEvent) return;
+    const events = Array.isArray(realtimeEvent) ? realtimeEvent : [realtimeEvent];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const subs = events.map(evt =>
+      DeviceEventEmitter.addListener(evt, () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => setSilentRev(value => value + 1), 500);
+      })
+    );
+    return () => {
+      clearTimeout(timer);
+      subs.forEach(s => s.remove());
+    };
+  }, [realtimeEvent]);
 
   useEffect(() => {
     let active = true;
@@ -233,7 +250,7 @@ export function AdminLoad<T>({ load, query = '', refreshMs, children }: { load: 
     }
     void fetchData();
     return () => { active = false; clearTimeout(timer); };
-  }, [key, query, refreshMs]);
+  }, [key, query, refreshMs, silentRev]);
 
   if (result?.query !== query || ('error' in result && result.key !== key)) {
     return <AdminCard><ActivityIndicator accessibilityLabel="Cargando" color={colors.tint} /></AdminCard>;

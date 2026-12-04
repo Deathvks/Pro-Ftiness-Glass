@@ -18,11 +18,12 @@ import ConfirmationModal from '../components/ConfirmationModal';
 import UserEditModal from './UserEditModal';
 import UserCreateModal from './UserCreateModal';
 import AdminUserDetailModal from '../components/Admin/AdminUserDetailModal';
+import AdminUsersAnalytics from '../components/Admin/AdminUsersAnalytics';
 import UserAvatar from '../components/UserAvatar';
 import CustomSelect from '../components/CustomSelect';
 import ImageCropModal, { getCroppedImg } from '../components/ImageCropModal';
 
-import { getAllUsers, updateUser, deleteUser, createUser, freeServerMemory, getSystemStats, updateTrainerProfileImage, deleteTrainerProfileImage } from '../services/adminService';
+import { getAllUsers, getUserAnalytics, updateUser, deleteUser, createUser, freeServerMemory, getSystemStats, updateTrainerProfileImage, deleteTrainerProfileImage } from '../services/adminService';
 import { getBugReports, updateBugReportStatus, deleteBugReport } from '../services/reportService';
 import {
   parseReportTelemetry,
@@ -885,6 +886,11 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
   const [selectedImageForLightbox, setSelectedImageForLightbox] = useState(null);
 
   const [users, setUsers] = useState([]);
+  const [userAnalytics, setUserAnalytics] = useState(null);
+  const [loadingAnalytics, setLoadingAnalytics] = useState(true);
+  const [showUsersFunnel, setShowUsersFunnel] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true));
+  const [showUsersConsents, setShowUsersConsents] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true));
+  const [showUsersVersions, setShowUsersVersions] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true));
   const [isLoading, setIsLoading] = useState(true);
   const [usersError, setUsersError] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -1038,6 +1044,20 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
     return () => clearInterval(interval);
   }, [fetchSystemStats, showSystemControls]);
 
+  const fetchUserAnalytics = useCallback(async (isInitialLoad = false) => {
+    if (isInitialLoad) setLoadingAnalytics(true);
+    try {
+      const data = await getUserAnalytics();
+      if (data && data.summary) {
+        setUserAnalytics(data);
+      }
+    } catch (error) {
+      if (isInitialLoad) console.error('Error al cargar analíticas de usuarios:', error);
+    } finally {
+      if (isInitialLoad) setLoadingAnalytics(false);
+    }
+  }, []);
+
   const fetchUsers = useCallback(async (isInitialLoad = false) => {
     if (isInitialLoad) {
       setIsLoading(true);
@@ -1059,8 +1079,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
     }
   }, [addToast]);
 
-  const fetchReports = useCallback(async () => {
-    setIsLoading(true);
+  const fetchReports = useCallback(async (silent = false) => {
+    if (!silent) setIsLoading(true);
     try {
       const data = await getBugReports();
       const sortedData = (data || []).sort((a, b) => {
@@ -1070,26 +1090,59 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
       const pendingTotal = sortedData.filter(r => !r?.status || ['open', 'in_progress'].includes(r.status)).length;
       setAdminReportsCount?.(pendingTotal);
     } catch (error) {
-      addToast('Error al cargar reportes de bugs', 'error');
+      if (!silent) addToast('Error al cargar reportes de bugs', 'error');
       console.error(error);
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   }, [addToast, setAdminReportsCount]);
 
   useEffect(() => {
     if (activeTab === 'users') {
       fetchUsers(true);
+      fetchUserAnalytics(true);
     } else if (activeTab === 'reports') {
-      fetchReports();
+      fetchReports(false);
     }
-  }, [activeTab, fetchUsers, fetchReports]);
+  }, [activeTab, fetchUsers, fetchUserAnalytics, fetchReports]);
 
   useEffect(() => {
-    if (activeTab !== 'users') return;
-    const interval = setInterval(() => fetchUsers(false), 15000);
-    return () => clearInterval(interval);
-  }, [activeTab, fetchUsers]);
+    if (activeTab !== 'users') return undefined;
+    let debounceTimer;
+    const onUsersUpdated = () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        fetchUsers(false);
+        fetchUserAnalytics(false);
+      }, 600);
+    };
+    window.addEventListener('admin-users-updated', onUsersUpdated);
+    const interval = setInterval(() => {
+      fetchUsers(false);
+      fetchUserAnalytics(false);
+    }, 30000);
+    return () => {
+      clearTimeout(debounceTimer);
+      clearInterval(interval);
+      window.removeEventListener('admin-users-updated', onUsersUpdated);
+    };
+  }, [activeTab, fetchUsers, fetchUserAnalytics]);
+
+  useEffect(() => {
+    if (activeTab !== 'reports') return undefined;
+    let debounceTimer;
+    const onReportsUpdated = () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        fetchReports(true);
+      }, 450);
+    };
+    window.addEventListener('admin-reports-updated', onReportsUpdated);
+    return () => {
+      clearTimeout(debounceTimer);
+      window.removeEventListener('admin-reports-updated', onReportsUpdated);
+    };
+  }, [activeTab, fetchReports]);
 
   const handleSaveUser = async (userId, userData) => {
     setIsUpdating(true);
@@ -1676,100 +1729,101 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         {activeTab === 'users' ? (
           /* --- CONTENIDO PESTAÑA USUARIOS --- */
           <>
-            {/* Bento Overview Stats */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
-              <div className="bg-black/5 dark:bg-white/5 rounded-3xl p-5 ring-1 ring-black/5 dark:ring-white/10 flex flex-col justify-center relative overflow-hidden">
-                <div className="absolute -top-4 -right-4 p-4 opacity-[0.03] dark:opacity-[0.05] pointer-events-none">
-                   <Users size={100} />
+            {/* Resumen Live + Gráficas de Volumen Semanal y Tiempo en App */}
+            <AdminUsersAnalytics analytics={userAnalytics} isLoading={loadingAnalytics} usersFallback={users} />
+
+            {/* Temas desbloqueables en una sola línea responsive */}
+            <div className="flex flex-nowrap items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1 mb-5 lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0">
+              <div className="min-w-[130px] lg:min-w-0 shrink-0 lg:shrink bg-black/5 dark:bg-white/5 rounded-2xl px-3.5 py-2.5 ring-1 ring-black/5 dark:ring-white/10 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Users size={15} className="text-text-secondary shrink-0" />
+                  <span className="text-[11px] font-extrabold text-text-secondary uppercase tracking-wider truncate">Total</span>
                 </div>
-                <span className="text-xs font-bold text-text-secondary uppercase tracking-wider mb-1 relative z-10">Total Usuarios</span>
-                <span className="text-4xl font-black text-text-primary relative z-10">{users.length}</span>
+                <span className="text-lg font-black text-text-primary tabular-nums shrink-0">{users.length}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setChristmasFilter(prev => prev === 'HAS_CHRISTMAS' ? 'ALL' : 'HAS_CHRISTMAS')}
-                className={`text-left rounded-3xl p-5 flex flex-col justify-center relative overflow-hidden transition-all cursor-pointer ${
+                className={`min-w-[155px] lg:min-w-0 shrink-0 lg:shrink text-left rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 transition-all cursor-pointer ${
                   christmasFilter !== 'ALL'
-                    ? 'bg-[#e11d48]/15 ring-2 ring-[#e11d48]/60 shadow-md shadow-[#e11d48]/10'
+                    ? 'bg-[#e11d48]/15 ring-2 ring-[#e11d48]/60 shadow-sm'
                     : 'bg-[#e11d48]/5 ring-1 ring-[#e11d48]/20 hover:ring-[#e11d48]/45'
                 }`}
                 title="Pulsa para filtrar quién tiene el tema de Navidad"
               >
-                <div className="absolute -top-4 -right-4 p-4 opacity-10 pointer-events-none">
-                   <Snowflake size={100} className="text-[#e11d48]" />
+                <div className="flex items-center gap-2 min-w-0">
+                  <Snowflake size={15} className="text-[#e11d48] shrink-0" />
+                  <span className="text-[11px] font-extrabold text-[#e11d48] uppercase tracking-wider truncate">
+                    Navidad <span className="opacity-75 font-bold">({christmasClaimedCount})</span>
+                  </span>
                 </div>
-                <div className="flex items-center justify-between gap-2 mb-1 relative z-10">
-                  <span className="text-xs font-bold text-[#e11d48] uppercase tracking-wider">Navidad</span>
-                  {christmasFilter !== 'ALL' && (
-                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-[#e11d48]/20 text-[#e11d48]">Filtrado</span>
-                  )}
-                </div>
-                <span className="text-4xl font-black text-[#e11d48] relative z-10">{christmasUsersCount}</span>
-                <span className="text-[11px] font-bold text-text-secondary mt-1 relative z-10">
-                  {christmasClaimedCount} reclamados
-                </span>
+                <span className="text-lg font-black text-[#e11d48] tabular-nums shrink-0">{christmasUsersCount}</span>
               </button>
-              <div className="bg-[#a855f7]/5 rounded-3xl p-5 ring-1 ring-[#a855f7]/20 flex flex-col justify-center relative overflow-hidden">
-                <div className="absolute -top-4 -right-4 p-4 opacity-10 pointer-events-none">
-                   <Sparkles size={100} className="text-[#a855f7]" />
+              <div className="min-w-[130px] lg:min-w-0 shrink-0 lg:shrink bg-[#a855f7]/5 rounded-2xl px-3.5 py-2.5 ring-1 ring-[#a855f7]/20 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles size={15} className="text-[#a855f7] shrink-0" />
+                  <span className="text-[11px] font-extrabold text-[#a855f7] uppercase tracking-wider truncate">Galaxia</span>
                 </div>
-                <span className="text-xs font-bold text-[#a855f7] uppercase tracking-wider mb-1 relative z-10">Galaxia</span>
-                <span className="text-4xl font-black text-[#a855f7] relative z-10">{galaxyUsersCount}</span>
+                <span className="text-lg font-black text-[#a855f7] tabular-nums shrink-0">{galaxyUsersCount}</span>
               </div>
-              <div className="bg-[#f59e0b]/5 rounded-3xl p-5 ring-1 ring-[#f59e0b]/20 flex flex-col justify-center relative overflow-hidden">
-                <div className="absolute -top-4 -right-4 p-4 opacity-10 pointer-events-none">
-                   <Sun size={100} className="text-[#f59e0b]" />
+              <div className="min-w-[130px] lg:min-w-0 shrink-0 lg:shrink bg-[#f59e0b]/5 rounded-2xl px-3.5 py-2.5 ring-1 ring-[#f59e0b]/20 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sun size={15} className="text-[#f59e0b] shrink-0" />
+                  <span className="text-[11px] font-extrabold text-[#f59e0b] uppercase tracking-wider truncate">Desierto</span>
                 </div>
-                <span className="text-xs font-bold text-[#f59e0b] uppercase tracking-wider mb-1 relative z-10">Desierto</span>
-                <span className="text-4xl font-black text-[#f59e0b] relative z-10">{desertUsersCount}</span>
+                <span className="text-lg font-black text-[#f59e0b] tabular-nums shrink-0">{desertUsersCount}</span>
               </div>
-              <div className="bg-[#0ea5e9]/5 rounded-3xl p-5 ring-1 ring-[#0ea5e9]/20 flex flex-col justify-center relative overflow-hidden">
-                <div className="absolute -top-4 -right-4 p-4 opacity-10 pointer-events-none">
-                   <Droplets size={100} className="text-[#0ea5e9]" />
+              <div className="min-w-[130px] lg:min-w-0 shrink-0 lg:shrink bg-[#0ea5e9]/5 rounded-2xl px-3.5 py-2.5 ring-1 ring-[#0ea5e9]/20 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Droplets size={15} className="text-[#0ea5e9] shrink-0" />
+                  <span className="text-[11px] font-extrabold text-[#0ea5e9] uppercase tracking-wider truncate">Océano</span>
                 </div>
-                <span className="text-xs font-bold text-[#0ea5e9] uppercase tracking-wider mb-1 relative z-10">Océano</span>
-                <span className="text-4xl font-black text-[#0ea5e9] relative z-10">{oceanUsersCount}</span>
+                <span className="text-lg font-black text-[#0ea5e9] tabular-nums shrink-0">{oceanUsersCount}</span>
               </div>
             </div>
 
-            {/* EMBUDO DE RETENCIÓN Y ABANDONO DE NUEVOS USUARIOS */}
-            <div className="mb-8 p-4 sm:p-6 bg-black/5 dark:bg-white/5 rounded-[28px] ring-1 ring-black/5 dark:ring-white/10">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-base sm:text-lg font-black text-text-primary tracking-tight">
-                      Embudo de Activación y Abandono
-                    </h3>
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-accent/15 text-accent ring-1 ring-accent/30">
-                      {retentionFunnel.total} {retentionFunnel.total === 1 ? 'usuario evaluado' : 'usuarios evaluados'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-text-secondary mt-0.5">
-                    Porcentaje de usuarios que superan cada paso clave. Pulsa una tarjeta para filtrar abajo quiénes se atascaron ahí.
-                  </p>
-                </div>
+            {/* EMBUDO DE RETENCIÓN Y ABANDONO (Plegable para orden en móvil) */}
+            <div className="mb-4 p-4 sm:p-5 bg-black/5 dark:bg-white/5 rounded-[24px] ring-1 ring-black/5 dark:ring-white/10">
+              <div className={`flex items-center justify-between gap-2 flex-nowrap ${showUsersFunnel ? 'mb-4' : ''}`}>
+                <button
+                  type="button"
+                  onClick={() => setShowUsersFunnel(prev => !prev)}
+                  className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                >
+                  <h3 className="text-sm sm:text-base font-black text-text-primary tracking-tight truncate">
+                    Embudo de Activación
+                  </h3>
+                  <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent/15 text-accent ring-1 ring-accent/30 shrink-0 whitespace-nowrap">
+                    {retentionFunnel.total} eval.
+                  </span>
+                  {showUsersFunnel ? <ChevronUp size={16} className="text-text-muted shrink-0" /> : <ChevronDown size={16} className="text-text-muted shrink-0" />}
+                </button>
 
-                <div className="flex items-center gap-1.5 bg-bg-primary p-1 rounded-2xl ring-1 ring-black/5 dark:ring-white/10 self-start sm:self-auto shrink-0">
-                  {[
-                    { id: '7d', label: '7 días' },
-                    { id: '30d', label: '30 días' },
-                    { id: 'all', label: 'Todos' }
-                  ].map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setFunnelRange(tab.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                        funnelRange === tab.id
-                          ? 'bg-accent text-accent-contrast shadow-sm'
-                          : 'text-text-secondary hover:text-text-primary'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
+                {showUsersFunnel && (
+                  <div className="flex items-center gap-1 bg-bg-primary p-1 rounded-xl ring-1 ring-black/5 dark:ring-white/10 shrink-0 whitespace-nowrap">
+                    {[
+                      { id: '7d', label: '7d' },
+                      { id: '30d', label: '30d' },
+                      { id: 'all', label: 'Todos' }
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setFunnelRange(tab.id)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
+                          funnelRange === tab.id
+                            ? 'bg-accent text-accent-contrast shadow-sm'
+                            : 'text-text-secondary hover:text-text-primary'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
+
+              {showUsersFunnel && (<>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 {retentionFunnel.steps.map((step) => {
@@ -1854,34 +1908,37 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                   </button>
                 )}
               </div>
+              </>)}
             </div>
 
-            {/* Permisos de Notificaciones: Voluntarias vs Obligatorias */}
-            <div className="mb-8 p-4 sm:p-5 bg-black/5 dark:bg-white/5 rounded-[24px] ring-1 ring-black/5 dark:ring-white/10">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <BellRing size={18} className="text-accent shrink-0" />
-                    <h3 className="text-base sm:text-lg font-extrabold text-text-primary">
-                      Notificaciones: Voluntarias vs Obligatorias
-                    </h3>
-                  </div>
-                  <p className="text-xs text-text-secondary mt-0.5">
-                    Resumen sobre {notificationConsentStats.total} usuarios ({consentFilter === 'ALL' ? 'pulsa una tarjeta para filtrar el directorio' : `filtro activo: ${filteredAndSortedUsers.length} mostrados`}).
-                  </p>
-                </div>
+            {/* Permisos de Notificaciones: Voluntarias vs Obligatorias (Plegable) */}
+            <div className="mb-4 p-4 sm:p-5 bg-black/5 dark:bg-white/5 rounded-[24px] ring-1 ring-black/5 dark:ring-white/10">
+              <div className={`flex items-center justify-between gap-2 flex-nowrap ${showUsersConsents ? 'mb-3.5' : ''}`}>
+                <button
+                  type="button"
+                  onClick={() => setShowUsersConsents(prev => !prev)}
+                  className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                >
+                  <BellRing size={16} className="text-accent shrink-0" />
+                  <h3 className="text-sm sm:text-base font-extrabold text-text-primary truncate">
+                    Notificaciones ({notificationConsentStats.voluntaryAnyPct}% vol.)
+                  </h3>
+                  {showUsersConsents ? <ChevronUp size={16} className="text-text-muted shrink-0" /> : <ChevronDown size={16} className="text-text-muted shrink-0" />}
+                </button>
 
                 {consentFilter !== 'ALL' && (
                   <button
                     type="button"
                     onClick={() => setConsentFilter('ALL')}
-                    className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent/15 text-accent font-extrabold text-xs hover:bg-accent/25 transition-all cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-accent/15 text-accent font-extrabold text-[11px] hover:bg-accent/25 transition-all cursor-pointer shrink-0 whitespace-nowrap"
                   >
-                    <X size={13} />
+                    <X size={12} />
                     <span>Ver todos</span>
                   </button>
                 )}
               </div>
+
+              {showUsersConsents && (
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <button
@@ -1966,34 +2023,37 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                   </p>
                 </button>
               </div>
+              )}
             </div>
 
-            {/* Versiones y Canal Beta */}
-            <div className="mb-8 p-4 sm:p-5 bg-black/5 dark:bg-white/5 rounded-[24px] ring-1 ring-black/5 dark:ring-white/10">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Tag size={17} className="text-amber-500 shrink-0" />
-                    <h3 className="text-base sm:text-lg font-extrabold text-text-primary">
-                      Versiones y Canal Beta
-                    </h3>
-                  </div>
-                  <p className="text-xs text-text-secondary mt-0.5">
-                    Pulsa un chip para filtrar el directorio por Beta o versión exacta (Web y App).
-                  </p>
-                </div>
+            {/* Versiones y Canal Beta (Plegable) */}
+            <div className="mb-4 p-4 sm:p-5 bg-black/5 dark:bg-white/5 rounded-[24px] ring-1 ring-black/5 dark:ring-white/10">
+              <div className={`flex items-center justify-between gap-2 flex-nowrap ${showUsersVersions ? 'mb-3' : ''}`}>
+                <button
+                  type="button"
+                  onClick={() => setShowUsersVersions(prev => !prev)}
+                  className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                >
+                  <Tag size={16} className="text-amber-500 shrink-0" />
+                  <h3 className="text-sm sm:text-base font-extrabold text-text-primary truncate">
+                    Versiones y Beta ({versionStats.betaCount} beta)
+                  </h3>
+                  {showUsersVersions ? <ChevronUp size={16} className="text-text-muted shrink-0" /> : <ChevronDown size={16} className="text-text-muted shrink-0" />}
+                </button>
 
                 {versionFilter !== 'ALL' && (
                   <button
                     type="button"
                     onClick={() => setVersionFilter('ALL')}
-                    className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent/15 text-accent font-extrabold text-xs hover:bg-accent/25 transition-all cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-accent/15 text-accent font-extrabold text-[11px] hover:bg-accent/25 transition-all cursor-pointer shrink-0 whitespace-nowrap"
                   >
-                    <X size={13} />
-                    <span>Todas las versiones</span>
+                    <X size={12} />
+                    <span>Todas</span>
                   </button>
                 )}
               </div>
+
+              {showUsersVersions && (
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -2048,41 +2108,42 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                   </span>
                 </button>
               </div>
+              )}
             </div>
 
-            {/* Leyenda de Plataformas */}
-              <div className="flex flex-wrap items-center gap-4 sm:gap-6 mb-8 p-4 sm:p-5 bg-black/5 dark:bg-white/5 rounded-[24px] ring-1 ring-black/5 dark:ring-white/10">
-                <span className="text-xs font-bold text-text-secondary uppercase tracking-wider flex items-center gap-2 w-full sm:w-auto">
-                  <Globe size={16} className="text-text-muted" />
-                  Origen de conexión:
+            {/* Leyenda de Plataformas en una sola línea */}
+              <div className="flex flex-nowrap items-center gap-3.5 sm:gap-5 mb-5 px-4 py-3 bg-black/5 dark:bg-white/5 rounded-2xl ring-1 ring-black/5 dark:ring-white/10 overflow-x-auto no-scrollbar">
+                <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                  <Globe size={14} className="text-text-muted" />
+                  Origen:
                 </span>
                 
-                <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 flex items-center justify-center rounded-full bg-green-500 ring-2 ring-bg-primary text-white">
-                    <Smartphone size={10} />
+                <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                  <div className="w-4 h-4 flex items-center justify-center rounded-full bg-green-500 ring-2 ring-bg-primary text-white">
+                    <Smartphone size={9} />
                   </div>
-                  <span className="text-sm font-medium text-text-primary">App Android</span>
+                  <span className="text-xs font-semibold text-text-primary">App Android</span>
                 </div>
                 
-                <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 flex items-center justify-center rounded-full bg-purple-500 ring-2 ring-bg-primary text-white">
-                    <Smartphone size={10} />
+                <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                  <div className="w-4 h-4 flex items-center justify-center rounded-full bg-purple-500 ring-2 ring-bg-primary text-white">
+                    <Smartphone size={9} />
                   </div>
-                  <span className="text-sm font-medium text-text-primary">App Web (PWA)</span>
+                  <span className="text-xs font-semibold text-text-primary">PWA</span>
                 </div>
                 
-                <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 flex items-center justify-center rounded-full bg-slate-700 ring-2 ring-bg-primary text-white">
-                      <Globe size={10} />
-                    </div>
-                    <span className="text-sm font-medium text-text-primary">Web (Móvil)</span>
+                <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                  <div className="w-4 h-4 flex items-center justify-center rounded-full bg-slate-700 ring-2 ring-bg-primary text-white">
+                    <Globe size={9} />
+                  </div>
+                  <span className="text-xs font-semibold text-text-primary">Web Móvil</span>
                 </div>
                 
-                <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 flex items-center justify-center rounded-full bg-blue-500 ring-2 ring-bg-primary text-white">
-                    <Globe size={10} />
+                <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                  <div className="w-4 h-4 flex items-center justify-center rounded-full bg-blue-500 ring-2 ring-bg-primary text-white">
+                    <Globe size={9} />
                   </div>
-                  <span className="text-sm font-medium text-text-primary">Web (Escritorio)</span>
+                  <span className="text-xs font-semibold text-text-primary">Escritorio</span>
                 </div>
               </div>
 
@@ -2343,13 +2404,18 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                             </div>
                           </td>
 
-                          {/* 3. Actividad (Estado + Registro + Progreso Embudo) */}
+                          {/* 3. Actividad (Estado + Registro + Tiempo en App + Progreso Embudo) */}
                           <td className="py-3.5 px-2.5 align-middle">
                             <div className="flex flex-col items-start gap-1">
                               <StatusIndicator lastSeen={user.lastSeen} />
-                              <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
-                                Reg: {formatDateSafe(getUserDate(user))}
-                              </span>
+                              <div className="flex items-center gap-2 whitespace-nowrap text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+                                <span>Reg: {formatDateSafe(getUserDate(user))}</span>
+                                {Number(user.appMinutes || 0) > 0 && (
+                                  <span className="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-600 dark:text-violet-300 font-black">
+                                    ⏱ {Number(user.appMinutes) >= 60 ? `${Math.floor(user.appMinutes / 60)}h ${user.appMinutes % 60}m` : `${user.appMinutes}m`}
+                                  </span>
+                                )}
+                              </div>
                               <div className="flex flex-nowrap items-center gap-1 mt-0.5 whitespace-nowrap">
                                 <button
                                   type="button"
@@ -2624,7 +2690,14 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
 
                         <div className="flex items-center justify-between border-t border-black/5 dark:border-white/5 pt-3">
                           <div className="flex flex-col gap-1">
-                             <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Reg: {formatDateSafe(getUserDate(user))}</span>
+                             <div className="flex items-center gap-1.5 whitespace-nowrap">
+                               <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Reg: {formatDateSafe(getUserDate(user))}</span>
+                               {Number(user.appMinutes || 0) > 0 && (
+                                 <span className="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-600 dark:text-violet-300 text-[9px] font-black">
+                                   ⏱ {Number(user.appMinutes) >= 60 ? `${Math.floor(user.appMinutes / 60)}h ${user.appMinutes % 60}m` : `${user.appMinutes}m`}
+                                 </span>
+                               )}
+                             </div>
                              <StatusIndicator lastSeen={user.lastSeen} />
                           </div>
                           

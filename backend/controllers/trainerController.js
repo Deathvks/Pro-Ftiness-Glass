@@ -4,6 +4,7 @@ import { Op } from 'sequelize';
 import { createNotification } from '../services/notificationService.js';
 import { sendCoachingLinkedEmail } from '../services/emailService.js';
 import { recordLeadAssignmentEvent } from '../services/leadRouterService.js';
+import { emitToAdminsThrottled } from '../services/socketBus.js';
 
 const { User } = models;
 
@@ -411,6 +412,8 @@ export const linkClient = async (req, res) => {
             await sendCoachingLinkedEmail(user.email);
         }
 
+        emitToAdminsThrottled('admin_trainers_updated', { reason: 'client_linked', userId: user.id }, 1500);
+        emitToAdminsThrottled('admin_users_updated', { reason: 'role_changed', userId: user.id }, 1500);
         return res.json({ message: 'Usuario vinculado exitosamente.' });
     } catch (error) {
         console.error('Error linkClient:', error);
@@ -435,6 +438,8 @@ export const unlinkClient = async (req, res) => {
         client.role = 'user';
         await client.save();
 
+        emitToAdminsThrottled('admin_trainers_updated', { reason: 'client_unlinked', userId: client.id }, 1500);
+        emitToAdminsThrottled('admin_users_updated', { reason: 'role_changed', userId: client.id }, 1500);
         return res.json({ message: 'Cliente dado de baja correctamente.' });
     } catch (error) {
         console.error('Error unlinkClient:', error);
