@@ -1,8 +1,8 @@
 {
-  "version": "7.19.33",
-  "releaseNotes": "Actualización v7.19.33: Indicador Entrenando en vivo en tiempo real al iniciar/terminar rutina y explicaciones detalladas del reloj y Activos vs Registros.",
+  "version": "7.19.34",
+  "releaseNotes": "Actualización v7.19.34: Corrección del overlay del modal de Leyenda en Analíticas de Usuarios.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.33)",
+    "title": "Novedades Pro Fitness Glass (v7.19.34)",
     "subtitle": "Panel de administración en tiempo real, métricas semanales de uso y alertas push de seguridad mejoradas.",
     "features": [
       {

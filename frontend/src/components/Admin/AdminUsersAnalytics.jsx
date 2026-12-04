@@ -412,7 +412,14 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
       {/* Modal guía de iconos, colores y métricas */}
       {showGuide && (
         <ModalPortal onClose={() => setShowGuide(false)}>
-          <div className="bg-bg-primary rounded-[28px] p-5 sm:p-6 max-w-xl w-full shadow-2xl border border-glass-border max-h-[85vh] overflow-y-auto custom-scrollbar text-left">
+          <div
+            onClick={() => setShowGuide(false)}
+            className="fixed inset-0 z-[130] bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-[fade-in_0.2s_ease-out]"
+          >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-bg-primary rounded-t-[28px] sm:rounded-[28px] p-5 pb-[calc(1.25rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] sm:p-6 max-w-xl w-full shadow-2xl border border-glass-border max-h-[85vh] overflow-y-auto custom-scrollbar text-left"
+          >
             <div className="flex items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-8 h-8 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
@@ -487,6 +494,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
                 </div>
               </div>
             </div>
+          </div>
           </div>
         </ModalPortal>
       )}
