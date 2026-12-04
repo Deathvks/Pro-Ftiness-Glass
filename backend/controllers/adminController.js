@@ -2086,7 +2086,7 @@ export const getUserAnalytics = async (req, res, next) => {
         ),
       db.sequelize
         .query(
-          'SELECT user_id, COALESCE(LEAST(GREATEST(duration_seconds, 0), 10800), 0) AS duration_sec, created_at FROM workout_logs WHERE created_at >= :since',
+          'SELECT user_id, COALESCE(LEAST(GREATEST(duration_seconds, 0), 10800), 0) AS duration_sec, workout_date FROM workout_logs WHERE workout_date >= :since',
           {
             replacements: { since: lookbackDate },
             type: db.sequelize.QueryTypes.SELECT,
@@ -2222,7 +2222,7 @@ export const getUserAnalytics = async (req, res, next) => {
       const uid = Number(w.user_id);
       const sec = Math.max(0, Number(w.duration_sec) || 0);
       totalWorkoutSeconds += sec;
-      const wMs = w.created_at ? Date.parse(w.created_at) : 0;
+      const wMs = w.workout_date ? Date.parse(w.workout_date) : 0;
       if (!wMs) continue;
       const wKey = getMadridWeekStartKey(wMs);
       if (wKey && weeklyMap.has(wKey)) {
