@@ -4,7 +4,7 @@ import { Op } from 'sequelize';
 import models from '../models/index.js';
 import { processWorkoutGamification, processProgressiveOverload } from '../services/gamificationService.js';
 import { createNotification } from '../services/notificationService.js';
-import { emitToAdminsThrottled } from '../services/socketBus.js';
+import { clearLiveWorkoutForUser, emitToAdminsThrottled } from '../services/socketBus.js';
 import { sanitizePlainText } from '../utils/sanitizer.js';
 
 // --- Función para calcular 1RM ---
@@ -568,6 +568,7 @@ export const logWorkoutSession = async (req, res, next) => {
       cardioPopularityCache = null;
     }
 
+    clearLiveWorkoutForUser(userId);
     emitToAdminsThrottled('admin_users_updated', { userId, reason: 'workout' }, 3000);
 
     res.status(201).json({

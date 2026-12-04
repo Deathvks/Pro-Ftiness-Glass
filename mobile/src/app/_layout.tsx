@@ -16,7 +16,7 @@ import { syncPushOnAppStart } from '@/services/nativeNotifications';
 import { trackRetentionEvent } from '@/services/notificationService';
 import { initNativeTimerSync } from '@/services/nativeRestTimer';
 import { useRestTimerCompletion } from '@/hooks/useRestTimerCompletion';
-import { initSocket } from '@/services/socket';
+import { getSocket, initSocket } from '@/services/socket';
 import * as userService from '@/services/userService';
 import { useToastStore } from '@/store/toastStore';
 import useAppStore, { applyNativeColorScheme } from '@/store/useAppStore';
@@ -61,6 +61,7 @@ export default function RootLayout() {
   
   const isAuthenticated = useAppStore(state => state.isAuthenticated);
   const userProfile = useAppStore(state => state.userProfile);
+  const activeWorkout = useAppStore(state => state.activeWorkout);
   const isStoreLoading = useAppStore(state => state.isLoading);
   const workoutLog = useAppStore(state => state.workoutLog);
   const notifications = useAppStore(state => state.notifications);
@@ -453,6 +454,22 @@ export default function RootLayout() {
     const handleAdminExercisesUpdated = emitAdminDeviceEvent('admin-exercises-updated');
     const handleAdminRetentionUpdated = emitAdminDeviceEvent('admin-retention-updated');
     const handleAdminTrainersUpdated = emitAdminDeviceEvent('admin-trainers-updated');
+    const handleAdminLiveWorkouts = emitAdminDeviceEvent('admin-live-workouts');
+
+    const emitLiveWorkoutStatus = () => {
+      const sock = getSocket();
+      if (!sock || !sock.connected) return;
+      const w = (useAppStore.getState() as any)?.activeWorkout;
+      if (w) {
+        sock.emit('workout_live_status', {
+          active: true,
+          routineName: w.routineName || w.routine_name || 'Entrenamiento',
+          startedAt: w.startTime || null,
+        });
+      } else {
+        sock.emit('workout_live_status', { active: false });
+      }
+    };
 
     if (isAdminUser) {
       void (useAppStore.getState() as any).fetchAdminReportsCount?.();
@@ -461,6 +478,7 @@ export default function RootLayout() {
     const timer = setTimeout(() => {
       activeSocket = initSocket();
       if (!activeSocket) return;
+      activeSocket.on('connect', emitLiveWorkoutStatus);
       activeSocket.on('GAMIFICATION_EVENT', handleGamificationSocket);
       activeSocket.on('new_notification', handleNewNotification);
       if (isAdminUser) {
@@ -472,12 +490,15 @@ export default function RootLayout() {
         activeSocket.on('admin_exercises_updated', handleAdminExercisesUpdated);
         activeSocket.on('admin_retention_updated', handleAdminRetentionUpdated);
         activeSocket.on('admin_trainers_updated', handleAdminTrainersUpdated);
+        activeSocket.on('admin_live_workouts', handleAdminLiveWorkouts);
       }
+      if (activeSocket.connected) emitLiveWorkoutStatus();
     }, 450);
 
     return () => {
       clearTimeout(timer);
       if (activeSocket) {
+        activeSocket.off('connect', emitLiveWorkoutStatus);
         activeSocket.off('GAMIFICATION_EVENT', handleGamificationSocket);
         activeSocket.off('new_notification', handleNewNotification);
         activeSocket.off('admin_security_event', handleAdminSecurityEvent);
@@ -488,9 +509,25 @@ export default function RootLayout() {
         activeSocket.off('admin_exercises_updated', handleAdminExercisesUpdated);
         activeSocket.off('admin_retention_updated', handleAdminRetentionUpdated);
         activeSocket.off('admin_trainers_updated', handleAdminTrainersUpdated);
+        activeSocket.off('admin_live_workouts', handleAdminLiveWorkouts);
       }
     };
   }, [isReady, isAuthenticated, userProfile?.id, userProfile?.role]);
+
+  useEffect(() => {
+    if (!isReady) return;
+    const sock = getSocket();
+    if (!sock || !sock.connected) return;
+    if (activeWorkout) {
+      sock.emit('workout_live_status', {
+        active: true,
+        routineName: activeWorkout.routineName || activeWorkout.routine_name || 'Entrenamiento',
+        startedAt: activeWorkout.startTime || null,
+      });
+    } else {
+      sock.emit('workout_live_status', { active: false });
+    }
+  }, [isReady, isAuthenticated, activeWorkout]);
 
   // Listeners nativos de notificaciones recibidas y pulsadas
   const trackedResponseIdsRef = useRef(new Set<string>());

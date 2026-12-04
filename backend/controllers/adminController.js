@@ -18,7 +18,7 @@ import {
 } from '../services/retentionRescueService.js';
 import { buildTrainerClientsWithAdherence } from './trainerController.js';
 import { buildAutoLeadQueueState, recordLeadAssignmentEvent } from '../services/leadRouterService.js';
-import { emitToAdmins, emitToAdminsThrottled } from '../services/socketBus.js';
+import { emitToAdmins, emitToAdminsThrottled, getLiveWorkoutsSnapshot } from '../services/socketBus.js';
 
 const getSessionSecondsEstimate = (session) => {
   const tracked = Number(session?.active_seconds || 0);
@@ -313,9 +313,13 @@ export const getAllUsers = async (req, res, next) => {
       getOptionalEmailEligibility(users, 'training'),
       getOptionalEmailEligibility(users, 'coaching'),
     ]);
+    const liveWorkoutsMap = new Map(
+      getLiveWorkoutsSnapshot().users.map((entry) => [Number(entry.userId), entry])
+    );
 
     const enrichedUsers = users.map(u => {
       const uid = Number(u.id);
+      const liveEntry = liveWorkoutsMap.get(uid) || null;
       const { unlocked_badges: rawUnlockedBadges, ...userFields } = u;
       const parsedBadges = parseUserBadges(rawUnlockedBadges);
       const referralCount = refMap.get(uid) || 0;
@@ -365,6 +369,8 @@ export const getAllUsers = async (req, res, next) => {
         sessionMinutes,
         workoutMinutes,
         appMinutes: sessionMinutes + workoutMinutes,
+        isTrainingNow: Boolean(liveEntry),
+        activeWorkoutName: liveEntry?.routineName || null,
         routineCount: rMap.get(uid) || 0,
         workoutCount: wStats.cnt,
         nutritionCount: nMap.get(uid) || 0,
@@ -2244,6 +2250,7 @@ export const getUserAnalytics = async (req, res, next) => {
     const totalWorkoutMinutes = Math.round(totalWorkoutSeconds / 60);
     const totalAppMinutes = totalSessionMinutes + totalWorkoutMinutes;
     const avgAppMinutesPerActiveUser = active30d > 0 ? Math.round(totalAppMinutes / active30d) : 0;
+    const liveWorkouts = getLiveWorkoutsSnapshot();
 
     res.json({
       summary: {
@@ -2254,6 +2261,7 @@ export const getUserAnalytics = async (req, res, next) => {
         trainers,
         admins,
         onlineNow,
+        trainingNow: liveWorkouts.count,
         active24h,
         active7d,
         active30d,
@@ -2263,6 +2271,7 @@ export const getUserAnalytics = async (req, res, next) => {
         totalAppMinutes,
         avgAppMinutesPerActiveUser,
       },
+      liveWorkouts: liveWorkouts.users,
       weeklyVolume: Array.from(weeklyMap.values()).map((w) => ({
         weekKey: w.weekKey,
         label: w.label,

@@ -54,3 +54,84 @@ export const emitToAdminsThrottled = (eventName, payload = {}, minIntervalMs = 3
   };
   adminThrottleTimers.set(eventName, nextEntry);
 };
+
+const LIVE_WORKOUT_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const liveWorkoutsByUser = new Map();
+
+const pruneStaleLiveWorkouts = () => {
+  const cutoff = Date.now() - LIVE_WORKOUT_MAX_AGE_MS;
+  for (const [uid, entry] of liveWorkoutsByUser.entries()) {
+    if (entry.updatedAt < cutoff || entry.socketIds.size === 0) {
+      liveWorkoutsByUser.delete(uid);
+    }
+  }
+};
+
+export const getLiveWorkoutsSnapshot = () => {
+  pruneStaleLiveWorkouts();
+  const users = Array.from(liveWorkoutsByUser.values()).map((entry) => ({
+    userId: entry.userId,
+    routineName: entry.routineName,
+    startedAt: entry.startedAt,
+    updatedAt: entry.updatedAt,
+  }));
+  return { count: users.length, users };
+};
+
+const broadcastLiveWorkouts = (userId) => {
+  const snapshot = getLiveWorkoutsSnapshot();
+  emitToAdmins('admin_live_workouts', snapshot);
+  emitToAdminsThrottled('admin_users_updated', { userId, reason: 'live_workout' }, 1200);
+};
+
+export const setLiveWorkoutState = (userId, socketId, payload = {}) => {
+  const uid = Number(userId);
+  if (!Number.isFinite(uid) || !socketId) return;
+  const active = Boolean(payload?.active);
+  if (active) {
+    const existing = liveWorkoutsByUser.get(uid);
+    const socketIds = existing?.socketIds || new Set();
+    socketIds.add(socketId);
+    liveWorkoutsByUser.set(uid, {
+      userId: uid,
+      routineName: typeof payload.routineName === 'string' && payload.routineName.trim()
+        ? payload.routineName.trim().slice(0, 80)
+        : 'Entrenamiento',
+      startedAt: payload.startedAt || existing?.startedAt || new Date().toISOString(),
+      socketIds,
+      updatedAt: Date.now(),
+    });
+    broadcastLiveWorkouts(uid);
+    return;
+  }
+
+  const existing = liveWorkoutsByUser.get(uid);
+  if (!existing) return;
+  existing.socketIds.delete(socketId);
+  if (existing.socketIds.size === 0) {
+    liveWorkoutsByUser.delete(uid);
+  }
+  broadcastLiveWorkouts(uid);
+};
+
+export const clearSocketLiveWorkouts = (socketId) => {
+  if (!socketId) return;
+  let changedUserId = null;
+  for (const [uid, entry] of liveWorkoutsByUser.entries()) {
+    if (entry.socketIds.delete(socketId) && entry.socketIds.size === 0) {
+      liveWorkoutsByUser.delete(uid);
+      changedUserId = uid;
+    }
+  }
+  if (changedUserId !== null) {
+    broadcastLiveWorkouts(changedUserId);
+  }
+};
+
+export const clearLiveWorkoutForUser = (userId) => {
+  const uid = Number(userId);
+  if (!Number.isFinite(uid)) return;
+  if (liveWorkoutsByUser.delete(uid)) {
+    broadcastLiveWorkouts(uid);
+  }
+};

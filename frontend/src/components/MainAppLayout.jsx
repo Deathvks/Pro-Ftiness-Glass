@@ -16,7 +16,7 @@ import { SETTINGS_SECTIONS } from '../config/settingsSections';
 import { ADMIN_SECTIONS } from '../config/adminSections';
 import { PROGRESS_SECTIONS } from '../config/progressSections';
 import { recoverFromChunkError, reloadAppWithoutStaleCache } from '../utils/appRecovery';
-import { initSocket } from '../services/socket';
+import { getSocket, initSocket } from '../services/socket';
 import * as userService from '../services/userService';
 
 // Componentes UI
@@ -1416,6 +1416,30 @@ export default function MainAppLayout({
     const handleAdminExercisesUpdated = emitWindowAdminEvent('admin-exercises-updated');
     const handleAdminRetentionUpdated = emitWindowAdminEvent('admin-retention-updated');
     const handleAdminTrainersUpdated = emitWindowAdminEvent('admin-trainers-updated');
+    const handleAdminLiveWorkouts = emitWindowAdminEvent('admin-live-workouts');
+
+    const emitLiveWorkoutStatus = () => {
+      const sock = getSocket();
+      if (!sock || !sock.connected) return;
+      const st = useAppStore.getState();
+      const workout = st.activeWorkout;
+      const isCardioActive = window.location.pathname === '/active-cardio';
+      if (workout) {
+        sock.emit('workout_live_status', {
+          active: true,
+          routineName: workout.routineName || workout.routine_name || 'Entrenamiento',
+          startedAt: workout.startTime || null,
+        });
+      } else if (isCardioActive) {
+        sock.emit('workout_live_status', {
+          active: true,
+          routineName: 'Cardio en vivo',
+          startedAt: null,
+        });
+      } else {
+        sock.emit('workout_live_status', { active: false });
+      }
+    };
 
     if (isAdminUser) {
       void useAppStore.getState().fetchAdminReportsCount?.();
@@ -1424,6 +1448,7 @@ export default function MainAppLayout({
     const timerId = setTimeout(() => {
       activeSocket = initSocket();
       if (!activeSocket) return;
+      activeSocket.on('connect', emitLiveWorkoutStatus);
       activeSocket.on('GAMIFICATION_EVENT', handleGamificationEvent);
       activeSocket.on('chat_message', handleChatEvent);
       activeSocket.on('new_notification', handleNewNotification);
@@ -1436,13 +1461,16 @@ export default function MainAppLayout({
         activeSocket.on('admin_exercises_updated', handleAdminExercisesUpdated);
         activeSocket.on('admin_retention_updated', handleAdminRetentionUpdated);
         activeSocket.on('admin_trainers_updated', handleAdminTrainersUpdated);
+        activeSocket.on('admin_live_workouts', handleAdminLiveWorkouts);
       }
+      if (activeSocket.connected) emitLiveWorkoutStatus();
       subscribeToSocialEvents();
     }, 450);
 
     return () => {
       clearTimeout(timerId);
       if (activeSocket) {
+        activeSocket.off('connect', emitLiveWorkoutStatus);
         activeSocket.off('GAMIFICATION_EVENT', handleGamificationEvent);
         activeSocket.off('chat_message', handleChatEvent);
         activeSocket.off('new_notification', handleNewNotification);
@@ -1454,9 +1482,30 @@ export default function MainAppLayout({
         activeSocket.off('admin_exercises_updated', handleAdminExercisesUpdated);
         activeSocket.off('admin_retention_updated', handleAdminRetentionUpdated);
         activeSocket.off('admin_trainers_updated', handleAdminTrainersUpdated);
+        activeSocket.off('admin_live_workouts', handleAdminLiveWorkouts);
       }
     };
   }, [userProfile?.id, userProfile?.role, addToast, setGamificationData, subscribeToSocialEvents]);
+
+  useEffect(() => {
+    const sock = getSocket();
+    if (!sock || !sock.connected) return;
+    if (activeWorkout) {
+      sock.emit('workout_live_status', {
+        active: true,
+        routineName: activeWorkout.routineName || activeWorkout.routine_name || 'Entrenamiento',
+        startedAt: activeWorkout.startTime || null,
+      });
+    } else if (view === 'active-cardio') {
+      sock.emit('workout_live_status', {
+        active: true,
+        routineName: 'Cardio en vivo',
+        startedAt: null,
+      });
+    } else {
+      sock.emit('workout_live_status', { active: false });
+    }
+  }, [activeWorkout, view, isAuthenticated]);
 
   useEffect(() => {
     if (userProfile && userProfile.email && userProfile.email.endsWith('@x-auth.local')) {

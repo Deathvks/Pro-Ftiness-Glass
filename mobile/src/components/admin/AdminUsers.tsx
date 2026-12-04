@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { DeviceEventEmitter, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Line, Rect } from 'react-native-svg';
 import * as ImagePicker from 'expo-image-picker';
-import { Activity, Bell, Camera, Check, ChevronDown, ChevronUp, Clock, Droplets, Globe, HelpCircle, Layers, Lock, Mail, Pencil, Plus, RefreshCw, Smartphone, Snowflake, Sparkles, Sun, Trash2, TrendingUp, Users, X } from 'lucide-react-native';
+import { Activity, Bell, Camera, Check, ChevronDown, ChevronUp, Clock, Droplets, Dumbbell, Globe, HelpCircle, Layers, Lock, Mail, Pencil, Plus, RefreshCw, Smartphone, Snowflake, Sparkles, Sun, Trash2, TrendingUp, Users, X } from 'lucide-react-native';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { adminWrite, createUser, deleteUser, getAllUsers, getUserAnalytics, updateUser } from '@/services/adminService';
 import useAppStore from '@/store/useAppStore';
@@ -20,6 +20,7 @@ type AdminUser = {
   app_versions?: string[] | null;
   beta_version?: string | null; is_beta?: boolean;
   sessionCount?: number; sessionMinutes?: number; workoutMinutes?: number; appMinutes?: number;
+  isTrainingNow?: boolean; activeWorkoutName?: string | null;
   goal?: string; height?: number; age?: number; routineCount?: number; workoutCount?: number; nutritionCount?: number; aiCount?: number;
   profile_image_url?: string;
   hasChristmasBadge?: boolean; hasChristmasTheme?: boolean; hasChristmasMission?: boolean;
@@ -69,12 +70,14 @@ const formatAccurateOfflineDistance = (lastSeen?: string, nowMs = Date.now()) =>
 const filterField = { flexBasis: '46%' as const, flexGrow: 1 };
 
 type AnalyticsBucket = { label: string; newUsers: number; activeUsers: number; sessions: number; workouts: number; appMinutes: number; weekKey?: string; date?: string };
+type LiveWorkoutEntry = { userId: number; routineName?: string | null; startedAt?: string | null };
 type AnalyticsData = {
   summary: {
     totalUsers: number; regularUsers: number; verifiedUsers: number; verificationRate: number;
-    onlineNow: number; active24h: number; active7d: number; active30d: number; activeSessions: number;
+    onlineNow: number; trainingNow?: number; active24h: number; active7d: number; active30d: number; activeSessions: number;
     totalAppMinutes: number; totalWorkoutMinutes: number; avgAppMinutesPerActiveUser: number;
   };
+  liveWorkouts?: LiveWorkoutEntry[];
   weeklyVolume: AnalyticsBucket[];
   dailyVolume: AnalyticsBucket[];
   platforms: { platform: string; label: string; users: number; sessions: number; appMinutes: number }[];
@@ -126,7 +129,25 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
   const [showVersions, setShowVersions] = useState(false);
   const [showPlatforms, setShowPlatforms] = useState(false);
   const [showAnalyticsGuide, setShowAnalyticsGuide] = useState(false);
+  const [liveWorkoutsOverride, setLiveWorkoutsOverride] = useState<{ count: number; users: LiveWorkoutEntry[] } | null>(null);
   const [editor, setEditor] = useState<{ user?: AdminUser; photo?: boolean } | null>(null);
+
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('admin-live-workouts', (payload?: { count?: number; users?: LiveWorkoutEntry[] }) => {
+      if (!payload || !Array.isArray(payload.users)) return;
+      setLiveWorkoutsOverride({
+        count: Number(payload.count ?? payload.users.length) || 0,
+        users: payload.users,
+      });
+    });
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (analytics?.liveWorkouts) {
+      setLiveWorkoutsOverride(null);
+    }
+  }, [analytics?.liveWorkouts]);
   const [detailTarget, setDetailTarget] = useState<{ user: AdminUser; tab: UserDetailTabId } | null>(null);
   const { busy, run } = useAdminAction();
   const regularUsers = users.filter(user => !['admin', 'trainer', 'entrenador'].includes(user.role));
@@ -236,19 +257,25 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
     return dateValue(b.lastSeen) - dateValue(a.lastSeen);
   });
 
-  const summary = analytics?.summary ?? {
-    totalUsers: users.length,
-    regularUsers: regularUsers.length,
-    verifiedUsers: users.filter(u => u.is_verified).length,
-    verificationRate: users.length ? Math.round((users.filter(u => u.is_verified).length / users.length) * 100) : 0,
-    onlineNow: users.filter(u => u.lastSeen && now - dateValue(u.lastSeen) < 5 * 60_000).length,
-    active24h: users.filter(u => u.lastSeen && now - dateValue(u.lastSeen) < 86_400_000).length,
-    active7d: users.filter(u => u.lastSeen && now - dateValue(u.lastSeen) < 7 * 86_400_000).length,
-    active30d: users.filter(u => u.lastSeen && now - dateValue(u.lastSeen) < 30 * 86_400_000).length,
-    activeSessions: users.reduce((sum, u) => sum + (Number(u.sessionCount) || 0), 0),
-    totalAppMinutes: users.reduce((sum, u) => sum + (Number(u.appMinutes) || 0), 0),
-    totalWorkoutMinutes: users.reduce((sum, u) => sum + (Number(u.workoutMinutes) || 0), 0),
-    avgAppMinutesPerActiveUser: 0,
+  const liveUsersList = liveWorkoutsOverride?.users ?? analytics?.liveWorkouts ?? [];
+  const liveUserMap = new Map(liveUsersList.map(item => [Number(item.userId), item]));
+  const summary = {
+    ...(analytics?.summary ?? {
+      totalUsers: users.length,
+      regularUsers: regularUsers.length,
+      verifiedUsers: users.filter(u => u.is_verified).length,
+      verificationRate: users.length ? Math.round((users.filter(u => u.is_verified).length / users.length) * 100) : 0,
+      onlineNow: users.filter(u => u.lastSeen && now - dateValue(u.lastSeen) < 5 * 60_000).length,
+      trainingNow: users.filter(u => u.isTrainingNow).length,
+      active24h: users.filter(u => u.lastSeen && now - dateValue(u.lastSeen) < 86_400_000).length,
+      active7d: users.filter(u => u.lastSeen && now - dateValue(u.lastSeen) < 7 * 86_400_000).length,
+      active30d: users.filter(u => u.lastSeen && now - dateValue(u.lastSeen) < 30 * 86_400_000).length,
+      activeSessions: users.reduce((sum, u) => sum + (Number(u.sessionCount) || 0), 0),
+      totalAppMinutes: users.reduce((sum, u) => sum + (Number(u.appMinutes) || 0), 0),
+      totalWorkoutMinutes: users.reduce((sum, u) => sum + (Number(u.workoutMinutes) || 0), 0),
+      avgAppMinutesPerActiveUser: 0,
+    }),
+    ...(liveWorkoutsOverride ? { trainingNow: liveWorkoutsOverride.count } : {}),
   };
   const seriesData = (timeframe === 'daily' ? analytics?.dailyVolume : analytics?.weeklyVolume) ?? [];
   const platformsData = analytics?.platforms ?? [];
@@ -264,6 +291,7 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
         {[
           { label: 'Registrados', value: String(summary.totalUsers), sub: `${summary.verificationRate}% verif.`, icon: Users, color: colors.tint },
           { label: 'En línea', value: String(summary.onlineNow), sub: `24h: ${summary.active24h}`, icon: Activity, color: '#22c55e' },
+          { label: 'Entrenando', value: String(summary.trainingNow || 0), sub: liveUsersList.length === 1 ? (liveUsersList[0].routineName || 'En vivo') : ((summary.trainingNow || 0) > 0 ? 'En vivo' : 'Nadie ahora'), icon: Dumbbell, color: '#f97316' },
           { label: 'Activos 7d', value: String(summary.active7d), sub: `30d: ${summary.active30d}`, icon: TrendingUp, color: '#0ea5e9' },
           { label: 'Tiempo app', value: formatDurationShort(summary.totalAppMinutes), sub: `Med ${formatDurationShort(summary.avgAppMinutesPerActiveUser)}`, icon: Clock, color: '#8b5cf6' },
           { label: 'Sesiones', value: String(summary.activeSessions), sub: `Entr ${formatDurationShort(summary.totalWorkoutMinutes)}`, icon: Layers, color: '#f59e0b' },
@@ -562,7 +590,14 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
         <AdminBadge>{filtered.length} resultados</AdminBadge>
       </AdminCard>
       <AdminRecords key={JSON.stringify([search, role, device, versionFilter, level, stage, consentFilter, christmasFilter, period, sort])} items={filtered} keyFor={user => String(user.id)} render={user => (
-        <UserSummaryCard user={user} online={now - dateValue(user.lastSeen) < 5 * 60_000} profileComplete={!stages.profile(user)}
+        <UserSummaryCard
+          user={{
+            ...user,
+            isTrainingNow: liveWorkoutsOverride ? liveUserMap.has(Number(user.id)) : user.isTrainingNow,
+            activeWorkoutName: liveWorkoutsOverride ? (liveUserMap.get(Number(user.id))?.routineName ?? null) : user.activeWorkoutName,
+          }}
+          online={now - dateValue(user.lastSeen) < 5 * 60_000}
+          profileComplete={!stages.profile(user)}
           onOpenDetail={tab => setDetailTarget({ user, tab })}
           onEdit={() => setEditor({ user })} onPhoto={() => setEditor({ user, photo: true })}
           deleteDisabled={busy || String(user.id) === String(currentUser?.id)}
@@ -591,6 +626,7 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
           {[
             { label: 'Registrados', desc: 'Cuentas totales creadas y % con correo/OAuth verificado.', icon: Users, color: colors.tint },
             { label: 'En línea', desc: 'Usuarios activos en los últimos 5 min; 24h indica activos hoy.', icon: Activity, color: '#22c55e' },
+            { label: 'Entrenando', desc: 'Usuarios con un entrenamiento activo abierto ahora mismo; desaparece en vivo al acabar o cancelar.', icon: Dumbbell, color: '#f97316' },
             { label: 'Activos 7d', desc: 'Usuarios distintos activos en 7 días y 30 días.', icon: TrendingUp, color: '#0ea5e9' },
             { label: 'Tiempo app', desc: 'Minutos acumulados en sesiones + entrenos; Med es la media por usuario activo.', icon: Clock, color: '#8b5cf6' },
             { label: 'Sesiones', desc: 'Sesiones activas últimos 30d; Entr es el tiempo total de entrenamientos.', icon: Layers, color: '#f59e0b' },
@@ -605,11 +641,11 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
               </View>
             </View>
           ))}
-          <AdminText strong>Colores de barras y chips</AdminText>
+          <AdminText strong>Activos vs Registros y Reloj ⏱</AdminText>
           {[
-            { label: 'Azul · Activos', desc: 'Usuarios únicos con sesión, entreno o visita ese periodo.', color: '#0ea5e9' },
-            { label: 'Morado · Tiempo app', desc: 'Minutos en sesiones activas más duración de entrenos.', color: '#8b5cf6' },
-            { label: 'Verde · Registros', desc: 'Cuentas nuevas creadas en esa semana o día.', color: '#22c55e' },
+            { label: 'Azul · Activos', desc: 'Usuarios únicos (nuevos o veteranos) que entraron, usaron sesión o entrenaron en ese periodo.', color: '#0ea5e9' },
+            { label: 'Verde · Registros', desc: 'Solo cuentas nuevas creadas esa semana o día.', color: '#22c55e' },
+            { label: 'Morado · Tiempo app', desc: 'Minutos en sesiones activas más duración de entrenos. En cada usuario, ⏱ indica su tiempo acumulado.', color: '#8b5cf6' },
             { label: 'Ámbar · Entrenos', desc: 'Sesiones de entrenamiento completadas.', color: '#f59e0b' },
           ].map(item => (
             <View key={item.label} style={userCardStyles.guideRow}>
@@ -704,6 +740,7 @@ function UserSummaryCard({ user, online, profileComplete, onOpenDetail, onEdit, 
               {online ? 'Online' : formatAccurateOfflineDistance(user.lastSeen)}
               {Number(user.appMinutes || 0) > 0 ? ` · ⏱ ${formatDurationShort(user.appMinutes)}` : ''}
             </Text>
+            {user.isTrainingNow && <AdminBadge tone="warning" singleLine>🏋️ Entrenando</AdminBadge>}
           </View>
         </View>
         <View style={userCardStyles.referrals}>

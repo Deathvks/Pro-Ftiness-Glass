@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Activity, Clock, Globe, HelpCircle, Layers, Smartphone, TrendingUp, Users, X } from 'lucide-react';
+import { Activity, Clock, Dumbbell, Globe, HelpCircle, Layers, Smartphone, TrendingUp, Users, X } from 'lucide-react';
 import ModalPortal from '../ModalPortal';
 import useModalLock from '../../hooks/useModalLock';
 
@@ -56,6 +56,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
     const total = usersFallback.length;
     const verified = usersFallback.filter(u => Boolean(u.is_verified)).length;
     const onlineNow = usersFallback.filter(u => u.lastSeen && now - Date.parse(u.lastSeen) < 5 * 60 * 1000).length;
+    const trainingNow = usersFallback.filter(u => Boolean(u.isTrainingNow)).length;
     const active24h = usersFallback.filter(u => u.lastSeen && now - Date.parse(u.lastSeen) < 24 * 3600 * 1000).length;
     const active7d = usersFallback.filter(u => u.lastSeen && now - Date.parse(u.lastSeen) < 7 * 24 * 3600 * 1000).length;
     const active30d = usersFallback.filter(u => u.lastSeen && now - Date.parse(u.lastSeen) < 30 * 24 * 3600 * 1000).length;
@@ -65,6 +66,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
       verifiedUsers: verified,
       verificationRate: total > 0 ? Math.round((verified / total) * 100) : 0,
       onlineNow,
+      trainingNow,
       active24h,
       active7d,
       active30d,
@@ -84,6 +86,11 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
 
   const platforms = useMemo(
     () => (Array.isArray(analytics?.platforms) ? analytics.platforms : []),
+    [analytics]
+  );
+
+  const liveWorkouts = useMemo(
+    () => (Array.isArray(analytics?.liveWorkouts) ? analytics.liveWorkouts : []),
     [analytics]
   );
 
@@ -107,7 +114,22 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
       icon: Activity,
       tone: 'text-emerald-500',
       iconCls: 'bg-emerald-500/15 text-emerald-500',
-      liveDot: true,
+      liveDot: summary.onlineNow > 0,
+      liveDotCls: 'bg-emerald-400',
+    },
+    {
+      id: 'training',
+      label: 'Entrenando',
+      value: summary.trainingNow || 0,
+      sub: liveWorkouts.length === 1
+        ? (liveWorkouts[0].routineName || 'En vivo')
+        : (summary.trainingNow > 0 ? 'En vivo' : 'Nadie ahora'),
+      hint: 'Usuarios con un entrenamiento activo abierto en este preciso instante; desaparece al instante al terminar o cancelar.',
+      icon: Dumbbell,
+      tone: summary.trainingNow > 0 ? 'text-orange-500' : 'text-text-primary',
+      iconCls: 'bg-orange-500/15 text-orange-500',
+      liveDot: (summary.trainingNow || 0) > 0,
+      liveDotCls: 'bg-orange-400',
     },
     {
       id: 'weekly',
@@ -145,36 +167,36 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
     {
       color: '#0ea5e9',
       title: 'Activos (Azul)',
-      description: 'Usuarios únicos que abrieron sesión, entrenaron o registraron actividad en esa semana o día.',
+      description: 'Usuarios únicos (nuevos o veteranos ya registrados) que entraron, usaron sesión o entrenaron esa semana o día.',
     },
     {
       color: '#22c55e',
       title: 'Registros (Verde)',
-      description: 'Nuevas cuentas registradas durante ese tramo temporal.',
+      description: 'Solo cuentas completamente nuevas creadas durante esa semana o día.',
     },
     {
       color: '#8b5cf6',
       title: 'Tiempo app (Morado)',
-      description: 'Suma de minutos de uso activo en sesiones + duración real de entrenamientos.',
+      description: 'Minutos de uso activo en sesiones + duración real de entrenamientos guardados.',
     },
     {
       color: '#f59e0b',
       title: 'Entrenos (Ámbar)',
-      description: 'Número de entrenamientos completados y guardados por los usuarios.',
+      description: 'Número de entrenamientos completados y guardados en ese periodo.',
     },
   ];
 
   return (
     <div className="space-y-4 mb-5 w-full min-w-0 max-w-full">
       {/* KPI Strip en una sola línea (scroll horizontal fluido en móvil, grid en escritorio) */}
-      <div className="w-full min-w-0 max-w-full flex flex-nowrap items-stretch gap-2.5 overflow-x-auto no-scrollbar py-1 px-0.5 sm:grid sm:grid-cols-3 lg:grid-cols-5 sm:overflow-visible sm:p-0">
-        {kpiCards.map(({ id, label, value, sub, hint, icon: Icon, tone, iconCls, liveDot }) => (
+      <div className="w-full min-w-0 max-w-full flex flex-nowrap items-stretch gap-2.5 overflow-x-auto no-scrollbar py-1 px-0.5 sm:grid sm:grid-cols-3 lg:grid-cols-6 sm:overflow-visible sm:p-0">
+        {kpiCards.map(({ id, label, value, sub, hint, icon: Icon, tone, iconCls, liveDot, liveDotCls }) => (
           <button
             key={id}
             type="button"
             onClick={() => setShowGuide(true)}
             title={hint}
-            className="min-w-[138px] sm:min-w-0 shrink-0 sm:shrink rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 ring-1 ring-inset ring-black/5 dark:ring-white/10 px-3.5 py-3 flex flex-col justify-between gap-1.5 text-left transition-colors cursor-pointer"
+            className="min-w-[136px] sm:min-w-0 shrink-0 sm:shrink rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 ring-1 ring-inset ring-black/5 dark:ring-white/10 px-3 py-3 flex flex-col justify-between gap-1.5 text-left transition-colors cursor-pointer"
           >
             <div className="flex items-center justify-between gap-2 w-full">
               <span className="text-[10px] font-black uppercase tracking-wider text-text-muted whitespace-nowrap">
@@ -182,13 +204,13 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
               </span>
               <span className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 relative ${iconCls}`}>
                 {React.createElement(Icon, { size: 13 })}
-                {liveDot && summary.onlineNow > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                {liveDot && (
+                  <span className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full ${liveDotCls || 'bg-emerald-400'} animate-ping`} />
                 )}
               </span>
             </div>
             <div className="flex items-baseline justify-between gap-2 whitespace-nowrap w-full">
-              <span className={`text-xl sm:text-2xl font-black tabular-nums leading-none ${tone}`}>
+              <span className={`text-xl font-black tabular-nums leading-none ${tone}`}>
                 {value}
               </span>
               <span className="text-[10px] font-bold text-text-secondary truncate">
@@ -255,12 +277,12 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
                 <span className="text-xs font-extrabold text-text-primary truncate">
                   Volumen de usuarios ({timeframe === 'weekly' ? 'semanal' : 'diario'})
                 </span>
-                <span className="text-[10px] font-bold text-text-muted shrink-0">Activos vs Registros</span>
+                <span className="text-[10px] font-bold text-text-muted shrink-0">Uso vs Altas</span>
               </div>
               <div className="flex items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap text-[10px] text-text-secondary mb-2">
                 <span className="inline-flex items-center gap-1 shrink-0">
                   <span className="w-2 h-2 rounded-full bg-[#0ea5e9]" />
-                  <strong>Activos:</strong> usuarios únicos
+                  <strong>Activos:</strong> usuarios únicos (nuevos + veteranos)
                 </span>
                 <span className="inline-flex items-center gap-1 shrink-0">
                   <span className="w-2 h-2 rounded-full bg-[#22c55e]" />
@@ -285,8 +307,8 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
                     />
                     <Tooltip content={<AnalyticsTooltip />} />
                     <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 700 }} />
-                    <Bar dataKey="activeUsers" name="Activos" fill="#0ea5e9" radius={[5, 5, 0, 0]} maxBarSize={22} />
-                    <Bar dataKey="newUsers" name="Registros" fill="#22c55e" radius={[5, 5, 0, 0]} maxBarSize={22} />
+                    <Bar dataKey="activeUsers" name="Activos (quien la usó)" fill="#0ea5e9" radius={[5, 5, 0, 0]} maxBarSize={22} />
+                    <Bar dataKey="newUsers" name="Registros (nuevos)" fill="#22c55e" radius={[5, 5, 0, 0]} maxBarSize={22} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -309,7 +331,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
                 </span>
                 <span className="inline-flex items-center gap-1 shrink-0">
                   <span className="w-2 h-2 rounded-full bg-[#f59e0b]" />
-                  <strong>Entrenos:</strong> sesiones completadas
+                  <strong>Entrenos:</strong> sesiones guardadas
                 </span>
               </div>
               <div className="w-full h-[180px]">
@@ -401,7 +423,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
                     Qué significa cada métrica y color
                   </h3>
                   <p className="text-[11px] text-text-secondary truncate">
-                    Referencia rápida de tarjetas, gráficas y plataformas
+                    Referencia rápida de tarjetas, reloj y gráficas
                   </p>
                 </div>
               </div>
@@ -437,7 +459,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
 
               <div>
                 <h4 className="text-[11px] font-black uppercase tracking-wider text-text-muted mb-2">
-                  Colores de las gráficas
+                  Colores de las gráficas (Activos vs Registros)
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {chartLegendGuide.map((item) => (
@@ -456,12 +478,12 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
               </div>
 
               <div className="p-3 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-inset ring-black/5 dark:ring-white/10 flex items-start gap-2.5">
-                <span className="w-7 h-7 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
-                  <Smartphone size={14} />
+                <span className="w-7 h-7 rounded-xl bg-violet-500/15 text-violet-500 flex items-center justify-center shrink-0">
+                  <Clock size={14} />
                 </span>
                 <div className="text-[11px] text-text-secondary leading-snug">
-                  <strong className="text-text-primary block mb-0.5">Plataformas y ficha individual</strong>
-                  Cada chip inferior indica usuarios únicos (<strong className="text-text-primary">Xu</strong>) y minutos acumulados por plataforma. En cada usuario de la lista, el badge <strong className="text-violet-500">⏱ Xm</strong> muestra su tiempo total en sesiones + entrenamientos.
+                  <strong className="text-text-primary block mb-0.5">Reloj ⏱ en cada usuario y Plataformas</strong>
+                  En cada fila del directorio, el badge morado <strong className="text-violet-500">⏱ Xm / Xh</strong> muestra el <strong className="text-text-primary">tiempo total en la app</strong> de ese usuario (minutos activos en sesiones + duración de sus entrenamientos guardados). En plataformas, <strong className="text-text-primary">Xu</strong> son usuarios distintos y al lado el tiempo acumulado en esa plataforma.
                 </div>
               </div>
             </div>

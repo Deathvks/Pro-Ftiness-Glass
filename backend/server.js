@@ -51,7 +51,7 @@ import { seedInitialNewsIfEmpty, getSitemapNews, getRSSNews, serveDynamicNewsHtm
 import { scheduleNewsPrerender } from './services/newsPrerenderService.js';
 import { checkBlacklist, sniffingDetector } from './middleware/securityMonitor.js';
 import { startCronJobs } from './services/cronService.js';
-import { setIO } from './services/socketBus.js';
+import { setIO, setLiveWorkoutState, clearSocketLiveWorkouts } from './services/socketBus.js';
 import { publicApiOrigin } from './config/mailContacts.js';
 
 const app = express();
@@ -159,7 +159,14 @@ io.on('connection', (socket) => {
     socket.join('admin');
   }
 
-  socket.on('disconnect', () => {});
+  socket.on('workout_live_status', (payload) => {
+    if (!userId) return;
+    setLiveWorkoutState(userId, socket.id, payload || {});
+  });
+
+  socket.on('disconnect', () => {
+    clearSocketLiveWorkouts(socket.id);
+  });
 });
 
 app.set('io', io);

@@ -1,7 +1,7 @@
 /* frontend/src/pages/AdminPanel.jsx */
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
-  ChevronLeft, Edit, Trash2, Plus, CheckCircle, XCircle, Check, Camera, Eye,
+  ChevronLeft, Edit, Trash2, Plus, CheckCircle, XCircle, Check, Camera, Eye, Dumbbell,
   Users, CheckSquare, Smartphone, Monitor, Globe, ZoomIn, X, ChevronRight, Calendar, Search, Sparkles, Sun, Droplets, Snowflake, RefreshCw,
   BellRing, Mail, Lock, Tag, Copy, AlertTriangle, ChevronDown, ChevronUp, WifiOff, Layers, Palette, MessageSquare, Clock, Ban, Send, Info
 } from 'lucide-react';
@@ -1116,7 +1116,26 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         fetchUserAnalytics(false);
       }, 600);
     };
+    const onLiveWorkouts = (evt) => {
+      const snapshot = evt?.detail;
+      if (!snapshot || !Array.isArray(snapshot.users)) return;
+      const activeMap = new Map(snapshot.users.map((entry) => [Number(entry.userId), entry]));
+      setUserAnalytics((prev) => prev ? {
+        ...prev,
+        summary: { ...prev.summary, trainingNow: Number(snapshot.count ?? snapshot.users.length) || 0 },
+        liveWorkouts: snapshot.users,
+      } : prev);
+      setUsers((prev) => prev.map((u) => {
+        const match = activeMap.get(Number(u.id));
+        return {
+          ...u,
+          isTrainingNow: Boolean(match),
+          activeWorkoutName: match?.routineName || null,
+        };
+      }));
+    };
     window.addEventListener('admin-users-updated', onUsersUpdated);
+    window.addEventListener('admin-live-workouts', onLiveWorkouts);
     const interval = setInterval(() => {
       fetchUsers(false);
       fetchUserAnalytics(false);
@@ -1125,6 +1144,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
       clearTimeout(debounceTimer);
       clearInterval(interval);
       window.removeEventListener('admin-users-updated', onUsersUpdated);
+      window.removeEventListener('admin-live-workouts', onLiveWorkouts);
     };
   }, [activeTab, fetchUsers, fetchUserAnalytics]);
 
@@ -2404,14 +2424,28 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                             </div>
                           </td>
 
-                          {/* 3. Actividad (Estado + Registro + Tiempo en App + Progreso Embudo) */}
+                          {/* 3. Actividad (Estado + Entrenando + Registro + Tiempo en App + Progreso Embudo) */}
                           <td className="py-3.5 px-2.5 align-middle">
                             <div className="flex flex-col items-start gap-1">
-                              <StatusIndicator lastSeen={user.lastSeen} />
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <StatusIndicator lastSeen={user.lastSeen} />
+                                {user.isTrainingNow && (
+                                  <span
+                                    title={user.activeWorkoutName ? `Entrenando: ${user.activeWorkoutName}` : 'Entrenando ahora'}
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-300 ring-1 ring-inset ring-orange-500/30 text-[9px] font-black uppercase tracking-wider"
+                                  >
+                                    <Dumbbell size={9} className="animate-pulse shrink-0" />
+                                    <span>Entrenando</span>
+                                  </span>
+                                )}
+                              </div>
                               <div className="flex items-center gap-2 whitespace-nowrap text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                                 <span>Reg: {formatDateSafe(getUserDate(user))}</span>
                                 {Number(user.appMinutes || 0) > 0 && (
-                                  <span className="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-600 dark:text-violet-300 font-black">
+                                  <span
+                                    title="Tiempo acumulado en la app (sesiones activas + entrenamientos guardados)"
+                                    className="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-600 dark:text-violet-300 font-black"
+                                  >
                                     ⏱ {Number(user.appMinutes) >= 60 ? `${Math.floor(user.appMinutes / 60)}h ${user.appMinutes % 60}m` : `${user.appMinutes}m`}
                                   </span>
                                 )}
@@ -2692,14 +2726,28 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                           <div className="flex flex-col gap-1">
                              <div className="flex items-center gap-1.5 whitespace-nowrap">
                                <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Reg: {formatDateSafe(getUserDate(user))}</span>
-                               {Number(user.appMinutes || 0) > 0 && (
-                                 <span className="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-600 dark:text-violet-300 text-[9px] font-black">
-                                   ⏱ {Number(user.appMinutes) >= 60 ? `${Math.floor(user.appMinutes / 60)}h ${user.appMinutes % 60}m` : `${user.appMinutes}m`}
-                                 </span>
-                               )}
-                             </div>
-                             <StatusIndicator lastSeen={user.lastSeen} />
-                          </div>
+                                {Number(user.appMinutes || 0) > 0 && (
+                                  <span
+                                    title="Tiempo acumulado en la app (sesiones activas + entrenamientos guardados)"
+                                    className="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-600 dark:text-violet-300 text-[9px] font-black"
+                                  >
+                                    ⏱ {Number(user.appMinutes) >= 60 ? `${Math.floor(user.appMinutes / 60)}h ${user.appMinutes % 60}m` : `${user.appMinutes}m`}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <StatusIndicator lastSeen={user.lastSeen} />
+                                {user.isTrainingNow && (
+                                  <span
+                                    title={user.activeWorkoutName ? `Entrenando: ${user.activeWorkoutName}` : 'Entrenando ahora'}
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-300 ring-1 ring-inset ring-orange-500/30 text-[9px] font-black uppercase tracking-wider"
+                                  >
+                                    <Dumbbell size={9} className="animate-pulse shrink-0" />
+                                    <span>Entrenando</span>
+                                  </span>
+                                )}
+                              </div>
+                           </div>
                           
                           <div className="flex justify-center items-center gap-1.5 mt-1 sm:mt-0">
                             <span className="text-sm font-black text-text-primary bg-black/5 dark:bg-white/10 w-8 h-8 rounded-full flex items-center justify-center ring-1 ring-black/5 dark:ring-white/15">{user.referralCount || 0}</span>

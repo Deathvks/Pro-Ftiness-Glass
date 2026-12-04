@@ -1,8 +1,8 @@
 {
-  "version": "7.19.32",
-  "releaseNotes": "Actualización v7.19.32: Leyenda interactiva y descripciones inline con colores e iconos en gráficas y métricas del Panel Admin (Web, Capacitor y Nativo).",
+  "version": "7.19.33",
+  "releaseNotes": "Actualización v7.19.33: Indicador Entrenando en vivo en tiempo real al iniciar/terminar rutina y explicaciones detalladas del reloj y Activos vs Registros.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.32)",
+    "title": "Novedades Pro Fitness Glass (v7.19.33)",
     "subtitle": "Panel de administración en tiempo real, métricas semanales de uso y alertas push de seguridad mejoradas.",
     "features": [
       {
