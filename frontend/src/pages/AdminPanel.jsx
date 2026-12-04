@@ -1655,7 +1655,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
   }, [users]);
 
   return (
-    <div id="tutorial-admin-panel" className="w-full max-w-6xl xl:max-w-7xl mx-auto px-4 py-2 md:p-6 lg:p-8 animate-[fade-in_0.5s_ease-out]">
+    <div id="tutorial-admin-panel" className="w-full min-w-0 max-w-6xl xl:max-w-7xl mx-auto px-4 py-2 md:p-6 lg:p-8 animate-[fade-in_0.5s_ease-out]">
       {showSystemControls && <div className="flex items-center justify-end gap-2 mb-6 sm:mb-8 md:justify-between md:gap-6">
         <div className="hidden items-center gap-4 md:flex">
           <button 
@@ -1725,7 +1725,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         </nav>
       )}
 
-      {activeTab && <GlassCard className="glass p-3.5 sm:p-6 md:p-8 shadow-xl border-none ring-1 ring-black/5 dark:ring-white/10 rounded-2xl sm:rounded-[32px]">
+      {activeTab && <GlassCard className="glass w-full min-w-0 max-w-full p-3.5 sm:p-6 md:p-8 shadow-xl border-none ring-1 ring-inset ring-black/5 dark:ring-white/10 rounded-2xl sm:rounded-[32px]">
         {activeTab === 'users' ? (
           /* --- CONTENIDO PESTAÑA USUARIOS --- */
           <>
@@ -1733,8 +1733,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
             <AdminUsersAnalytics analytics={userAnalytics} isLoading={loadingAnalytics} usersFallback={users} />
 
             {/* Temas desbloqueables en una sola línea responsive */}
-            <div className="flex flex-nowrap items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1 mb-5 lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0">
-              <div className="min-w-[130px] lg:min-w-0 shrink-0 lg:shrink bg-black/5 dark:bg-white/5 rounded-2xl px-3.5 py-2.5 ring-1 ring-black/5 dark:ring-white/10 flex items-center justify-between gap-2">
+            <div className="w-full min-w-0 max-w-full flex flex-nowrap items-stretch gap-2.5 overflow-x-auto no-scrollbar py-1 px-0.5 mb-4 lg:grid lg:grid-cols-5 lg:overflow-visible lg:p-0">
+              <div className="min-w-[130px] lg:min-w-0 shrink-0 lg:shrink bg-black/5 dark:bg-white/5 rounded-2xl px-3.5 py-2.5 ring-1 ring-inset ring-black/5 dark:ring-white/10 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Users size={15} className="text-text-secondary shrink-0" />
                   <span className="text-[11px] font-extrabold text-text-secondary uppercase tracking-wider truncate">Total</span>
@@ -1746,8 +1746,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                 onClick={() => setChristmasFilter(prev => prev === 'HAS_CHRISTMAS' ? 'ALL' : 'HAS_CHRISTMAS')}
                 className={`min-w-[155px] lg:min-w-0 shrink-0 lg:shrink text-left rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 transition-all cursor-pointer ${
                   christmasFilter !== 'ALL'
-                    ? 'bg-[#e11d48]/15 ring-2 ring-[#e11d48]/60 shadow-sm'
-                    : 'bg-[#e11d48]/5 ring-1 ring-[#e11d48]/20 hover:ring-[#e11d48]/45'
+                    ? 'bg-[#e11d48]/15 ring-2 ring-inset ring-[#e11d48]/70 shadow-sm'
+                    : 'bg-[#e11d48]/5 ring-1 ring-inset ring-[#e11d48]/20 hover:ring-[#e11d48]/45'
                 }`}
                 title="Pulsa para filtrar quién tiene el tema de Navidad"
               >
@@ -1759,21 +1759,21 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                 </div>
                 <span className="text-lg font-black text-[#e11d48] tabular-nums shrink-0">{christmasUsersCount}</span>
               </button>
-              <div className="min-w-[130px] lg:min-w-0 shrink-0 lg:shrink bg-[#a855f7]/5 rounded-2xl px-3.5 py-2.5 ring-1 ring-[#a855f7]/20 flex items-center justify-between gap-2">
+              <div className="min-w-[130px] lg:min-w-0 shrink-0 lg:shrink bg-[#a855f7]/5 rounded-2xl px-3.5 py-2.5 ring-1 ring-inset ring-[#a855f7]/20 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Sparkles size={15} className="text-[#a855f7] shrink-0" />
                   <span className="text-[11px] font-extrabold text-[#a855f7] uppercase tracking-wider truncate">Galaxia</span>
                 </div>
                 <span className="text-lg font-black text-[#a855f7] tabular-nums shrink-0">{galaxyUsersCount}</span>
               </div>
-              <div className="min-w-[130px] lg:min-w-0 shrink-0 lg:shrink bg-[#f59e0b]/5 rounded-2xl px-3.5 py-2.5 ring-1 ring-[#f59e0b]/20 flex items-center justify-between gap-2">
+              <div className="min-w-[130px] lg:min-w-0 shrink-0 lg:shrink bg-[#f59e0b]/5 rounded-2xl px-3.5 py-2.5 ring-1 ring-inset ring-[#f59e0b]/20 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Sun size={15} className="text-[#f59e0b] shrink-0" />
                   <span className="text-[11px] font-extrabold text-[#f59e0b] uppercase tracking-wider truncate">Desierto</span>
                 </div>
                 <span className="text-lg font-black text-[#f59e0b] tabular-nums shrink-0">{desertUsersCount}</span>
               </div>
-              <div className="min-w-[130px] lg:min-w-0 shrink-0 lg:shrink bg-[#0ea5e9]/5 rounded-2xl px-3.5 py-2.5 ring-1 ring-[#0ea5e9]/20 flex items-center justify-between gap-2">
+              <div className="min-w-[130px] lg:min-w-0 shrink-0 lg:shrink bg-[#0ea5e9]/5 rounded-2xl px-3.5 py-2.5 ring-1 ring-inset ring-[#0ea5e9]/20 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Droplets size={15} className="text-[#0ea5e9] shrink-0" />
                   <span className="text-[11px] font-extrabold text-[#0ea5e9] uppercase tracking-wider truncate">Océano</span>
@@ -1833,10 +1833,10 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                       key={step.id}
                       type="button"
                       onClick={() => setFunnelStageFilter(prev => (prev === step.id ? 'ALL' : step.id))}
-                      className={`text-left p-4 rounded-2xl transition-all flex flex-col justify-between gap-3 cursor-pointer ring-1 ${
+                      className={`text-left p-4 rounded-2xl transition-all flex flex-col justify-between gap-3 cursor-pointer ring-inset ${
                         isSelected
                           ? 'bg-accent/15 ring-2 ring-accent shadow-md'
-                          : 'bg-bg-primary/80 hover:bg-bg-primary ring-black/5 dark:ring-white/10'
+                          : 'bg-bg-primary/80 hover:bg-bg-primary ring-1 ring-black/5 dark:ring-white/10'
                       }`}
                     >
                       <div className="space-y-1 w-full">
@@ -1946,7 +1946,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                   onClick={() => setConsentFilter(prev => prev === 'ANY_VOLUNTARY' ? 'ALL' : 'ANY_VOLUNTARY')}
                   className={`text-left p-3.5 rounded-2xl transition-all border cursor-pointer ${
                     consentFilter === 'ANY_VOLUNTARY'
-                      ? 'bg-emerald-500/10 border-emerald-500/50 ring-2 ring-emerald-500/25 shadow-md'
+                      ? 'bg-emerald-500/10 border-emerald-500/60 ring-2 ring-inset ring-emerald-500/25 shadow-md'
                       : 'bg-bg-primary/60 border-black/5 dark:border-white/10 hover:border-accent/40'
                   }`}
                 >
@@ -1965,7 +1965,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                   onClick={() => setConsentFilter(prev => prev === 'VOLUNTARY_PUSH' ? 'ALL' : 'VOLUNTARY_PUSH')}
                   className={`text-left p-3.5 rounded-2xl transition-all border cursor-pointer ${
                     consentFilter === 'VOLUNTARY_PUSH'
-                      ? 'bg-accent/10 border-accent/50 ring-2 ring-accent/25 shadow-md'
+                      ? 'bg-accent/10 border-accent/60 ring-2 ring-inset ring-accent/25 shadow-md'
                       : 'bg-bg-primary/60 border-black/5 dark:border-white/10 hover:border-accent/40'
                   }`}
                 >
@@ -1986,7 +1986,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                   onClick={() => setConsentFilter(prev => prev === 'VOLUNTARY_EMAIL' ? 'ALL' : 'VOLUNTARY_EMAIL')}
                   className={`text-left p-3.5 rounded-2xl transition-all border cursor-pointer ${
                     consentFilter === 'VOLUNTARY_EMAIL'
-                      ? 'bg-sky-500/10 border-sky-500/50 ring-2 ring-sky-500/25 shadow-md'
+                      ? 'bg-sky-500/10 border-sky-500/60 ring-2 ring-inset ring-sky-500/25 shadow-md'
                       : 'bg-bg-primary/60 border-black/5 dark:border-white/10 hover:border-accent/40'
                   }`}
                 >
@@ -2007,7 +2007,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                   onClick={() => setConsentFilter(prev => prev === 'ONLY_MANDATORY' ? 'ALL' : 'ONLY_MANDATORY')}
                   className={`text-left p-3.5 rounded-2xl transition-all border cursor-pointer ${
                     consentFilter === 'ONLY_MANDATORY'
-                      ? 'bg-amber-500/10 border-amber-500/50 ring-2 ring-amber-500/25 shadow-md'
+                      ? 'bg-amber-500/10 border-amber-500/60 ring-2 ring-inset ring-amber-500/25 shadow-md'
                       : 'bg-bg-primary/60 border-black/5 dark:border-white/10 hover:border-accent/40'
                   }`}
                 >
@@ -2061,7 +2061,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                   onClick={() => setVersionFilter(prev => prev === 'BETA' ? 'ALL' : 'BETA')}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all border cursor-pointer ${
                     versionFilter === 'BETA'
-                      ? 'bg-amber-500/20 border-amber-500/60 text-amber-500 ring-2 ring-amber-500/20'
+                      ? 'bg-amber-500/20 border-amber-500/60 text-amber-500 ring-2 ring-inset ring-amber-500/20'
                       : 'bg-bg-primary/60 border-black/5 dark:border-white/10 text-text-primary hover:border-amber-500/40'
                   }`}
                 >
@@ -2081,7 +2081,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                       onClick={() => setVersionFilter(prev => prev === filterKey ? 'ALL' : filterKey)}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
                         active
-                          ? 'bg-accent/15 border-accent/60 text-accent ring-2 ring-accent/20'
+                          ? 'bg-accent/15 border-accent/60 text-accent ring-2 ring-inset ring-accent/20'
                           : 'bg-bg-primary/60 border-black/5 dark:border-white/10 text-text-secondary hover:text-text-primary hover:border-accent/40'
                       }`}
                     >

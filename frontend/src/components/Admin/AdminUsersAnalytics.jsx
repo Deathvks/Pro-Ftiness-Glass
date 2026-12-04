@@ -132,13 +132,13 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
   ];
 
   return (
-    <div className="space-y-4 mb-5">
+    <div className="space-y-4 mb-5 w-full min-w-0 max-w-full">
       {/* KPI Strip en una sola línea (scroll horizontal fluido en móvil, grid en escritorio) */}
-      <div className="flex flex-nowrap items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1 sm:grid sm:grid-cols-3 lg:grid-cols-5 sm:overflow-visible sm:pb-0">
+      <div className="w-full min-w-0 max-w-full flex flex-nowrap items-stretch gap-2.5 overflow-x-auto no-scrollbar py-1 px-0.5 sm:grid sm:grid-cols-3 lg:grid-cols-5 sm:overflow-visible sm:p-0">
         {kpiCards.map(({ id, label, value, sub, icon: Icon, tone, iconCls, liveDot }) => (
           <div
             key={id}
-            className="min-w-[138px] sm:min-w-0 shrink-0 sm:shrink rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 px-3.5 py-3 flex flex-col justify-between gap-1.5"
+            className="min-w-[138px] sm:min-w-0 shrink-0 sm:shrink rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-inset ring-black/5 dark:ring-white/10 px-3.5 py-3 flex flex-col justify-between gap-1.5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-black uppercase tracking-wider text-text-muted whitespace-nowrap">
@@ -294,7 +294,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
 
         {/* Desglose de plataformas en una línea */}
         {platforms.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-black/5 dark:border-white/10 flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap">
+          <div className="w-full min-w-0 mt-3 pt-3 border-t border-black/5 dark:border-white/10 flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap py-0.5">
             <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-text-muted shrink-0 whitespace-nowrap">
               <Globe size={12} />
               Plataformas:
@@ -302,7 +302,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
             {platforms.map((item) => (
               <div
                 key={item.platform}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-bg-primary/70 ring-1 ring-black/5 dark:ring-white/10 text-[11px] font-bold text-text-primary shrink-0 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-bg-primary/70 ring-1 ring-inset ring-black/5 dark:ring-white/10 text-[11px] font-bold text-text-primary shrink-0 whitespace-nowrap"
               >
                 <Smartphone size={11} className="text-accent shrink-0" />
                 <span>{item.label}</span>

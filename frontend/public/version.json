@@ -1,8 +1,8 @@
 {
-  "version": "7.19.30",
-  "releaseNotes": "Actualización v7.19.30: Panel Admin en tiempo real sin recargar, gráficas de volumen semanal y tiempo en la app, diseño móvil optimizado en una línea y notificaciones push de seguridad activas.",
+  "version": "7.19.31",
+  "releaseNotes": "Actualización v7.19.31: Ajuste visual de bordes internos (ring-inset) y anchura en selección de tarjetas del Panel Admin.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.30)",
+    "title": "Novedades Pro Fitness Glass (v7.19.31)",
     "subtitle": "Panel de administración en tiempo real, métricas semanales de uso y alertas push de seguridad mejoradas.",
     "features": [
       {
