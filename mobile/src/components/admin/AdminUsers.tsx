@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Line, Rect } from 'react-native-svg';
 import * as ImagePicker from 'expo-image-picker';
-import { Activity, Bell, Camera, Check, ChevronDown, ChevronUp, Clock, Droplets, Globe, Layers, Lock, Mail, Pencil, Plus, RefreshCw, Smartphone, Snowflake, Sparkles, Sun, Trash2, TrendingUp, Users, X } from 'lucide-react-native';
+import { Activity, Bell, Camera, Check, ChevronDown, ChevronUp, Clock, Droplets, Globe, HelpCircle, Layers, Lock, Mail, Pencil, Plus, RefreshCw, Smartphone, Snowflake, Sparkles, Sun, Trash2, TrendingUp, Users, X } from 'lucide-react-native';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { adminWrite, createUser, deleteUser, getAllUsers, getUserAnalytics, updateUser } from '@/services/adminService';
 import useAppStore from '@/store/useAppStore';
@@ -125,6 +125,7 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
   const [showThemes, setShowThemes] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
   const [showPlatforms, setShowPlatforms] = useState(false);
+  const [showAnalyticsGuide, setShowAnalyticsGuide] = useState(false);
   const [editor, setEditor] = useState<{ user?: AdminUser; photo?: boolean } | null>(null);
   const [detailTarget, setDetailTarget] = useState<{ user: AdminUser; tab: UserDetailTabId } | null>(null);
   const { busy, run } = useAdminAction();
@@ -258,7 +259,7 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
 
   return (
     <>
-      {/* KPIs en una línea horizontal scrolleable */}
+      {/* KPIs en una línea horizontal scrolleable (pulsa para abrir leyenda) */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={userCardStyles.kpiStrip}>
         {[
           { label: 'Registrados', value: String(summary.totalUsers), sub: `${summary.verificationRate}% verif.`, icon: Users, color: colors.tint },
@@ -267,7 +268,12 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
           { label: 'Tiempo app', value: formatDurationShort(summary.totalAppMinutes), sub: `Med ${formatDurationShort(summary.avgAppMinutesPerActiveUser)}`, icon: Clock, color: '#8b5cf6' },
           { label: 'Sesiones', value: String(summary.activeSessions), sub: `Entr ${formatDurationShort(summary.totalWorkoutMinutes)}`, icon: Layers, color: '#f59e0b' },
         ].map(({ label, value, sub, icon: KpiIcon, color }) => (
-          <View key={label} style={[userCardStyles.kpiCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Pressable
+            key={label}
+            accessibilityRole="button"
+            onPress={() => setShowAnalyticsGuide(true)}
+            style={({ pressed }) => [userCardStyles.kpiCard, { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.72 : 1 }]}
+          >
             <View style={userCardStyles.kpiTop}>
               <Text numberOfLines={1} style={[userCardStyles.kpiLabel, { color: colors.textSecondary }]}>{label}</Text>
               <View style={[userCardStyles.kpiIcon, { backgroundColor: color + '22' }]}>
@@ -278,7 +284,7 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
               <Text numberOfLines={1} style={[userCardStyles.kpiVal, { color: colors.text }]}>{value}</Text>
               <Text numberOfLines={1} style={[userCardStyles.kpiSub, { color: colors.textSecondary }]}>{sub}</Text>
             </View>
-          </View>
+          </Pressable>
         ))}
       </ScrollView>
 
@@ -289,8 +295,21 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
             <AdminText strong numberOfLines={1}>Volumen y tiempo en la app</AdminText>
             <AdminText secondary numberOfLines={1}>{timeframe === 'weekly' ? 'Últimas 8 semanas · En vivo' : 'Últimos 14 días · En vivo'}</AdminText>
           </View>
-          <AdminSegments options={[['weekly', 'Semanal'], ['daily', 'Diario']]} value={timeframe} onChange={v => { setTimeframe(v); setChartSelectedIdx(null); }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <AdminSegments options={[['weekly', 'Semanal'], ['daily', 'Diario']]} value={timeframe} onChange={v => { setTimeframe(v); setChartSelectedIdx(null); }} />
+            <AdminIconButton icon={HelpCircle} label="Qué significan las métricas y colores" onPress={() => setShowAnalyticsGuide(true)} />
+          </View>
         </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={userCardStyles.oneLineRow}>
+          <View style={userCardStyles.legendDotRow}>
+            <View style={[userCardStyles.colorDot, { backgroundColor: '#0ea5e9' }]} />
+            <AdminText secondary>Activos: usuarios únicos</AdminText>
+          </View>
+          <View style={userCardStyles.legendDotRow}>
+            <View style={[userCardStyles.colorDot, { backgroundColor: '#8b5cf6' }]} />
+            <AdminText secondary>Tiempo app: sesión + entreno</AdminText>
+          </View>
+        </ScrollView>
         {seriesData.length > 0 ? (
           <>
             <Svg width="100%" height={118} viewBox="0 0 320 118" accessibilityLabel="Gráfico de volumen de usuarios y tiempo en la app">
@@ -566,6 +585,44 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
         />
       )}
       {editor && <UserEditor user={editor.user} photoOnly={editor.photo} onClose={() => { setEditor(null); if (editor.photo) reload(); }} onSave={() => { setEditor(null); reload(); }} />}
+      {showAnalyticsGuide && (
+        <AdminEditor title="Qué significa cada dato y color" onClose={() => setShowAnalyticsGuide(false)}>
+          <AdminText strong>Tarjetas superiores (iconos)</AdminText>
+          {[
+            { label: 'Registrados', desc: 'Cuentas totales creadas y % con correo/OAuth verificado.', icon: Users, color: colors.tint },
+            { label: 'En línea', desc: 'Usuarios activos en los últimos 5 min; 24h indica activos hoy.', icon: Activity, color: '#22c55e' },
+            { label: 'Activos 7d', desc: 'Usuarios distintos activos en 7 días y 30 días.', icon: TrendingUp, color: '#0ea5e9' },
+            { label: 'Tiempo app', desc: 'Minutos acumulados en sesiones + entrenos; Med es la media por usuario activo.', icon: Clock, color: '#8b5cf6' },
+            { label: 'Sesiones', desc: 'Sesiones activas últimos 30d; Entr es el tiempo total de entrenamientos.', icon: Layers, color: '#f59e0b' },
+          ].map(({ label, desc, icon: GuideIcon, color }) => (
+            <View key={label} style={userCardStyles.guideRow}>
+              <View style={[userCardStyles.kpiIcon, { backgroundColor: color + '22', marginTop: 2 }]}>
+                <GuideIcon size={13} color={color} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <AdminText strong>{label}</AdminText>
+                <AdminText secondary>{desc}</AdminText>
+              </View>
+            </View>
+          ))}
+          <AdminText strong>Colores de barras y chips</AdminText>
+          {[
+            { label: 'Azul · Activos', desc: 'Usuarios únicos con sesión, entreno o visita ese periodo.', color: '#0ea5e9' },
+            { label: 'Morado · Tiempo app', desc: 'Minutos en sesiones activas más duración de entrenos.', color: '#8b5cf6' },
+            { label: 'Verde · Registros', desc: 'Cuentas nuevas creadas en esa semana o día.', color: '#22c55e' },
+            { label: 'Ámbar · Entrenos', desc: 'Sesiones de entrenamiento completadas.', color: '#f59e0b' },
+          ].map(item => (
+            <View key={item.label} style={userCardStyles.guideRow}>
+              <View style={[userCardStyles.colorDot, { backgroundColor: item.color, marginTop: 5 }]} />
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <AdminText strong>{item.label}</AdminText>
+                <AdminText secondary>{item.desc}</AdminText>
+              </View>
+            </View>
+          ))}
+          <AdminButton label="Cerrar" variant="primary" onPress={() => setShowAnalyticsGuide(false)} />
+        </AdminEditor>
+      )}
     </>
   );
 }
@@ -730,6 +787,9 @@ const userCardStyles = StyleSheet.create({
   kpiSub: { fontSize: 10, fontWeight: '700', flexShrink: 1 },
   oneLineRow: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 6 },
   accordionLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
+  legendDotRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  colorDot: { width: 9, height: 9, borderRadius: 5 },
+  guideRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
 });
 
 function UserEditor({ user, photoOnly, onClose, onSave }: { user?: AdminUser; photoOnly?: boolean; onClose: () => void; onSave: () => void }) {

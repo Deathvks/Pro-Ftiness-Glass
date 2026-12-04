@@ -1,8 +1,8 @@
 {
-  "version": "7.19.31",
-  "releaseNotes": "Actualización v7.19.31: Ajuste visual de bordes internos (ring-inset) y anchura en selección de tarjetas del Panel Admin.",
+  "version": "7.19.32",
+  "releaseNotes": "Actualización v7.19.32: Leyenda interactiva y descripciones inline con colores e iconos en gráficas y métricas del Panel Admin (Web, Capacitor y Nativo).",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.31)",
+    "title": "Novedades Pro Fitness Glass (v7.19.32)",
     "subtitle": "Panel de administración en tiempo real, métricas semanales de uso y alertas push de seguridad mejoradas.",
     "features": [
       {

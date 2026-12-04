@@ -11,7 +11,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Activity, Clock, Globe, Layers, Smartphone, TrendingUp, Users } from 'lucide-react';
+import { Activity, Clock, Globe, HelpCircle, Layers, Smartphone, TrendingUp, Users, X } from 'lucide-react';
+import ModalPortal from '../ModalPortal';
+import useModalLock from '../../hooks/useModalLock';
 
 const formatDurationShort = (minutes) => {
   const mins = Math.max(0, Math.round(Number(minutes) || 0));
@@ -44,6 +46,9 @@ const AnalyticsTooltip = ({ active, payload, label, suffix = '' }) => {
 
 export default function AdminUsersAnalytics({ analytics, isLoading = false, usersFallback = [] }) {
   const [timeframe, setTimeframe] = useState('weekly'); // 'weekly' | 'daily'
+  const [showGuide, setShowGuide] = useState(false);
+
+  useModalLock(showGuide);
 
   const summary = useMemo(() => {
     if (analytics?.summary) return analytics.summary;
@@ -88,6 +93,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
       label: 'Registrados',
       value: summary.totalUsers,
       sub: `${summary.verificationRate}% verif.`,
+      hint: 'Cuentas totales creadas y porcentaje con email verificado.',
       icon: Users,
       tone: 'text-text-primary',
       iconCls: 'bg-accent/15 text-accent',
@@ -97,6 +103,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
       label: 'En línea',
       value: summary.onlineNow,
       sub: `24h: ${summary.active24h}`,
+      hint: 'Actividad en los últimos 5 min. "24h" indica activos en el último día.',
       icon: Activity,
       tone: 'text-emerald-500',
       iconCls: 'bg-emerald-500/15 text-emerald-500',
@@ -107,6 +114,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
       label: 'Activos 7d',
       value: summary.active7d,
       sub: `30d: ${summary.active30d}`,
+      hint: 'Usuarios únicos con actividad en la última semana y en los últimos 30 días.',
       icon: TrendingUp,
       tone: 'text-sky-500',
       iconCls: 'bg-sky-500/15 text-sky-500',
@@ -116,6 +124,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
       label: 'Tiempo app',
       value: formatDurationShort(summary.totalAppMinutes),
       sub: `Med: ${formatDurationShort(summary.avgAppMinutesPerActiveUser)}`,
+      hint: 'Tiempo acumulado en sesiones + entrenos. "Med" es la media por usuario activo (30d).',
       icon: Clock,
       tone: 'text-violet-500',
       iconCls: 'bg-violet-500/15 text-violet-500',
@@ -125,9 +134,33 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
       label: 'Sesiones',
       value: summary.activeSessions,
       sub: `Entr: ${formatDurationShort(summary.totalWorkoutMinutes)}`,
+      hint: 'Sesiones activas en los últimos 30 días. "Entr" es la duración total entrenada.',
       icon: Layers,
       tone: 'text-amber-500',
       iconCls: 'bg-amber-500/15 text-amber-500',
+    },
+  ];
+
+  const chartLegendGuide = [
+    {
+      color: '#0ea5e9',
+      title: 'Activos (Azul)',
+      description: 'Usuarios únicos que abrieron sesión, entrenaron o registraron actividad en esa semana o día.',
+    },
+    {
+      color: '#22c55e',
+      title: 'Registros (Verde)',
+      description: 'Nuevas cuentas registradas durante ese tramo temporal.',
+    },
+    {
+      color: '#8b5cf6',
+      title: 'Tiempo app (Morado)',
+      description: 'Suma de minutos de uso activo en sesiones + duración real de entrenamientos.',
+    },
+    {
+      color: '#f59e0b',
+      title: 'Entrenos (Ámbar)',
+      description: 'Número de entrenamientos completados y guardados por los usuarios.',
     },
   ];
 
@@ -135,12 +168,15 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
     <div className="space-y-4 mb-5 w-full min-w-0 max-w-full">
       {/* KPI Strip en una sola línea (scroll horizontal fluido en móvil, grid en escritorio) */}
       <div className="w-full min-w-0 max-w-full flex flex-nowrap items-stretch gap-2.5 overflow-x-auto no-scrollbar py-1 px-0.5 sm:grid sm:grid-cols-3 lg:grid-cols-5 sm:overflow-visible sm:p-0">
-        {kpiCards.map(({ id, label, value, sub, icon: Icon, tone, iconCls, liveDot }) => (
-          <div
+        {kpiCards.map(({ id, label, value, sub, hint, icon: Icon, tone, iconCls, liveDot }) => (
+          <button
             key={id}
-            className="min-w-[138px] sm:min-w-0 shrink-0 sm:shrink rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-inset ring-black/5 dark:ring-white/10 px-3.5 py-3 flex flex-col justify-between gap-1.5"
+            type="button"
+            onClick={() => setShowGuide(true)}
+            title={hint}
+            className="min-w-[138px] sm:min-w-0 shrink-0 sm:shrink rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 ring-1 ring-inset ring-black/5 dark:ring-white/10 px-3.5 py-3 flex flex-col justify-between gap-1.5 text-left transition-colors cursor-pointer"
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 w-full">
               <span className="text-[10px] font-black uppercase tracking-wider text-text-muted whitespace-nowrap">
                 {label}
               </span>
@@ -151,7 +187,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
                 )}
               </span>
             </div>
-            <div className="flex items-baseline justify-between gap-2 whitespace-nowrap">
+            <div className="flex items-baseline justify-between gap-2 whitespace-nowrap w-full">
               <span className={`text-xl sm:text-2xl font-black tabular-nums leading-none ${tone}`}>
                 {value}
               </span>
@@ -159,39 +195,51 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
                 {sub}
               </span>
             </div>
-          </div>
+          </button>
         ))}
       </div>
 
       {/* Gráficas: Volumen semanal/diario y Tiempo en la app */}
-      <div className="p-4 sm:p-5 bg-black/5 dark:bg-white/5 rounded-[24px] ring-1 ring-black/5 dark:ring-white/10">
-        <div className="flex items-center justify-between gap-3 mb-4 flex-nowrap">
+      <div className="p-4 sm:p-5 bg-black/5 dark:bg-white/5 rounded-[24px] ring-1 ring-inset ring-black/5 dark:ring-white/10">
+        <div className="flex items-center justify-between gap-2 mb-4 flex-nowrap">
           <div className="min-w-0">
             <h3 className="text-sm sm:text-base font-black text-text-primary truncate">
               Volumen y Tiempo en la App
             </h3>
             <p className="text-[11px] text-text-secondary truncate">
-              {timeframe === 'weekly' ? 'Últimas 8 semanas · Actualización en vivo' : 'Últimos 14 días · Actualización en vivo'}
+              {timeframe === 'weekly' ? 'Últimas 8 semanas · En vivo' : 'Últimos 14 días · En vivo'}
             </p>
           </div>
-          <div className="flex items-center gap-1 bg-bg-primary p-1 rounded-xl ring-1 ring-black/5 dark:ring-white/10 shrink-0 whitespace-nowrap">
-            {[
-              { id: 'weekly', label: 'Semanal' },
-              { id: 'daily', label: 'Diario' },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTimeframe(item.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-                  timeframe === item.id
-                    ? 'bg-accent text-accent-contrast shadow-sm'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+          <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+            <div className="flex items-center gap-1 bg-bg-primary p-1 rounded-xl ring-1 ring-inset ring-black/5 dark:ring-white/10">
+              {[
+                { id: 'weekly', label: 'Semanal' },
+                { id: 'daily', label: 'Diario' },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTimeframe(item.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+                    timeframe === item.id
+                      ? 'bg-accent text-accent-contrast shadow-sm'
+                      : 'text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowGuide(true)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-accent/15 text-accent hover:bg-accent/25 ring-1 ring-inset ring-accent/30 text-[11px] font-extrabold transition-all cursor-pointer"
+              title="Qué significa cada dato, color e icono"
+              aria-label="Guía de métricas y colores"
+            >
+              <HelpCircle size={13} />
+              <span className="hidden sm:inline">Leyenda</span>
+            </button>
           </div>
         </div>
 
@@ -202,14 +250,24 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Gráfica 1: Usuarios Activos & Nuevos Registros */}
-            <div className="rounded-2xl bg-bg-primary/65 ring-1 ring-black/5 dark:ring-white/10 p-3">
-              <div className="flex items-center justify-between gap-2 mb-2 whitespace-nowrap">
+            <div className="rounded-2xl bg-bg-primary/65 ring-1 ring-inset ring-black/5 dark:ring-white/10 p-3">
+              <div className="flex items-center justify-between gap-2 mb-1 whitespace-nowrap">
                 <span className="text-xs font-extrabold text-text-primary truncate">
                   Volumen de usuarios ({timeframe === 'weekly' ? 'semanal' : 'diario'})
                 </span>
-                <span className="text-[10px] font-bold text-text-muted shrink-0">Activos vs Nuevos</span>
+                <span className="text-[10px] font-bold text-text-muted shrink-0">Activos vs Registros</span>
               </div>
-              <div className="w-full h-[185px]">
+              <div className="flex items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap text-[10px] text-text-secondary mb-2">
+                <span className="inline-flex items-center gap-1 shrink-0">
+                  <span className="w-2 h-2 rounded-full bg-[#0ea5e9]" />
+                  <strong>Activos:</strong> usuarios únicos
+                </span>
+                <span className="inline-flex items-center gap-1 shrink-0">
+                  <span className="w-2 h-2 rounded-full bg-[#22c55e]" />
+                  <strong>Registros:</strong> altas nuevas
+                </span>
+              </div>
+              <div className="w-full h-[180px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={seriesData} margin={{ top: 6, right: 6, left: -24, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.16)" vertical={false} />
@@ -235,16 +293,26 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
             </div>
 
             {/* Gráfica 2: Tiempo en la app (minutos) */}
-            <div className="rounded-2xl bg-bg-primary/65 ring-1 ring-black/5 dark:ring-white/10 p-3">
-              <div className="flex items-center justify-between gap-2 mb-2 whitespace-nowrap">
+            <div className="rounded-2xl bg-bg-primary/65 ring-1 ring-inset ring-black/5 dark:ring-white/10 p-3">
+              <div className="flex items-center justify-between gap-2 mb-1 whitespace-nowrap">
                 <span className="text-xs font-extrabold text-text-primary truncate">
-                  Tiempo en la app y sesiones
+                  Tiempo en la app y entrenos
                 </span>
                 <span className="text-[10px] font-bold text-violet-500 shrink-0">
                   Total: {formatDurationShort(summary.totalAppMinutes)}
                 </span>
               </div>
-              <div className="w-full h-[185px]">
+              <div className="flex items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap text-[10px] text-text-secondary mb-2">
+                <span className="inline-flex items-center gap-1 shrink-0">
+                  <span className="w-2 h-2 rounded-full bg-[#8b5cf6]" />
+                  <strong>Tiempo app:</strong> sesión + entreno
+                </span>
+                <span className="inline-flex items-center gap-1 shrink-0">
+                  <span className="w-2 h-2 rounded-full bg-[#f59e0b]" />
+                  <strong>Entrenos:</strong> sesiones completadas
+                </span>
+              </div>
+              <div className="w-full h-[180px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={seriesData} margin={{ top: 6, right: 6, left: -20, bottom: 0 }}>
                     <defs>
@@ -302,6 +370,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
             {platforms.map((item) => (
               <div
                 key={item.platform}
+                title={`${item.label}: ${item.users} usuarios distintos · ${formatDurationShort(item.appMinutes)} en sesiones`}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-bg-primary/70 ring-1 ring-inset ring-black/5 dark:ring-white/10 text-[11px] font-bold text-text-primary shrink-0 whitespace-nowrap"
               >
                 <Smartphone size={11} className="text-accent shrink-0" />
@@ -317,6 +386,88 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
           </div>
         )}
       </div>
+
+      {/* Modal guía de iconos, colores y métricas */}
+      {showGuide && (
+        <ModalPortal onClose={() => setShowGuide(false)}>
+          <div className="bg-bg-primary rounded-[28px] p-5 sm:p-6 max-w-xl w-full shadow-2xl border border-glass-border max-h-[85vh] overflow-y-auto custom-scrollbar text-left">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-8 h-8 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
+                  <HelpCircle size={17} />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-base sm:text-lg font-black text-text-primary truncate">
+                    Qué significa cada métrica y color
+                  </h3>
+                  <p className="text-[11px] text-text-secondary truncate">
+                    Referencia rápida de tarjetas, gráficas y plataformas
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowGuide(false)}
+                className="p-2 rounded-full bg-black/5 dark:bg-white/10 text-text-secondary hover:text-text-primary transition-colors cursor-pointer shrink-0"
+                aria-label="Cerrar guía"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <h4 className="text-[11px] font-black uppercase tracking-wider text-text-muted mb-2">
+                  Tarjetas superiores (por icono)
+                </h4>
+                <div className="space-y-2">
+                  {kpiCards.map(({ id, label, hint, icon: Icon, iconCls }) => (
+                    <div key={id} className="flex items-start gap-3 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-inset ring-black/5 dark:ring-white/10">
+                      <span className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${iconCls}`}>
+                        {React.createElement(Icon, { size: 14 })}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-black text-text-primary">{label}</p>
+                        <p className="text-[11px] text-text-secondary leading-snug">{hint}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h4 className="text-[11px] font-black uppercase tracking-wider text-text-muted mb-2">
+                  Colores de las gráficas
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {chartLegendGuide.map((item) => (
+                    <div key={item.title} className="flex items-start gap-2.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-inset ring-black/5 dark:ring-white/10">
+                      <span
+                        className="w-3 h-3 rounded-full shrink-0 mt-1"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-black text-text-primary">{item.title}</p>
+                        <p className="text-[11px] text-text-secondary leading-snug">{item.description}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-inset ring-black/5 dark:ring-white/10 flex items-start gap-2.5">
+                <span className="w-7 h-7 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
+                  <Smartphone size={14} />
+                </span>
+                <div className="text-[11px] text-text-secondary leading-snug">
+                  <strong className="text-text-primary block mb-0.5">Plataformas y ficha individual</strong>
+                  Cada chip inferior indica usuarios únicos (<strong className="text-text-primary">Xu</strong>) y minutos acumulados por plataforma. En cada usuario de la lista, el badge <strong className="text-violet-500">⏱ Xm</strong> muestra su tiempo total en sesiones + entrenamientos.
+                </div>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
     </div>
   );
 }
