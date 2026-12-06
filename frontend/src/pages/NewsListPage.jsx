@@ -39,6 +39,7 @@ import Spinner from '../components/Spinner';
 import AdSenseSlot from '../components/News/AdSenseSlot';
 import TrainerAdvisoryCard from '../components/News/TrainerAdvisoryCard';
 import PublicPageFooter from '../components/PublicPageFooter';
+import PublicToolsNavBar from '../components/PublicToolsNavBar';
 import * as newsService from '../services/newsService';
 import NewsCoverImage from '../components/News/NewsCoverImage';
 import { trackCatalogVisit } from '../utils/newsTracker';
@@ -463,40 +464,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
 
           {/* Segmented Tool Switcher Pill + Buscador de artículos */}
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
-            {/* Segmented Glass Switcher Pill (coherente con las calculadoras y ejercicios) */}
-            <nav aria-label="Herramientas públicas" className="grid grid-cols-4 gap-1 sm:gap-1.5 p-1 rounded-2xl bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 backdrop-blur-xl flex-1 max-w-xl w-full overflow-hidden">
-              <Link
-                to="/calculadora-1rm"
-                className="flex items-center justify-center gap-1 sm:gap-1.5 py-1.5 px-1 sm:px-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-text-secondary hover:text-text-primary text-[11px] sm:text-xs font-bold transition-colors min-w-0"
-              >
-                <FaCalculator className="text-accent text-[11px] sm:text-xs shrink-0" />
-                <span className="truncate sm:hidden">1RM</span>
-                <span className="truncate hidden sm:inline">Calculadora 1RM</span>
-              </Link>
-              <Link
-                to="/calculadora-calorias-macros"
-                className="flex items-center justify-center gap-1 sm:gap-1.5 py-1.5 px-1 sm:px-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-text-secondary hover:text-text-primary text-[11px] sm:text-xs font-bold transition-colors min-w-0"
-              >
-                <FaUtensils className="text-emerald-400 text-[11px] sm:text-xs shrink-0" />
-                <span className="truncate sm:hidden">Macros</span>
-                <span className="truncate hidden sm:inline">Calorías y Macros</span>
-              </Link>
-              <Link
-                to="/ejercicios"
-                className="flex items-center justify-center gap-1 sm:gap-1.5 py-1.5 px-1 sm:px-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-text-secondary hover:text-text-primary text-[11px] sm:text-xs font-bold transition-colors min-w-0"
-              >
-                <FaDumbbell className="text-blue-400 text-[11px] sm:text-xs shrink-0" />
-                <span className="truncate">Ejercicios</span>
-              </Link>
-              <Link
-                to="/noticias"
-                className="flex items-center justify-center gap-1 sm:gap-1.5 py-1.5 px-1 sm:px-2 rounded-xl bg-purple-500/15 text-purple-400 text-[11px] sm:text-xs font-black border border-purple-500/30 shadow-xs min-w-0"
-              >
-                <FaNewspaper className="text-purple-400 text-[11px] sm:text-xs shrink-0" />
-                <span className="truncate sm:hidden">Guías</span>
-                <span className="truncate hidden sm:inline">Guías y Noticias</span>
-              </Link>
-            </nav>
+            <PublicToolsNavBar active="noticias" className="flex-1 max-w-2xl" />
 
             {/* Buscador de artículos y botón de sincronizar */}
             <div className="flex items-center gap-2 w-full md:w-auto shrink-0">

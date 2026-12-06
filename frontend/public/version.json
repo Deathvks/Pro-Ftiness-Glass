@@ -1,8 +1,8 @@
 {
-  "version": "7.19.35",
-  "releaseNotes": "Actualización v7.19.35: Nuevas Guías Científicas interactivas con Protocolo de Cafeína (calculadora de descarga en 7 días), Creatina y Descansos.",
+  "version": "7.19.36",
+  "releaseNotes": "Actualización v7.19.36: Barra unificada de herramientas públicas con acceso directo a Guías Científicas.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.35)",
+    "title": "Novedades Pro Fitness Glass (v7.19.36)",
     "subtitle": "Nuevas Guías Científicas interactivas en Menú, Nutrición y Noticias, adaptadas a cualquier pantalla.",
     "features": [
       {

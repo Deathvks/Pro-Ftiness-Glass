@@ -1,5 +1,6 @@
 import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import PublicPageFooter from '../components/PublicPageFooter';
+import PublicToolsNavBar from '../components/PublicToolsNavBar';
 /* frontend/src/pages/MacroCalculatorPage.jsx */
 import React, { useState, useMemo, useEffect } from 'react';
 import { trackMacroCalculatorVisit } from '../utils/newsTracker';
@@ -269,40 +270,7 @@ export default function MacroCalculatorPage({ onBack }) {
           </div>
           <MaintenanceNoticeBanner className="rounded-2xl" />
 
-          {/* Segmented Glass Switcher Pill */}
-          <div className="grid grid-cols-4 gap-1 sm:gap-1.5 p-1 rounded-2xl bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 backdrop-blur-xl w-full overflow-hidden">
-            <Link
-              to="/calculadora-1rm"
-              className="flex items-center justify-center gap-1 sm:gap-1.5 py-1.5 sm:py-2 px-1 sm:px-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-text-secondary hover:text-text-primary text-[11px] sm:text-xs font-bold transition-colors min-w-0"
-            >
-              <FaCalculator className="text-accent text-[11px] sm:text-xs shrink-0" />
-              <span className="truncate sm:hidden">1RM</span>
-              <span className="truncate hidden sm:inline">Calculadora 1RM</span>
-            </Link>
-            <Link
-              to="/calculadora-calorias-macros"
-              className="flex items-center justify-center gap-1 sm:gap-1.5 py-1.5 sm:py-2 px-1 sm:px-2 rounded-xl bg-emerald-500/15 text-emerald-400 text-[11px] sm:text-xs font-black border border-emerald-500/30 shadow-xs min-w-0"
-            >
-              <FaUtensils className="text-[11px] sm:text-xs shrink-0" />
-              <span className="truncate sm:hidden">Macros</span>
-              <span className="truncate hidden sm:inline">Calorías y Macros</span>
-            </Link>
-            <Link
-              to="/ejercicios"
-              className="flex items-center justify-center gap-1 sm:gap-1.5 py-1.5 sm:py-2 px-1 sm:px-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-text-secondary hover:text-text-primary text-[11px] sm:text-xs font-bold transition-colors min-w-0"
-            >
-              <FaDumbbell className="text-blue-400 text-[11px] sm:text-xs shrink-0" />
-              <span className="truncate">Ejercicios</span>
-            </Link>
-            <Link
-              to="/noticias"
-              className="flex items-center justify-center gap-1 sm:gap-1.5 py-1.5 sm:py-2 px-1 sm:px-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-text-secondary hover:text-text-primary text-[11px] sm:text-xs font-bold transition-colors min-w-0"
-            >
-              <FaNewspaper className="text-purple-400 text-[11px] sm:text-xs shrink-0" />
-              <span className="truncate sm:hidden">Guías</span>
-              <span className="truncate hidden sm:inline">Guías y Noticias</span>
-            </Link>
-          </div>
+          <PublicToolsNavBar active="macros" />
         </nav>
 
         {/* Hero SEO Header */}

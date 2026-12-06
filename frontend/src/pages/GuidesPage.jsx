@@ -13,13 +13,11 @@ import {
   ChevronRight,
   CheckCircle2,
   Sparkles,
-  Calculator,
-  Dumbbell,
-  Utensils,
   Newspaper,
 } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
 import PublicPageFooter from '../components/PublicPageFooter';
+import PublicToolsNavBar from '../components/PublicToolsNavBar';
 import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import useAppStore from '../store/useAppStore';
 import {
@@ -189,39 +187,7 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
 
           <MaintenanceNoticeBanner className="rounded-2xl" />
 
-          <nav
-            aria-label="Herramientas públicas"
-            className="grid grid-cols-4 gap-1 sm:gap-1.5 p-1 rounded-2xl bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 backdrop-blur-xl max-w-xl w-full overflow-hidden"
-          >
-            <Link
-              to="/calculadora-1rm"
-              className="flex items-center justify-center gap-1 py-1.5 px-1 sm:px-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-text-secondary hover:text-text-primary text-[11px] sm:text-xs font-bold transition-colors min-w-0"
-            >
-              <Calculator size={12} className="text-accent shrink-0" />
-              <span className="truncate">1RM</span>
-            </Link>
-            <Link
-              to="/calculadora-calorias-macros"
-              className="flex items-center justify-center gap-1 py-1.5 px-1 sm:px-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-text-secondary hover:text-text-primary text-[11px] sm:text-xs font-bold transition-colors min-w-0"
-            >
-              <Utensils size={12} className="text-emerald-400 shrink-0" />
-              <span className="truncate">Macros</span>
-            </Link>
-            <Link
-              to="/ejercicios"
-              className="flex items-center justify-center gap-1 py-1.5 px-1 sm:px-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-text-secondary hover:text-text-primary text-[11px] sm:text-xs font-bold transition-colors min-w-0"
-            >
-              <Dumbbell size={12} className="text-blue-400 shrink-0" />
-              <span className="truncate">Ejercicios</span>
-            </Link>
-            <Link
-              to="/noticias"
-              className="flex items-center justify-center gap-1 py-1.5 px-1 sm:px-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-text-secondary hover:text-text-primary text-[11px] sm:text-xs font-bold transition-colors min-w-0"
-            >
-              <Newspaper size={12} className="text-purple-400 shrink-0" />
-              <span className="truncate">Noticias</span>
-            </Link>
-          </nav>
+          <PublicToolsNavBar active="guias" className="max-w-2xl" />
         </header>
       )}
 
