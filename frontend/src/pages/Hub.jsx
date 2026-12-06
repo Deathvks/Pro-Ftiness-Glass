@@ -15,7 +15,8 @@ import {
   FaNewspaper,
   FaBookOpen,
   FaHeart,
-  FaSliders
+  FaSliders,
+  FaMugHot
 } from 'react-icons/fa6';
 import AppRatingModal from '../components/AppRatingModal';
 import GlassCard from '../components/GlassCard';
@@ -269,6 +270,16 @@ export default function Hub({ setView }) {
             title="Nuestras Redes"
             description="Instagram, TikTok y YouTube"
             onClick={() => setView('socialLinks')}
+          />
+
+          <HubButton
+            id="hub-guides"
+            onPreload={() => preloadViewChunk('guias')}
+            icon={FaMugHot}
+            title="Guías Científicas"
+            description="Protocolo cafeína (-50%), creatina y descansos"
+            onClick={() => setView('guias')}
+            badge={true}
           />
 
           <HubButton 

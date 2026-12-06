@@ -534,6 +534,30 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
         <p className="text-xs sm:text-sm text-text-secondary font-medium mt-1 max-w-2xl">
           Artículos y guías de fitness basados en evidencia para maximizar tu entrenamiento, fuerza y nutrición.
         </p>
+
+        {/* Banner Acceso Directo: Guías Interactivas (Protocolo Cafeína, Creatina, Descansos) */}
+        <Link
+          to="/guias"
+          className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-amber-500/[0.04] to-transparent hover:border-amber-400/60 transition-all no-underline text-inherit group"
+        >
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
+              <FaFire className="text-sm" />
+            </span>
+            <div className="min-w-0">
+              <span className="inline-block text-[10px] font-black uppercase tracking-wider text-amber-400">
+                Guías Prácticas + Calculadora
+              </span>
+              <p className="text-sm sm:text-base font-black text-text-primary truncate">
+                Protocolo de Cafeína (-50% cada 3 días), Creatina y Descansos
+              </p>
+            </div>
+          </div>
+          <span className="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 text-black font-black text-xs shrink-0 group-hover:scale-105 transition-transform">
+            <span>Abrir Guías</span>
+            <FaArrowRight className="text-[11px]" />
+          </span>
+        </Link>
       </section>
 
       {/* PORTADA DESTACADA: ÚLTIMA NOTICIA CREADA */}

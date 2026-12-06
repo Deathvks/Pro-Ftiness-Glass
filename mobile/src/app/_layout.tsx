@@ -121,6 +121,7 @@ export default function RootLayout() {
     const inNews = segments[0] === 'noticias';
     const inShare = segments[0] === 'share';
     const inPublicUtility = [
+      'guias',
       'calculadora-1rm',
       'calculadora-calorias-macros',
       'faq',
@@ -832,6 +833,7 @@ export default function RootLayout() {
           <Stack.Screen name="admin" options={{ headerShown: false, animation: 'slide_from_right' }} />
           <Stack.Screen name="trainerPanel" options={{ headerShown: false, animation: 'slide_from_right' }} />
           <Stack.Screen name="noticias" options={{ headerShown: false, animation: 'slide_from_right' }} />
+          <Stack.Screen name="guias" options={{ headerShown: false, animation: 'slide_from_right' }} />
           <Stack.Screen name="asesoria" options={{ headerShown: false, animation: 'slide_from_right' }} />
           <Stack.Screen name="appearance" options={{ headerShown: false, animation: 'slide_from_right' }} />
           <Stack.Screen name="challenges" options={{ headerShown: false, animation: 'slide_from_right' }} />

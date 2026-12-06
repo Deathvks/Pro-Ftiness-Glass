@@ -108,6 +108,7 @@ const VIEW_CHUNK_LOADERS = {
   rutinas: () => Promise.resolve({ default: PublicRoutineDetailPage }),
   sobreNosotros: () => Promise.resolve({ default: AboutUsPage }),
   faq: () => Promise.resolve({ default: FAQPage }),
+  guias: () => import('./pages/GuidesPage'),
 };
 
 const preloadedViews = new Map();
@@ -144,6 +145,7 @@ if (typeof window !== 'undefined' && window.location) {
   else if (initialPath === '/rutinas' || initialPath.startsWith('/rutinas/')) preloadViewChunk('rutinas');
   else if (initialPath === '/sobre-nosotros') preloadViewChunk('sobreNosotros');
   else if (initialPath === '/faq') preloadViewChunk('faq');
+  else if (initialPath === '/guias') preloadViewChunk('guias');
   else if (initialPath === '/noticias') preloadViewChunk('noticias');
   else if (initialPath.startsWith('/noticias/')) preloadViewChunk('noticiaDetalle');
   else if (initialPath === '/privacy' || initialPath === '/privacidad' || initialPath === '/politica-de-privacidad' || initialPath === '/politica-privacidad' || initialPath === '/eliminar-cuenta' || initialPath === '/delete-account' || initialPath === '/cookies' || initialPath === '/politica-cookies' || initialPath === '/politica-de-cookies') preloadViewChunk('privacyPolicy');
@@ -201,6 +203,7 @@ const SupportScreen = lazyWithRetry(VIEW_CHUNK_LOADERS.support, 'support');
 const SocialLinksScreen = lazyWithRetry(VIEW_CHUNK_LOADERS.socialLinks, 'socialLinks');
 const ChallengesScreen = lazyWithRetry(VIEW_CHUNK_LOADERS.challenges, 'challenges');
 const AsesoriaScreen = lazyWithRetry(VIEW_CHUNK_LOADERS.asesoria, 'asesoria');
+const GuidesPage = lazyWithRetry(VIEW_CHUNK_LOADERS.guias, 'guias');
 
 const CANONICAL_BASE_URL = 'https://profitnessglass.es';
 const DEFAULT_OG_IMAGE = `${CANONICAL_BASE_URL}/og-preview.jpg`;
@@ -606,6 +609,7 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
       'active-cardio': { key: 'Sesión Activa', default: 'Sesión Activa' },
       asesoria: { key: 'Asesoría', default: 'Asesoría' },
       noticias: { key: 'Noticias', default: 'Noticias' },
+      guias: { key: 'Guías Científicas', default: 'Guías Científicas' },
     };
     const titleInfo = titleMap[view];
     if (titleInfo) return t(titleInfo.key, { defaultValue: titleInfo.default });
@@ -736,6 +740,7 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
       case 'publicProfile': return <PublicProfile userId={navParams?.userId} onBack={() => navigateInternal('social')} setView={navigateInternal} />;
       case 'hub': return <Hub setView={navigateInternal} />;
       case 'noticias': return <NewsListPage onBack={() => navigateInternal('hub')} navigate={navigateInternal} />;
+      case 'guias': return <GuidesPage embedded={true} setView={navigateInternal} onBack={() => navigateInternal('hub')} />;
       case 'quickCardio': return <QuickCardio embedded={appMode === 'cardio'} onBack={() => navigateInternal(appMode === 'cardio' ? 'cardioDashboard' : 'dashboard')} setView={navigateInternal} />;
       case 'cardioDashboard': return <CardioWorkspace mode="dashboard" setView={navigateInternal} />;
       case 'cardioRoutes': return <CardioWorkspace mode="routes" setView={navigateInternal} />;
@@ -1050,6 +1055,7 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
 
   const isPublicRoute =
     location.pathname.startsWith('/noticias') ||
+    location.pathname === '/guias' ||
     location.pathname === '/calculadora-1rm' ||
     location.pathname === '/calculadora-calorias-macros' ||
     location.pathname === '/ejercicios' ||
@@ -1176,6 +1182,20 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
                 <NewsDetailPage
                   onBack={() => navigate('/noticias')}
                   navigate={navigateInternal}
+                />
+            </Suspense>
+        } />
+        <Route path="/guias" element={
+            <Suspense fallback={<NewsLoadingSkeleton />}>
+                <GuidesPage
+                  embedded={false}
+                  onBack={() => {
+                    if (isAuthenticated) {
+                      navigateInternal('hub');
+                    } else {
+                      navigate('/');
+                    }
+                  }}
                 />
             </Suspense>
         } />

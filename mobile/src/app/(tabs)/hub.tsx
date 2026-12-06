@@ -28,6 +28,7 @@ import {
   Paintbrush, 
   Share2, 
   Newspaper,
+  Coffee,
   Info, 
   Settings, 
   Users, 
@@ -570,6 +571,16 @@ export default function Hub() {
               colors={colors}
               iosBadgeColor="#FF2D55"
               onPress={() => router.push('/social-networks' as any)}
+            />
+
+            <HubButton
+              icon={Coffee}
+              title="Guías Científicas"
+              description="Protocolo cafeína (-50%), creatina y descansos"
+              colors={colors}
+              iosBadgeColor="#f59e0b"
+              badge={true}
+              onPress={() => router.push('/guias' as any)}
             />
 
             <HubButton

@@ -1,5 +1,37 @@
 [
   {
+    "id": 65,
+    "slug": "creatina-para-el-cerebro-nootropico-fuerza",
+    "title": "Creatina para el Cerebro: El Nootrópico Oculto que Aumenta tu Fuerza",
+    "summary": "La creatina no solo recarga tus músculos; también optimiza la energía mental necesaria para levantar más peso. Descubre cómo este suplemento combate la fatiga del sistema nervioso central para disparar tu rendimiento.",
+    "image_url": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1200&q=80",
+    "category": "Suplementación",
+    "tags": "creatina, nootrópicos, suplementación deportiva, fuerza mental, biohacking",
+    "author_name": "Equipo Científico Pro Fitness Glass",
+    "author_avatar": null,
+    "reading_time": 2,
+    "views_count": 0,
+    "likes_count": 0,
+    "published_at": "2026-12-06T08:00:20.000Z",
+    "updatedAt": "2026-12-06T08:00:20.000Z"
+  },
+  {
+    "id": 64,
+    "slug": "cardio-zona-2-hipertrofia-recuperacion",
+    "title": "Cardio de Zona 2: El Secreto Aeróbico para Multiplicar Tu Masa Muscular",
+    "summary": "Descubre cómo el cardio de baja intensidad en Zona 2 aumenta la capilarización y limpia la fatiga muscular sin interferir en tus ganancias de fuerza.",
+    "image_url": "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1200&q=80",
+    "category": "Cardio y Resistencia",
+    "tags": "cardio zona 2, entrenamiento concurrente, hipertrofia, recuperación muscular, resistencia aeróbica, capilarización",
+    "author_name": "Equipo Científico Pro Fitness Glass",
+    "author_avatar": null,
+    "reading_time": 2,
+    "views_count": 0,
+    "likes_count": 0,
+    "published_at": "2026-12-05T08:00:19.000Z",
+    "updatedAt": "2026-12-05T08:00:19.000Z"
+  },
+  {
     "id": 63,
     "slug": "magnesio-bisglicinato-sueno-profundo-recuperacion",
     "title": "Magnesio Bisglicinato: El Mineral para Optimizar Tu Sueño Profundo",
@@ -26,10 +58,10 @@
     "author_name": "Equipo Científico Pro Fitness Glass",
     "author_avatar": null,
     "reading_time": 2,
-    "views_count": 2,
+    "views_count": 3,
     "likes_count": 0,
     "published_at": "2026-12-03T08:01:01.000Z",
-    "updatedAt": "2026-12-03T16:29:49.000Z"
+    "updatedAt": "2026-12-05T20:11:15.000Z"
   },
   {
     "id": 61,
@@ -58,10 +90,10 @@
     "author_name": "Equipo Científico Pro Fitness Glass",
     "author_avatar": null,
     "reading_time": 2,
-    "views_count": 2,
+    "views_count": 3,
     "likes_count": 0,
     "published_at": "2026-12-01T08:00:19.000Z",
-    "updatedAt": "2026-12-01T14:37:24.000Z"
+    "updatedAt": "2026-12-06T09:42:04.000Z"
   },
   {
     "id": 59,
@@ -74,10 +106,10 @@
     "author_name": "Equipo Científico Pro Fitness Glass",
     "author_avatar": null,
     "reading_time": 2,
-    "views_count": 3,
+    "views_count": 4,
     "likes_count": 0,
     "published_at": "2026-11-30T08:00:41.000Z",
-    "updatedAt": "2026-11-30T15:25:26.000Z"
+    "updatedAt": "2026-12-05T17:12:28.000Z"
   },
   {
     "id": 58,

@@ -1,21 +1,21 @@
 {
-  "version": "7.19.34",
-  "releaseNotes": "Actualización v7.19.34: Corrección del overlay del modal de Leyenda en Analíticas de Usuarios.",
+  "version": "7.19.35",
+  "releaseNotes": "Actualización v7.19.35: Nuevas Guías Científicas interactivas con Protocolo de Cafeína (calculadora de descarga en 7 días), Creatina y Descansos.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.34)",
-    "subtitle": "Panel de administración en tiempo real, métricas semanales de uso y alertas push de seguridad mejoradas.",
+    "title": "Novedades Pro Fitness Glass (v7.19.35)",
+    "subtitle": "Nuevas Guías Científicas interactivas en Menú, Nutrición y Noticias, adaptadas a cualquier pantalla.",
     "features": [
       {
-        "title": "Gráficas de Volumen y Tiempo en la App",
-        "description": "Analiza el volumen semanal y diario de usuarios activos, nuevos registros, sesiones, plataformas y tiempo real dentro de la app."
+        "title": "Guía y Calculadora: Protocolo de Cafeína",
+        "description": "Calcula tu semana de descarga (-50% cada 3 días) desde Nutrición o el Menú para recuperar el efecto sin dolor de cabeza ni bajar marcas."
+      },
+      {
+        "title": "Guías Prácticas de Creatina y Descansos",
+        "description": "Accede en un toque a guías claras de dosis de creatina (5g), tiempos de descanso entre series y deload."
       },
       {
         "title": "Panel Admin en Tiempo Real",
-        "description": "Usuarios, Ciberseguridad, Reportes, Valoraciones, Subidas, Ejercicios, Entrenadores y Retención se actualizan en vivo sin recargar."
-      },
-      {
-        "title": "Alertas Push de Ciberseguridad",
-        "description": "Notificaciones push prioritarias inmediatas ante ataques bloqueados, intentos de fuerza bruta y bloqueos automáticos o manuales."
+        "description": "Métricas semanales de usuarios, sesiones, ciberseguridad y alertas push actualizadas al instante."
       }
     ]
   }

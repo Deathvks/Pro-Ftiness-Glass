@@ -31,7 +31,7 @@ export const useAppNavigation = (navigateRouter) => {
       '/support', '/socialLinks', '/challenges', '/physicalProfileEditor', '/profile',
       '/adminPanel', '/adminNotifications', '/securityDashboard', '/trainerPanel', '/twoFactorSetup', '/notifications',
       '/cardioDashboard', '/cardioRoutes', '/trainerClients', '/trainerChats', '/trainerRoutines', '/trainerExercises',
-      '/asesoria', '/noticias', '/calculadora-1rm', '/calculadora-calorias-macros', '/ejercicios', '/sobre-nosotros', '/faq'
+      '/asesoria', '/noticias', '/guias', '/calculadora-1rm', '/calculadora-calorias-macros', '/ejercicios', '/sobre-nosotros', '/faq'
     ];
 
     if (!validPaths.includes(path) && !path.match(/^\/profile\/\d+$/) && !path.startsWith('/share/routine/') && !path.startsWith('/noticias') && !path.startsWith('/ejercicios') && !path.startsWith('/rutinas')) {
@@ -47,6 +47,7 @@ export const useAppNavigation = (navigateRouter) => {
     if (path === '/settings') return 'settings';
     if (path === '/active-cardio') return 'active-cardio';
     if (path.startsWith('/noticias')) return 'noticias';
+    if (path === '/guias') return 'guias';
     if (path.startsWith('/ejercicios')) return 'ejercicios';
     if (path.startsWith('/rutinas')) return 'rutinas';
     if (path === '/privacy' || path === '/cookies' || path === '/politica-cookies' || path === '/politica-de-cookies') return 'privacyPolicy';
@@ -153,6 +154,9 @@ export const useAppNavigation = (navigateRouter) => {
     }
     else if (path.startsWith('/noticias') && view !== 'noticias') {
       setView('noticias');
+    }
+    else if (path === '/guias' && view !== 'guias') {
+      setView('guias');
     }
     else if ((path === '/dashboard' || path === '/') && view !== 'dashboard') {
       setView('dashboard');
@@ -290,6 +294,8 @@ export const useAppNavigation = (navigateRouter) => {
         setView('asesoria');
       } else if (path.startsWith('/noticias')) {
         setView('noticias');
+      } else if (path === '/guias') {
+        setView('guias');
       } else if (path === '/hub') {
         setView('hub');
       } else if (path === '/trainerPanel') {

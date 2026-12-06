@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Search, TrendingUp, X } from 'lucide-react-native';
+import { ArrowRight, Coffee, Search, TrendingUp, X } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import AnimatedScreen from '@/components/AnimatedScreen';
 import GlobalHeader from '@/components/GlobalHeader';
@@ -63,6 +63,37 @@ export default function NewsIndex() {
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Guías científicas y noticias</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Artículos y guías de fitness basados en evidencia para tu entrenamiento, fuerza y nutrición.</Text>
         </View>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/guias' as any)}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: 14,
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: 'rgba(245, 158, 11, 0.35)',
+            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: 'rgba(245, 158, 11, 0.2)', alignItems: 'center', justifyContent: 'center' }}>
+              <Coffee size={19} color="#f59e0b" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 10, fontWeight: '900', color: '#f59e0b', textTransform: 'uppercase' }}>
+                Guías Prácticas + Calculadora
+              </Text>
+              <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>
+                Protocolo de Cafeína (-50% cada 3 días)
+              </Text>
+            </View>
+          </View>
+          <ArrowRight size={17} color="#f59e0b" />
+        </Pressable>
 
         {!!featured && <View style={styles.section}>
           <View style={styles.headingRow}>

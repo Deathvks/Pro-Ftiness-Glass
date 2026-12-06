@@ -183,6 +183,15 @@ export default function PublicPageFooter({ className = '' }) {
               </li>
               <li>
                 <Link 
+                  to="/guias" 
+                  className="flex items-center gap-2 py-2 px-2.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 hover:text-accent transition-colors"
+                >
+                  <FaFire size={13} className="text-amber-400 shrink-0" />
+                  <span className="font-semibold">Guías: Protocolo Cafeína y Creatina</span>
+                </Link>
+              </li>
+              <li>
+                <Link 
                   to="/noticias" 
                   className="flex items-center gap-2 py-2 px-2.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 hover:text-accent transition-colors"
                 >

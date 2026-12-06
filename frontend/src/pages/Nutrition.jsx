@@ -1,7 +1,8 @@
 /* frontend/src/pages/Nutrition.jsx */
 import React, { useState, useMemo, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { ChevronLeft, ChevronRight, Plus, Droplet, Flame, Beef, Wheat, Salad, Edit, Trash2, Zap, X, Scale, Image as ImageIcon, IceCream, AlertTriangle, Check, CheckCircle2, Target, PieChart, LayoutGrid, Copy } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Droplet, Flame, Beef, Wheat, Salad, Edit, Trash2, Zap, X, Scale, Image as ImageIcon, IceCream, AlertTriangle, Check, CheckCircle2, Target, PieChart, LayoutGrid, Copy, Coffee, ArrowRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import GlassCard from '../components/GlassCard';
 import StatCard from '../components/StatCard';
 import Spinner from '../components/Spinner';
@@ -11,6 +12,7 @@ const WaterLogModal = React.lazy(() => import('../components/WaterLogModal'));
 const NutritionLogModal = React.lazy(() => import('../components/NutritionLogModal'));
 import ConfirmationModal from '../components/ConfirmationModal';
 const CreatinaTracker = React.lazy(() => import('../components/CreatinaTracker'));
+const CaffeineProtocolModal = React.lazy(() => import('../components/CaffeineProtocolModal'));
 const SugarTargetModal = React.lazy(() => import('../components/SugarTargetModal'));
 const NutritionTourGuide = React.lazy(() => import('../components/NutritionTourGuide'));
 const SmartNutritionCoachModal = React.lazy(() => import('../components/nutrition/SmartNutritionCoachModal'));
@@ -123,6 +125,7 @@ const MealImage = ({ src, alt, className, onClick }) => {
 };
 
 const Nutrition = ({ setView, navParams }) => {
+    const navigate = useNavigate();
     const { addToast } = useToast();
     const {
         userProfile,
@@ -168,6 +171,7 @@ const Nutrition = ({ setView, navParams }) => {
     const [yesterdayLogs, setYesterdayLogs] = useState([]);
     const [isRepeatingYesterday, setIsRepeatingYesterday] = useState(false);
     const [showCreatinaTracker, setShowCreatinaTracker] = useState(false);
+    const [showCaffeineGuide, setShowCaffeineGuide] = useState(false);
     const [showNutritionCoachModal, setShowNutritionCoachModal] = useState(false);
 
     useEffect(() => {
@@ -1144,6 +1148,33 @@ const Nutrition = ({ setView, navParams }) => {
                                     <Zap size={140} />
                                 </div>
                             </GlassCard>
+
+                            {/* Guía Científica: Protocolo de Cafeína (7 días) */}
+                            <GlassCard
+                                id="caffeine-protocol-card"
+                                className="glass p-4 sm:p-5 flex items-center justify-between gap-3 relative overflow-hidden group cursor-pointer hover:-translate-y-0.5 hover:shadow-lg transition-all duration-300 rounded-[24px] ring-1 ring-amber-500/25 border-none"
+                                onClick={() => setShowCaffeineGuide(true)}
+                            >
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-11 h-11 rounded-[16px] bg-amber-500/15 text-amber-400 border border-amber-500/25 flex items-center justify-center shrink-0">
+                                        <Coffee size={20} />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <span className="inline-block text-[10px] font-black uppercase tracking-wider text-amber-400">
+                                            Guía Científica · 7 días
+                                        </span>
+                                        <h3 className="text-sm sm:text-base font-extrabold text-text-primary truncate">
+                                            Protocolo de Cafeína
+                                        </h3>
+                                        <p className="text-xs text-text-secondary truncate">
+                                            Descarga -50% cada 3 días y calculadora
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="p-2 rounded-[12px] bg-amber-500/15 text-amber-400 group-hover:bg-amber-500 group-hover:text-black transition-colors shrink-0">
+                                    <ArrowRight size={16} />
+                                </div>
+                            </GlassCard>
                         </div>
                     </div>
 
@@ -1591,6 +1622,16 @@ const Nutrition = ({ setView, navParams }) => {
                     <CreatinaTracker
                         onClose={() => setShowCreatinaTracker(false)}
                         selectedDate={selectedDate}
+                    />
+                </React.Suspense>
+            )}
+
+            {showCaffeineGuide && (
+                <React.Suspense fallback={null}>
+                    <CaffeineProtocolModal
+                        onClose={() => setShowCaffeineGuide(false)}
+                        onOpenGuides={() => (setView ? setView('guias') : navigate('/guias'))}
+                        onOpenArticle={(slug) => navigate(`/noticias/${slug}`)}
                     />
                 </React.Suspense>
             )}

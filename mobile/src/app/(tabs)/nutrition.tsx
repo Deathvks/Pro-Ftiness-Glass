@@ -22,6 +22,7 @@ import {
   ChevronRight,
   Sparkles,
   Copy,
+  Coffee,
 } from 'lucide-react-native';
 
 import useAppStore from '@/store/useAppStore';
@@ -43,6 +44,7 @@ import { PromoBanner } from '@/components/nutrition/PromoBanner';
 // Modals
 import { WaterLogModal } from '@/components/nutrition/WaterLogModal';
 import { CreatineTrackerModal } from '@/components/nutrition/CreatineTrackerModal';
+import { CaffeineGuideModal } from '@/components/nutrition/CaffeineGuideModal';
 import { SugarTargetModal } from '@/components/nutrition/SugarTargetModal';
 import { FoodDetailModal } from '@/components/nutrition/FoodDetailModal';
 import { NutritionLogModal } from '@/components/nutrition/NutritionLogModal';
@@ -89,6 +91,7 @@ export default function NutritionScreen() {
   }>({ type: null, data: null });
 
   const [showCreatineModal, setShowCreatineModal] = useState(false);
+  const [showCaffeineGuide, setShowCaffeineGuide] = useState(false);
   const [showNutritionCoachModal, setShowNutritionCoachModal] = useState(false);
   const [mealCopy, setMealCopy] = useState<{
     destinationMealType: 'breakfast' | 'lunch' | 'dinner' | 'snack';
@@ -666,6 +669,58 @@ export default function NutritionScreen() {
             onPress={() => setShowCreatineModal(true)}
           />
 
+          {/* Caffeine Protocol Guide Card */}
+          <TouchableOpacity
+            activeOpacity={0.86}
+            onPress={() => {
+              try {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              } catch {}
+              setShowCaffeineGuide(true);
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              padding: 15,
+              borderRadius: 22,
+              borderWidth: 1,
+              borderColor: 'rgba(245, 158, 11, 0.3)',
+              backgroundColor: colors.card,
+              marginBottom: 16,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+              <View
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: 14,
+                  backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(245, 158, 11, 0.3)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Coffee size={20} color="#f59e0b" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 10, fontWeight: '900', color: '#f59e0b', textTransform: 'uppercase' }}>
+                  Guía Científica · 7 días
+                </Text>
+                <Text style={{ fontSize: 15.5, fontWeight: '800', color: colors.text }} numberOfLines={1}>
+                  Protocolo de Cafeína
+                </Text>
+                <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 1 }} numberOfLines={1}>
+                  Descarga -50% cada 3 días y calculadora
+                </Text>
+              </View>
+            </View>
+            <ChevronRight size={18} color="#f59e0b" />
+          </TouchableOpacity>
+
           {/* Banner Repetir Día de Ayer (Día 2 en 5 segundos) */}
           {nutritionLog.length === 0 && yesterdayLogs.length > 0 && (
             <View
@@ -802,6 +857,14 @@ export default function NutritionScreen() {
         creatineTarget={creatineTarget}
         onClose={() => setShowCreatineModal(false)}
         onRefresh={() => fetchDataForDate(selectedDate)}
+      />
+
+      {/* 4b. Caffeine Protocol Guide Modal */}
+      <CaffeineGuideModal
+        visible={showCaffeineGuide}
+        onClose={() => setShowCaffeineGuide(false)}
+        onOpenAllGuides={() => router.push('/guias' as any)}
+        onOpenArticle={slug => router.push({ pathname: '/noticias/[slug]', params: { slug } } as any)}
       />
 
       {/* 5. Sugar Target Modal */}

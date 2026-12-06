@@ -1201,6 +1201,35 @@ async function main() {
   fs.writeFileSync(path.join(sobreNosotrosDir, 'index.html'), sobreNosotrosHtml, 'utf8');
   console.log('[Prerender] Generada página Sobre Nosotros en dist/sobre-nosotros/index.html.');
 
+  // PRERENDER: /guias (Protocolo de Cafeína, Creatina y Descansos)
+  const guiasDir = path.join(distDir, 'guias');
+  if (!fs.existsSync(guiasDir)) fs.mkdirSync(guiasDir, { recursive: true });
+  const guiasBody = `
+  <main style="padding: 3rem 1.5rem; max-width: 960px; margin: 0 auto; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; line-height: 1.75;">
+    <nav style="margin-bottom: 1.5rem;">
+      <a href="/" style="color: #38bdf8; text-decoration: none; font-weight: 700;">← Volver a Pro Fitness Glass</a> |
+      <a href="/noticias" style="color: #a855f7; text-decoration: none; font-weight: 700;">Noticias y Artículos</a> |
+      <a href="/calculadora-1rm" style="color: #34d399; text-decoration: none; font-weight: 700;">Calculadora 1RM</a>
+    </nav>
+    <h1 style="font-size: 2.25rem; font-weight: 900; margin-bottom: 0.75rem;">Guías Prácticas de Cafeína, Creatina y Fuerza</h1>
+    <p style="color: #cbd5e1; margin-bottom: 2rem;">Protocolo de descarga de cafeína en 7 días (-50% cada 3 días), creatina 5g diarios con hidratación, descansos óptimos entre series y semana de descarga.</p>
+    <section style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 1.5rem; padding: 1.5rem; margin-bottom: 1.5rem;">
+      <h2 style="font-size: 1.35rem; font-weight: 800; color: #fbbf24; margin-bottom: 0.5rem;">Protocolo de Cafeína (7 días)</h2>
+      <p style="color: #e2e8f0;">Días 1–3: baja tu dosis habitual un 50%. Días 4–6: vuelve a dividirla a la mitad (-75%). Día 7+: receptores resensibilizados sin dolor de cabeza ni bajón de marcas.</p>
+      <p style="margin-top: 0.75rem;"><a href="/noticias/ciclado-de-cafeina-protocolo-cientifico-receptores-adenosina" style="color: #38bdf8; font-weight: 700;">Leer artículo completo de cafeína →</a></p>
+    </section>
+  </main>`;
+  let guiasHtml = injectMeta(baseHtml, {
+    title: 'Guías Prácticas de Cafeína, Creatina y Fuerza | Pro Fitness Glass',
+    description: 'Protocolo científico de descarga de cafeína en 7 días, dosis real de creatina, descansos entre bloques de fuerza y semanas de deload.',
+    image: `${BASE_URL}/og-preview.jpg`,
+    url: `${BASE_URL}/guias`,
+    type: 'website',
+  });
+  guiasHtml = injectPrerenderBody(guiasHtml, guiasBody, 'GuidesPage');
+  fs.writeFileSync(path.join(guiasDir, 'index.html'), guiasHtml, 'utf8');
+  console.log('[Prerender] Generada página de Guías Prácticas en dist/guias/index.html.');
+
   // ==========================================
   // PRERENDER: /faq (Preguntas Frecuentes)
   // ==========================================
@@ -1546,6 +1575,7 @@ async function main() {
     { loc: `${BASE_URL}/ejercicios`, lastmod: todayIso, changefreq: 'weekly', priority: '0.95' },
     { loc: `${BASE_URL}/calculadora-1rm`, lastmod: todayIso, changefreq: 'monthly', priority: '0.95' },
     { loc: `${BASE_URL}/calculadora-calorias-macros`, lastmod: todayIso, changefreq: 'monthly', priority: '0.95' },
+    { loc: `${BASE_URL}/guias`, lastmod: todayIso, changefreq: 'weekly', priority: '0.92' },
     { loc: `${BASE_URL}/noticias`, lastmod: todayIso, changefreq: 'daily', priority: '0.9' },
     { loc: `${BASE_URL}/sobre-nosotros`, lastmod: todayIso, changefreq: 'monthly', priority: '0.8' },
     { loc: `${BASE_URL}/faq`, lastmod: todayIso, changefreq: 'monthly', priority: '0.8' },
