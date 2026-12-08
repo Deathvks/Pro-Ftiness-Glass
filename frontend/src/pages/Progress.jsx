@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import useAppStore from '../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
 import GlassCard from '../components/GlassCard';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
+import LiquidGlassBackButton from '../components/LiquidGlassBackButton';
 import MobileSectionList from '../components/MobileSectionList';
 import Spinner from '../components/Spinner';
 import { PROGRESS_SECTIONS } from '../config/progressSections';
@@ -402,40 +404,30 @@ const Progress = ({ darkMode, setView, scrollRef }) => {
 
 
             <div className="hidden md:flex mb-6 mt-4">
-                <button 
-                    onClick={() => setView && setView('hub')} 
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10 text-text-primary hover:bg-black/10 dark:hover:bg-white/10 transition-colors active:scale-95 shadow-sm shrink-0"
-                >
-                    <ChevronLeft size={20} />
-                    <span className="font-bold text-sm">Atrás</span>
-                </button>
+                <LiquidGlassBackButton
+                    onClick={() => setView && setView('hub')}
+                    ariaLabel="Atrás"
+                    title="Atrás"
+                />
             </div>
 
             {!isMobile && <div className="hidden md:flex md:items-center md:justify-between gap-6 mb-8">
-                <h1 className="hidden md:block text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary tracking-tight">
+                <h1 className="hidden md:block text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary tracking-tight shrink-0">
                     Tu Progreso
                 </h1>
 
-                {/* NUEVO CONTENEDOR DE PESTAÑAS (PILLS) */}
-                <div id="tutorial-progress-tabs" ref={tabsRef} className="flex overflow-x-auto pb-4 pt-1 px-1 -mx-1 gap-2.5 no-scrollbar mask-linear-fade items-center no-swipe-tabs scroll-smooth">
-                    {PROGRESS_SECTIONS.map(tab => (
-                        <button 
-                            key={tab.id}
-                            data-tutorial={`progress-tab-${tab.id}`}
-                            aria-current={viewType === tab.id ? 'page' : undefined}
-                            onClick={() => {
-                                setSwipeAnim('swipeFadeIn');
-                                setViewType(tab.id);
-                            }}
-                            className={`px-5 py-2.5 text-sm font-bold rounded-[20px] transition-all duration-300 whitespace-nowrap outline-none ${
-                                viewType === tab.id 
-                                    ? 'bg-accent text-accent-contrast shadow-lg shadow-accent/20 scale-[1.02] active-tab' 
-                                    : 'glass-btn text-text-secondary hover:text-text-primary hover:bg-surface/50 border border-glass-border'
-                            }`}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
+                <div className="flex-1 min-w-0 max-w-2xl flex justify-end no-swipe-tabs" ref={tabsRef}>
+                    <GlassSegmentedTabs
+                        id="tutorial-progress-tabs"
+                        scrollable
+                        ariaLabel="Apartados de Progreso"
+                        value={viewType}
+                        onChange={(nextId) => {
+                            setSwipeAnim('swipeFadeIn');
+                            setViewType(nextId);
+                        }}
+                        items={PROGRESS_SECTIONS.map((tab) => ({ value: tab.id, label: tab.label }))}
+                    />
                 </div>
             </div>}
 

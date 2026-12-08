@@ -1,7 +1,6 @@
 /* frontend/src/components/Admin/ManageNewsModal.jsx */
 import React, { useState, useEffect } from 'react';
 import {
-  X,
   Plus,
   Sparkles,
   Trash2,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react';
 import GlassCard from '../GlassCard';
 import ModalPortal from '../ModalPortal';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import Spinner from '../Spinner';
 import MarkdownContent from '../News/MarkdownContent';
 import NewsContentEditor from './NewsContentEditor';
@@ -208,12 +208,7 @@ export default function ManageNewsModal({ isOpen, onClose }) {
               </div>
             </div>
 
-            <button
-              onClick={onClose}
-              className="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-text-primary transition-colors"
-            >
-              <X size={20} />
-            </button>
+            <LiquidGlassCloseButton onClick={onClose} />
           </div>
 
           {/* TABS DE ACCIÓN */}

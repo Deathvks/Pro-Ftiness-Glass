@@ -226,6 +226,7 @@ export default function App() {
     navParams,
     mainContentRef,
     navigate: navigateInternal,
+    goBack,
     handleBackFromPolicy,
     handleCancelProfile,
     handleShowPolicy
@@ -765,9 +766,9 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
       case 'challenges': return <ChallengesScreen setView={navigateInternal} />;
       case 'physicalProfileEditor': return <PhysicalProfileEditor onDone={() => navigateInternal('settings')} />;
       case 'profile': return <Profile onCancel={handleCancelProfile} navigate={navigateInternal} />;
-      case 'adminPanel': return userProfile?.role === 'admin' ? <AdminPanel onCancel={() => navigateInternal('hub')} navigate={navigateInternal} scrollRef={mainContentRef} /> : <Dashboard setView={navigateInternal} />;
+      case 'adminPanel': return userProfile?.role === 'admin' ? <AdminPanel onCancel={() => goBack('hub')} navigate={navigateInternal} scrollRef={mainContentRef} /> : <Dashboard setView={navigateInternal} />;
       case 'adminNotifications': return userProfile?.role === 'admin' ? <div className="w-full max-w-5xl mx-auto px-4 pt-4 pb-28 md:p-8"><AdminNotifications /></div> : <Dashboard setView={navigateInternal} />;
-      case 'securityDashboard': return userProfile?.role === 'admin' ? <div className="w-full max-w-5xl mx-auto px-4 pt-4 pb-28 md:p-8"><SecurityDashboard onBack={() => navigateInternal('adminPanel')} hideTitle /></div> : <Dashboard setView={navigateInternal} />;
+      case 'securityDashboard': return userProfile?.role === 'admin' ? <div className="w-full max-w-5xl mx-auto px-4 pt-4 pb-28 md:p-8"><SecurityDashboard onBack={() => goBack('adminPanel')} hideTitle /></div> : <Dashboard setView={navigateInternal} />;
       case 'trainerPanel': return (userProfile?.role === 'admin' || userProfile?.role === 'trainer') ? <TrainerPanel setView={navigateInternal} /> : <Dashboard setView={navigateInternal} />;
       case 'trainerClients': return (userProfile?.role === 'admin' || userProfile?.role === 'trainer') ? <TrainerPanel setView={navigateInternal} embeddedSection="clients" /> : <Dashboard setView={navigateInternal} />;
       case 'trainerChats': return (userProfile?.role === 'admin' || userProfile?.role === 'trainer') ? <TrainerPanel setView={navigateInternal} embeddedSection="chats" /> : <Dashboard setView={navigateInternal} />;
@@ -972,6 +973,7 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
         <MainAppLayout
           view={view}
           navigate={navigateInternal}
+          onBack={goBack}
           navParams={navParams}
           preloadView={preloadViewChunk}
           mainContentRef={mainContentRef}

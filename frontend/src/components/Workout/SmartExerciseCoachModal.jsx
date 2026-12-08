@@ -1,5 +1,6 @@
 /* frontend/src/components/Workout/SmartExerciseCoachModal.jsx */
 import React, { useMemo, useState, useEffect } from 'react';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import { 
   X, 
   TrendingUp, 
@@ -279,13 +280,7 @@ const SmartExerciseCoachModal = ({
               </h2>
             </div>
 
-            <button
-              onClick={onClose}
-              className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-text-muted hover:text-text-primary transition-all active:scale-95 shrink-0"
-              aria-label="Cerrar modal"
-            >
-              <X size={20} />
-            </button>
+            <LiquidGlassCloseButton onClick={onClose} ariaLabel="Cerrar modal" />
             </div>
           </div>
 

@@ -6,6 +6,7 @@ import {
   BellRing, Mail, Lock, Tag, Copy, AlertTriangle, ChevronDown, ChevronUp, WifiOff, Layers, Palette, MessageSquare, Clock, Ban, Send, Info
 } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
+import LiquidGlassBackButton, { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import ModalPortal from '../components/ModalPortal';
 import useModalLock from '../hooks/useModalLock';
 import MobileSectionList from '../components/MobileSectionList';
@@ -256,14 +257,7 @@ const ReportGuideModal = ({ open, onClose }) => {
                 Cómo gestionar reportes de principio a fin
               </h3>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-2 rounded-full bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary transition-colors"
-              aria-label="Cerrar guía"
-            >
-              <X size={18} />
-            </button>
+            <LiquidGlassCloseButton onClick={onClose} ariaLabel="Cerrar guía" />
           </div>
 
           <div className="space-y-3">
@@ -343,13 +337,7 @@ const ReportManageModal = ({ report, isSaving, onSave, onCancel }) => {
                 @{report.username || 'Anónimo'}{report.email ? ` · ${report.email}` : ''}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onCancel}
-              className="p-2 rounded-full bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary transition-colors"
-            >
-              <X size={18} />
-            </button>
+            <LiquidGlassCloseButton onClick={onCancel} />
           </div>
 
           <div className="space-y-2">
@@ -1678,14 +1666,11 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
     <div id="tutorial-admin-panel" className="w-full min-w-0 max-w-6xl xl:max-w-7xl mx-auto px-4 py-2 md:p-6 lg:p-8 animate-[fade-in_0.5s_ease-out]">
       {showSystemControls && <div className="flex items-center justify-end gap-2 mb-6 sm:mb-8 md:justify-between md:gap-6">
         <div className="hidden items-center gap-4 md:flex">
-          <button 
-            onClick={onCancel} 
-            className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary font-bold hover:bg-black/10 dark:hover:bg-white/10 transition-colors w-fit shrink-0"
-          >
-            <ChevronLeft size={20} />
-            <span className="hidden sm:inline">Volver al Hub</span>
-            <span className="sm:hidden">Volver</span>
-          </button>
+          <LiquidGlassBackButton
+            onClick={onCancel}
+            ariaLabel="Volver al Hub"
+            title="Volver al Hub"
+          />
 
           <h1 className="hidden md:block text-4xl font-extrabold tracking-tight text-text-primary">Admin</h1>
         </div>
@@ -3263,9 +3248,11 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
           className="fixed inset-0 z-[150] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-[fade-in_0.2s_ease-out]"
           onClick={() => setSelectedImageForLightbox(null)}
         >
-          <button className="absolute top-6 right-6 p-3 text-white/70 hover:text-white bg-white/10 hover:bg-white/20 rounded-full transition-all active:scale-95">
-            <X size={24} strokeWidth={2.5} />
-          </button>
+          <LiquidGlassCloseButton
+            tone="dark"
+            className="absolute top-6 right-6"
+            onClick={() => setSelectedImageForLightbox(null)}
+          />
           <img
             src={selectedImageForLightbox}
             alt="Reporte ampliado"

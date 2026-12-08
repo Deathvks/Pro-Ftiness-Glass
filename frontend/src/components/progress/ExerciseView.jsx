@@ -4,8 +4,9 @@ import { BookOpen } from 'lucide-react';
 import { ExerciseChart } from './ProgressCharts';
 import CustomSelect from '../CustomSelect';
 import ModalPortal from '../ModalPortal';
-import { Search, X, ChevronDown } from 'lucide-react';
+import { Search, ChevronDown } from 'lucide-react';
 import useModalLock from '../../hooks/useModalLock';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 // --- INICIO DE LA MODIFICACIÓN ---
 // 1. Importamos el hook de traducción
 import { useTranslation } from 'react-i18next';
@@ -33,9 +34,7 @@ const ExercisePickerModal = ({ isOpen, onClose, options, value, onChange, title 
           
           <div className="flex items-center justify-between px-6 pb-4 border-b border-glass-border">
             <h3 className="text-xl font-extrabold text-text-primary">{title}</h3>
-            <button onClick={onClose} className="p-2 -mr-2 bg-black/5 dark:bg-white/5 rounded-full text-text-secondary hover:text-text-primary transition-colors">
-              <X size={20} />
-            </button>
+            <LiquidGlassCloseButton onClick={onClose} className="-mr-2" />
           </div>
 
           <div className="p-4 border-b border-glass-border">

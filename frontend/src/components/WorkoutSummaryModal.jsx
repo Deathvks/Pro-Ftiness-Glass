@@ -9,11 +9,11 @@ import {
   FaDownload,
   FaCamera,
   FaTrash,
-  FaXmark,
   FaArrowLeft,
   FaShareNodes,
   FaGift,
 } from 'react-icons/fa6';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import { useTranslation } from 'react-i18next';
 import { toBlob } from 'html-to-image';
 import { Capacitor } from '@capacitor/core';
@@ -620,18 +620,16 @@ const WorkoutSummaryModal = ({ workoutData, onClose, isShareMode = false, showRe
                 </button>
               )}
 
-              {/* Botón Cerrar X - Perfectamente alineado y sin colisión absoluta */}
-              <button
-                type="button"
+              {/* Botón Cerrar X - Liquid Glass Glisse */}
+              <LiquidGlassCloseButton
+                size="md"
+                tone="dark"
+                ariaLabel="Cerrar vista de historias"
                 onClick={() => {
                   if (isShareMode) onClose();
                   else setIsStoryView(false);
                 }}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 text-white flex items-center justify-center transition-all backdrop-blur-md shadow-md shrink-0"
-                aria-label="Cerrar vista de historias"
-              >
-                <FaXmark size={16} />
-              </button>
+              />
             </div>
           </div>
 
@@ -776,13 +774,7 @@ const WorkoutSummaryModal = ({ workoutData, onClose, isShareMode = false, showRe
                 >
                   <FaShareNodes size={18} />
                 </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="p-2 text-text-muted hover:text-red transition-colors rounded-full hover:bg-bg-secondary"
-                >
-                  <FaXmark size={18} />
-                </button>
+                <LiquidGlassCloseButton onClick={onClose} />
               </div>
             </div>
 

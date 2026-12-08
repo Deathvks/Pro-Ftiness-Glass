@@ -1,7 +1,8 @@
 import ModalPortal from './ModalPortal';
 /* frontend/src/components/RoutineAIGeneratorModal.jsx */
 import React, { useState, useEffect } from 'react';
-import { X, Sparkles, AlertCircle, Loader2, Wand2 } from 'lucide-react';
+import { Sparkles, AlertCircle, Loader2, Wand2 } from 'lucide-react';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { askTrainerAI } from '../services/aiService';
 import useAppStore from '../store/useAppStore';
@@ -188,9 +189,7 @@ FORMATO SI ES VÁLIDO:
               <span className="text-xs font-medium text-text-secondary">Crea tu sesión ideal</span>
             </div>
           </div>
-          <button onClick={onClose} disabled={isLoading} className="p-2 rounded-full transition-colors hover:bg-bg-tertiary text-text-secondary hover:text-text-primary">
-            <X className="w-5 h-5" />
-          </button>
+          <LiquidGlassCloseButton onClick={onClose} disabled={isLoading} />
         </div>
 
         <div className="p-5 space-y-4">

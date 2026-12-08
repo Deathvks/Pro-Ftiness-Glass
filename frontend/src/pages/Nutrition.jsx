@@ -1,7 +1,8 @@
 /* frontend/src/pages/Nutrition.jsx */
 import React, { useState, useMemo, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { ChevronLeft, ChevronRight, Plus, Droplet, Flame, Beef, Wheat, Salad, Edit, Trash2, Zap, X, Scale, Image as ImageIcon, IceCream, AlertTriangle, Check, CheckCircle2, Target, PieChart, LayoutGrid, Copy, Coffee, ArrowRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Droplet, Flame, Beef, Wheat, Salad, Edit, Trash2, Zap, Scale, Image as ImageIcon, IceCream, AlertTriangle, Check, CheckCircle2, Target, PieChart, LayoutGrid, Copy, Coffee, ArrowRight } from 'lucide-react';
+import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import { useNavigate } from 'react-router-dom';
 import GlassCard from '../components/GlassCard';
 import StatCard from '../components/StatCard';
@@ -1387,12 +1388,10 @@ const Nutrition = ({ setView, navParams }) => {
                                 <Salad size={64} className="text-text-muted opacity-20 relative z-10" />
                             )}
 
-                            <button
+                            <LiquidGlassCloseButton
                                 onClick={() => setViewLog(null)}
-                                className="absolute top-5 right-5 p-2 rounded-full bg-bg-primary/50 text-text-primary hover:bg-bg-primary transition-colors backdrop-blur-md ring-1 ring-black/5 dark:ring-white/10 border-none z-20"
-                            >
-                                <X size={20} />
-                            </button>
+                                className="absolute top-5 right-5 z-20"
+                            />
                             <div className="absolute bottom-0 left-0 right-0 p-5 bg-gradient-to-t from-bg-primary to-transparent z-20">
                                 <h3 className="text-2xl font-bold text-text-primary leading-tight break-words drop-shadow-md">
                                     {viewLog.description}
@@ -1499,15 +1498,12 @@ const Nutrition = ({ setView, navParams }) => {
                                     Añade los alimentos a {MEAL_TYPE_LABELS[mealCopy.destinationMealType]?.toLowerCase()} del {selectedDate}.
                                 </p>
                             </div>
-                            <button
-                                type="button"
+                            <LiquidGlassCloseButton
                                 onClick={() => setMealCopy(null)}
                                 disabled={isCopyingMeal}
-                                className="p-2 rounded-full text-text-secondary hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
-                                aria-label="Cerrar"
-                            >
-                                <X size={18} />
-                            </button>
+                                ariaLabel="Cerrar"
+                                className="disabled:opacity-50"
+                            />
                         </div>
 
                         <div className="space-y-4">

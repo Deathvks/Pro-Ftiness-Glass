@@ -1,7 +1,7 @@
 /* frontend/src/components/PRToast.jsx */
 import React, { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Award, X, Download, Camera, Trash2, ArrowLeft } from 'lucide-react';
+import { Award, Download, Camera, Trash2, ArrowLeft } from 'lucide-react';
 import { FaInstagram } from 'react-icons/fa';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { getToastThemePalette } from '../contexts/ToastProvider';
@@ -11,6 +11,7 @@ import PRShareCard from './PRShareCard';
 import ScaleToFit from './ScaleToFit';
 import Spinner from './Spinner';
 import ModalPortal from './ModalPortal';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
 const PRToast = ({ newPRs, onClose }) => {
   const { t } = useTranslation('exercise_names');
@@ -193,14 +194,11 @@ const PRToast = ({ newPRs, onClose }) => {
                 </ul>
               </div>
 
-              <button
+              <LiquidGlassCloseButton
                 onClick={onClose}
-                className="p-1.5 rounded-xl transition-opacity hover:opacity-100 opacity-60 shrink-0"
-                style={{ color: palette.textColor }}
+                size="md"
                 title="Cerrar"
-              >
-                <X size={18} />
-              </button>
+              />
             </div>
 
             {/* BOTÓN DIRECTO: COMPARTIR EN STORIES */}
@@ -225,13 +223,15 @@ const PRToast = ({ newPRs, onClose }) => {
             style={{ paddingTop: 'max(1rem, var(--safe-top))', paddingBottom: 'max(1rem, var(--safe-bottom))' }}
             onClick={() => setShowStoryModal(false)}
           >
-            <button
-              onClick={() => setShowStoryModal(false)}
-              className="absolute z-[210] p-3 bg-white/10 rounded-full text-white hover:bg-white/20 transition-all backdrop-blur-md shadow-xl"
+            <div
+              className="absolute z-[210]"
               style={{ top: 'max(1rem, var(--safe-top))', right: '1rem' }}
             >
-              <X size={22} />
-            </button>
+              <LiquidGlassCloseButton
+                onClick={() => setShowStoryModal(false)}
+                tone="dark"
+              />
+            </div>
 
             {/* Header del modal */}
             <div className="w-full max-w-md flex items-center justify-between shrink-0 mb-2 px-2" onClick={(e) => e.stopPropagation()}>

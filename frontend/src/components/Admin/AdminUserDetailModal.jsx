@@ -15,9 +15,9 @@ import {
   Target,
   User as UserIcon,
   Utensils,
-  X,
 } from 'lucide-react';
 import ModalPortal from '../ModalPortal';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import useModalLock from '../../hooks/useModalLock';
 import UserAvatar from '../UserAvatar';
 import Spinner from '../Spinner';
@@ -293,14 +293,10 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
                     <Edit size={17} />
                   </button>
                 )}
-                <button
-                  type="button"
+                <LiquidGlassCloseButton
                   onClick={onClose}
-                  className="p-2 rounded-full bg-black/5 dark:bg-white/10 text-text-secondary hover:text-text-primary transition-colors"
-                  aria-label="Cerrar ficha de usuario"
-                >
-                  <X size={18} />
-                </button>
+                  ariaLabel="Cerrar ficha de usuario"
+                />
               </div>
             </div>
 

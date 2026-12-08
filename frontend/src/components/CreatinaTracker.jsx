@@ -1,8 +1,9 @@
 import ModalPortal from './ModalPortal';
 /* frontend/src/components/CreatinaTracker.jsx */
 import React, { useState, useEffect } from 'react';
-import { X, Plus, Calendar, TrendingUp, Zap, Save, Trash2, Edit, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Calendar, TrendingUp, Zap, Save, Trash2, Edit, ChevronLeft, ChevronRight } from 'lucide-react';
 import GlassCard from './GlassCard';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import { useToast } from '../hooks/useToast';
 import * as creatinaService from '../services/creatinaService';
 import { formatDateForDisplay, formatDateToShort, formatDateForQuery } from '../utils/dateUtils';
@@ -232,9 +233,7 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
                             </div>
                             <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-text-primary">Creatina</h2>
                         </div>
-                        <button onClick={onClose} className="p-2.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-text-secondary hover:text-text-primary active:scale-95">
-                            <X size={20} strokeWidth={2.5} />
-                        </button>
+                        <LiquidGlassCloseButton onClick={onClose} />
                     </div>
 
                     <div className="flex-grow overflow-y-auto p-6 sm:p-8 pb-24 sm:pb-8 custom-scrollbar">
@@ -375,9 +374,7 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
                         
                         <div className="flex items-center justify-between p-6 sm:p-8 pb-5 border-b border-black/5 dark:border-white/10 bg-black/5 dark:bg-white/5 rounded-t-[32px]">
                             <h3 className="text-xl font-extrabold text-text-primary tracking-tight">Editar Registro</h3>
-                            <button onClick={handleCloseEditModal} className="p-2.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-text-secondary hover:text-text-primary active:scale-95">
-                                <X size={20} strokeWidth={2.5} />
-                            </button>
+                            <LiquidGlassCloseButton onClick={handleCloseEditModal} />
                         </div>
                         
                         <form onSubmit={handleSaveEdit} className="p-6 sm:p-8 space-y-6">

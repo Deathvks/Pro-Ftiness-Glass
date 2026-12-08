@@ -750,8 +750,8 @@ const Profile = ({ onCancel, setView, navigate }) => {
         userProfile={userProfile}
         onModeChanged={(nextMode) => {
           const target = getHomeViewForMode(nextMode, userProfile);
-          if (navigate) navigate(target);
-          else if (setView) setView(target);
+          if (navigate) navigate(target, { fromModeSwitch: true });
+          else if (setView) setView(target, { fromModeSwitch: true });
         }}
       />
     </>

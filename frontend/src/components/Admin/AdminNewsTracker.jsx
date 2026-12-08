@@ -23,6 +23,7 @@ import {
   FlaskConical,
   X
 } from 'lucide-react';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import {
   FaGoogle,
   FaInstagram,
@@ -1050,13 +1051,7 @@ export default function AdminNewsTracker() {
                     Detalle de visita #{inspectedVisit.id}
                   </h3>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setInspectedVisit(null)}
-                  className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-text-secondary transition-colors"
-                >
-                  <X size={18} />
-                </button>
+                <LiquidGlassCloseButton onClick={() => setInspectedVisit(null)} />
               </div>
 
               {/* Grid de campos técnicos */}

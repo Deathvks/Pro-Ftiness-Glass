@@ -9,7 +9,6 @@ import {
   FaCheck,
   FaLock,
   FaLockOpen,
-  FaXmark,
   FaMeteor,
   FaSun,
   FaUmbrellaBeach,
@@ -17,6 +16,7 @@ import {
   FaCopy,
   FaBolt,
 } from 'react-icons/fa6';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import useAppStore from '../store/useAppStore';
 import { useAppTheme } from '../hooks/useAppTheme';
 import useModalLock from '../hooks/useModalLock';
@@ -263,14 +263,7 @@ export default function RewardsModal({ isOpen, onClose }) {
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Cerrar"
-              className="w-9 h-9 rounded-full bg-black/5 dark:bg-white/5 flex items-center justify-center text-text-secondary hover:text-text-primary transition-colors cursor-pointer shrink-0"
-            >
-              <FaXmark size={16} />
-            </button>
+            <LiquidGlassCloseButton onClick={onClose} ariaLabel="Cerrar" />
           </div>
 
           <div className="overflow-y-auto hide-scrollbar space-y-4 pr-0.5 flex-1 relative z-10">

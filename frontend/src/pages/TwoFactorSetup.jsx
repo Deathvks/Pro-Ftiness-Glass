@@ -2,13 +2,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   ShieldCheck, Smartphone, Mail, ArrowLeft, Check, Copy,
-  Unlock, Loader2, HelpCircle, X, AlertTriangle, ShieldAlert
+  Unlock, Loader2, HelpCircle, AlertTriangle, ShieldAlert
 } from 'lucide-react';
 import useAppStore from '../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useToast } from '../hooks/useToast';
 import * as authService from '../services/authService';
 import GlassCard from '../components/GlassCard';
+import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import Spinner from '../components/Spinner';
 
 const TwoFactorSetup = ({ setView }) => {
@@ -242,12 +243,10 @@ const TwoFactorSetup = ({ setView }) => {
     return (
       <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto p-4 !pt-[calc(1rem+var(--safe-top,env(safe-area-inset-top,0px)))] !pb-[calc(1rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] bg-black/60 backdrop-blur-md animate-[fade-in_0.2s_ease-out]">
         <div className="relative my-auto w-full max-w-md bg-bg-primary ring-1 ring-black/5 dark:ring-white/10 rounded-[32px] p-6 sm:p-8 shadow-2xl animate-[scale-in_0.2s_ease-out]">
-          <button
+          <LiquidGlassCloseButton
             onClick={() => setInfoModal(null)}
-            className="absolute top-5 right-5 text-text-secondary hover:text-text-primary transition-colors p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-full"
-          >
-            <X size={24} />
-          </button>
+            className="absolute top-5 right-5"
+          />
           
           <h3 className="text-2xl font-extrabold mb-5 flex items-center gap-4 text-text-primary">
             <div className="p-3 bg-accent/10 rounded-[16px] ring-1 ring-accent/30 shadow-sm shrink-0">

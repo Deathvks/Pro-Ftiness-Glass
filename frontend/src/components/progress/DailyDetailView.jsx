@@ -2,8 +2,9 @@ import ModalPortal from '../ModalPortal';
 /* frontend/src/components/progress/DailyDetailView.jsx */
 import React, { useState, useMemo } from 'react';
 import {
-  X, Trash2, Link2, Flame, BarChartHorizontal, TrendingUp, Layers, Dumbbell, Link, MapPin, Maximize2, Share2, CalendarClock, ArrowLeft, Check } from
+  Trash2, Link2, Flame, BarChartHorizontal, TrendingUp, Layers, Dumbbell, Link, MapPin, Maximize2, Share2, CalendarClock, ArrowLeft, Check } from
 'lucide-react';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import { MapContainer, TileLayer, Polyline } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useTranslation } from 'react-i18next';
@@ -330,7 +331,7 @@ const DailyDetailView = ({ logs, onClose, isTrainerMode = false }) => {
                   <p className="text-text-muted text-sm capitalize">{new Date(logs[0].workout_date).toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
                   }
               </div>
-              <button onClick={onClose} className="text-text-secondary hover:text-text-primary p-2 hover:bg-bg-primary rounded-full transition"><X size={20} /></button>
+              <LiquidGlassCloseButton onClick={onClose} />
             </div>
 
             {/* Estadísticas (Fijo) */}
@@ -565,12 +566,10 @@ const DailyDetailView = ({ logs, onClose, isTrainerMode = false }) => {
         <div className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-[fade-in_0.2s_ease-out] !pt-[calc(1rem+var(--safe-top))] !pb-[calc(1rem+var(--safe-bottom))]">
           <div className={`relative w-full h-full max-w-4xl max-h-[85vh] bg-bg-primary rounded-2xl overflow-hidden shadow-2xl border ${subtleBorderClass} flex flex-col`}>
             <div className="absolute top-4 right-4 z-[1000]">
-              <button
+              <LiquidGlassCloseButton
+                tone="dark"
                 onClick={() => setExpandedMapPath(null)}
-                className="p-2 bg-black/50 text-white rounded-full hover:bg-black/70 backdrop-blur-md transition border border-white/10">
-                
-                <X size={24} />
-              </button>
+              />
             </div>
             <MapContainer
               center={expandedMapPath[Math.floor(expandedMapPath.length / 2)]}

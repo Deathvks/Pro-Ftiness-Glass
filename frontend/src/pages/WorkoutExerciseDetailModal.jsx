@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import DOMPurify from 'dompurify';
-import { X, Dumbbell, Repeat, Clock, FileText, Image as ImageIcon, Target, Sparkles, Loader2, AlertCircle, ChevronDown, Play, WifiOff } from 'lucide-react';
+import { Dumbbell, Repeat, Clock, FileText, Image as ImageIcon, Target, Sparkles, Loader2, AlertCircle, ChevronDown, Play, WifiOff } from 'lucide-react';
+import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import { useTranslation } from 'react-i18next';
 import ExerciseMedia from '../components/ExerciseMedia';
 import Spinner from '../components/Spinner';
@@ -245,12 +246,10 @@ const WorkoutExerciseDetailModal = ({ exercise, onClose }) => {
           <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-text-primary truncate pr-4">
             {translatedName}
           </h2>
-          <button
+          <LiquidGlassCloseButton
             onClick={onClose}
-            className="p-2.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-text-secondary hover:text-text-primary active:scale-95 shrink-0"
-          >
-            <X size={20} strokeWidth={2.5} />
-          </button>
+            className="shrink-0"
+          />
           </div>
         </div>
 

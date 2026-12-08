@@ -22,7 +22,6 @@ import {
     Users,
     Download,
     Folder,
-    X,
     Play,
     MapPin,
     Eye,
@@ -33,6 +32,7 @@ import {
 import useAppStore from '../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
 import GlassCard from '../components/GlassCard';
+import LiquidGlassBackButton, { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import Spinner from '../components/Spinner';
 import ConfirmationModal from '../components/ConfirmationModal';
 import { useToast } from '../hooks/useToast';
@@ -548,12 +548,10 @@ export default function PublicProfile({ userId: propUserId, onBack, setView }) {
                                     </span>
                                 )}
                             </div>
-                            <button 
-                                onClick={() => setViewingRoutine(null)} 
-                                className="p-2.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-text-primary transition-colors shrink-0"
-                            >
-                                <X size={20} />
-                            </button>
+                            <LiquidGlassCloseButton
+                                onClick={() => setViewingRoutine(null)}
+                                className="shrink-0"
+                            />
                         </div>
   
                         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 custom-scrollbar bg-bg-primary">
@@ -647,13 +645,11 @@ export default function PublicProfile({ userId: propUserId, onBack, setView }) {
 
             {/* --- HEADER DESKTOP --- */}
             <div className="hidden md:flex items-center justify-between pt-6 mb-2 relative z-50">
-                <button
-                    type="button"
+                <LiquidGlassBackButton
                     onClick={handleGoBack}
-                    className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-full ring-1 ring-black/5 dark:ring-white/10 bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary hover:bg-black/10 dark:hover:bg-white/10 transition-colors font-bold text-sm"
-                >
-                    <ChevronLeft size={18} /> <span>Volver</span>
-                </button>
+                    ariaLabel="Volver"
+                    title="Volver"
+                />
                 <h1 className="text-3xl lg:text-4xl font-extrabold flex-1 text-left ml-6 text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary tracking-tight">
                     Perfil Público
                 </h1>
@@ -661,13 +657,11 @@ export default function PublicProfile({ userId: propUserId, onBack, setView }) {
 
             {/* --- HEADER NAVBAR (Móvil) --- */}
             <div className="md:hidden pt-4 flex items-center gap-4">
-                <button
-                    type="button"
+                <LiquidGlassBackButton
                     onClick={handleGoBack}
-                    className="cursor-pointer p-2.5 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-text-primary"
-                >
-                    <ChevronLeft size={20} />
-                </button>
+                    ariaLabel="Volver"
+                    title="Volver"
+                />
                 <h1 className="text-xl font-bold text-text-primary truncate flex-1 tracking-tight">
                     {profile.username || 'Perfil de Usuario'}
                 </h1>

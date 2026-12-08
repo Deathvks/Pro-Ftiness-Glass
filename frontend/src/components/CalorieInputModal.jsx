@@ -1,9 +1,10 @@
 import ModalPortal from './ModalPortal';
 /* frontend/src/components/CalorieInputModal.jsx */
 import React, { useState } from 'react';
-import { X, CheckCircle, Target } from 'lucide-react';
+import { CheckCircle, Target } from 'lucide-react';
 import Spinner from './Spinner';
 import useModalLock from '../hooks/useModalLock';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
 const CalorieInputModal = ({ estimatedCalories, onComplete, onCancel, isSaving }) => {
 
@@ -52,9 +53,7 @@ const CalorieInputModal = ({ estimatedCalories, onComplete, onCancel, isSaving }
         {/* Drag handle for mobile */}
         <div className="w-12 h-1.5 bg-black/10 dark:bg-white/20 rounded-full mx-auto -mb-4 sm:hidden shrink-0" />
 
-        <button onClick={onCancel} className="absolute top-4 right-4 text-text-secondary hover:text-text-primary transition">
-          <X size={20} />
-        </button>
+        <LiquidGlassCloseButton onClick={onCancel} ariaLabel="Cerrar" className="absolute top-4 right-4" />
 
         <div>
           <h3 className="text-xl font-bold text-center text-text-primary">Registrar Calorías</h3>

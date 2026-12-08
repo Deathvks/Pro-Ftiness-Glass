@@ -2141,3 +2141,398 @@ html.dark .dark\:border-white\/10 {
 html.dark .dark\:ring-white\/10 {
   --tw-ring-color: rgba(255, 255, 255, 0.04);
 }
+
+/* =========================================================
+   GLISSE MOBILE FLOATING TAB BAR (Navbar & Gota)
+   ========================================================= */
+.app-glisse-tabbar {
+  --lg-fill: var(--color-accent);
+  --lg-foreground: var(--text-primary);
+  --lg-muted: var(--text-secondary);
+  --lg-tab-selected: var(--color-accent);
+  --lg-tab-vivid: var(--color-accent) 90%;
+}
+
+html.light-theme .app-glisse-tabbar,
+html.desert-theme:not(.dark) .app-glisse-tabbar,
+html.ocean-theme:not(.dark) .app-glisse-tabbar {
+  --lg-field-glass: rgba(255, 255, 255, 0.62);
+  --lg-lens: rgba(255, 255, 255, 0.34);
+  --lg-lens-drop: rgba(15, 23, 42, 0.14);
+  --lg-tab-selection: rgba(15, 23, 42, 0.08);
+  --lg-tab-well: transparent;
+  --lg-field-shade: rgba(15, 23, 42, 0.06);
+  --lg-field-inner: rgba(15, 23, 42, 0.025);
+  --lg-edge: rgba(15, 23, 42, 0.12);
+  --lg-field-outline: rgba(15, 23, 42, 0.12);
+  --lg-drop: rgba(15, 23, 42, 0.12);
+  --lg-field-shine: 0.65;
+}
+
+html.light-theme .app-glisse-tabbar .lg-tab-lens::before,
+html.desert-theme:not(.dark) .app-glisse-tabbar .lg-tab-lens::before,
+html.ocean-theme:not(.dark) .app-glisse-tabbar .lg-tab-lens::before {
+  box-shadow:
+    0 3px 10px rgba(15, 23, 42, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 0 0 0.5px rgba(15, 23, 42, 0.09);
+}
+
+html.dark .app-glisse-tabbar {
+  --lg-field-glass: rgba(24, 24, 34, 0.38);
+  --lg-lens: rgba(255, 255, 255, 0.14);
+  --lg-lens-drop: rgba(0, 0, 0, 0.28);
+  --lg-tab-selection: rgba(255, 255, 255, 0.16);
+  --lg-tab-well: transparent;
+  --lg-field-shade: transparent;
+  --lg-field-inner: transparent;
+  --lg-edge: rgba(255, 255, 255, 0.24);
+  --lg-field-outline: rgba(255, 255, 255, 0.16);
+  --lg-field-shine: 0.32;
+}
+
+html.dark .app-glisse-tabbar .lg-tab-lens::before {
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+
+html.dark :is(.app-glisse-tabbar, .app-glisse-segmented)[data-refracting] .lg-tab-rim,
+#landing-glass-showcase .app-glisse-stage :is(.app-glisse-tabbar, .app-glisse-segmented)[data-refracting] .lg-tab-rim {
+  background-image: var(--lg-rim-bright, var(--lg-rim, none));
+  opacity: calc(var(--lg-lift, 0) * 0.68);
+}
+
+html.dark :is(.app-glisse-tabbar, .app-glisse-segmented) .lg-tab-lens::after,
+#landing-glass-showcase .app-glisse-stage :is(.app-glisse-tabbar, .app-glisse-segmented) .lg-tab-lens::after {
+  opacity: 0.25;
+}
+
+html.dark :is(.app-glisse-tabbar, .app-glisse-segmented) .lg-tab-lens[data-pressed]::after,
+#landing-glass-showcase .app-glisse-stage :is(.app-glisse-tabbar, .app-glisse-segmented) .lg-tab-lens[data-pressed]::after {
+  opacity: 0.12;
+}
+
+.app-glisse-tabbar.lg-tab-bar[data-icons] {
+  --lg-tab-inset: 5px;
+  --lg-tab-height: 54px;
+  --lg-tab-width: min(74px, calc((100vw - 44px) / var(--lg-tabs, 5)));
+  --lg-lens-grow-x: 18px;
+  --lg-lens-grow-y: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+
+.app-glisse-tabbar .lg-tab-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.app-glisse-tabbar .lg-tab-label {
+  font-size: 10px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.app-glisse-tabbar--demo.lg-tab-bar[data-icons] {
+  --lg-tab-width: min(76px, calc((100vw - 88px) / var(--lg-tabs, 4)));
+}
+
+/* Botón circular Apple Liquid Glass (volver / atrás / cerrar / selector modo) — respeta refracción nativa Glisse */
+.app-lg-back-btn.lg-button {
+  --lg-blur: 2.5px;
+  border-radius: 9999px !important;
+  color: var(--text-primary);
+  --lg-foreground: var(--text-primary);
+  --lg-fill: var(--color-accent);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-lg-back-btn.lg-button:not([data-size]) {
+  --lg-control-size: 40px;
+}
+
+.app-lg-back-btn.lg-button[data-size="sm"] {
+  --lg-control-size: 30px;
+}
+
+.app-lg-back-btn.lg-button[data-size="md"] {
+  --lg-control-size: 34px;
+}
+
+.app-lg-back-btn.lg-button.app-lg-mode-btn {
+  --lg-control-size: 32px;
+  z-index: 20;
+}
+
+.app-lg-back-btn.lg-button.app-lg-mode-pill {
+  --lg-control-size: 32px;
+  --lg-control-pad: 12px;
+  gap: 6px;
+}
+
+.app-lg-back-btn.lg-button.absolute {
+  position: absolute !important;
+}
+
+.app-lg-back-btn.lg-button.fixed {
+  position: fixed !important;
+}
+
+@media (max-width: 639px) {
+  .app-lg-back-btn.lg-button.hidden {
+    display: none !important;
+  }
+}
+
+.app-lg-back-btn.lg-button:active {
+  transform: scale(0.92);
+}
+
+html.light-theme .app-lg-back-btn.lg-button,
+html.desert-theme:not(.dark) .app-lg-back-btn.lg-button,
+html.ocean-theme:not(.dark) .app-lg-back-btn.lg-button,
+.app-lg-back-btn.lg-button {
+  --lg-field-glass: rgba(255, 255, 255, 0.62);
+  --lg-field-glass-active: rgba(241, 245, 249, 0.88);
+  --lg-field-outline: rgba(15, 23, 42, 0.14);
+  --lg-field-shade: rgba(15, 23, 42, 0.06);
+  --lg-field-inner: rgba(255, 255, 255, 0.72);
+  --lg-edge: rgba(15, 23, 42, 0.12);
+  --lg-drop: rgba(15, 23, 42, 0.12);
+  --lg-field-shine: 0.72;
+  box-shadow:
+    0 4px 12px rgba(15, 23, 42, 0.08),
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.05);
+}
+
+html.dark .app-lg-back-btn.lg-button,
+.app-lg-back-btn.app-lg-back-btn--dark.lg-button {
+  color: #ffffff;
+  --lg-foreground: #ffffff;
+  --lg-field-glass: rgba(255, 255, 255, 0.14);
+  --lg-field-glass-active: rgba(255, 255, 255, 0.24);
+  --lg-field-outline: rgba(255, 255, 255, 0.22);
+  --lg-field-shade: transparent;
+  --lg-field-inner: transparent;
+  --lg-field-shine: 0.34;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+
+/* SegmentedControl deslizable Liquid Glass (--lg-tab-inset: 0px para centrado exacto) */
+.app-glisse-segmented.lg-segmented {
+  --lg-control-size: 40px;
+  --lg-tab-height: 40px;
+  --lg-tab-inset: 0px;
+  --lg-thumb-inset: 3px;
+  --lg-blur: 2.5px;
+  --lg-tab-width: 112px;
+  --lg-fill: var(--color-accent);
+  --lg-foreground: var(--text-primary);
+  --lg-muted: var(--text-secondary);
+  --lg-segment-label: var(--text-primary);
+  --lg-tab-selected: var(--color-accent);
+}
+
+.app-glisse-segmented.app-glisse-segmented--full.lg-segmented {
+  width: auto;
+  --lg-tab-width: min(176px, calc(100cqi / var(--lg-tabs, 3)));
+}
+
+.app-glisse-segmented.app-glisse-segmented--scroll.lg-segmented {
+  width: auto;
+  flex-shrink: 0;
+  margin-inline: auto;
+  --lg-tab-width: 128px;
+}
+
+.app-glisse-segmented .lg-tab,
+.app-glisse-segmented .lg-tab-copy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 10px;
+  box-sizing: border-box;
+  line-height: 1;
+}
+
+.app-glisse-segmented .lg-tab-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.app-glisse-segmented .lg-tab-text {
+  text-box: normal !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  max-width: 100%;
+  line-height: 1;
+}
+
+html.light-theme .app-glisse-segmented.lg-segmented,
+html.desert-theme:not(.dark) .app-glisse-segmented.lg-segmented,
+html.ocean-theme:not(.dark) .app-glisse-segmented.lg-segmented {
+  --lg-field-glass: rgba(255, 255, 255, 0.56);
+  --lg-segment-track: rgba(15, 23, 42, 0.06);
+  --lg-segment-thumb: rgba(255, 255, 255, 0.82);
+  --lg-segment-lens: rgba(255, 255, 255, 0.34);
+  --lg-field-outline: rgba(15, 23, 42, 0.13);
+  --lg-field-shade: rgba(15, 23, 42, 0.05);
+  --lg-field-inner: rgba(15, 23, 42, 0.025);
+  --lg-edge: rgba(15, 23, 42, 0.11);
+  --lg-drop: rgba(15, 23, 42, 0.08);
+  --lg-field-shine: 0.68;
+}
+
+html.light-theme .app-glisse-segmented > .lg-tab-bar-glass,
+html.desert-theme:not(.dark) .app-glisse-segmented > .lg-tab-bar-glass,
+html.ocean-theme:not(.dark) .app-glisse-segmented > .lg-tab-bar-glass {
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.06),
+    inset 0 0 0 0.5px rgba(15, 23, 42, 0.11),
+    0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+html.light-theme .app-glisse-segmented .lg-segmented-thumb,
+html.desert-theme:not(.dark) .app-glisse-segmented .lg-segmented-thumb,
+html.ocean-theme:not(.dark) .app-glisse-segmented .lg-segmented-thumb {
+  -webkit-backdrop-filter: blur(8px) saturate(1.4);
+  backdrop-filter: blur(8px) saturate(1.4);
+  box-shadow:
+    0 3px 10px rgba(15, 23, 42, 0.12),
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 0 0.5px rgba(15, 23, 42, 0.08);
+}
+
+html.dark .app-glisse-segmented.lg-segmented {
+  --lg-field-glass: rgba(24, 24, 34, 0.36);
+  --lg-segment-track: rgba(255, 255, 255, 0.06);
+  --lg-segment-thumb: rgba(255, 255, 255, 0.18);
+  --lg-segment-lens: rgba(255, 255, 255, 0.14);
+  --lg-field-outline: rgba(255, 255, 255, 0.18);
+  --lg-field-shade: transparent;
+  --lg-field-inner: transparent;
+  --lg-edge: rgba(255, 255, 255, 0.24);
+  --lg-field-shine: 0.32;
+}
+
+html.dark .app-glisse-segmented .lg-segmented-thumb {
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+
+/* Escenario interactivo oscuro en Landing (Océano / Galaxia / Desierto siempre con cristal translúcido y texto blanco) */
+#landing-glass-showcase .app-glisse-stage .app-glisse-segmented.lg-segmented,
+#landing-glass-showcase .app-glisse-stage .app-glisse-tabbar.lg-tab-bar,
+#landing-glass-showcase .app-glisse-stage .app-lg-back-btn.lg-button {
+  color: #ffffff;
+  --lg-foreground: #ffffff;
+  --lg-muted: rgba(255, 255, 255, 0.85);
+  --lg-segment-label: #ffffff;
+  --lg-tab-selected: #38bdf8;
+  --lg-fill: #38bdf8;
+  --lg-tab-vivid: #ffffff 40%;
+  --lg-field-glass: rgba(255, 255, 255, 0.14);
+  --lg-field-glass-active: rgba(255, 255, 255, 0.26);
+  --lg-glass: rgba(255, 255, 255, 0.14);
+  --lg-lens: rgba(255, 255, 255, 0.16);
+  --lg-lens-drop: rgba(0, 0, 0, 0.28);
+  --lg-tab-well: transparent;
+  --lg-segment-track: rgba(0, 0, 0, 0.16);
+  --lg-segment-thumb: rgba(255, 255, 255, 0.22);
+  --lg-segment-lens: rgba(255, 255, 255, 0.14);
+  --lg-tab-selection: rgba(255, 255, 255, 0.18);
+  --lg-edge: rgba(255, 255, 255, 0.34);
+  --lg-field-outline: rgba(255, 255, 255, 0.26);
+  --lg-field-shade: transparent;
+  --lg-field-inner: transparent;
+  --lg-field-shine: 0.38;
+  --lg-lens-shine: 1;
+}
+
+#landing-glass-showcase .app-glisse-stage .app-glisse-tabbar .lg-tab-lens::before,
+#landing-glass-showcase .app-glisse-stage .app-glisse-segmented .lg-segmented-thumb {
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Estrellas cósmicas estáticas para evitar invalidar backdrop-filter SVG 60 veces/seg en reposo */
+.showcase-galaxy-stars {
+  background-image:
+    radial-gradient(circle 1.4px at 22px 28px, rgba(255, 255, 255, 0.95), transparent 100%),
+    radial-gradient(circle 1px at 68px 94px, rgba(196, 181, 253, 0.9), transparent 100%),
+    radial-gradient(circle 1.8px at 132px 46px, rgba(255, 255, 255, 0.98), transparent 100%),
+    radial-gradient(circle 1.2px at 176px 144px, rgba(125, 211, 252, 0.92), transparent 100%),
+    radial-gradient(circle 2.2px at 240px 84px, rgba(255, 255, 255, 0.95), transparent 100%),
+    radial-gradient(circle 1.3px at 286px 210px, rgba(244, 114, 182, 0.85), transparent 100%),
+    radial-gradient(circle 1px at 94px 236px, rgba(255, 255, 255, 0.9), transparent 100%),
+    radial-gradient(circle 2px at 312px 156px, rgba(255, 255, 255, 0.95), transparent 100%),
+    radial-gradient(circle 1.4px at 46px 186px, rgba(196, 181, 253, 0.92), transparent 100%);
+  background-size: 360px 260px;
+  background-repeat: repeat;
+}
+
+/* Glisse Switch alineado al color de acento y tema activo */
+.lg-switch {
+  --lg-on: var(--color-accent);
+  --lg-off: rgba(120, 120, 128, 0.28);
+  --lg-track: rgba(120, 120, 128, 0.28);
+  flex-shrink: 0;
+}
+
+.lg-switch-track {
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.12),
+    inset 0 0 0 0.5px rgba(15, 23, 42, 0.08);
+}
+
+html.dark .lg-switch {
+  --lg-off: rgba(148, 163, 184, 0.34);
+  --lg-track: rgba(148, 163, 184, 0.34);
+}
+
+html.dark .lg-switch-track {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+}
+
+/* Modal de consentimiento / cookies adaptado fielmente al estilo claro y oscuro Liquid Glass */
+.app-consent-backdrop {
+  background: rgba(15, 23, 42, 0.22);
+}
+
+html.dark .app-consent-backdrop {
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.app-consent-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 252, 0.84) 100%);
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 24px 60px rgba(15, 23, 42, 0.16);
+}
+
+html.dark .app-consent-card {
+  background: linear-gradient(135deg, rgba(22, 30, 48, 0.88) 0%, rgba(12, 18, 32, 0.84) 100%);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+html.oled-theme .app-consent-card {
+  background: linear-gradient(135deg, rgba(18, 18, 22, 0.92) 0%, rgba(8, 8, 10, 0.88) 100%);
+}
+
+

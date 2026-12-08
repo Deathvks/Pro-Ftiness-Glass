@@ -1,6 +1,7 @@
 /* frontend/src/pages/ExerciseHistoryModal.jsx */
 import React, { useMemo, useState, useEffect } from 'react';
-import { X, Flame, CalendarX } from 'lucide-react';
+import { Flame, CalendarX } from 'lucide-react';
+import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import { useTranslation } from 'react-i18next';
 import useAppStore from '../store/useAppStore';
 import CustomSelect from '../components/CustomSelect';
@@ -138,13 +139,11 @@ export default function ExerciseHistoryModal({ exerciseName, onClose }) {
                   {t(exerciseName, { defaultValue: exerciseName })}
                 </span>
               </h2>
-              <button
+              <LiquidGlassCloseButton
                 onClick={onClose}
-                className="text-text-secondary hover:text-text-primary hover:bg-bg-secondary rounded-full p-2 transition-colors -mr-2 -mt-2 shrink-0"
-                aria-label={tCommon('Cerrar', { defaultValue: 'Cerrar' })}
-              >
-                <X size={24} />
-              </button>
+                className="-mr-2 -mt-2"
+                ariaLabel={tCommon('Cerrar', { defaultValue: 'Cerrar' })}
+              />
             </div>
 
           {/* Filtros */}

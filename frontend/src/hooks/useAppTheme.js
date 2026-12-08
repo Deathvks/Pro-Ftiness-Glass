@@ -68,6 +68,7 @@ const syncThemeDocumentClass = (themeName) => {
 
   const isLightTheme = effectiveTheme === 'light' || effectiveTheme === 'desert' || effectiveTheme === 'ocean';
   if (!isLightTheme) root.classList.add('dark');
+  root.setAttribute('data-theme', isLightTheme ? 'light' : 'dark');
 
   // index.html fija estas variables inline para colorear el splash inicial.
   // Si permanecen inline, ganan a las variables de cada tema definidas en CSS.
@@ -306,6 +307,9 @@ export const useAppTheme = () => {
       if (effectiveTheme !== 'light' && (effectiveTheme !== 'desert' || isDesertDark) && effectiveTheme !== 'ocean') {
         root.classList.add('dark');
       }
+
+      const isDarkSurface = effectiveTheme !== 'light' && (effectiveTheme !== 'desert' || isDesertDark) && effectiveTheme !== 'ocean';
+      root.dataset.theme = isDarkSurface ? 'dark' : 'light';
 
       // Dejamos que CSS (variables) controle el fondo del root y body. 
       // Modificar el style.backgroundColor del documentElement causa un bug en iOS PWA donde 

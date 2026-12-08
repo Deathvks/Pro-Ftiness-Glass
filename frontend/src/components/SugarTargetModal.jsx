@@ -1,7 +1,8 @@
 import ModalPortal from "./ModalPortal";
 import React, { useState } from "react";
-import { X, IceCream, AlertTriangle, Info } from "lucide-react";
+import { IceCream, AlertTriangle, Info } from "lucide-react";
 import useModalLock from "../hooks/useModalLock";
+import { LiquidGlassCloseButton } from "./LiquidGlassBackButton";
 
 const SugarTargetModal = ({ isOpen, onClose, currentSugar, maxSugar }) => {
   useModalLock(isOpen);
@@ -50,9 +51,7 @@ const SugarTargetModal = ({ isOpen, onClose, currentSugar, maxSugar }) => {
               {isOverLimit ? <AlertTriangle size={24} className="animate-pulse" /> : <IceCream size={24} />}
               Objetivo de Azúcar
             </h3>
-            <button onClick={onClose} className="p-2 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary transition-colors hidden sm:block">
-              <X size={20} />
-            </button>
+            <LiquidGlassCloseButton onClick={onClose} className="hidden sm:inline-flex" />
           </div>
 
           <div className="flex flex-col items-center relative mb-6">

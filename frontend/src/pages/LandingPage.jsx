@@ -13,6 +13,7 @@ import packageJson from '../../package.json';
 import socialService from '../services/socialService';
 import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import PublicPageFooter from '../components/PublicPageFooter';
+const LandingGlassShowcase = React.lazy(() => import('../components/LandingGlassShowcase'));
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const BACKEND_BASE_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL.slice(0, -4) : API_BASE_URL;
@@ -699,6 +700,13 @@ const LandingPage = ({ onLogin, onRegister }) => {
 
                         {/* --- MOCKUPS GALLERY --- */}
                         {isVisible && <MockupGallery />}
+
+                        {/* --- EJEMPLO INTERACTIVO DE LIQUID GLASS --- */}
+                        {isVisible && (
+                            <React.Suspense fallback={null}>
+                                <LandingGlassShowcase />
+                            </React.Suspense>
+                        )}
 
                         {/* --- SECCIÓN 1: BENTO GRID --- */}
                         <div className="w-full mt-16 relative z-10">

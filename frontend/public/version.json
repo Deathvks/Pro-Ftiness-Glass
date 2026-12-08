@@ -1,21 +1,21 @@
 {
-  "version": "7.19.36",
-  "releaseNotes": "Actualización v7.19.36: Barra unificada de herramientas públicas con acceso directo a Guías Científicas.",
+  "version": "7.19.37",
+  "releaseNotes": "Actualización v7.19.37: Refinamiento Apple Liquid Glass en interruptores, barras deslizables, modales y rendimiento.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.36)",
-    "subtitle": "Nuevas Guías Científicas interactivas en Menú, Nutrición y Noticias, adaptadas a cualquier pantalla.",
+    "title": "Novedades Pro Fitness Glass (v7.19.37)",
+    "subtitle": "Controles Liquid Glass nativos, transiciones más fluidas en Dashboard y diseño optimizado en modo claro y oscuro.",
     "features": [
       {
-        "title": "Guía y Calculadora: Protocolo de Cafeína",
-        "description": "Calcula tu semana de descarga (-50% cada 3 días) desde Nutrición o el Menú para recuperar el efecto sin dolor de cabeza ni bajar marcas."
+        "title": "Interruptores, Botones y Deslizables Liquid Glass",
+        "description": "Todos los interruptores, botones de cierre, selector de modo y pestañas deslizables ahora usan cristal óptico fluido sin bloqueos al arrastrar."
       },
       {
-        "title": "Guías Prácticas de Creatina y Descansos",
-        "description": "Accede en un toque a guías claras de dosis de creatina (5g), tiempos de descanso entre series y deload."
+        "title": "Navegación y Dashboard Instantáneos",
+        "description": "Reducción de renderizados redundantes en el Dashboard y gota del menú inferior sincronizada en 1 frame."
       },
       {
-        "title": "Panel Admin en Tiempo Real",
-        "description": "Métricas semanales de usuarios, sesiones, ciberseguridad y alertas push actualizadas al instante."
+        "title": "Modo Claro Refinado",
+        "description": "Contraste, biseles especulares y modal de consentimiento adaptados con precisión para temas claros y oscuros."
       }
     ]
   }

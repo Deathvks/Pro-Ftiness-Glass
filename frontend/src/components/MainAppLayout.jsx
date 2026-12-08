@@ -33,6 +33,8 @@ import UserAvatar from './UserAvatar';
 import MaintenanceNoticeBanner from './MaintenanceNoticeBanner';
 import AppModeSwitcherModal, { AppModePill } from './AppModeSwitcherModal';
 import { getHomeViewForMode, readStoredAppMode, useAppMode } from '../utils/appMode';
+import { TabBar } from 'glisse';
+import LiquidGlassBackButton from './LiquidGlassBackButton';
 
 import ConfirmationModal from './ConfirmationModal';
 import WelcomeModal from './WelcomeModal';
@@ -359,6 +361,7 @@ class ViewErrorBoundary extends React.Component {
 export default function MainAppLayout({
   view,
   navigate,
+  onBack,
   navParams,
   preloadView,
   mainContentRef,
@@ -508,20 +511,19 @@ export default function MainAppLayout({
   // ESTADO GLOBAL DE MODALES PARA OCULTAR NAVBAR
   const [isGlobalModalOpen, setIsGlobalModalOpen] = useState(false);
 
-  // --- REFS Y ESTADOS PARA LA GOTA LÍQUIDA ---
-  const navRef = useRef(null);
-  const dropRef = useRef(null);
+  // --- REF PARA SWIPE DEL CONTENIDO ---
   const swipeContainerRef = useRef(null);
-  const hasDraggedRef = useRef(false);
-  const dragXRef = useRef(0);
-  const touchStartXRef = useRef(0);
-  const jumpTimeoutRef = useRef(null);
-  const [dragX, setDragX] = useState(0);
-  const [dragHoverIndex, setDragHoverIndex] = useState(-1);
-  const [isDraggingDrop, setIsDraggingDrop] = useState(false);
-  const [isJumping, setIsJumping] = useState(false);
-  const [navWidth, setNavWidth] = useState(0);
-  const [isInitialRender, setIsInitialRender] = useState(true);
+
+  // Precargar los chunks del navbar principal tras el arranque para cambios instantáneos
+  useEffect(() => {
+    if (!preloadView || !Array.isArray(navItems) || navItems.length === 0) return undefined;
+    const timer = setTimeout(() => {
+      navItems.forEach((item) => {
+        if (item?.id) preloadView(item.id);
+      });
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [navItems, preloadView]);
 
   // --- REFS PARA EL MOTOR DE GESTOS (SWIPE) DEL CONTENIDO ---
   const contentTouchStartRef = useRef(null);
@@ -831,7 +833,15 @@ export default function MainAppLayout({
         classNameStr.includes('joyride') ||
         classNameStr.includes('tour') ||
         classNameStr.includes('driver') ||
-        (node.classList && (node.classList.contains('no-swipe') || node.classList.contains('fixed'))) ||
+        (node.classList && (
+          node.classList.contains('no-swipe') ||
+          node.classList.contains('fixed') ||
+          node.classList.contains('lg-segmented') ||
+          node.classList.contains('lg-tab-bar') ||
+          node.classList.contains('lg-switch') ||
+          node.classList.contains('lg-slider')
+        )) ||
+        (typeof node.hasAttribute === 'function' && node.hasAttribute('data-no-swipe')) ||
         (typeof node.getAttribute === 'function' && node.getAttribute('role') === 'dialog') ||
         (node.id && typeof node.id === 'string' && node.id.toLowerCase().includes('joyride'))
       ) {
@@ -972,189 +982,6 @@ export default function MainAppLayout({
     contentTouchStartRef.current = null;
     contentTouchEndRef.current = null;
     isSwipingContentRef.current = false;
-  };
-
-  // --- LÓGICA DE LA GOTA LÍQUIDA ---
-  useEffect(() => {
-    if (!navRef.current) return;
-
-    const updateSize = () => {
-      if (navRef.current) {
-        setNavWidth(navRef.current.offsetWidth);
-      }
-    };
-
-    updateSize();
-    const resizeObserver = new ResizeObserver(() => updateSize());
-    resizeObserver.observe(navRef.current);
-    window.addEventListener('resize', updateSize);
-    
-    return () => {
-      resizeObserver.disconnect();
-      window.removeEventListener('resize', updateSize);
-    };
-  }, [navItems.length]);
-
-  useEffect(() => {
-    if (!isDraggingDrop && navRef.current) {
-      const activeIndex = navItems.findIndex(item => item.id === view);
-      if (activeIndex !== -1) {
-        const buttons = Array.from(navRef.current.querySelectorAll('button'));
-        const btn = buttons[activeIndex];
-        if (btn) {
-          const navRect = navRef.current.getBoundingClientRect();
-          const btnRect = btn.getBoundingClientRect();
-          
-          const exactCenter = (btnRect.left - navRect.left) + (btnRect.width / 2);
-          
-          if (!isInitialRender && Math.abs(dragX - exactCenter) > 20) {
-            setIsJumping(true);
-            if (jumpTimeoutRef.current) clearTimeout(jumpTimeoutRef.current);
-            jumpTimeoutRef.current = setTimeout(() => setIsJumping(false), 200);
-          }
-          
-          setDragX(exactCenter);
-          
-          if (isInitialRender) {
-            setTimeout(() => setIsInitialRender(false), 50);
-          }
-        }
-      }
-    }
-  }, [view, isDraggingDrop, navItems, isInitialRender, navWidth]);
-
-  const handleDropDragStart = (e) => {
-    // 0 re-renders en el primer toque, el color no se pierde y no hay lag
-    hasDraggedRef.current = false;
-    dragXRef.current = dragX;
-    
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    touchStartXRef.current = clientX;
-  };
-
-  const handleDropDragMove = (e) => {
-    if (!navRef.current) return;
-    
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    
-    // GUARDIA CRÍTICA: Ignorar movimientos pequeños (< 10px) para que los toques (taps) no muevan la gota
-    if (!hasDraggedRef.current && Math.abs(clientX - touchStartXRef.current) < 10) {
-      return;
-    }
-    
-    if (!hasDraggedRef.current) {
-        hasDraggedRef.current = true;
-        if (dropRef.current) {
-            dropRef.current.style.transition = 'none';
-        }
-    }
-    
-    const navRect = navRef.current.getBoundingClientRect();
-    
-    let x = clientX - navRect.left;
-    let nearestIndex = -1; // fallback
-
-    const buttons = Array.from(navRef.current.querySelectorAll('button'));
-    if (buttons.length > 0) {
-      const firstBtnRect = buttons[0].getBoundingClientRect();
-      const lastBtnRect = buttons[buttons.length - 1].getBoundingClientRect();
-      
-      const firstCenter = (firstBtnRect.left - navRect.left) + (firstBtnRect.width / 2);
-      const lastCenter = (lastBtnRect.left - navRect.left) + (lastBtnRect.width / 2);
-      
-      x = Math.max(firstCenter, Math.min(x, lastCenter));
-
-      // Calculate nearest for highlighting
-      let minDistance = Infinity;
-      buttons.forEach((btn, idx) => {
-        const btnRect = btn.getBoundingClientRect();
-        const btnCenter = (btnRect.left - navRect.left) + (btnRect.width / 2);
-        const distance = Math.abs(x - btnCenter);
-        if (distance < minDistance) {
-          minDistance = distance;
-          nearestIndex = idx;
-        }
-      });
-
-      // Pure DOM highlighting (0 React re-renders = 0 lag)
-      buttons.forEach((btn, idx) => {
-        const iconDiv = btn.querySelector('div');
-        if (idx === nearestIndex) {
-          btn.style.color = 'var(--color-accent)';
-          btn.classList.remove('text-text-secondary');
-          if (iconDiv) {
-            iconDiv.classList.add('scale-125');
-            iconDiv.classList.remove('group-hover:scale-110');
-          }
-        } else {
-          btn.style.color = '';
-          btn.classList.add('text-text-secondary');
-          if (iconDiv) {
-            iconDiv.classList.remove('scale-125');
-            iconDiv.classList.add('group-hover:scale-110');
-          }
-        }
-      });
-    }
-    
-    dragXRef.current = x;
-    
-    // Direct DOM manipulation avoids freezing React
-    if (dropRef.current) {
-      // Liquid droplet stretch effect while moving
-      dropRef.current.style.transform = `translate3d(calc(${x}px - 50%), -50%, 0) scaleX(1.3) scaleY(0.75)`;
-    }
-  };
-
-  const handleDropDragEnd = (e) => {
-    if (hasDraggedRef.current) {
-      if (navRef.current) {
-        let nearestIndex = 0;
-        let minDistance = Infinity;
-        const buttons = Array.from(navRef.current.querySelectorAll('button'));
-        const navRect = navRef.current.getBoundingClientRect();
-        
-        buttons.forEach((btn, idx) => {
-          const btnRect = btn.getBoundingClientRect();
-          const btnCenter = (btnRect.left - navRect.left) + (btnRect.width / 2);
-          const distance = Math.abs(dragXRef.current - btnCenter);
-          if (distance < minDistance) {
-            minDistance = distance;
-            nearestIndex = idx;
-          }
-        });
-
-        // Forzar centrado exacto vía DOM directo al instante para que nunca quede a medias
-        if (buttons[nearestIndex]) {
-            const btnRect = buttons[nearestIndex].getBoundingClientRect();
-            const exactCenter = (btnRect.left - navRect.left) + (btnRect.width / 2);
-            if (dropRef.current) {
-                // Elastic jelly bounce when settling into place
-                dropRef.current.style.transition = 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease';
-                dropRef.current.style.transform = `translate3d(calc(${exactCenter}px - 50%), -50%, 0) scaleX(1) scaleY(1)`;
-            }
-            startTransition(() => {
-              setDragX(exactCenter); // sync estado react
-            });
-        }
-
-        const selectedItem = navItems[nearestIndex];
-        if (selectedItem && selectedItem.id !== view) {
-          handleNavClick(selectedItem.id);
-        }
-      }
-      setTimeout(() => { hasDraggedRef.current = false; }, 100);
-    } else {
-      // Fallback a prueba de balas para clics rápidos
-      const btn = e.target.closest('button');
-      if (btn && navRef.current) {
-        const buttons = Array.from(navRef.current.querySelectorAll('button'));
-        const index = buttons.indexOf(btn);
-        if (index !== -1 && navItems[index] && navItems[index].id !== view) {
-          handleNavClick(navItems[index].id);
-        }
-      }
-    }
   };
 
   // --- LÓGICA DE ANIMACIÓN DE NIVELES DESTACADOS ---
@@ -1566,8 +1393,46 @@ export default function MainAppLayout({
   }, [cookieConsent, handleAcceptCookies]);
 
   const isAILimitReached = parseInt(aiRemaining, 10) === 0;
-  const activeIndex = navItems.findIndex(item => item.id === view);
-  const isDropVisible = activeIndex !== -1 && dragX > 0;
+
+  const handleGlisseNavChange = (nextId) => {
+    if (!nextId) return;
+    handleNavClick(nextId);
+  };
+
+  const handleGlissePreloadFromEvent = (e) => {
+    if (!preloadView) return;
+    const btn = e.target?.closest?.('.lg-tab');
+    if (!btn || !e.currentTarget) return;
+    const buttons = Array.from(e.currentTarget.querySelectorAll('.lg-tab'));
+    const index = buttons.indexOf(btn);
+    const targetItem = index >= 0 ? navItems[index] : null;
+    if (targetItem?.id) preloadView(targetItem.id);
+  };
+
+  const glisseNavItems = React.useMemo(() => navItems.map((item) => {
+    const isActive = view === item.id;
+    const isSocial = item.id === 'social';
+    const pendingCount = isSocial ? (socialRequests?.received?.length || 0) : 0;
+    const showAnimatedDot = pendingCount === 0 && (item.badge || (isSocial && headerStoryState.hasUnseen));
+
+    return {
+      value: item.id,
+      label: item.label,
+      icon: (
+        <span className="relative flex items-center justify-center">
+          {typeof item.icon === 'function' ? item.icon(isActive) : item.icon}
+          {pendingCount > 0 && (
+            <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 bg-accent rounded-full border-[1.5px] border-bg-primary z-10 pointer-events-none" />
+          )}
+          {showAnimatedDot && (
+            <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 bg-accent rounded-full border-[1.5px] border-bg-primary z-10 pointer-events-none">
+              <span className="absolute inset-0 rounded-full bg-accent animate-ping opacity-75" />
+            </span>
+          )}
+        </span>
+      ),
+    };
+  }), [navItems, view, socialRequests?.received?.length, headerStoryState.hasUnseen]);
 
   return (
     <div className="relative flex flex-1 w-full h-full overflow-hidden bg-transparent">
@@ -1630,35 +1495,31 @@ export default function MainAppLayout({
             <div className="flex items-center gap-2 flex-1 min-w-0 pr-2">
               {(['settings', 'progress', 'appearance', 'support', 'socialLinks', 'challenges'].includes(view) ||
                 (view === 'adminPanel' && (activeSection || !navItems.some(item => item.id === view)))) ? (
-                <button
-                  type="button"
-                  aria-label={activeSection ? 'Volver a los apartados' : 'Volver'}
+                <LiquidGlassBackButton
                   onClick={() => {
                     if (activeSection) closeSection();
-                    else if (view === 'settings' && navParams?.returnView) navigate(navParams.returnView, navParams.returnParams);
+                    else if (view === 'settings' && navParams?.returnView) navigate(navParams.returnView, { ...(navParams.returnParams || {}), skipStackPush: true });
+                    else if (onBack) onBack('hub');
                     else navigate('hub');
                   }}
-                  className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-text-primary hover:bg-bg-secondary/50 transition-colors z-20 active:scale-95 duration-200"
-                  style={{ WebkitTapHighlightColor: 'transparent' }}
-                >
-                  <FaChevronLeft className="w-5 h-5" />
-                </button>
+                  ariaLabel={activeSection ? 'Volver a los apartados' : 'Volver'}
+                  title={activeSection ? 'Volver a los apartados' : 'Volver'}
+                  className="-ml-1 z-20"
+                />
               ) : view === 'twoFactorSetup' ? (
-                <button
-                  onClick={() => navigate('settings')}
-                  className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-text-primary hover:bg-bg-secondary/50 transition-colors z-20 active:scale-95 duration-200"
-                  style={{ WebkitTapHighlightColor: 'transparent' }}
-                >
-                  <FaChevronLeft className="w-5 h-5" />
-                </button>
+                <LiquidGlassBackButton
+                  onClick={() => (onBack ? onBack('settings') : navigate('settings'))}
+                  ariaLabel="Volver a Ajustes"
+                  title="Volver a Ajustes"
+                  className="-ml-1 z-20"
+                />
               ) : ['profile', 'notifications', 'privacyPolicy', 'terms'].includes(view) ? (
-                <button
-                  onClick={() => navigate(modeHomeView)}
-                  className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-text-primary hover:bg-bg-secondary/50 transition-colors z-20 active:scale-95 duration-200"
-                  style={{ WebkitTapHighlightColor: 'transparent' }}
-                >
-                  <FaChevronLeft className="w-5 h-5" />
-                </button>
+                <LiquidGlassBackButton
+                  onClick={() => (onBack ? onBack(modeHomeView) : navigate(modeHomeView))}
+                  ariaLabel="Volver"
+                  title="Volver"
+                  className="-ml-1 z-20"
+                />
               ) : (
                 <>
                   <div className="relative shrink-0 z-20">
@@ -1761,13 +1622,11 @@ export default function MainAppLayout({
                 ? 'max-w-4xl lg:max-w-6xl xl:max-w-7xl px-4 md:px-8' 
                 : 'max-w-4xl px-4 sm:px-6'
             }`}>
-              <button
-                onClick={() => navigate('hub')}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10 text-text-primary hover:bg-black/10 dark:hover:bg-white/10 transition-colors active:scale-95 shadow-sm"
-              >
-                <FaChevronLeft className="w-4 h-4" />
-                <span className="font-bold text-sm">Atrás</span>
-              </button>
+              <LiquidGlassBackButton
+                onClick={() => (onBack ? onBack('hub') : navigate('hub'))}
+                ariaLabel="Atrás"
+                title="Atrás"
+              />
             </div>
           )}
 
@@ -1807,67 +1666,20 @@ export default function MainAppLayout({
         aria-hidden="true"
       />
 
-      {/* Navbar Móvil Flotante Liquid Glass */}
+      {/* Navbar Móvil Flotante Liquid Glass con Glisse */}
       <div
         className={`md:hidden fixed left-0 w-full pointer-events-none z-50 flex justify-center px-4 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${isGlobalModalOpen ? 'translate-y-32 opacity-0' : 'translate-y-0 opacity-100'}`}
         style={{ bottom: 'calc(var(--safe-bottom) + 12px)' }}
       >
-        <div className="pointer-events-auto flex items-center w-full max-w-sm h-16 relative liquid-glass-navbar px-3">
-          
-          <nav 
-            ref={navRef} 
-            className="relative w-full h-full flex justify-evenly items-center nav-touch-area"
-            onTouchStart={handleDropDragStart}
-            onTouchMove={handleDropDragMove}
-            onTouchEnd={handleDropDragEnd}
-            onTouchCancel={handleDropDragEnd}
-          >
-            
-            <div
-              ref={dropRef}
-              className="absolute top-1/2 w-[60px] h-12 pointer-events-none z-[1] flex items-start justify-center liquid-glass-drop"
-              style={{
-                left: 0,
-                transform: `translate3d(calc(${dragX}px - 50%), -50%, 0) ${isJumping ? 'scaleX(1.3) scaleY(0.75)' : 'scaleX(1) scaleY(1)'}`,
-                opacity: isDropVisible ? 1 : 0,
-                transition: (isDraggingDrop || isInitialRender) ? 'none' : 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease',
-                willChange: 'transform'
-              }}
-            >
-            </div>
-
-            {navItems.map((item, index) => {
-              const isActive = view === item.id;
-              const isHovered = isDraggingDrop && dragHoverIndex === index;
-              const isVisuallyActive = (isActive && !isDraggingDrop) || isHovered;
-              
-              const isSocial = item.id === 'social';
-              const pendingCount = isSocial ? (socialRequests?.received?.length || 0) : 0;
-              const showAnimatedDot = pendingCount === 0 && (item.badge || (isSocial && headerStoryState.hasUnseen));
-
-              return (
-                <button
-                  key={item.id}
-                  onMouseEnter={() => preloadView && preloadView(item.id)}
-                  onTouchStart={() => preloadView && preloadView(item.id)}
-                  onClick={() => handleNavClick(item.id)}
-                  className={`group relative z-[2] flex flex-col items-center justify-center flex-1 h-full transition-colors duration-200 ease-out active:scale-95 outline-none focus:outline-none ring-0 ${isVisuallyActive ? '' : 'text-text-primary/75 hover:text-text-primary'}`}
-                  style={{ color: isVisuallyActive ? 'var(--color-accent)' : undefined, animationDelay: `${index * 100}ms`, animationFillMode: 'both', WebkitTapHighlightColor: 'transparent' }}
-                >
-                  <div className={`transition-transform duration-200 ease-out ${isVisuallyActive ? 'scale-110' : 'group-hover:scale-105'} relative`} style={{ WebkitBackfaceVisibility: 'hidden', transform: 'translateZ(0)' }}>
-                    {typeof item.icon === 'function' ? item.icon(isVisuallyActive) : item.icon}
-                    {pendingCount > 0 && <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 bg-accent rounded-full border-[1.5px] border-bg-primary z-10 pointer-events-none"></span>}
-                    {showAnimatedDot && (
-                      <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 bg-accent rounded-full border-[1.5px] border-bg-primary z-10 pointer-events-none">
-                        <span className="absolute inset-0 rounded-full bg-accent animate-ping opacity-75"></span>
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-
-          </nav>
+        <div className="pointer-events-auto nav-touch-area">
+          <TabBar
+            className="app-glisse-tabbar"
+            items={glisseNavItems}
+            value={view}
+            onValueChange={handleGlisseNavChange}
+            onPointerDownCapture={handleGlissePreloadFromEvent}
+            aria-label="Navegación principal"
+          />
         </div>
       </div>
 

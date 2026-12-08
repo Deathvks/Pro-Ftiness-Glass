@@ -2,7 +2,7 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import {
-  Bell, ChevronLeft, Clock, Flame, GraduationCap, Play, X, Save, Search,
+  Bell, ChevronLeft, Clock, Flame, GraduationCap, Play, Save, Search,
   Filter, MapPin, BookCopy, Compass, Watch, TrendingUp, RotateCcw, User, Zap
 } from 'lucide-react';
 import useAppStore from '../store/useAppStore';
@@ -17,6 +17,7 @@ import CustomSelect from '../components/CustomSelect';
 import ModalPortal from '../components/ModalPortal';
 import IndoorLiveTimerModal from '../components/IndoorLiveTimerModal';
 import useModalLock from '../hooks/useModalLock';
+import LiquidGlassBackButton, { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 
 const INTENSITY_OPTIONS = [
   { value: 'all', label: 'Todas' },
@@ -333,14 +334,12 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
             <div className="absolute top-2.5 inset-x-0 flex justify-center sm:hidden pointer-events-none z-20">
               <span className="h-1.5 w-12 rounded-full bg-white/45" />
             </div>
-            <button
-              type="button"
+            <LiquidGlassCloseButton
               onClick={onClose}
-              aria-label="Cerrar"
-              className="absolute top-4 right-4 p-2.5 rounded-full bg-black/45 hover:bg-black/65 text-white backdrop-blur-md transition-colors z-20 cursor-pointer"
-            >
-              <X size={20} />
-            </button>
+              ariaLabel="Cerrar"
+              tone="dark"
+              className="absolute top-4 right-4 z-20"
+            />
 
           <div className="relative z-10 h-full flex flex-col justify-end p-5 sm:p-6">
             <div className="flex items-center gap-3">
@@ -1280,13 +1279,12 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
         <div className="flex items-center gap-2 sm:gap-3 max-w-full py-1">
 
           {/* Botón Volver Atrás */}
-          <button
+          <LiquidGlassBackButton
             onClick={handleGoBack}
+            ariaLabel="Volver"
             title="Volver"
-            className="ml-1 p-2.5 shrink-0 rounded-full bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-text-secondary shadow-sm relative z-10"
-          >
-            <ChevronLeft size={20} strokeWidth={2.5} />
-          </button>
+            className="ml-1 relative z-10"
+          />
 
           {/* Menú Deslizable de Pestañas (Igual a Rutinas) */}
           <div ref={scrollContainerRef} className="flex items-center overflow-x-auto py-2 pl-1 pr-4 -mr-4 md:mx-0 md:px-0 scrollbar-hide flex-1">

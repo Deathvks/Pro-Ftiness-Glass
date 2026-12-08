@@ -1,7 +1,8 @@
 import ModalPortal from './ModalPortal';
 import React, { useEffect, useState } from 'react';
-import { UserPlus, Sparkles, X, Gift } from 'lucide-react';
+import { UserPlus, Sparkles, Gift } from 'lucide-react';
 import useAppStore from '../store/useAppStore';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
 const ReferralSuccessAnimation = () => {
   const queue = useAppStore((state) => state.referralAnimationQueue);
@@ -37,12 +38,11 @@ const ReferralSuccessAnimation = () => {
             {/* Content Container */}
             <div className="relative w-full max-w-md animate-scale-up z-10 flex flex-col items-center">
                 {/* Close Button */}
-                <button
-          onClick={handleClose}
-          className="absolute top-0 right-0 p-2 text-white/50 hover:text-white hover:bg-white/10 rounded-full transition-colors z-20">
-          
-                    <X size={24} />
-                </button>
+                <LiquidGlassCloseButton
+                  onClick={handleClose}
+                  tone="dark"
+                  className="absolute top-0 right-0 z-20"
+                />
 
                 {/* Animated Star/Icon Group */}
                 <div className="relative mb-8 mt-6">

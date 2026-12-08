@@ -2,7 +2,8 @@ import ModalPortal from '../ModalPortal';
 /* eslint-disable no-irregular-whitespace */
 /* frontend/src/components/Workout/WorkoutReviewModal.jsx */
 import React, { useEffect } from 'react';
-import { X, Save, Edit2 } from 'lucide-react';
+import { Save, Edit2 } from 'lucide-react';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import { useTranslation } from 'react-i18next';
 import useAppStore from '../../store/useAppStore';
 import useModalLock from '../../hooks/useModalLock';
@@ -54,12 +55,7 @@ const WorkoutReviewModal = ({ onClose, onConfirm, isSaving }) => {
                             {t('exercise_ui:review_data_desc', 'Verifica pesos y repeticiones antes de guardar.')}
                         </p>
                     </div>
-                    <button
-            onClick={onClose}
-            className="p-2 hover:bg-white/10 rounded-full transition-colors shrink-0 ml-2">
-            
-                        <X size={22} className="text-text-secondary" />
-                    </button>
+                    <LiquidGlassCloseButton onClick={onClose} className="ml-2" />
                 </div>
 
                 {/* Zona de scroll interno nativo (flex-1 overflow-y-auto) */}

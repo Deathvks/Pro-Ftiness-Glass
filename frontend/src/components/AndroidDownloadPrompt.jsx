@@ -1,8 +1,9 @@
 /* frontend/src/components/AndroidDownloadPrompt.jsx */
 import React, { useState, useEffect } from 'react';
-import { Smartphone, X, Download } from 'lucide-react';
+import { Smartphone, Download } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import GlassCard from './GlassCard';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.profitnessglass.app&hl=es';
 
@@ -101,14 +102,12 @@ const AndroidDownloadPrompt = () => {
         <div className="fixed top-4 left-4 right-4 z-[10000] animate-[slide-in-down_0.5s_ease-out] flex justify-center pointer-events-none">
             <GlassCard className="glass pointer-events-auto border border-glass-border shadow-2xl rounded-[28px] p-5 w-full max-w-md relative overflow-hidden">
 
-                <button
-                    type="button"
+                <LiquidGlassCloseButton
                     onClick={handleDismiss}
-                    aria-label="Cerrar"
-                    className="absolute top-3 right-3 p-1.5 rounded-full text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
-                >
-                    <X size={18} />
-                </button>
+                    ariaLabel="Cerrar"
+                    size="md"
+                    className="absolute top-3 right-3"
+                />
 
                 <div className="flex gap-4 items-start pr-7 mb-4">
                     <div className="w-12 h-12 bg-accent/15 rounded-[16px] flex items-center justify-center shrink-0 text-accent">

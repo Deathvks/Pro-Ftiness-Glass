@@ -13,6 +13,7 @@ import { FaMobileScreen, FaBolt } from 'react-icons/fa6';
 import { parseWorkoutCSV, exportWorkoutsToCSV, downloadCSVFile } from '../utils/csvWorkoutParser';
 import * as workoutService from '../services/workoutService';
 import Spinner from './Spinner';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
 export default function WorkoutDataTransferModal({ isOpen, onClose, initialTab = 'import' }) {
   useModalLock(isOpen);
@@ -266,14 +267,12 @@ export default function WorkoutDataTransferModal({ isOpen, onClose, initialTab =
               </div>
             </div>
 
-            <button
+            <LiquidGlassCloseButton
               onClick={onClose}
               disabled={isImporting}
-              className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-text-muted hover:text-text-primary transition-colors disabled:opacity-30"
-              aria-label="Cerrar modal"
-            >
-              <X size={20} />
-            </button>
+              ariaLabel="Cerrar modal"
+              className="disabled:opacity-30"
+            />
           </div>
 
           {/* Segmented control tabs */}

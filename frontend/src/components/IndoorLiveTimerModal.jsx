@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, CheckCircle2, Pause, Play, RotateCcw, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
+import { Bell, CheckCircle2, Pause, Play, RotateCcw, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import ModalPortal from './ModalPortal';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import useModalLock from '../hooks/useModalLock';
 import { playBoxingBellSound, playIntervalCueSound } from '../utils/timerSound';
 
@@ -268,14 +269,11 @@ export default function IndoorLiveTimerModal({ activity, profileKind, initialBox
               >
                 {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
               </button>
-              <button
-                type="button"
+              <LiquidGlassCloseButton
                 onClick={onClose}
-                aria-label="Cerrar timer"
-                className="p-2 rounded-full bg-black/5 dark:bg-white/10 text-text-secondary hover:text-text-primary transition-colors"
-              >
-                <X size={16} />
-              </button>
+                ariaLabel="Cerrar timer"
+                size="md"
+              />
             </div>
           </div>
 

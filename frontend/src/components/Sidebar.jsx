@@ -200,7 +200,7 @@ const Sidebar = ({ view, navigate, preloadView, navItems, userProfile, BACKEND_B
           visible={showModeSwitcher}
           onClose={() => setShowModeSwitcher(false)}
           userProfile={userProfile}
-          onModeChanged={(nextMode) => navigate(getHomeViewForMode(nextMode, userProfile))}
+          onModeChanged={(nextMode) => navigate(getHomeViewForMode(nextMode, userProfile), { fromModeSwitch: true })}
         />
 
         <nav className={`hidden md:flex flex-col h-full relative z-40 liquid-glass-sidebar overflow-y-auto overflow-x-hidden transition-all duration-300 ease-in-out ${isCollapsed ? 'w-[88px] px-3 py-5' : 'w-64 lg:w-72 px-5 py-5'}`}>

@@ -1,6 +1,7 @@
 /* frontend/src/components/Workout/WorkoutHeader.jsx */
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, Play, Pause, Square, Calculator, Activity, Timer, Sliders } from 'lucide-react';
+import LiquidGlassBackButton from '../LiquidGlassBackButton';
 
 const formatTime = (timeInSeconds) => {
   const hours = String(Math.floor(timeInSeconds / 3600)).padStart(2, '0');
@@ -111,13 +112,11 @@ const WorkoutHeader = ({
         
         {/* Botón Volver */}
         <div className="w-full flex items-center justify-between gap-4 mb-6">
-          <button
+          <LiquidGlassBackButton
             onClick={onBackClick}
-            className="flex shrink-0 items-center gap-2 px-4 py-2.5 rounded-full bg-bg-secondary/60 backdrop-blur-md ring-1 ring-black/5 dark:ring-white/10 text-sm font-bold hover:bg-bg-secondary/80 hover:scale-105 transition-all active:scale-95 shadow-sm text-text-primary"
-          >
-            <ChevronLeft size={18} strokeWidth={2.5} />
-            Atrás
-          </button>
+            ariaLabel="Atrás"
+            title="Atrás"
+          />
 
           {onOpenSettings && (
             <button

@@ -20,6 +20,7 @@ import PixabayModal from './PixabayModal';
 import Cropper from 'react-easy-crop';
 import PermissionModal from '../PermissionModal';
 import GlassCard from '../GlassCard';
+import LiquidGlassBackButton from '../LiquidGlassBackButton';
 
 const PREDEFINED_BACKGROUNDS = [
 'linear-gradient(135deg, var(--color-accent) 0%, var(--bg-primary) 100%)',
@@ -216,20 +217,21 @@ const RoutineHeader = ({
 
   return (
     <>
-        <button
-          onClick={onCancel}
-          className="hidden sm:flex items-center gap-2 px-4 py-2 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 rounded-full text-text-secondary font-bold hover:text-text-primary transition-colors mb-6 w-fit">
-          <ChevronLeft size={20} />
-          Volver a Rutinas
-        </button>
+        <div className="hidden sm:block mb-6">
+          <LiquidGlassBackButton
+            onClick={onCancel}
+            ariaLabel="Volver a Rutinas"
+            title="Volver a Rutinas"
+          />
+        </div>
 
         <div className="flex items-center w-full mb-8">
-          <button
+          <LiquidGlassBackButton
             onClick={onCancel}
-            className="sm:hidden flex items-center justify-center w-10 h-10 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 rounded-full text-text-secondary transition-colors shrink-0 mr-4"
-          >
-            <ChevronLeft size={24} />
-          </button>
+            ariaLabel="Volver a Rutinas"
+            title="Volver a Rutinas"
+            className="sm:hidden mr-4"
+          />
           <h1 className="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary tracking-tight text-left flex-1">
             {id ? 'Editar Rutina' : 'Crear Nueva Rutina'}
           </h1>

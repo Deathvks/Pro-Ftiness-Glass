@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Activity, AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Dumbbell, FolderKanban, Layers, Target, X } from 'lucide-react';
+import { Activity, AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Dumbbell, FolderKanban, Layers, Target } from 'lucide-react';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import { MUSCLE_NAMES_ES } from '../../utils/muscleUtils';
 import ModalPortal from '../ModalPortal';
 import useModalLock from '../../hooks/useModalLock';
@@ -748,14 +749,7 @@ export const RoutineVolumeFilterModal = ({ routine, routines = [], onClose }) =>
                   : 'Marca qué rutinas o ejercicios individuales quieres incluir en el cálculo semanal.'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Cerrar configuración de recuento"
-              className="rounded-full p-2 text-text-secondary transition hover:bg-bg-primary hover:text-text-primary border border-transparent hover:border-glass-border shrink-0"
-            >
-              <X size={20} />
-            </button>
+            <LiquidGlassCloseButton onClick={onClose} ariaLabel="Cerrar configuración de recuento" />
           </div>
 
           {/* Lista de rutinas y sus ejercicios */}
@@ -1330,14 +1324,7 @@ const WeeklyMuscleVolumeCard = ({ routines = [], goal }) => {
                     Objetivo semanal ({goalRange.label.toLowerCase()}): <span className="font-bold text-text-primary">{goalRange.min}–{goalRange.max} series</span>
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedMuscleKey(null)}
-                  aria-label="Cerrar desglose"
-                  className="rounded-full p-2 text-text-secondary transition hover:bg-bg-primary hover:text-text-primary border border-transparent hover:border-glass-border shrink-0"
-                >
-                  <X size={20} />
-                </button>
+                <LiquidGlassCloseButton onClick={() => setSelectedMuscleKey(null)} ariaLabel="Cerrar desglose" />
               </div>
 
               {/* Contenido scrolleable */}

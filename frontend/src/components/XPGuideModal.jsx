@@ -2,10 +2,11 @@ import ModalPortal from './ModalPortal';
 /* frontend/src/components/XPGuideModal.jsx */
 import React, { useRef, useState, useEffect } from 'react';
 import {
-  X, Trophy, Dumbbell, Palette, Calendar, Plus, Star, Crown,
+  Trophy, Dumbbell, Palette, Calendar, Plus, Star, Crown,
   Utensils, Droplets, Zap, Rocket, ChefHat, LogIn, Flame,
   Footprints, Shield, History, ArrowRight, Clock, Sparkles, ChevronRight
 } from 'lucide-react';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import LevelBadge from './LevelBadge';
 import { getXPHistory } from '../services/gamificationService';
 import useModalLock from '../hooks/useModalLock';
@@ -142,14 +143,7 @@ const XPGuideModal = ({ onClose, targetDays = 3 }) => {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Cerrar"
-                className="p-2 hover:bg-black/10 dark:hover:bg-white/10 rounded-full transition-colors text-text-secondary hover:text-text-primary shrink-0 cursor-pointer"
-              >
-                <X size={20} strokeWidth={2.5} />
-              </button>
+              <LiquidGlassCloseButton onClick={onClose} ariaLabel="Cerrar" />
             </div>
 
             <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-black/[0.05] dark:bg-white/[0.06] border border-black/[0.05] dark:border-white/10">

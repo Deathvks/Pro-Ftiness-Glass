@@ -1,7 +1,8 @@
 import ModalPortal from './ModalPortal';
 /* frontend/src/components/NutritionLogModal.jsx */
 import React, { useState, useEffect } from 'react';
-import { X, Search, BookMarked, Clock, Edit, QrCode, Plus } from 'lucide-react';
+import { Search, BookMarked, Clock, Edit, QrCode, Plus } from 'lucide-react';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 const BarcodeScanner = React.lazy(() => import('./BarcodeScanner'));
 import Spinner from './Spinner';
 import ConfirmationModal from './ConfirmationModal';
@@ -253,7 +254,7 @@ const NutritionLogModal = ({ mealType, onClose, onSave, logToEdit, isLoading }) 
                     {/* Header */}
                     <div className="p-4 sm:p-6 border-b border-glass-border flex justify-between items-center bg-bg-primary z-10 shrink-0">
                         <h3 className="text-xl sm:text-2xl font-bold text-text-primary line-clamp-2 leading-tight pr-4">{title}</h3>
-                        <button onClick={onClose} className="p-2 sm:p-2.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors flex-shrink-0 text-text-secondary hover:text-text-primary active:scale-95"><X size={20} strokeWidth={2.5} /></button>
+                        <LiquidGlassCloseButton onClick={onClose} />
                     </div>
 
                         {!(isEditingLog || editingFavorite) &&

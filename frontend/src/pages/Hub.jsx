@@ -373,7 +373,7 @@ export default function Hub({ setView }) {
           visible={showModeSwitcher}
           onClose={() => setShowModeSwitcher(false)}
           userProfile={userProfile}
-          onModeChanged={(nextMode) => setView(getHomeViewForMode(nextMode, userProfile))}
+          onModeChanged={(nextMode) => setView(getHomeViewForMode(nextMode, userProfile), { fromModeSwitch: true })}
         />
       </div>
     </div>

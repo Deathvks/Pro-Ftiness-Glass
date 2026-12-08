@@ -1,8 +1,8 @@
 import ModalPortal from './ModalPortal';
 /* frontend/src/components/BodyWeightModal.jsx */
 import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
 import useModalLock from '../hooks/useModalLock';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
 const BodyWeightModal = ({ onSave, onClose, existingLog }) => {
 
@@ -46,9 +46,7 @@ const BodyWeightModal = ({ onSave, onClose, existingLog }) => {
         {/* Drag handle for mobile */}
         <div className="w-12 h-1.5 bg-black/10 dark:bg-white/20 rounded-full mx-auto mb-4 sm:hidden shrink-0" />
         
-        <button onClick={onClose} className="absolute top-4 right-4 text-text-secondary hover:text-text-primary transition">
-          <X size={20} />
-        </button>
+        <LiquidGlassCloseButton onClick={onClose} ariaLabel="Cerrar" className="absolute top-4 right-4" />
 
         <h3 className="text-xl font-bold text-text-primary text-center mb-4">
           {existingLog ? 'Editar Peso de Hoy' : 'Registrar Peso Corporal'}

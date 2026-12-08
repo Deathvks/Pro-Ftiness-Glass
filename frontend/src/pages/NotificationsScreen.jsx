@@ -1,5 +1,6 @@
 /* frontend/src/pages/NotificationsScreen.jsx */
 import React, { useEffect, useMemo, useState } from 'react';
+import { Switch } from 'glisse';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import useAppStore from '../store/useAppStore';
 import { useToast } from '../hooks/useToast';
@@ -18,6 +19,7 @@ import * as userService from '../services/userService';
 
 // --- Imports de Modales Separados ---
 import DeleteNotificationModal from '../components/DeleteNotificationModal';
+import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import DeleteAllNotificationsModal from '../components/DeleteAllNotificationsModal';
 import { cancelLocalReminders, localReminderKey, useLocalNotifications } from '../hooks/useLocalNotifications';
 
@@ -87,18 +89,11 @@ const ToggleSwitch = ({ checked, onChange, label, description }) => (
       <p className="text-sm font-bold text-text-primary">{label}</p>
       {description && <p className="text-[10px] sm:text-xs text-text-secondary mt-0.5">{description}</p>}
     </div>
-    <button
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-7 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-300 ease-in-out focus:outline-none shadow-inner
-        ${checked ? 'bg-accent shadow-accent/20' : 'bg-gray-400 dark:bg-gray-600'}
-      `}
-    >
-      <span
-        className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-300 ease-in-out
-          ${checked ? 'translate-x-5' : 'translate-x-0'}
-        `}
-      />
-    </button>
+    <Switch
+      checked={Boolean(checked)}
+      onCheckedChange={onChange}
+      aria-label={label}
+    />
   </div>
 );
 
@@ -162,9 +157,7 @@ const NotificationSettingsModal = ({ onClose, userId }) => {
       <GlassCard className="glass w-full max-w-sm p-6 sm:p-8 relative z-10 animate-[slide-up_0.3s_ease-out] rounded-[32px] shadow-2xl border-none ring-1 ring-black/5 dark:ring-white/10">
         <div className="flex justify-between items-center mb-6">
           <h3 className="text-xl font-bold text-text-primary">Configuración</h3>
-          <button onClick={onClose} className="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-text-primary transition-colors">
-            <X size={20} />
-          </button>
+          <LiquidGlassCloseButton onClick={onClose} />
         </div>
 
         <div className="bg-black/5 dark:bg-white/5 rounded-[24px] p-5 space-y-1">
@@ -286,13 +279,11 @@ const NotificationDetailsModal = ({ notification, onClose, timeZone }) => {
       <div className="absolute inset-0" onClick={onClose} />
       <GlassCard role="dialog" aria-modal="true" aria-label={notification.title} className="glass w-full max-w-md max-h-[90dvh] overflow-y-auto p-6 sm:p-8 relative z-10 animate-[slide-up_0.3s_ease-out] rounded-[32px] shadow-2xl border-none ring-1 ring-black/5 dark:ring-white/10">
 
-        <button
+        <LiquidGlassCloseButton
           onClick={onClose}
-          aria-label="Cerrar aviso"
-          className="absolute top-5 right-5 text-text-secondary hover:text-text-primary transition-colors p-2 hover:bg-black/10 dark:hover:bg-white/10 rounded-full"
-        >
-          <X size={20} />
-        </button>
+          ariaLabel="Cerrar aviso"
+          className="absolute top-5 right-5"
+        />
 
         <div className="flex flex-col items-center text-center mb-8">
           <div className="w-16 h-16 rounded-[20px] bg-accent/10 flex items-center justify-center text-accent mb-4 ring-2 ring-accent/30">

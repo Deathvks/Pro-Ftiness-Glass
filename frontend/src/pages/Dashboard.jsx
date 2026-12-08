@@ -1,16 +1,15 @@
 /* frontend/src/pages/Dashboard.jsx */
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
-import { toBlob } from 'html-to-image';
 import {
   Dumbbell, Target, Clock, Flame, Plus, Play, Edit,
   Droplet, Beef, Zap, CheckCircle, XCircle,
   ArrowUp, ArrowDown, Minus, ChevronRight, Trophy as TrophyLucide, Check, Crown,
-  LayoutGrid, IceCream, TriangleAlert, Info, Share2, X, Loader2, Lock, List, Copy, ListFilter,
+  LayoutGrid, IceCream, TriangleAlert, Info, Share2, Loader2, Lock, List, Copy, ListFilter,
   MapPin, Trash2, ShieldCheck, Sparkles, FileSpreadsheet
 } from 'lucide-react';
-import ConfirmationModal from '../components/ConfirmationModal';
+const ConfirmationModal = lazy(() => import('../components/ConfirmationModal'));
 import { FaChartPie, FaTrophy, FaInstagram } from 'react-icons/fa';
 import { 
   FaMeteor, 
@@ -33,9 +32,10 @@ import { Share } from '@capacitor/share';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 
 import GlassCard from '../components/GlassCard';
-import BodyWeightModal from '../components/BodyWeightModal';
-import SugarTargetModal from '../components/SugarTargetModal';
-import GymLocationModal from '../components/GymLocationModal';
+import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
+const BodyWeightModal = lazy(() => import('../components/BodyWeightModal'));
+const SugarTargetModal = lazy(() => import('../components/SugarTargetModal'));
+const GymLocationModal = lazy(() => import('../components/GymLocationModal'));
 import { enrichGymWithMedia } from '../utils/gymMedia';
 import { isSameDay } from '../utils/helpers';
 import { getTrainingWeek, trainingDateFormatter } from '../utils/weeklyTraining';
@@ -44,12 +44,12 @@ import useAppStore from '../store/useAppStore';
 import { getFirstAvailableStoryTarget } from '../store/storySlice';
 import { getLevelProgress } from '../store/gamificationSlice';
 import CircularProgress from '../components/CircularProgress';
-import CreatinaTracker from '../components/CreatinaTracker';
-import WaterLogModal from '../components/WaterLogModal';
-import XPGuideModal from '../components/XPGuideModal';
+const CreatinaTracker = lazy(() => import('../components/CreatinaTracker'));
+const WaterLogModal = lazy(() => import('../components/WaterLogModal'));
+const XPGuideModal = lazy(() => import('../components/XPGuideModal'));
 import XpBoostClockPill from '../components/XpBoostClockPill';
-import TourGuide from '../components/TourGuide';
-import ExerciseSearch from '../components/RoutineEditor/ExerciseSearch';
+const TourGuide = lazy(() => import('../components/TourGuide'));
+const ExerciseSearch = lazy(() => import('../components/RoutineEditor/ExerciseSearch'));
 import LevelBadge from '../components/LevelBadge';
 import * as nutritionService from '../services/nutritionService';
 import * as userService from '../services/userService';
@@ -59,13 +59,34 @@ import { useToast } from '../hooks/useToast';
 import { useLocalNotifications } from '../hooks/useLocalNotifications';
 import SEOHead from '../components/SEOHead';
 
-import WeeklyRecapCard from '../components/WeeklyRecapCard';
-import PRShareCard from '../components/PRShareCard';
+const WeeklyRecapCard = lazy(() => import('../components/WeeklyRecapCard'));
+const PRShareCard = lazy(() => import('../components/PRShareCard'));
 import DashboardInsights from '../components/Dashboard/DashboardInsights';
 import TrainerPlanBanner from '../components/TrainerPlanBanner';
-import RewardsModal from '../components/RewardsModal';
-import { useAppTheme } from '../hooks/useAppTheme'; 
+const RewardsModal = lazy(() => import('../components/RewardsModal'));
+import { useAppTheme } from '../hooks/useAppTheme';
 import { FaGift, FaShareNodes, FaSun, FaUmbrellaBeach, FaBolt, FaXmark } from 'react-icons/fa6';
+
+let _lastCompletedRoutinesSyncAt = 0;
+let _lastChallengesCache = { key: null, ts: 0, data: [] };
+
+const computeTimeUntilSunday = () => {
+  const now = new Date();
+  const day = now.getDay();
+  if (day === 0) return null;
+
+  const target = new Date(now);
+  target.setDate(now.getDate() + (7 - day));
+  target.setHours(0, 0, 0, 0);
+
+  const diff = target - now;
+  if (diff <= 0) return null;
+
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  return `${days}d ${hours}h ${minutes}m`;
+};
 
 const _isIOS = () => {
   if (typeof navigator === 'undefined') return false;
@@ -223,7 +244,7 @@ const Dashboard = ({ setView }) => {
     waterLog, todaysCreatineLog, fetchDataForDate,
     completedRoutineIdsToday, activeWorkout, gamification, fetchTodaysCompletedRoutines, stopWorkout,
     checkStreak: _checkStreak, addXp: _addXp, addGamificationEvents, personalRecords,
-    stories, myStories, socialFriends, openStory
+    stories, myStories, socialFriends, openStory, tourCompleted
   } = useAppStore(useShallow(state => ({
     routines: state.routines,
     workoutLog: state.workoutLog,
@@ -249,7 +270,8 @@ const Dashboard = ({ setView }) => {
     stories: state.stories || [],
     myStories: state.myStories || [],
     socialFriends: state.socialFriends || [],
-    openStory: state.openStory
+    openStory: state.openStory,
+    tourCompleted: state.tourCompleted
   })));
 
   const dashboardStoryTarget = useMemo(
@@ -260,20 +282,31 @@ const Dashboard = ({ setView }) => {
   const { cancelLoginReminder } = useLocalNotifications();
 
   useEffect(() => {
-    if (fetchTodaysCompletedRoutines) {
+    const now = Date.now();
+    if (fetchTodaysCompletedRoutines && now - _lastCompletedRoutinesSyncAt > 45000) {
+      _lastCompletedRoutinesSyncAt = now;
       fetchTodaysCompletedRoutines();
     }
   }, [fetchTodaysCompletedRoutines]);
 
-  const [microChallenges, setMicroChallenges] = useState([]);
+  const challengesCacheKey = `${userProfile?.id || ''}|${workoutLog?.length || 0}|${nutritionLog?.length || 0}`;
+  const [microChallenges, setMicroChallenges] = useState(() =>
+    _lastChallengesCache.key === challengesCacheKey ? _lastChallengesCache.data : []
+  );
 
   useEffect(() => {
     if (!userProfile?.id) return undefined;
+    const now = Date.now();
+    if (_lastChallengesCache.key === challengesCacheKey && now - _lastChallengesCache.ts < 45000) {
+      setMicroChallenges((prev) => (prev === _lastChallengesCache.data ? prev : _lastChallengesCache.data));
+      return undefined;
+    }
     let isMounted = true;
     const loadMicroChallenges = async () => {
       try {
         const data = await apiClient('/gamification/challenges');
         if (isMounted && Array.isArray(data)) {
+          _lastChallengesCache = { key: challengesCacheKey, ts: Date.now(), data };
           setMicroChallenges(data);
         }
       } catch {
@@ -284,7 +317,7 @@ const Dashboard = ({ setView }) => {
     return () => {
       isMounted = false;
     };
-  }, [userProfile?.id, workoutLog?.length, nutritionLog?.length]);
+  }, [userProfile?.id, challengesCacheKey]);
 
   const activeMicroChallenge = useMemo(() => {
     const list = Array.isArray(microChallenges) ? microChallenges : [];
@@ -324,16 +357,29 @@ const Dashboard = ({ setView }) => {
   const [showPRModal, setShowPRModal] = useState(false);
   const [showPRList, setShowPRList] = useState(false);
   const [showExerciseLibrary, setShowExerciseLibrary] = useState(false); // NUEVO
-  const [streakCountdown, setStreakCountdown] = useState(null);
+  const [streakCountdown, setStreakCountdown] = useState(() => getStreakCountdown(gamification?.lastActivityDate));
   const [selectedPR, setSelectedPR] = useState(null);
   const [isSharing, setIsSharing] = useState(false);
   const [showGymModal, setShowGymModal] = useState(false);
   const [showDiscardWorkoutModal, setShowDiscardWorkoutModal] = useState(false);
+  const hydratedGymRawRef = useRef(null);
   const [currentGym, setCurrentGym] = useState(() => {
     try {
       const userKey = userProfile?.id ? `user_gym_${userProfile.id}` : 'user_gym';
       const saved = localStorage.getItem(userKey) || localStorage.getItem('user_gym');
-      return saved ? enrichGymWithMedia(JSON.parse(saved)) : null;
+      if (saved) {
+        hydratedGymRawRef.current = saved;
+        return enrichGymWithMedia(JSON.parse(saved));
+      }
+      const freshProfile = useAppStore.getState().userProfile;
+      if (freshProfile?.gym_data) {
+        const remoteGym = typeof freshProfile.gym_data === 'string' ? JSON.parse(freshProfile.gym_data) : freshProfile.gym_data;
+        if (remoteGym) {
+          hydratedGymRawRef.current = JSON.stringify(remoteGym);
+          return enrichGymWithMedia(remoteGym);
+        }
+      }
+      return null;
     } catch {
       return null;
     }
@@ -343,12 +389,15 @@ const Dashboard = ({ setView }) => {
     const userKey = userProfile?.id ? `user_gym_${userProfile.id}` : 'user_gym';
     const loadGym = (e) => {
       if (e?.detail === null) {
+        hydratedGymRawRef.current = null;
         setCurrentGym(null);
         return;
       }
       try {
         const saved = localStorage.getItem(userKey) || localStorage.getItem('user_gym');
         if (saved) {
+          if (e == null && hydratedGymRawRef.current === saved) return;
+          hydratedGymRawRef.current = saved;
           setCurrentGym(enrichGymWithMedia(JSON.parse(saved)));
           return;
         }
@@ -356,11 +405,17 @@ const Dashboard = ({ setView }) => {
         if (freshProfile?.gym_data) {
           const remoteGym = typeof freshProfile.gym_data === 'string' ? JSON.parse(freshProfile.gym_data) : freshProfile.gym_data;
           if (remoteGym) {
+            const raw = JSON.stringify(remoteGym);
+            if (e == null && hydratedGymRawRef.current === raw) return;
+            hydratedGymRawRef.current = raw;
             setCurrentGym(enrichGymWithMedia(remoteGym));
             return;
           }
         }
-        setCurrentGym(null);
+        if (hydratedGymRawRef.current !== null) {
+          hydratedGymRawRef.current = null;
+          setCurrentGym(null);
+        }
       } catch {
         setCurrentGym(null);
       }
@@ -421,15 +476,17 @@ const Dashboard = ({ setView }) => {
   const weeklyRecapRef = useRef(null);
   const streakCheckedRef = useRef(false);
 
-  const [timeUntilSunday, setTimeUntilSunday] = useState(null);
+  const [timeUntilSunday, setTimeUntilSunday] = useState(computeTimeUntilSunday);
+  const lastActivityDateRef = useRef(gamification?.lastActivityDate);
 
   useEffect(() => {
-    const updateStreakCountdown = () => {
+    if (lastActivityDateRef.current !== gamification?.lastActivityDate) {
+      lastActivityDateRef.current = gamification?.lastActivityDate;
       setStreakCountdown(getStreakCountdown(gamification?.lastActivityDate));
-    };
-
-    updateStreakCountdown();
-    const interval = setInterval(updateStreakCountdown, 60000);
+    }
+    const interval = setInterval(() => {
+      setStreakCountdown(getStreakCountdown(gamification?.lastActivityDate));
+    }, 60000);
     return () => clearInterval(interval);
   }, [gamification?.lastActivityDate]);
 
@@ -459,35 +516,9 @@ const Dashboard = ({ setView }) => {
   };
 
   useEffect(() => {
-    const updateTimer = () => {
-      const now = new Date();
-      const day = now.getDay();
-
-      if (day === 0) {
-        setTimeUntilSunday(null);
-        return;
-      }
-
-      const target = new Date(now);
-      target.setDate(now.getDate() + (7 - day));
-      target.setHours(0, 0, 0, 0);
-
-      const diff = target - now;
-
-      if (diff <= 0) {
-        setTimeUntilSunday(null);
-        return;
-      }
-
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-
-      setTimeUntilSunday(`${days}d ${hours}h ${minutes}m`);
-    };
-
-    updateTimer();
-    const interval = setInterval(updateTimer, 60000);
+    const interval = setInterval(() => {
+      setTimeUntilSunday(computeTimeUntilSunday());
+    }, 60000);
     return () => clearInterval(interval);
   }, []);
 
@@ -668,6 +699,7 @@ const Dashboard = ({ setView }) => {
         );
       }
 
+      const { toBlob } = await import('html-to-image');
       const blob = await toBlob(ref.current, {
         pixelRatio: 1,
         backgroundColor: '#000000',
@@ -807,7 +839,7 @@ const Dashboard = ({ setView }) => {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 pt-4 pb-28 md:p-10 md:pb-8 animate-[fade-in_0.5s_ease-out]">
+    <div className="w-full max-w-7xl mx-auto px-4 pt-4 pb-28 md:p-10 md:pb-8 animate-[fade-in_0.22s_ease-out]">
       <SEOHead
         title={t("Dashboard - Pro Fitness Glass", { defaultValue: "Dashboard - Pro Fitness Glass" })}
         description={t("Panel de control de usuario.", { defaultValue: "Panel de control de usuario." })}
@@ -815,7 +847,11 @@ const Dashboard = ({ setView }) => {
         noIndex={true}
       />
 
-      <TourGuide />
+      {!tourCompleted && (
+        <Suspense fallback={null}>
+          <TourGuide />
+        </Suspense>
+      )}
 
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-8 items-start">
         <div className="space-y-2">
@@ -971,7 +1007,7 @@ const Dashboard = ({ setView }) => {
 
             {/* BANNER DE ENTRENAMIENTO EN CURSO */}
       {activeWorkout && (
-        <div className="mb-8 animate-[fade-in_0.3s_ease-out]">
+        <div className="mb-8">
           <GlassCard className="glass relative p-5 sm:p-6 rounded-[28px] overflow-hidden border-2 border-accent/40 bg-accent/5 shadow-xl shadow-accent/10">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0">
@@ -1618,6 +1654,7 @@ const Dashboard = ({ setView }) => {
         </div>
       </div>
 
+      <Suspense fallback={null}>
       {showXPModal && <XPGuideModal targetDays={targetDays} onClose={() => setShowXPModal(false)} />}
       {showSugarModal && <SugarTargetModal isOpen={showSugarModal} onClose={() => setShowSugarModal(false)} currentSugar={nutritionTotals.sugar} maxSugar={targets.sugar} />}
       {showWeightModal && <BodyWeightModal onClose={() => setShowWeightModal(false)} onSave={todaysWeightLog ? updateTodayBodyWeight : logBodyWeight} existingLog={todaysWeightLog} />}
@@ -1648,13 +1685,16 @@ const Dashboard = ({ setView }) => {
           style={{ paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}
           onClick={() => setShowWeeklyRecap(false)}
         >
-          <button
-            onClick={() => setShowWeeklyRecap(false)}
-            className="absolute z-[110] p-2 bg-white/10 rounded-full text-white hover:bg-white/20 transition-all backdrop-blur-md"
+          <div
+            className="absolute z-[110]"
             style={{ top: 'max(1rem, var(--safe-top))', right: '1rem' }}
           >
-            <X size={24} />
-          </button>
+            <LiquidGlassCloseButton
+              onClick={() => setShowWeeklyRecap(false)}
+              tone="dark"
+              size="lg"
+            />
+          </div>
           <div className="relative w-full max-w-xl h-full py-8 flex flex-col items-center justify-between" onClick={(e) => e.stopPropagation()}>
             <div className="flex-1 w-full min-h-0 my-4 flex items-center justify-center pointer-events-none">
               <ScaleToFit width={1080} height={1920}>
@@ -1678,7 +1718,7 @@ const Dashboard = ({ setView }) => {
           <div className="bg-bg-primary ring-1 ring-black/5 dark:ring-white/10 w-full max-w-sm rounded-[32px] shadow-2xl overflow-hidden animate-[slide-up_0.3s_ease-out]" onClick={(e) => e.stopPropagation()}>
             <div className="p-6 sm:p-8 pb-5 border-b border-black/5 dark:border-white/10 flex justify-between items-center bg-black/5 dark:bg-white/5">
               <h3 className="font-extrabold text-text-primary text-xl tracking-tight">{t('Nuevos Récords', { defaultValue: 'Nuevos Récords' })} ({latestPRs.length})</h3>
-              <button onClick={() => setShowPRList(false)} className="p-2.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-text-primary transition-colors active:scale-95"><X size={20} strokeWidth={2.5} /></button>
+              <LiquidGlassCloseButton onClick={() => setShowPRList(false)} />
             </div>
             <div className="p-4 sm:p-6 max-h-[60vh] overflow-y-auto custom-scrollbar space-y-2">
               {latestPRs.map(record => (
@@ -1703,13 +1743,16 @@ const Dashboard = ({ setView }) => {
           style={{ paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}
           onClick={() => setShowPRModal(false)}
         >
-          <button
-            onClick={() => setShowPRModal(false)}
-            className="absolute z-[110] p-2 bg-white/10 rounded-full text-white hover:bg-white/20 transition-all backdrop-blur-md"
+          <div
+            className="absolute z-[110]"
             style={{ top: 'max(1rem, var(--safe-top))', right: '1rem' }}
           >
-            <X size={24} />
-          </button>
+            <LiquidGlassCloseButton
+              onClick={() => setShowPRModal(false)}
+              tone="dark"
+              size="lg"
+            />
+          </div>
           <div className="relative w-full max-w-xl h-full py-8 flex flex-col items-center justify-between" onClick={(e) => e.stopPropagation()}>
             <div className="flex-1 w-full min-h-0 my-4 flex items-center justify-center pointer-events-none">
               <ScaleToFit width={1080} height={1920}>
@@ -1802,10 +1845,13 @@ const Dashboard = ({ setView }) => {
         />
       )}
 
-      <RewardsModal
-        isOpen={showRewardsModal}
-        onClose={() => setShowRewardsModal(false)}
-      />
+      {showRewardsModal && (
+        <RewardsModal
+          isOpen={showRewardsModal}
+          onClose={() => setShowRewardsModal(false)}
+        />
+      )}
+      </Suspense>
     </div>
   );
 };

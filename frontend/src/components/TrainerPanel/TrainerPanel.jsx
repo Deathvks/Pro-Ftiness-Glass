@@ -27,6 +27,7 @@ import CustomSelect from '../CustomSelect';
 import UserAvatar from '../UserAvatar';
 import { useToast } from '../../hooks/useToast';
 import useAppStore from '../../store/useAppStore';
+import LiquidGlassBackButton from '../LiquidGlassBackButton';
 
 let cachedTrainerClients = null;
 try {
@@ -287,13 +288,11 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6 mb-2">
           <div className="flex items-center justify-between md:justify-start gap-3 flex-wrap">
             {!embeddedSection && (
-              <button 
-                onClick={() => setView('hub')} 
-                className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary font-bold hover:bg-black/10 dark:hover:bg-white/10 transition-colors w-fit shrink-0"
-              >
-                <ChevronLeftIcon className="w-5 h-5" />
-                Volver al Hub
-              </button>
+              <LiquidGlassBackButton
+                onClick={() => setView('hub')}
+                ariaLabel="Volver al Hub"
+                title="Volver al Hub"
+              />
             )}
             <h1 className="hidden md:block text-4xl font-extrabold tracking-tight text-text-primary">
               {embeddedSection === 'chats'

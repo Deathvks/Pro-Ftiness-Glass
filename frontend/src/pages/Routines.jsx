@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
+import { Switch } from 'glisse';
 import { Helmet } from 'react-helmet-async';
 import {
   Plus,
@@ -20,7 +21,6 @@ import {
   Copy,
   Users,
   Lock,
-  X,
   Sparkles,
   Flame,
   TrendingUp,
@@ -30,6 +30,8 @@ import {
 } from 'lucide-react';
 import { FaBrain, FaDumbbell, FaCompass, FaListCheck, FaHeartPulse } from 'react-icons/fa6';
 import GlassCard from '../components/GlassCard';
+import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import ConfirmationModal from '../components/ConfirmationModal';
 import ModalPortal from '../components/ModalPortal';
 const RoutineEditor = lazy(() => import('./RoutineEditor'));
@@ -109,12 +111,10 @@ const GlobalPrivacyModal = ({ onClose }) => {
 
           {/* Header */}
           <div className="relative p-6 sm:p-8 pb-4 shrink-0 rounded-t-[32px]">
-            <button
+            <LiquidGlassCloseButton
               onClick={onClose}
-              className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-text-primary transition-colors z-10 hidden sm:block"
-            >
-              <X size={20} className="sm:w-6 sm:h-6" />
-            </button>
+              className="hidden sm:inline-flex absolute top-4 sm:top-5 right-4 sm:right-5 z-10"
+            />
 
             <div className="flex flex-col items-center text-center gap-3 mt-2">
               <div className="w-16 h-16 rounded-[20px] flex items-center justify-center mb-1 ring-2 ring-accent/30 bg-accent/10 text-accent">
@@ -165,12 +165,11 @@ const GlobalPrivacyModal = ({ onClose }) => {
                   <span className="block font-bold text-sm text-text-primary">Notificar a mis amigos</span>
                   <span className="text-[10px] sm:text-xs text-text-secondary block mt-1 leading-tight font-medium">Avisarles cuando publiques un entrenamiento.</span>
                 </div>
-                <button
-                  onClick={() => setNotifyFriends(!notifyFriends)}
-                  className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-300 ease-in-out focus:outline-none shadow-inner ${notifyFriends ? 'bg-accent shadow-accent/20' : 'bg-gray-400 dark:bg-gray-600'}`}
-                >
-                  <span className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-300 ease-in-out ${notifyFriends ? 'translate-x-5' : 'translate-x-0'}`} />
-                </button>
+                <Switch
+                  checked={Boolean(notifyFriends)}
+                  onCheckedChange={setNotifyFriends}
+                  aria-label="Notificar a mis amigos"
+                />
               </div>
             </div>
           </div>
@@ -271,12 +270,10 @@ const ShareSettingsModal = ({ routine, onClose, onUpdate }) => {
 
           {/* Header */}
           <div className="relative p-6 sm:p-8 pb-4 shrink-0 rounded-t-[32px]">
-            <button
+            <LiquidGlassCloseButton
               onClick={onClose}
-              className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-text-primary transition-colors z-10 hidden sm:block"
-            >
-              <X size={20} className="sm:w-6 sm:h-6" />
-            </button>
+              className="hidden sm:inline-flex absolute top-4 sm:top-5 right-4 sm:right-5 z-10"
+            />
 
             <div className="flex flex-col items-center text-center gap-3 mt-2">
               <div className="w-16 h-16 rounded-[20px] flex items-center justify-center mb-1 ring-2 ring-accent/30 bg-accent/10 text-accent">
@@ -994,40 +991,29 @@ const Routines = ({ setView, mainContentRef, navParams }) => {
 
       <PromoBanner type="routines" onClick={() => setView('asesoria')} />
 
-      {/* Tabs principales con márgenes de seguridad para las sombras */}
-      <div id="routines-tabs" className="flex items-center mb-8 overflow-x-auto py-2 -mx-4 px-2.5 md:mx-0 md:px-0 scrollbar-hide">
-        <button
-          onClick={() => setActiveTab('myRoutines')}
-          className={getTabClass('myRoutines')}
-        >
-          <FaDumbbell size={16} /> Mis Rutinas
-        </button>
-        
-        {userProfile?.role === 'admin' && (
-          <button
-            onClick={() => setActiveTab('explore')}
-            className={getTabClass('explore')}
-          >
-            <FaCompass size={16} /> Explorar
-          </button>
-        )}
-
-        <button
-            id="tutorial-routines-manual-exercises-tab"
-            onClick={() => setActiveTab('manualExercises')}
-            className={getTabClass('manualExercises')}
-          >
-            <FaListCheck size={16} /> Ejercicios Manuales
-          </button>
-        <button
-          onClick={() => {
-            localStorage.setItem('quickCardioOrigin', 'routines');
-            setView('quickCardio');
+      {/* Tabs principales deslizables Liquid Glass (incluye Cardio Rápido) */}
+      <div id="routines-tabs" className="mb-8 py-1">
+        <GlassSegmentedTabs
+          scrollable
+          ariaLabel="Secciones de rutinas"
+          value={activeTab}
+          onChange={(val) => {
+            if (val === 'quickCardio') {
+              localStorage.setItem('quickCardioOrigin', 'routines');
+              setView('quickCardio');
+              return;
+            }
+            setActiveTab(val);
           }}
-          className={`mx-1.5 my-2 px-5 py-2.5 text-sm font-bold rounded-full transition-all duration-300 whitespace-nowrap outline-none flex items-center gap-2 bg-black/5 dark:bg-white/5 text-text-secondary hover:bg-black/10 dark:hover:bg-white/10 hover:text-text-primary`}
-        >
-          <FaHeartPulse size={16} /> Cardio Rápido
-        </button>
+          items={[
+            { value: 'myRoutines', label: 'Mis Rutinas', icon: <FaDumbbell size={15} /> },
+            ...(userProfile?.role === 'admin'
+              ? [{ value: 'explore', label: 'Explorar', icon: <FaCompass size={15} /> }]
+              : []),
+            { value: 'manualExercises', label: 'Ejercicios', icon: <FaListCheck size={15} /> },
+            { value: 'quickCardio', label: 'Cardio Rápido', icon: <FaHeartPulse size={15} /> },
+          ]}
+        />
       </div>
 
       {activeTab === 'myRoutines' && (

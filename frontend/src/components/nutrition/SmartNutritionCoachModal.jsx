@@ -1,7 +1,7 @@
 /* frontend/src/components/nutrition/SmartNutritionCoachModal.jsx */
 import React, { useMemo, useState } from 'react';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import { 
-  X, 
   Flame, 
   Beef, 
   Wheat, 
@@ -150,13 +150,10 @@ const SmartNutritionCoachModal = ({
                 </h2>
               </div>
 
-              <button
+              <LiquidGlassCloseButton
                 onClick={onClose}
-                className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-text-muted hover:text-text-primary transition-all active:scale-95 shrink-0"
-                aria-label="Cerrar modal"
-              >
-                <X size={20} />
-              </button>
+                ariaLabel="Cerrar modal"
+              />
             </div>
           </div>
 

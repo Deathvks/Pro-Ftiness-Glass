@@ -1,10 +1,11 @@
 /* frontend/src/components/ImageCropModal.jsx */
 import React, { useState } from 'react';
 import Cropper from 'react-easy-crop';
-import { ZoomIn, ZoomOut, X } from 'lucide-react';
+import { ZoomIn, ZoomOut } from 'lucide-react';
 import ModalPortal from './ModalPortal';
 import useModalLock from '../hooks/useModalLock';
 import Spinner from './Spinner';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
 /**
  * Helper para extraer la imagen recortada desde el canvas.
@@ -75,15 +76,12 @@ const ImageCropModal = ({
               {title}
             </h3>
           </div>
-          <button
-            type="button"
+          <LiquidGlassCloseButton
             onClick={onCancel}
             disabled={isSaving}
-            className="p-2 rounded-full text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/5 transition-colors disabled:opacity-50"
-            aria-label="Cerrar recorte"
-          >
-            <X size={20} strokeWidth={2.5} />
-          </button>
+            ariaLabel="Cerrar recorte"
+            className="disabled:opacity-50"
+          />
         </div>
 
         {/* Zona interactiva del Cropper */}

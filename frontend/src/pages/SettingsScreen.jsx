@@ -3,6 +3,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { Switch } from 'glisse';
 import {
   Check, Palette, Sun, Moon, MonitorCog, User, Shield,
   LogOut, Info, ChevronRight, Cookie, Mail, BellRing, Smartphone,
@@ -28,6 +29,7 @@ import BugReportModal from '../components/BugReportModal';
 import ConfirmationModal from '../components/ConfirmationModal';
 import CustomSelect from '../components/CustomSelect';
 import GlassCard from '../components/GlassCard';
+import LiquidGlassBackButton from '../components/LiquidGlassBackButton';
 import MobileSectionList from '../components/MobileSectionList';
 import WorkoutDataTransferModal from '../components/WorkoutDataTransferModal';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -104,12 +106,10 @@ const SettingsItem = ({ icon: Icon, title, subtitle, onClick, action, danger }) 
 };
 
 const SwitchItem = ({ icon: Icon, title, subtitle, checked, onChange, disabled, loading }) => (
-  <button
-    type="button"
+  <div
     onClick={disabled || loading ? undefined : onChange}
-    disabled={disabled || loading}
-    className={`w-full flex items-center justify-between p-4 rounded-[20px] transition-all duration-300 text-left group select-none [-webkit-tap-highlight-color:transparent]
-    ${disabled ? 'opacity-50 cursor-not-allowed bg-black/5 dark:bg-white/5' : 'cursor-pointer hover:-translate-y-1 hover:shadow-md bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 active:translate-y-0 active:shadow-none'}`}
+    className={`w-full flex items-center justify-between p-4 rounded-[20px] transition-colors duration-200 text-left group select-none [-webkit-tap-highlight-color:transparent]
+    ${disabled ? 'opacity-50 cursor-not-allowed bg-black/5 dark:bg-white/5' : loading ? 'cursor-wait bg-black/5 dark:bg-white/5' : 'cursor-pointer bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10'}`}
   >
     <div className="flex items-center gap-4 flex-1 min-w-0">
       <div className={`
@@ -123,18 +123,18 @@ const SwitchItem = ({ icon: Icon, title, subtitle, checked, onChange, disabled, 
         <div className="text-[10px] sm:text-xs font-medium text-text-secondary mt-0.5">{subtitle}</div>
       </div>
     </div>
-    {loading ? <Spinner size={20} className="mr-3" /> : (
-      <div
-        role="switch"
-        aria-checked={checked}
-        className={`relative inline-flex h-7 w-12 shrink-0 rounded-full transition-all duration-300 ease-in-out ml-3 pointer-events-none
-        ${checked ? 'bg-[var(--color-accent)] border-2 border-white/30 bg-gradient-to-br from-white/25 to-transparent backdrop-blur-[12px] shadow-[0_4px_15px_var(--color-accent-transparent),inset_0_2px_2px_rgba(255,255,255,0.4)]' : 'bg-gray-400 dark:bg-gray-600 border-2 border-transparent shadow-inner'} 
-        `}
-      >
-        <span className={`inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-300 ease-in-out ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
-      </div>
-    )}
-  </button>
+    <div onClick={(e) => e.stopPropagation()} className="ml-3 shrink-0 flex items-center gap-2">
+      {loading && <Spinner size={14} />}
+      <Switch
+        checked={Boolean(checked)}
+        onCheckedChange={() => {
+          if (!disabled && !loading) onChange?.();
+        }}
+        disabled={disabled}
+        aria-label={title}
+      />
+    </div>
+  </div>
 );
 
 export default function SettingsScreen({
@@ -236,7 +236,9 @@ export default function SettingsScreen({
   const togglePushPreference = async purpose => {
     if (!pushPreferences || updatingPushPurpose) return;
     setUpdatingPushPurpose(purpose);
-    const nextValue = !pushPreferences[purpose];
+    const prevValue = !!pushPreferences[purpose];
+    const nextValue = !prevValue;
+    setPushPreferences(prev => (prev ? { ...prev, [purpose]: nextValue } : prev));
     try {
       const updated = await updatePushPreferences(purpose, nextValue, PUSH_CONSENT_VERSION);
       setPushPreferences(updated);
@@ -264,6 +266,7 @@ export default function SettingsScreen({
 
       addToast(toastMsg, 'success');
     } catch (error) {
+      setPushPreferences(prev => (prev ? { ...prev, [purpose]: prevValue } : prev));
       addToast(error.message || 'No se pudo guardar la preferencia push.', 'error');
     } finally {
       setUpdatingPushPurpose(null);
@@ -435,7 +438,7 @@ export default function SettingsScreen({
   };
 
   const handleToggleLoginEmail = async () => {
-    if (!userProfile?.two_factor_enabled) return;
+    if (!userProfile?.two_factor_enabled || isUpdatingEmailPref) return;
     setIsUpdatingEmailPref(true);
     const newValue = !userProfile.login_email_notifications;
 
@@ -532,13 +535,11 @@ export default function SettingsScreen({
 
 
       <div className="hidden md:flex items-center justify-between mb-6 mt-2">
-        <button
+        <LiquidGlassBackButton
           onClick={() => setView?.(returnView || 'hub', returnParams)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10 text-text-primary hover:bg-black/10 dark:hover:bg-white/10 transition-colors active:scale-95 shadow-sm shrink-0"
-        >
-          <ChevronLeft size={20} />
-          <span className="font-bold text-sm">{returnView === 'workout' ? 'Volver a rutina' : 'Atrás'}</span>
-        </button>
+          ariaLabel={returnView === 'workout' ? 'Volver a rutina' : 'Atrás'}
+          title={returnView === 'workout' ? 'Volver a rutina' : 'Atrás'}
+        />
         <h1 className="text-2xl md:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary tracking-tight">
           Ajustes
         </h1>
@@ -894,7 +895,7 @@ export default function SettingsScreen({
                     subtitle={description}
                     checked={pushPreferences?.[purpose] === true}
                     onChange={() => togglePushPreference(purpose)}
-                    disabled={!pushPreferences || !!updatingPushPurpose}
+                    disabled={!pushPreferences}
                     loading={updatingPushPurpose === purpose}
                   />
                 ))}
@@ -932,7 +933,8 @@ export default function SettingsScreen({
                   subtitle={userProfile?.two_factor_enabled ? 'Email al iniciar sesión' : 'Requiere 2FA'}
                   checked={!!userProfile?.login_email_notifications}
                   onChange={handleToggleLoginEmail}
-                  disabled={!userProfile?.two_factor_enabled || isUpdatingEmailPref}
+                  disabled={!userProfile?.two_factor_enabled}
+                  loading={isUpdatingEmailPref}
                 />
 
                 <SwitchItem
@@ -941,7 +943,6 @@ export default function SettingsScreen({
                   subtitle="Avisos de nuevos mensajes y cambios de asesoría. Puedes desactivarlos aquí o desde el enlace de baja de esos avisos."
                   checked={userProfile?.email_activity_notifications !== false}
                   onChange={() => handleTogglePrivacy('email_activity_notifications', 'Avisos de actividad por correo', true)}
-                  disabled={isUpdatingPrivacy}
                 />
 
                 <SwitchItem
@@ -950,7 +951,6 @@ export default function SettingsScreen({
                   subtitle={EMAIL_CONSENT_TEXT.training}
                   checked={!!userProfile?.email_marketing_consent}
                   onChange={() => handleTogglePrivacy('email_marketing_consent', 'Recordatorios de entrenamiento', false, EMAIL_CONSENT_VERSION)}
-                  disabled={isUpdatingPrivacy}
                 />
 
                 <SwitchItem
@@ -959,7 +959,6 @@ export default function SettingsScreen({
                   subtitle={EMAIL_CONSENT_TEXT.coaching}
                   checked={!!userProfile?.email_coaching_consent}
                   onChange={() => handleTogglePrivacy('email_coaching_consent', 'Recordatorios de asesoría', false, EMAIL_CONSENT_VERSION)}
-                  disabled={isUpdatingPrivacy}
                 />
               </div>
             </GlassCard>
@@ -1099,7 +1098,6 @@ export default function SettingsScreen({
                   subtitle="Aparecer en el Muro Global, Mi Gimnasio, Ranking y búsquedas"
                   checked={!!userProfile?.is_public_profile}
                   onChange={() => handleTogglePrivacy('is_public_profile', 'Perfil público')}
-                  disabled={isUpdatingPrivacy}
                 />
                 <SwitchItem
                   icon={Trophy}
@@ -1107,7 +1105,7 @@ export default function SettingsScreen({
                   subtitle="Visible en tu perfil y tarjetas del Muro para otros atletas"
                   checked={!!userProfile?.show_level_xp}
                   onChange={() => handleTogglePrivacy('show_level_xp', 'Nivel y XP')}
-                  disabled={isUpdatingPrivacy || !userProfile?.is_public_profile}
+                  disabled={!userProfile?.is_public_profile}
                 />
                 <SwitchItem
                   icon={Medal}
@@ -1115,7 +1113,7 @@ export default function SettingsScreen({
                   subtitle="Compartir tus logros y medallas desbloqueadas"
                   checked={!!userProfile?.show_badges}
                   onChange={() => handleTogglePrivacy('show_badges', 'Insignias')}
-                  disabled={isUpdatingPrivacy || !userProfile?.is_public_profile}
+                  disabled={!userProfile?.is_public_profile}
                 />
                 <SwitchItem
                   icon={MapPin}
@@ -1123,7 +1121,7 @@ export default function SettingsScreen({
                   subtitle="Mostrar tu gimnasio en tu perfil y en el radar de compañeros de tu centro o ciudad"
                   checked={userProfile?.show_gym !== false}
                   onChange={() => handleTogglePrivacy('show_gym', 'Visibilidad en Mi Gimnasio', true)}
-                  disabled={isUpdatingPrivacy || !userProfile?.is_public_profile}
+                  disabled={!userProfile?.is_public_profile}
                 />
               </div>
             </GlassCard>

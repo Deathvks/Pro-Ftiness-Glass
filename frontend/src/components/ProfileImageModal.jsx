@@ -1,8 +1,8 @@
 import ModalPortal from './ModalPortal';
 /* frontend/src/components/ProfileImageModal.jsx */
 import React from 'react';
-import { X } from 'lucide-react';
 import useModalLock from '../hooks/useModalLock';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
 const ProfileImageModal = ({ imageUrl, username, onClose }) => {
 
@@ -21,18 +21,16 @@ const ProfileImageModal = ({ imageUrl, username, onClose }) => {
       }}>
       
       {/* Botón de cerrar respetando el notch y cámara */}
-      <button
+      <LiquidGlassCloseButton
         onClick={onClose}
-        className="absolute text-white/70 hover:text-white transition z-[110] p-2"
+        ariaLabel="Cerrar"
+        tone="dark"
+        className="absolute z-[110]"
         style={{
-          // Usamos max() para que tenga un margen de 1rem mínimo, o el tamaño del notch si es mayor
           top: 'max(1rem, var(--safe-top))',
           right: 'max(1rem, env(safe-area-inset-right))'
         }}
-        aria-label="Cerrar">
-        
-        <X size={32} />
-      </button>
+      />
 
       {/* --- INICIO DE LA MODIFICACIÓN --- */}
       {/* Contenedor de la imagen: tamaño ajustado y circular */}

@@ -4,8 +4,9 @@ import { toBlob } from 'html-to-image';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-import { Download, Loader2, Share2, X } from 'lucide-react';
+import { Download, Loader2, Share2 } from 'lucide-react';
 import ModalPortal from './ModalPortal';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import useModalLock from '../hooks/useModalLock';
 import useAppStore from '../store/useAppStore';
 import { useToast } from '../hooks/useToast';
@@ -208,14 +209,11 @@ export default function CardioShareModal({ session, onClose }) {
           </div>
           <div className="px-5 py-3 sm:py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-3">
             <h3 className="text-base font-black text-text-primary truncate">Compartir sesión</h3>
-            <button
-              type="button"
+            <LiquidGlassCloseButton
               onClick={onClose}
-              aria-label="Cerrar tarjeta"
-              className="p-2 rounded-full bg-black/5 dark:bg-white/10 text-text-secondary hover:text-text-primary"
-            >
-              <X className="w-4 h-4" />
-            </button>
+              ariaLabel="Cerrar tarjeta"
+              size="md"
+            />
           </div>
 
           <div className="p-5 pb-[calc(1.5rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] sm:pb-5 flex flex-col items-center gap-4">

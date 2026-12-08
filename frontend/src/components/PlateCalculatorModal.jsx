@@ -1,7 +1,8 @@
 import ModalPortal from './ModalPortal';
 /* frontend/src/components/PlateCalculatorModal.jsx */
 import React, { useState, useEffect } from 'react';
-import { X, Disc, Calculator } from 'lucide-react';
+import { Disc, Calculator } from 'lucide-react';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import CustomSelect from './CustomSelect';
 import useModalLock from '../hooks/useModalLock';
 
@@ -95,9 +96,7 @@ const PlateCalculatorModal = ({ onClose, initialWeight = '' }) => {
                         <Calculator size={20} />
                         <h2 className="text-lg font-bold text-text-primary">Calculadora</h2>
                     </div>
-                    <button onClick={onClose} className="p-1 hover:bg-white/10 rounded-full text-text-muted hover:text-text-primary">
-                        <X size={20} />
-                    </button>
+                    <LiquidGlassCloseButton onClick={onClose} size="md" />
                 </div>
 
                 {/* Content */}

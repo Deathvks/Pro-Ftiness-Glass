@@ -1,6 +1,7 @@
 import React from 'react';
-import { Award, Gift, Snowflake, Sparkles, X, Zap } from 'lucide-react';
+import { Award, Gift, Snowflake, Sparkles, Zap } from 'lucide-react';
 import ModalPortal from './ModalPortal';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import useModalLock from '../hooks/useModalLock';
 import useAppStore from '../store/useAppStore';
 
@@ -136,14 +137,12 @@ export default function ChristmasUnlockModal() {
             ))}
           </div>
 
-          <button
-            type="button"
+          <LiquidGlassCloseButton
             onClick={onClose}
-            aria-label="Cerrar"
-            className="absolute right-4 top-4 z-20 rounded-full p-2 text-white/70 hover:bg-white/10 hover:text-white transition cursor-pointer"
-          >
-            <X size={20} />
-          </button>
+            ariaLabel="Cerrar"
+            tone="dark"
+            className="absolute right-4 top-4 z-20"
+          />
 
           {/* Emblema central invernal */}
           <div className="relative z-10 flex justify-center mb-5 mt-1">

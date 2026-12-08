@@ -1,7 +1,8 @@
 /* frontend/src/components/AIInfoModal.jsx */
 import React, { useState, useEffect, useRef } from 'react';
-import { FaXmark, FaBrain, FaClock, FaBolt, FaCircleInfo, FaShieldHalved, FaChevronDown } from 'react-icons/fa6';
+import { FaBrain, FaClock, FaBolt, FaCircleInfo, FaShieldHalved, FaChevronDown } from 'react-icons/fa6';
 import ModalPortal from './ModalPortal';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import { useAppTheme } from '../hooks/useAppTheme';
 import useModalLock from '../hooks/useModalLock';
 import useAppStore from '../store/useAppStore';
@@ -151,15 +152,11 @@ const AIInfoModal = ({ onClose }) => {
                 </span>
               </div>
             </div>
-            <button
+            <LiquidGlassCloseButton
               onClick={onClose}
-              className={`p-2 rounded-full transition-colors ${
-                isOled || isDark ? 'hover:bg-white/10 text-gray-400 hover:text-white' : 'hover:bg-bg-tertiary text-text-secondary hover:text-text-primary'
-              }`}
+              ariaLabel="Cerrar"
               title="Cerrar"
-            >
-              <FaXmark className="w-5 h-5" />
-            </button>
+            />
           </div>
 
           {/* Contenido */}

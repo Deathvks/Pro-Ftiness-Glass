@@ -1,10 +1,11 @@
 import ModalPortal from './ModalPortal';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
-import { X, Camera } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import Spinner from './Spinner';
 import { useToast } from '../hooks/useToast';
 import PermissionModal from './PermissionModal';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
 const BarcodeScanner = ({ onScanSuccess, onClose }) => {
   const [scannerState, setScannerState] = useState('idle'); // 'idle', 'loading', 'scanning'
@@ -134,12 +135,11 @@ const BarcodeScanner = ({ onScanSuccess, onClose }) => {
           <div className="h-[280px] w-full flex items-center justify-center rounded-lg overflow-hidden bg-bg-primary">
             {renderContent()}
           </div>
-          <button
+          <LiquidGlassCloseButton
               onClick={onClose}
-              className="absolute top-4 right-4 p-2 rounded-full bg-bg-primary text-text-secondary hover:text-text-primary transition">
-              
-            <X size={20} />
-          </button>
+              ariaLabel="Cerrar escáner"
+              className="absolute top-4 right-4"
+          />
         </div>
       </div></ModalPortal>
 

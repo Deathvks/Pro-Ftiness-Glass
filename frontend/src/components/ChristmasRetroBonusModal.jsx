@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Gift, Snowflake, Sparkles, X, Zap } from 'lucide-react';
+import { Gift, Snowflake, Sparkles, Zap } from 'lucide-react';
 import ModalPortal from './ModalPortal';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import useModalLock from '../hooks/useModalLock';
 import useAppStore from '../store/useAppStore';
 import { claimChristmasXpBonus } from '../services/userService';
@@ -119,14 +120,12 @@ export default function ChristmasRetroBonusModal() {
             <span className="w-12 h-1.5 bg-white/30 rounded-full block" />
           </button>
 
-          <button
-            type="button"
+          <LiquidGlassCloseButton
             onClick={handleClaimBonus}
-            aria-label="Cerrar"
-            className="hidden sm:flex absolute right-4 top-4 z-20 rounded-full p-2 text-white/70 hover:bg-white/10 hover:text-white transition cursor-pointer"
-          >
-            <X size={20} />
-          </button>
+            ariaLabel="Cerrar"
+            tone="dark"
+            className="hidden sm:inline-flex absolute right-4 top-4 z-20"
+          />
 
           <div className="relative z-10 flex justify-center mb-4">
             <div className="relative flex items-center justify-center w-20 h-20 rounded-[24px] bg-gradient-to-br from-[#e11d48]/30 via-sky-400/20 to-amber-400/25 border border-white/25 shadow-[0_10px_30px_rgba(225,29,72,0.32)]">

@@ -1,6 +1,7 @@
 /* frontend/src/pages/RegisterScreen.jsx */
 import React, { useState, useEffect } from 'react';
-import { Sparkles, ArrowRight, Info, X, CheckCircle2, Dumbbell, Flame, TrendingUp, Target, Eye, EyeOff } from 'lucide-react';
+import { Sparkles, ArrowRight, Info, CheckCircle2, Dumbbell, Flame, TrendingUp, Target, Eye, EyeOff } from 'lucide-react';
+import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import { FcGoogle } from 'react-icons/fc';
 import { FaDiscord, FaFacebook, FaGithub, FaSpotify } from 'react-icons/fa';
 import { FaXTwitter } from 'react-icons/fa6';
@@ -979,12 +980,10 @@ const RegisterScreen = ({ showLogin }) => {
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-[fade-in_0.2s_ease-out]">
                     <div className="absolute inset-0" onClick={() => setShowInfoModal(false)} />
                     <GlassCard className="glass w-full max-w-sm p-6 sm:p-8 relative z-10 animate-[slide-up_0.3s_ease-out] border border-accent/20 rounded-[28px] sm:rounded-[32px] shadow-2xl shadow-accent/10">
-                        <button
+                        <LiquidGlassCloseButton
                             onClick={() => setShowInfoModal(false)}
-                            className="absolute top-4 sm:top-5 right-4 sm:right-5 text-text-muted hover:text-text-primary transition-colors p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-full"
-                        >
-                            <X size={20} className="sm:w-6 sm:h-6" />
-                        </button>
+                            className="absolute top-4 sm:top-5 right-4 sm:right-5"
+                        />
 
                         <div className="flex flex-col items-center text-center mb-5 sm:mb-6">
                             <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-[16px] sm:rounded-[20px] flex items-center justify-center mb-3 sm:mb-4 ring-2 ring-accent/30 bg-accent/10">

@@ -3,9 +3,10 @@ import ModalPortal from './ModalPortal';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { preloadViewChunk } from '../App';
-import { ShieldCheck, X, ExternalLink, AlertTriangle, Info } from 'lucide-react';
+import { ShieldCheck, ExternalLink, AlertTriangle, Info } from 'lucide-react';
 import { FcGoogle } from 'react-icons/fc';
 import useModalLock from '../hooks/useModalLock';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
 const GoogleTermsModal = ({ isOpen, onClose, onAccept, onShowPolicy }) => {
 
@@ -37,12 +38,10 @@ const GoogleTermsModal = ({ isOpen, onClose, onAccept, onShowPolicy }) => {
     <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm p-4 animate-[fade-in_0.2s_ease-out]">
       <div className="w-full max-w-md animate-[scale-in_0.3s_ease-out]">
         <div className="relative p-6 md:p-8 flex flex-col gap-6 bg-bg-primary border border-glass-border rounded-2xl shadow-2xl">
-          <button
+          <LiquidGlassCloseButton
             onClick={onClose}
-            className="absolute top-4 right-4 text-text-secondary hover:text-text-primary transition p-1">
-            
-            <X size={24} />
-          </button>
+            className="absolute top-4 right-4"
+          />
 
           <div className="flex flex-col items-center text-center gap-4">
             <div className={`p-4 rounded-full mb-2 ${previouslyDeclined ? 'bg-orange-500/10 text-orange-500' : 'bg-accent/10 text-accent'}`}>

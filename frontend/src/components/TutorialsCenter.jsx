@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity, Bell, BookOpen, BarChart3, ChevronLeft, ChevronRight,
   Dumbbell, Flame, HelpCircle, MessageCircle, Palette, Search, Settings,
-  Sparkles, Trophy, UserRound, Users, X
+  Sparkles, Trophy, UserRound, Users
 } from 'lucide-react';
 import ModalPortal from './ModalPortal';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import useModalLock from '../hooks/useModalLock';
 import { APP_TUTORIALS, getAllowedTutorialViewModes } from '../data/tutorials';
 
@@ -276,14 +277,7 @@ export default function TutorialsCenter({ userRole, currentMode = 'normal', onCl
                   </p>
                 </div>
               </div>
-              <button 
-                type="button" 
-                onClick={onClose} 
-                aria-label="Cerrar tutoriales" 
-                className="rounded-full p-2 text-text-secondary transition hover:bg-glass-bg hover:text-text-primary shrink-0"
-              >
-                <X size={20} />
-              </button>
+              <LiquidGlassCloseButton onClick={onClose} ariaLabel="Cerrar tutoriales" />
             </div>
 
             <label className="mt-4 sm:mt-5 flex items-center gap-3 rounded-[16px] bg-black/5 px-4 py-2.5 sm:py-3 text-text-secondary ring-1 ring-black/5 dark:bg-white/5 dark:ring-white/5">

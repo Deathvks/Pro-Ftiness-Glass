@@ -1,8 +1,9 @@
 /* frontend/src/components/Admin/ServerMetricInfoModal.jsx */
 import React, { useEffect } from 'react';
-import { X, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import ModalPortal from '../ModalPortal';
 import useModalLock from '../../hooks/useModalLock';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 
 export default function ServerMetricInfoModal({ metric, onClose }) {
   useModalLock(Boolean(metric));
@@ -61,14 +62,10 @@ export default function ServerMetricInfoModal({ metric, onClose }) {
               </div>
             </div>
 
-            <button
-              type="button"
+            <LiquidGlassCloseButton
               onClick={onClose}
-              className="p-2 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-text-primary transition-all active:scale-95 shrink-0"
-              aria-label="Cerrar modal"
-            >
-              <X size={18} strokeWidth={2.5} />
-            </button>
+              ariaLabel="Cerrar modal"
+            />
           </div>
 
           {/* Cuerpo */}

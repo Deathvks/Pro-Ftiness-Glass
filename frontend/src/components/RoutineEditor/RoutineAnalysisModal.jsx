@@ -1,7 +1,8 @@
 import ModalPortal from '../ModalPortal';
 /* frontend/src/components/RoutineEditor/RoutineAnalysisModal.jsx */
 import React, { useMemo, useState, useEffect } from 'react';
-import { X, Activity, Layers, Sparkles, AlertCircle, Loader2, ArrowUpRight, ArrowDownRight, Dumbbell, Target, Flame, Lightbulb, CheckCircle2, CircleDot, ClipboardList } from 'lucide-react';
+import { Activity, Layers, Sparkles, AlertCircle, Loader2, ArrowUpRight, ArrowDownRight, Dumbbell, Target, Flame, Lightbulb, CheckCircle2, CircleDot, ClipboardList } from 'lucide-react';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import { analyzeRoutine } from '../../utils/trainerLogic';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { askTrainerAI } from '../../services/aiService';
@@ -214,9 +215,7 @@ const RoutineAnalysisModal = ({ isOpen, onClose, exercises = [] }) => {
               <span className={`text-xs font-medium ${isOled || isDark ? 'text-gray-400' : 'text-text-secondary'}`}>IA Trainer Insights</span>
             </div>
           </div>
-          <button onClick={onClose} className={`p-2 rounded-full transition-colors ${isOled || isDark ? 'hover:bg-white/10 text-gray-400 hover:text-white' : 'hover:bg-bg-tertiary text-text-secondary hover:text-text-primary'}`}>
-            <X className="w-5 h-5" />
-          </button>
+          <LiquidGlassCloseButton onClick={onClose} />
         </div>
 
         {/* Content - Scrolleable */}

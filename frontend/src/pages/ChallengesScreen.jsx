@@ -6,6 +6,8 @@ import apiClient from '../services/apiClient';
 import useAppStore from '../store/useAppStore';
 import { useToast } from '../hooks/useToast';
 import RewardsModal from '../components/RewardsModal';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
+import LiquidGlassBackButton from '../components/LiquidGlassBackButton';
 import { hasUnseenChristmasMission, markChristmasMissionSeen } from '../utils/christmasTheme';
 
 const ChallengesScreen = ({ setView }) => {
@@ -133,13 +135,11 @@ const ChallengesScreen = ({ setView }) => {
                 <div className="max-w-5xl mx-auto w-full">
 
                     <div className="hidden md:flex px-6 pt-8 mb-2">
-                        <button 
-                            onClick={() => setView && setView('hub')} 
-                            className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary font-bold hover:bg-black/10 dark:hover:bg-white/10 transition-colors w-fit shrink-0"
-                        >
-                            <ChevronLeft size={20} />
-                            Volver
-                        </button>
+                        <LiquidGlassBackButton
+                            onClick={() => setView && setView('hub')}
+                            ariaLabel="Volver"
+                            title="Volver"
+                        />
                     </div>
                     <header id="tutorial-challenges-header" className="px-4 sm:px-6 pt-4 md:pt-6 pb-4 glassCardClass">
                         <h1 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary tracking-tight mb-2">
@@ -197,46 +197,30 @@ const ChallengesScreen = ({ setView }) => {
                         </div>
                     </div>
 
-                    {/* Tabs */}
-                    <div id="tutorial-challenges-tabs" className="grid grid-cols-3 gap-2 sm:gap-3 mb-8 w-full">
-                        <button 
-                            type="button"
-                            data-tutorial="challenges-tab-daily"
-                            className={`w-full min-w-0 py-2.5 sm:py-3 px-2 sm:px-4 text-xs sm:text-sm font-bold rounded-[18px] sm:rounded-[20px] flex items-center justify-center gap-1.5 text-center transition-all duration-300 cursor-pointer ${activeTab === 'daily' ? 'bg-accent text-accent-contrast shadow-lg shadow-accent/20 scale-[1.02]' : 'glass-btn text-text-secondary hover:text-text-primary hover:bg-surface/50 border border-glass-border'}`}
-                            onClick={() => setActiveTab('daily')}
-                        >
-                            <span className="truncate">Diarios</span>
-                        </button>
-                        <button 
-                            type="button"
-                            data-tutorial="challenges-tab-general"
-                            className={`w-full min-w-0 py-2.5 sm:py-3 px-2 sm:px-4 text-xs sm:text-sm font-bold rounded-[18px] sm:rounded-[20px] flex items-center justify-center gap-1.5 text-center transition-all duration-300 cursor-pointer ${activeTab === 'general' ? 'bg-accent text-accent-contrast shadow-lg shadow-accent/20 scale-[1.02]' : 'glass-btn text-text-secondary hover:text-text-primary hover:bg-surface/50 border border-glass-border'}`}
-                            onClick={() => {
-                                setActiveTab('general');
-                                if (userProfile?.id) {
+                    {/* Tabs Deslizables Liquid Glass */}
+                    <div className="mb-8 w-full">
+                        <GlassSegmentedTabs
+                            id="tutorial-challenges-tabs"
+                            fullWidth
+                            ariaLabel="Categorías de retos"
+                            value={activeTab}
+                            onChange={(nextTab) => {
+                                setActiveTab(nextTab);
+                                if (nextTab === 'general' && userProfile?.id) {
                                     markChristmasMissionSeen(userProfile.id);
                                     setShowGeneralesMissionBadge(false);
                                 }
                             }}
-                        >
-                            <span className="truncate">Generales</span>
-                            {showGeneralesMissionBadge && activeTab !== 'general' && (
-                                <span
-                                    aria-label="Nueva misión de Navidad"
-                                    className="inline-block w-2 h-2 sm:w-2.5 sm:h-2.5 shrink-0 bg-accent rounded-full animate-pulse relative"
-                                >
-                                    <span className="absolute inset-0 rounded-full bg-accent animate-ping opacity-75"></span>
-                                </span>
-                            )}
-                        </button>
-                        <button 
-                            type="button"
-                            data-tutorial="challenges-tab-completed"
-                            className={`w-full min-w-0 py-2.5 sm:py-3 px-2 sm:px-4 text-xs sm:text-sm font-bold rounded-[18px] sm:rounded-[20px] flex items-center justify-center gap-1.5 text-center transition-all duration-300 cursor-pointer ${activeTab === 'completed' ? 'bg-accent text-accent-contrast shadow-lg shadow-accent/20 scale-[1.02]' : 'glass-btn text-text-secondary hover:text-text-primary hover:bg-surface/50 border border-glass-border'}`}
-                            onClick={() => setActiveTab('completed')}
-                        >
-                            <span className="truncate">Completados</span>
-                        </button>
+                            items={[
+                                { value: 'daily', label: 'Diarios' },
+                                {
+                                    value: 'general',
+                                    label: 'Generales',
+                                    badge: showGeneralesMissionBadge && activeTab !== 'general',
+                                },
+                                { value: 'completed', label: 'Completados' },
+                            ]}
+                        />
                     </div>
 
                     {loading ? (

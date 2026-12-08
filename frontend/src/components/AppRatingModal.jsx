@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { StarIcon, XMarkIcon } from '@heroicons/react/24/solid';
+import { StarIcon } from '@heroicons/react/24/solid';
 import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import { submitAppRating, getMyRating } from '../services/ratingService';
 import { useToast } from '../hooks/useToast';
 
@@ -84,12 +85,10 @@ const AppRatingModal = ({ visible, onClose, onFinish, bottomSheet = false, userI
         <div className="w-12 h-1.5 bg-black/20 dark:bg-white/20 rounded-full mb-6 sm:hidden cursor-pointer" />
     )}
                 
-                <button 
+                <LiquidGlassCloseButton
                     onClick={handleRemindLater}
-                    className="absolute top-4 right-4 p-2 bg-black/10 dark:bg-white/10 rounded-full text-text-secondary hover:text-text-primary transition-colors"
-                >
-                    <XMarkIcon className="w-5 h-5" />
-                </button>
+                    className="absolute top-4 right-4"
+                />
 
                 <div className="w-16 h-16 bg-accent/20 rounded-full flex items-center justify-center mb-6 ring-4 ring-accent/10">
                     <StarIcon className="w-8 h-8 text-accent" />

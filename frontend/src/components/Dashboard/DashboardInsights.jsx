@@ -30,6 +30,10 @@ import {
 } from '../../utils/coachAppliedHistory';
 import { generateSmartNutritionCoachPlan } from '../../utils/smartNutritionCoach';
 
+let _exerciseSummaryCache = null;
+let _nutritionTrackingCache = null;
+let _calibrationSummaryCache = null;
+
 const DashboardInsights = ({ setView }) => {
   const {
     routines,
@@ -83,6 +87,16 @@ const DashboardInsights = ({ setView }) => {
 
   // 1. EVALUACIÓN DE EJERCICIOS POR RUTINA SEGÚN EL MODAL DE SEGUIMIENTO
   const exerciseTrackingSummary = useMemo(() => {
+    if (
+      _exerciseSummaryCache &&
+      _exerciseSummaryCache.routines === routines &&
+      _exerciseSummaryCache.workoutLog === workoutLog &&
+      _exerciseSummaryCache.userProfile === userProfile &&
+      _exerciseSummaryCache.coachTick === coachTick
+    ) {
+      return _exerciseSummaryCache.value;
+    }
+
     const progressingByRoutine = [];
     const warningsByRoutine = [];
     let totalProgressingCount = 0;
@@ -201,16 +215,36 @@ const DashboardInsights = ({ setView }) => {
       console.warn('[DashboardInsights] Error en exerciseTrackingSummary:', summaryErr);
     }
 
-    return {
+    const value = {
       progressingByRoutine,
       warningsByRoutine,
       totalProgressingCount,
       totalWarningCount
     };
+    _exerciseSummaryCache = {
+      routines,
+      workoutLog,
+      userProfile,
+      coachTick,
+      value
+    };
+    return value;
   }, [routines, workoutLog, userProfile, coachTick]);
 
   // 2. EVALUACIÓN DE NUTRICIÓN SEGÚN EL MODAL DE SEGUIMIENTO NUTRICIONAL
   const nutritionTracking = useMemo(() => {
+    if (
+      _nutritionTrackingCache &&
+      _nutritionTrackingCache.userProfile === userProfile &&
+      _nutritionTrackingCache.nutritionLog === nutritionLog &&
+      _nutritionTrackingCache.waterLog === waterLog &&
+      _nutritionTrackingCache.todaysCreatineLog === todaysCreatineLog &&
+      _nutritionTrackingCache.latestWeight === latestWeight &&
+      _nutritionTrackingCache.coachTick === coachTick
+    ) {
+      return _nutritionTrackingCache.value;
+    }
+
     try {
       const { gender, age, height, activity_level = 1.2, goal } = userProfile || {};
       let calorieTarget = 2000;
@@ -270,12 +304,22 @@ const DashboardInsights = ({ setView }) => {
       );
       const warningPillars = (plan?.pillars || []).filter((p) => p.isWarning);
 
-      return {
+      const value = {
         plan,
         hasAnyNutritionActivity,
         optimalPillars,
         warningPillars
       };
+      _nutritionTrackingCache = {
+        userProfile,
+        nutritionLog,
+        waterLog,
+        todaysCreatineLog,
+        latestWeight,
+        coachTick,
+        value
+      };
+      return value;
     } catch (e) {
       console.warn('[DashboardInsights] Error en nutritionTracking:', e);
       return {
@@ -341,6 +385,15 @@ const DashboardInsights = ({ setView }) => {
 
   // 3. CALIBRACIÓN DE ENTRENADOR INTELIGENTE (Primeros 3 entrenamientos / Marcas base)
   const calibrationSummary = useMemo(() => {
+    if (
+      _calibrationSummaryCache &&
+      _calibrationSummaryCache.workoutLog === workoutLog &&
+      _calibrationSummaryCache.totalProgressingCount === totalProgressingCount &&
+      _calibrationSummaryCache.totalWarningCount === totalWarningCount
+    ) {
+      return _calibrationSummaryCache.value;
+    }
+
     try {
       const logs = Array.isArray(workoutLog) ? workoutLog : [];
       const strengthLogs = logs
@@ -405,7 +458,7 @@ const DashboardInsights = ({ setView }) => {
       const showCalibrationCard =
         completedSessions < 3 || (totalProgressingCount === 0 && totalWarningCount === 0);
 
-      return {
+      const value = {
         completedSessions,
         step,
         totalBaselineExercises: allMarks.length,
@@ -415,6 +468,13 @@ const DashboardInsights = ({ setView }) => {
         routineNames,
         showCalibrationCard
       };
+      _calibrationSummaryCache = {
+        workoutLog,
+        totalProgressingCount,
+        totalWarningCount,
+        value
+      };
+      return value;
     } catch (e) {
       return {
         completedSessions: 0,
@@ -444,7 +504,7 @@ const DashboardInsights = ({ setView }) => {
   ].filter(Boolean).length || 1;
 
   return (
-    <div className="w-full flex flex-col gap-3.5 animate-[fade-in_0.4s_ease-out]">
+    <div className="w-full flex flex-col gap-3.5">
       <div className="flex items-center justify-between gap-2 mb-1 px-1">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-accent/15 border border-accent/25 flex items-center justify-center text-accent shrink-0 shadow-sm">
@@ -641,7 +701,7 @@ const DashboardInsights = ({ setView }) => {
           </GlassCard>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 animate-[fade-in_0.25s_ease-out]">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* ============================================================
             1. PROGRESO EN VERDE DE EJERCICIOS
            ============================================================ */}

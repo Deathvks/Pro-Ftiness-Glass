@@ -1,7 +1,8 @@
 import ModalPortal from './ModalPortal';
 import React, { useState, useRef } from 'react';
-import { Camera, X, Upload, Zap, Activity } from 'lucide-react';
+import { Camera, Upload, Zap, Activity } from 'lucide-react';
 import GlassCard from './GlassCard';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import Spinner from './Spinner';
 import apiClient from '../services/apiClient';
 import useModalLock from '../hooks/useModalLock';
@@ -68,12 +69,11 @@ const FoodScannerModal = ({ onClose, onScanComplete }) => {
                 {/* Drag handle for mobile */}
                 <div className="w-12 h-1.5 bg-black/10 dark:bg-white/20 rounded-full mx-auto -mt-2 mb-4 sm:hidden shrink-0" />
                 
-                <button
-          onClick={onClose}
-          disabled={isScanning}
-          className="absolute top-4 right-4 p-2 rounded-full hover:bg-glass-bg transition-colors disabled:opacity-50">
-                    <X size={20} className="text-text-secondary hover:text-text-primary" />
-                </button>
+                <LiquidGlassCloseButton
+                  onClick={onClose}
+                  disabled={isScanning}
+                  className="absolute top-4 right-4 disabled:opacity-50"
+                />
 
                 <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-accent to-blue-500 flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(var(--accent-rgb),0.5)]">
                     <Zap size={32} className="text-white" />

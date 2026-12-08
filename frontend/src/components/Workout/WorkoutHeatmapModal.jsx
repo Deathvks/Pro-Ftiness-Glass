@@ -1,8 +1,8 @@
 import ModalPortal from '../ModalPortal';
 /* frontend/src/components/Workout/WorkoutHeatmapModal.jsx */
 import React, { useMemo } from 'react';
-import { X } from 'lucide-react';
 import MuscleHeatmap from '../MuscleHeatmap/MuscleHeatmap';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import { useAppTheme } from '../../hooks/useAppTheme'; // Importamos el hook de tema
 
 // Importamos la utilidad centralizada para evitar duplicidad de código
@@ -80,12 +80,7 @@ const WorkoutHeatmapModal = ({ exercises = [], onClose }) => {
         {/* Cabecera */}
         <div className="p-4 border-b border-glass-border flex justify-between items-center bg-bg-secondary shrink-0">
           <h2 className="text-xl font-bold text-text-primary">Músculos Trabajados</h2>
-          <button
-              onClick={onClose}
-              className="p-2 rounded-full hover:bg-bg-primary text-text-secondary hover:text-text-primary transition border border-transparent hover:border-glass-border">
-              
-            <X size={20} />
-          </button>
+          <LiquidGlassCloseButton onClick={onClose} />
         </div>
 
         {/* Contenido (Heatmap) */}

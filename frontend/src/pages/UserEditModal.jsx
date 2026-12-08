@@ -1,7 +1,8 @@
 /* frontend/src/pages/UserEditModal.jsx */
 import React, { useState } from 'react';
 import ModalPortal from '../components/ModalPortal';
-import { X, UserCog, Camera, Trash2 } from 'lucide-react';
+import { UserCog, Camera, Trash2 } from 'lucide-react';
+import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import Spinner from '../components/Spinner';
 import CustomSelect from '../components/CustomSelect';
 import UserAvatar from '../components/UserAvatar';
@@ -54,9 +55,7 @@ const UserEditModal = ({ user, onSave, onCancel, isLoading, onEditPhoto, onRemov
                 </div>
                 <h3 className="text-xl font-black text-text-primary">Editar Usuario</h3>
               </div>
-              <button onClick={onCancel} className="p-2 bg-black/5 dark:bg-white/5 rounded-full text-text-secondary hover:text-text-primary hover:bg-black/10 dark:hover:bg-white/10 transition-colors">
-                <X size={20} strokeWidth={2.5} />
-              </button>
+              <LiquidGlassCloseButton onClick={onCancel} />
             </div>
           </div>
 

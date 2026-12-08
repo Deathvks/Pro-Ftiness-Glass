@@ -11,9 +11,10 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Activity, Clock, Dumbbell, Globe, HelpCircle, Layers, Smartphone, TrendingUp, Users, X } from 'lucide-react';
+import { Activity, Clock, Dumbbell, Globe, HelpCircle, Layers, Smartphone, TrendingUp, Users } from 'lucide-react';
 import ModalPortal from '../ModalPortal';
 import useModalLock from '../../hooks/useModalLock';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 
 const formatDurationShort = (minutes) => {
   const mins = Math.max(0, Math.round(Number(minutes) || 0));
@@ -434,14 +435,10 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
+              <LiquidGlassCloseButton
                 onClick={() => setShowGuide(false)}
-                className="p-2 rounded-full bg-black/5 dark:bg-white/10 text-text-secondary hover:text-text-primary transition-colors cursor-pointer shrink-0"
-                aria-label="Cerrar guía"
-              >
-                <X size={16} />
-              </button>
+                ariaLabel="Cerrar guía"
+              />
             </div>
 
             <div className="space-y-4">

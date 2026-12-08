@@ -6,6 +6,7 @@ import { initSocket } from '../services/socket';
 import { useToast } from '../hooks/useToast';
 import useAppStore from '../store/useAppStore';
 import CustomSelect from './CustomSelect';
+import LiquidGlassBackButton from './LiquidGlassBackButton';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 const SERVER_URL = API_URL.replace('/api', '');
@@ -642,16 +643,13 @@ export default function TrainerChats({ onClose }) {
           className="flex items-center gap-3 px-4 py-3 md:pt-4 border-b border-glass-border glass rounded-none z-10 shrink-0 shadow-sm"
           style={{ paddingTop: 'calc(max(var(--safe-top, env(safe-area-inset-top, 0px)), 24px) + 12px)' }}
         >
-          {onClose &&
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Volver"
-            className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-text-primary hover:bg-white/10 transition-colors bg-bg-secondary md:bg-transparent">
-            
-              <ChevronLeftIcon className="w-6 h-6" />
-            </button>
-          }
+          {onClose && (
+            <LiquidGlassBackButton
+              onClick={onClose}
+              ariaLabel="Volver"
+              title="Volver"
+            />
+          )}
           <h2 className="font-bold text-text-primary text-sm leading-tight flex items-center gap-2">
             Clientes
             {totalUnread > 0 &&
@@ -907,14 +905,11 @@ export default function TrainerChats({ onClose }) {
               className="absolute top-0 left-0 right-0 flex items-center gap-4 px-4 pb-3 border-b border-glass-border bg-bg-primary/80 backdrop-blur-xl z-20 shadow-sm"
               style={{ paddingTop: 'calc(max(var(--safe-top, env(safe-area-inset-top, 0px)), 24px) + 12px)' }}
             >
-              <button
-              type="button"
-              onClick={() => setSelectedClient(null)}
-              aria-label="Volver a clientes"
-              className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-text-primary hover:bg-white/10 transition-colors">
-              
-                <ChevronLeftIcon className="w-6 h-6 text-text-primary" />
-              </button>
+              <LiquidGlassBackButton
+                onClick={() => setSelectedClient(null)}
+                ariaLabel="Volver a clientes"
+                title="Volver a clientes"
+              />
               
               {selectedClient.profile_image_url ?
             <img src={getFullImageUrl(selectedClient.profile_image_url)} alt={selectedClient.name} className="w-10 h-10 rounded-full object-cover border border-accent/30" referrerPolicy="no-referrer" /> :
@@ -1149,12 +1144,11 @@ export default function TrainerChats({ onClose }) {
       {fullscreenVideo && (
         <div className="fixed inset-0 z-[1000] bg-black flex flex-col items-center justify-center animate-fade-in">
           <div className="absolute top-0 left-0 right-0 p-4 z-10 bg-gradient-to-b from-black/80 to-transparent" style={{ paddingTop: 'calc(max(var(--safe-top, env(safe-area-inset-top, 0px)), 24px) + 12px)' }}>
-            <button 
+            <LiquidGlassBackButton
               onClick={() => setFullscreenVideo(null)}
-              className="w-10 h-10 rounded-full bg-white/20 text-white flex items-center justify-center hover:bg-white/30 backdrop-blur-md transition-colors"
-            >
-              <ChevronLeftIcon className="w-6 h-6" />
-            </button>
+              ariaLabel="Volver"
+              title="Volver"
+            />
           </div>
           <video 
             src={fullscreenVideo} 

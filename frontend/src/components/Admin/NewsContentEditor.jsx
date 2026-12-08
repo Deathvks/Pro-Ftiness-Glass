@@ -17,11 +17,11 @@ import {
   Edit3,
   Columns,
   HelpCircle,
-  X,
   Clock,
   FileText,
   CheckCheck
 } from 'lucide-react';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import MarkdownContent from '../News/MarkdownContent';
 import Spinner from '../Spinner';
 import { sanitizeNewsContent } from '../../utils/newsSanitizer';
@@ -516,14 +516,11 @@ export default function NewsContentEditor({
                 </p>
               </div>
             </div>
-            <button
-              type="button"
+            <LiquidGlassCloseButton
               onClick={() => setShowHumanGuide(false)}
-              className="p-1.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary active:scale-95 transition-all shrink-0"
               title="Cerrar guía"
-            >
-              <X size={15} />
-            </button>
+              size="md"
+            />
           </div>
 
           <p className="text-text-secondary leading-relaxed text-[11px] sm:text-xs">

@@ -1,8 +1,9 @@
 /* frontend/src/components/IosPwaInstallModal.jsx */
 import React, { useState, useEffect, useCallback } from 'react';
-import { Share, PlusSquare, Smartphone, X, BellRing } from 'lucide-react';
+import { Share, PlusSquare, Smartphone, BellRing } from 'lucide-react';
 import ModalPortal from './ModalPortal';
 import GlassCard from './GlassCard';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import useModalLock from '../hooks/useModalLock';
 import { isIosBrowserNonStandalone } from '../utils/platformUtils';
 
@@ -67,14 +68,11 @@ const IosPwaInstallModal = () => {
 
           {/* Header */}
           <div className="relative p-6 sm:p-8 pb-4 shrink-0">
-            <button
-              type="button"
+            <LiquidGlassCloseButton
               onClick={handleClose}
-              aria-label="Cerrar"
-              className="absolute top-4 sm:top-5 right-4 sm:right-5 p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
-            >
-              <X size={20} />
-            </button>
+              ariaLabel="Cerrar"
+              className="absolute top-4 sm:top-5 right-4 sm:right-5"
+            />
 
             <div className="flex flex-col items-center text-center gap-3 mt-1">
               <div className="w-16 h-16 rounded-[20px] flex items-center justify-center ring-2 ring-accent/30 bg-accent/10 text-accent shadow-sm">

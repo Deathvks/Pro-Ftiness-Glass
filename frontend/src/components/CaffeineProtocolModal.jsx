@@ -1,7 +1,8 @@
 /* frontend/src/components/CaffeineProtocolModal.jsx */
 import React, { useMemo, useState } from 'react';
-import { Coffee, X, Zap, AlertTriangle, ArrowRight, BookOpen, CheckCircle2, Sparkles } from 'lucide-react';
+import { Coffee, Zap, AlertTriangle, ArrowRight, BookOpen, CheckCircle2, Sparkles } from 'lucide-react';
 import ModalPortal from './ModalPortal';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import useModalLock from '../hooks/useModalLock';
 import { CAFFEINE_PRESETS, calculateCaffeineDeloadPlan } from '../data/practicalGuides';
 
@@ -49,14 +50,11 @@ export default function CaffeineProtocolModal({ onClose, onOpenGuides, onOpenArt
                 </h2>
               </div>
             </div>
-            <button
-              type="button"
+            <LiquidGlassCloseButton
               onClick={onClose}
-              aria-label="Cerrar guía de cafeína"
-              className="p-2.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-text-primary transition-colors active:scale-95 shrink-0 cursor-pointer"
-            >
-              <X size={20} strokeWidth={2.5} />
-            </button>
+              ariaLabel="Cerrar guía de cafeína"
+              title="Cerrar guía de cafeína"
+            />
           </div>
 
           {/* Body */}

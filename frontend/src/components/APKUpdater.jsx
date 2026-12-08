@@ -1,9 +1,10 @@
 import ModalPortal from './ModalPortal';
 /* frontend/src/components/APKUpdater.jsx */
 import React, { useEffect, useState } from 'react';
-import { Download, X, Sparkles } from 'lucide-react';
+import { Download, Sparkles } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { APP_VERSION } from '../config/version';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
 // URL de producción donde se aloja el version.json
 const REMOTE_BASE_URL = 'https://profitnessglass.es';
@@ -71,9 +72,7 @@ const APKUpdater = () => {
                         </h3>
                         <p className="text-white/80 text-xs mt-1">¡Actualización disponible!</p>
                     </div>
-                    <button onClick={() => setUpdateAvailable(null)} className="p-1 bg-white/20 rounded-full hover:bg-white/30 transition">
-                        <X size={16} />
-                    </button>
+                    <LiquidGlassCloseButton onClick={() => setUpdateAvailable(null)} size="sm" tone="dark" ariaLabel="Cerrar" />
                 </div>
 
                 <div className="p-5">

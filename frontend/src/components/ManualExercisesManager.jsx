@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 import api from "../services/apiClient";
 import GlassCard from "./GlassCard";
-import { Dumbbell, ArrowRight, Check, X, AlertTriangle, Info, Trash } from "lucide-react";
+import { Dumbbell, ArrowRight, Check, AlertTriangle, Info, Trash } from "lucide-react";
 import ExerciseSearchInput from "./ExerciseSearchInput";
+import { LiquidGlassCloseButton } from "./LiquidGlassBackButton";
 import ExerciseMedia from "./ExerciseMedia";
 import { useToast } from "../hooks/useToast";
 import { useTranslation } from "react-i18next";
@@ -39,9 +40,7 @@ const ManualExerciseInfoModal = ({ exerciseName, onClose }) => {
           
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-xl font-extrabold text-text-primary pr-4 truncate">{exerciseName}</h3>
-            <button onClick={onClose} className="p-2 bg-black/5 dark:bg-white/5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary transition-colors shrink-0">
-              <X size={20} />
-            </button>
+            <LiquidGlassCloseButton onClick={onClose} />
           </div>
 
           {loading ? (
@@ -177,9 +176,7 @@ const TransferModal = ({ sourceName, existingManuals = [], onClose, onTransferSu
           
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-xl font-extrabold text-text-primary">Transferir Datos</h3>
-            <button onClick={onClose} className="p-2 bg-black/5 dark:bg-white/5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary transition-colors">
-              <X size={20} />
-            </button>
+            <LiquidGlassCloseButton onClick={onClose} />
           </div>
 
           <div className="space-y-6">

@@ -13,7 +13,6 @@ import {
   Layers,
   ChevronRight,
   Calendar,
-  X,
   Settings2,
   RefreshCw,
   Zap,
@@ -22,6 +21,7 @@ import {
   Copy,
   Check
 } from 'lucide-react';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -695,13 +695,11 @@ export default function AdminNewsAutomation({ onNavigateToArticle, onAutomationC
                       </>
                     )}
                   </button>
-                  <button
-                    type="button"
+                  <LiquidGlassCloseButton
                     onClick={() => setShowConsoleModal(false)}
-                    className="p-1.5 rounded-full hover:bg-white/10 text-white/60 hover:text-white transition-colors"
-                  >
-                    <X size={18} />
-                  </button>
+                    tone="dark"
+                    size="md"
+                  />
                 </div>
               </div>
 
@@ -824,13 +822,7 @@ export default function AdminNewsAutomation({ onNavigateToArticle, onAutomationC
                   <Clock size={19} className="text-accent" />
                   Configurar Hora Diaria
                 </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowScheduleModal(false)}
-                  className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-text-secondary transition-colors"
-                >
-                  <X size={18} />
-                </button>
+                <LiquidGlassCloseButton onClick={() => setShowScheduleModal(false)} />
               </div>
 
               <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
@@ -891,13 +883,7 @@ export default function AdminNewsAutomation({ onNavigateToArticle, onAutomationC
                   <Sparkles size={19} className="text-accent" />
                   Generar Noticia con Gemini
                 </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowTopicPrompt(false)}
-                  className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-text-secondary transition-colors"
-                >
-                  <X size={18} />
-                </button>
+                <LiquidGlassCloseButton onClick={() => setShowTopicPrompt(false)} />
               </div>
 
               <div className="flex items-center gap-2 p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-bold">

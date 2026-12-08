@@ -16,6 +16,8 @@ import useAppStore from '../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useToast } from '../hooks/useToast';
 import GlassCard from '../components/GlassCard';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
+import LiquidGlassBackButton, { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import Spinner from '../components/Spinner';
 import ModalPortal from '../components/ModalPortal';
 import ConfirmationModal from '../components/ConfirmationModal';
@@ -332,13 +334,11 @@ const StoryCropModal = ({ imageSrc, onComplete, onCancel }) => {
         >
             {/* Header */}
             <div className="p-4 px-6 pt-[calc(1rem+var(--safe-top,env(safe-area-inset-top,0px)))] flex items-center justify-between text-white z-10 shrink-0 bg-gradient-to-b from-black/80 to-transparent">
-                <button 
-                    type="button" 
-                    onClick={onCancel} 
-                    className="p-2 -ml-2 text-white/80 hover:text-white rounded-full hover:bg-white/10 transition-colors active:scale-95"
-                >
-                    <X size={24} />
-                </button>
+                <LiquidGlassCloseButton
+                    onClick={onCancel}
+                    tone="dark"
+                    className="-ml-2"
+                />
                 <span className="font-bold text-base tracking-wide">Ajustar Encuadre (9:16)</span>
                 <div className="w-8" />
             </div>
@@ -719,16 +719,12 @@ const UploadStoryModal = ({ onClose, onUpload, isUploading }) => {
                                             </>
                                         )}
 
-                                        <button
-                                            type="button"
+                                        <LiquidGlassCloseButton
                                             onClick={onClose}
                                             disabled={isUploading}
-                                            className="w-10 h-10 rounded-full bg-black/55 backdrop-blur-md text-white flex items-center justify-center hover:bg-red-500 transition-all active:scale-95 disabled:opacity-50"
-                                            title="Cerrar"
-                                            aria-label="Cerrar"
-                                        >
-                                            <X size={20} />
-                                        </button>
+                                            tone="dark"
+                                            size="lg"
+                                        />
                                     </div>
                                 </div>
 
@@ -869,9 +865,7 @@ const UploadStoryModal = ({ onClose, onUpload, isUploading }) => {
                             {/* Header transparente sin background */}
                             <div className="px-5 sm:px-8 pt-4 sm:pt-8 pb-4 flex justify-between items-center z-10 shrink-0">
                                 <h3 className="text-xl font-bold text-text-primary">Nueva Historia</h3>
-                                <button onClick={onClose} className="p-2 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 rounded-full transition-colors">
-                                    <X size={20} className="text-text-secondary" />
-                                </button>
+                                <LiquidGlassCloseButton onClick={onClose} />
                             </div>
 
                             <div className="flex-1 overflow-y-auto px-5 sm:px-8 pb-[calc(2rem+var(--safe-bottom))] sm:pb-8 flex flex-col custom-scrollbar pt-2">
@@ -1499,9 +1493,7 @@ export default function Social({ setView }) {
                 <GlassCard className="glass p-4 sm:p-8 rounded-[32px] border-none ring-1 ring-black/5 dark:ring-white/10 overflow-hidden animate-[fade-in_0.3s_ease-out]">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
                         <div className="flex items-center gap-4 min-w-0">
-                            <button onClick={() => setSelectedSquad(null)} className="p-2 sm:p-2.5 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 rounded-full text-text-secondary transition-colors shrink-0">
-                                <ArrowLeft size={20} />
-                            </button>
+                            <LiquidGlassBackButton onClick={() => setSelectedSquad(null)} ariaLabel="Volver a Grupos" title="Volver a Grupos" />
                             <div className="min-w-0">
                                 <h3 className="text-xl sm:text-2xl font-extrabold text-text-primary flex items-center gap-2 truncate">
                                     <Shield className="text-accent shrink-0" size={20} /> <span className="truncate">{selectedSquad.name}</span>
@@ -1675,7 +1667,7 @@ export default function Social({ setView }) {
                         <div className="absolute inset-0" onClick={() => setShowCreateSquadModal(false)} />
                         <GlassCard className="glass w-full max-w-md p-6 sm:p-8 relative z-10 animate-[slide-up_0.3s_ease-out] sm:animate-[scale-in_0.2s_ease-out] rounded-t-[32px] sm:rounded-[32px] rounded-b-none pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+24px)] sm:pb-8 shadow-2xl border-none ring-1 ring-black/5 dark:ring-white/10 bg-bg-primary">
                             <div className="w-12 h-1.5 bg-black/10 dark:bg-white/10 rounded-full mx-auto mb-6 sm:hidden" />
-                            <button onClick={() => setShowCreateSquadModal(false)} className="absolute top-6 right-6 p-2 text-text-secondary hover:bg-black/10 dark:hover:bg-white/10 rounded-full transition-colors hidden sm:block"><X size={20} /></button>
+                            <LiquidGlassCloseButton onClick={() => setShowCreateSquadModal(false)} className="hidden sm:inline-flex absolute top-6 right-6" />
                             
                             <div className="w-16 h-16 bg-accent/10 rounded-[20px] flex items-center justify-center mb-6 text-accent ring-2 ring-accent/30 mx-auto">
                                 <Shield size={32} />
@@ -1706,7 +1698,7 @@ export default function Social({ setView }) {
                         <div className="absolute inset-0" onClick={() => setShowJoinSquadModal(false)} />
                         <GlassCard className="glass w-full max-w-md p-6 sm:p-8 relative z-10 animate-[slide-up_0.3s_ease-out] sm:animate-[scale-in_0.2s_ease-out] rounded-t-[32px] sm:rounded-[32px] rounded-b-none pb-[calc(max(env(safe-area-inset-bottom,0px),24px)+24px)] sm:pb-8 shadow-2xl border-none ring-1 ring-black/5 dark:ring-white/10 bg-bg-primary">
                             <div className="w-12 h-1.5 bg-black/10 dark:bg-white/10 rounded-full mx-auto mb-6 sm:hidden" />
-                            <button onClick={() => setShowJoinSquadModal(false)} className="absolute top-6 right-6 p-2 text-text-secondary hover:bg-black/10 dark:hover:bg-white/10 rounded-full transition-colors hidden sm:block"><X size={20} /></button>
+                            <LiquidGlassCloseButton onClick={() => setShowJoinSquadModal(false)} className="hidden sm:inline-flex absolute top-6 right-6" />
                             
                             <div className="w-16 h-16 bg-accent/10 rounded-[20px] flex items-center justify-center mb-6 text-accent ring-2 ring-accent/30 mx-auto">
                                 <Hash size={32} />
@@ -1837,14 +1829,23 @@ export default function Social({ setView }) {
                 );
             })()}
 
-            {/* --- Pestañas Horizontales --- */}
-            <div id="social-tabs" className="flex overflow-x-auto no-scrollbar gap-2.5 mb-8 py-2 px-1 -mx-1 md:justify-center mask-linear-fade">
-                <TabButton id="feed" icon={Activity} label="Muro" isActive={activeTab === 'feed'} onClick={changeTab} />
-                <TabButton id="leaderboard" icon={Trophy} label="Ranking" isActive={activeTab === 'leaderboard'} onClick={changeTab} />
-                <TabButton id="friends" icon={Users} label="Amigos" isActive={activeTab === 'friends'} onClick={changeTab} />
-                <TabButton id="squads" icon={Shield} label="Grupos" isActive={activeTab === 'squads'} onClick={changeTab} />
-                <TabButton id="requests" icon={UserPlus} label="Solicitudes" badge={socialRequests?.received?.length || 0} isActive={activeTab === 'requests'} onClick={changeTab} />
-                <TabButton id="search" icon={Search} label="Buscar" isActive={activeTab === 'search'} onClick={changeTab} />
+            {/* --- Pestañas Horizontales Deslizables Liquid Glass --- */}
+            <div className="mb-8">
+                <GlassSegmentedTabs
+                    id="social-tabs"
+                    scrollable
+                    ariaLabel="Secciones sociales"
+                    value={activeTab}
+                    onChange={changeTab}
+                    items={[
+                        { value: 'feed', label: 'Muro', icon: Activity },
+                        { value: 'leaderboard', label: 'Ranking', icon: Trophy },
+                        { value: 'friends', label: 'Amigos', icon: Users },
+                        { value: 'squads', label: 'Grupos', icon: Shield },
+                        { value: 'requests', label: 'Solicitudes', icon: UserPlus, badge: socialRequests?.received?.length || 0 },
+                        { value: 'search', label: 'Buscar', icon: Search },
+                    ]}
+                />
             </div>
 
             {/* --- Contenido Principal --- */}

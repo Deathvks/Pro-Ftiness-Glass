@@ -1,8 +1,9 @@
 import ModalPortal from './ModalPortal';
 /* frontend/src/components/WaterLogModal.jsx */
 import React, { useState, useMemo } from 'react';
-import { X, Plus, Minus, GlassWater, Droplets } from 'lucide-react';
+import { Plus, Minus, GlassWater, Droplets } from 'lucide-react';
 import Spinner from './Spinner';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import useModalLock from '../hooks/useModalLock';
 
 const WaterLogModal = ({ initialQuantity = 0, onSave, onClose, isLoading }) => {
@@ -40,12 +41,7 @@ const WaterLogModal = ({ initialQuantity = 0, onSave, onClose, isLoading }) => {
         <div className="w-12 h-1.5 bg-black/10 dark:bg-white/20 rounded-full mx-auto mt-3 mb-2 sm:hidden shrink-0" />
 
         
-        {/* Botón Cerrar */}
-        <button
-          onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-full bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary transition-colors">
-          <X size={20} strokeWidth={2.5} />
-        </button>
+        <LiquidGlassCloseButton onClick={onClose} className="absolute top-5 right-5" />
 
         {/* Icono Principal */}
         <div className="flex justify-center mb-6">

@@ -1,8 +1,9 @@
 import ModalPortal from './ModalPortal';
 /* frontend/src/components/TwoFactorPromoModal.jsx */
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, X, ArrowRight } from 'lucide-react';
+import { ShieldCheck, ArrowRight } from 'lucide-react';
 import GlassCard from './GlassCard';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import useModalLock from '../hooks/useModalLock';
 
 const TwoFactorPromoModal = ({ onConfigure, onClose }) => {
@@ -33,12 +34,10 @@ const TwoFactorPromoModal = ({ onConfigure, onClose }) => {
       
       <div className={`relative w-full max-w-sm transform transition-all duration-300 ease-out ${isVisible ? 'scale-100 translate-y-0' : 'scale-95 translate-y-4'}`}>
         <GlassCard className="!bg-white dark:!bg-[--glass-bg] p-6 border-accent/20 shadow-[0_0_30px_rgba(var(--accent-rgb),0.15)]">
-          <button
+          <LiquidGlassCloseButton
             onClick={handleClose}
-            className="absolute top-4 right-4 p-1 text-text-secondary hover:text-text-primary dark:hover:text-white transition-colors rounded-full hover:bg-black/5 dark:hover:bg-white/10">
-            
-            <X size={20} />
-          </button>
+            className="absolute top-4 right-4"
+          />
 
           <div className="flex flex-col items-center text-center">
             <div className="w-16 h-16 rounded-full bg-accent/10 flex items-center justify-center mb-5 text-accent animate-pulse ring-1 ring-accent/30">

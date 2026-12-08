@@ -10,6 +10,7 @@ import CustomSelect from '../components/CustomSelect';
 import ConfirmationModal from '../components/ConfirmationModal';
 import Cropper from 'react-easy-crop';
 import { Reorder, useDragControls } from 'framer-motion';
+import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 
 // Global SERVER_URL para las imágenes
 const API_URL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '';
@@ -887,12 +888,7 @@ const AdminExercises = ({ isTrainerMode = false }) => {
               <h3 className="font-bold text-text-primary text-lg truncate pr-4">
                 {isEditingModal ? 'Editar Ejercicio' : selectedExercise.name}
               </h3>
-              <button 
-                onClick={closeDetailModal}
-                className="p-2 text-text-secondary hover:text-text-primary bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 rounded-full transition-all active:scale-95 shrink-0"
-              >
-                <X size={20} strokeWidth={2.5} />
-              </button>
+              <LiquidGlassCloseButton onClick={closeDetailModal} />
             </div>
             </div>
 
@@ -994,8 +990,8 @@ const AdminExercises = ({ isTrainerMode = false }) => {
                         <Maximize size={18} strokeWidth={2.5} />
                       </button>
                     ) : (
-                      <button 
-                        type="button"
+                      <LiquidGlassCloseButton
+                        tone="dark"
                         onClick={(e) => {
                           e.stopPropagation();
                           closeFullscreenSmoothly();
@@ -1011,11 +1007,9 @@ const AdminExercises = ({ isTrainerMode = false }) => {
                           top: 'max(env(safe-area-inset-top, 24px), 24px)', 
                           right: 'max(env(safe-area-inset-right, 20px), 20px)' 
                         }}
-                        className="absolute p-3 bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/30 text-white rounded-full shadow-2xl transition-all active:scale-90 z-30 flex items-center justify-center cursor-pointer pointer-events-auto"
+                        className="absolute z-30 pointer-events-auto"
                         title="Cerrar Pantalla Completa"
-                      >
-                        <X size={24} strokeWidth={2.5} />
-                      </button>
+                      />
                     )}
                   </div>
                 </>

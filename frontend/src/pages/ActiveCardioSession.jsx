@@ -23,6 +23,7 @@ import { useToast } from '../hooks/useToast';
 import { useAppTheme } from '../hooks/useAppTheme';
 import Spinner from '../components/Spinner';
 import { CARDIO_ACTIVITIES } from '../data/cardioLibrary';
+import LiquidGlassBackButton from '../components/LiquidGlassBackButton';
 import ConfirmationModal from '../components/ConfirmationModal';
 import PermissionModal from '../components/PermissionModal';
 
@@ -520,12 +521,12 @@ const ActiveCardioSession = ({ activityId: propActivityId, setView: propSetView 
         style={{ paddingTop: 'var(--safe-top, env(safe-area-inset-top, 0px))' }}
       >
         <div className="h-14 px-4 flex justify-between items-center">
-          <button
+          <LiquidGlassBackButton
             onClick={handleBackClick}
-            className="pointer-events-auto p-2.5 bg-black/65 backdrop-blur-md rounded-full text-white hover:bg-black/80 border border-white/20 transition active:scale-95 shadow-lg"
-          >
-            <ChevronLeft size={22} />
-          </button>
+            ariaLabel="Volver"
+            title="Volver"
+            className="pointer-events-auto"
+          />
           <div className="pointer-events-auto bg-black/65 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/20 flex items-center gap-2 shadow-lg">
             <activity.icon size={15} className={activity.color} />
             <span className="font-bold text-white text-xs sm:text-sm">{activity.name}</span>

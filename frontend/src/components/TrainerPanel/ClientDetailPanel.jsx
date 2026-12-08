@@ -12,6 +12,7 @@ import { Activity, Copy, Dumbbell, LayoutGrid, Pencil, Plus, Trophy, Utensils } 
 import apiClient from '../../services/apiClient';
 import { useToast } from '../../hooks/useToast';
 import UserAvatar from '../UserAvatar';
+import LiquidGlassBackButton from '../LiquidGlassBackButton';
 import {
   ClientBodyEvolutionSection,
   ClientNutritionSection,
@@ -309,14 +310,12 @@ export default function ClientDetailPanel({ client, onBack }) {
         {/* Cabecera */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3.5 min-w-0">
-            <button
-              type="button"
+            <LiquidGlassBackButton
               onClick={onBack}
-              aria-label="Volver a clientes"
-              className="w-10 h-10 shrink-0 -ml-1 rounded-full flex items-center justify-center text-text-primary hover:bg-bg-secondary/70 transition-colors active:scale-95"
-            >
-              <ChevronLeftIcon className="w-6 h-6" />
-            </button>
+              ariaLabel="Volver a clientes"
+              title="Volver a clientes"
+              className="-ml-1"
+            />
 
             <UserAvatar user={client} size={14} className="shrink-0 ring-2 ring-black/5 dark:ring-white/10 shadow-sm" />
 
@@ -562,13 +561,12 @@ export default function ClientDetailPanel({ client, onBack }) {
         <ModalPortal disableSwipeToClose>
           <div className="fixed inset-0 z-[100] bg-bg-primary overflow-y-auto overscroll-y-contain animate-fade-in-up" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
             <div className="sticky top-0 z-10 bg-bg-primary/80 backdrop-blur-xl border-b border-glass-border px-4 py-4 flex items-center gap-3">
-              <button
-                type="button"
+              <LiquidGlassBackButton
                 onClick={() => setDetailedLog(null)}
-                className="p-2 -ml-2 text-text-primary hover:bg-white/10 rounded-full transition-colors active:scale-95"
-              >
-                <ChevronLeftIcon className="w-6 h-6" />
-              </button>
+                ariaLabel="Volver"
+                title="Volver"
+                className="-ml-1"
+              />
               <h2 className="text-xl font-bold">
                 Detalle del {new Date(detailedLog[0].workout_date).toLocaleDateString()}
               </h2>
@@ -631,16 +629,15 @@ export default function ClientDetailPanel({ client, onBack }) {
         <ModalPortal disableSwipeToClose>
           <div className="fixed inset-0 z-[105] bg-bg-primary overflow-y-auto overscroll-y-contain" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
             <div className="sticky top-0 z-20 bg-bg-primary/85 backdrop-blur-xl border-b border-glass-border px-4 py-3 flex items-center gap-3">
-              <button
-                type="button"
+              <LiquidGlassBackButton
                 onClick={() => {
                   setEditingRoutineId(null);
                   reloadRoutines();
                 }}
-                className="p-2 -ml-1 text-text-primary hover:bg-black/5 dark:hover:bg-white/10 rounded-full transition-colors"
-              >
-                <ChevronLeftIcon className="w-6 h-6" />
-              </button>
+                ariaLabel="Volver"
+                title="Volver"
+                className="-ml-1"
+              />
               <h2 className="text-lg font-black text-text-primary">Personalizar rutina</h2>
             </div>
             <div className="max-w-4xl mx-auto p-4 pb-safe">

@@ -1,8 +1,9 @@
 import ModalPortal from './ModalPortal';
 /* frontend/src/components/RestTimerModal.jsx */
 import React, { useState, useEffect } from 'react';
-import { X, ArrowLeft, Plus, Minus, Minimize2, Play, Pause, Sliders } from 'lucide-react';
+import { ArrowLeft, Plus, Minus, Minimize2, Play, Pause, Sliders } from 'lucide-react';
 import useAppStore from '../store/useAppStore';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import { triggerHaptic, HapticType } from '../utils/haptics';
 import useModalLock from '../hooks/useModalLock';
 
@@ -177,7 +178,7 @@ const RestTimerModal = ({ onNavigate }) => {
             <Sliders size={18} />
           </button>
         )}
-        <button onClick={handleClose} className="absolute top-4 right-4 text-text-secondary hover:text-text-primary"><X size={20} /></button>
+        <LiquidGlassCloseButton onClick={handleClose} className="absolute top-4 right-4" />
 
         {view === 'select' &&
         <div>

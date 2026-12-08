@@ -1,8 +1,9 @@
 import ModalPortal from '../ModalPortal';
 /* frontend/src/components/RoutineEditor/PixabayModal.jsx */
 import React, { useState, useEffect } from 'react';
-import { Search, X, Image as ImageIcon, Loader } from 'lucide-react';
+import { Search, Image as ImageIcon, Loader } from 'lucide-react';
 import useModalLock from '../../hooks/useModalLock';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 
 const PixabayModal = ({ isOpen, onClose, onSelectImage }) => {
 
@@ -72,12 +73,7 @@ const PixabayModal = ({ isOpen, onClose, onSelectImage }) => {
             
                         Buscar
                     </button>
-                    <button
-            onClick={onClose}
-            className="p-2.5 hover:bg-white/10 rounded-full transition-colors text-text-secondary">
-            
-                        <X size={22} />
-                    </button>
+                    <LiquidGlassCloseButton onClick={onClose} />
                 </div>
 
                 {/* Grid */}

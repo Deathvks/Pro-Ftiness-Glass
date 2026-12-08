@@ -6,6 +6,7 @@ import { createBugReport } from '../services/reportService';
 import { useToast } from '../hooks/useToast';
 import CustomSelect from './CustomSelect';
 import useModalLock from '../hooks/useModalLock';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
 const REPORT_CATEGORIES = [
 { value: 'bug', label: 'Error técnico / Bug' },
@@ -249,13 +250,11 @@ const BugReportModal = ({ onClose }) => {
         className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-[fade-in_0.2s_ease-out] !pt-[calc(1rem+var(--safe-top))] !pb-[calc(1rem+var(--safe-bottom))]"
         onClick={() => setSelectedImageForLightbox(null)}>
         
-                    <button className="absolute top-6 right-6 p-3 text-white/70 hover:text-white bg-white/10 hover:bg-white/20 rounded-full transition-all active:scale-95">
-                        <X size={24} strokeWidth={2.5} />
-                    </button>
-        
-                    <button className="absolute top-6 right-6 p-3 text-white/70 hover:text-white bg-white/10 hover:bg-white/20 rounded-full transition-all active:scale-95">
-                        <X size={24} strokeWidth={2.5} />
-                    </button>
+                    <LiquidGlassCloseButton
+                      tone="dark"
+                      className="absolute top-6 right-6"
+                      onClick={() => setSelectedImageForLightbox(null)}
+                    />
                     <img
           src={selectedImageForLightbox}
           className="max-w-full max-h-[90vh] object-contain rounded-[24px] shadow-2xl animate-[scale-in_0.2s_ease-out]"
@@ -274,11 +273,7 @@ const BugReportModal = ({ onClose }) => {
                         </div>
                         <h2 className="text-xl sm:text-2xl font-bold tracking-tight truncate">Reportar problema</h2>
                     </div>
-                    <button
-            onClick={handleClose}
-            className="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-text-secondary hover:text-text-primary active:scale-95 shrink-0">
-                        <X size={20} strokeWidth={2.5} />
-                    </button>
+                    <LiquidGlassCloseButton onClick={handleClose} />
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 custom-scrollbar bg-bg-primary">

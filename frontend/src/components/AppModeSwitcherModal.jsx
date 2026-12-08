@@ -1,5 +1,6 @@
 /* frontend/src/components/AppModeSwitcherModal.jsx */
 import React from 'react';
+import { Button } from 'glisse';
 import {
   Activity,
   Bike,
@@ -12,9 +13,9 @@ import {
   Sparkles,
   Users,
   Waves,
-  X,
 } from 'lucide-react';
 import ModalPortal from './ModalPortal';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import useModalLock from '../hooks/useModalLock';
 import { APP_MODES, CARDIO_DISCIPLINES, useAppMode } from '../utils/appMode';
 
@@ -47,22 +48,40 @@ export function AppModePill({ userProfile, onClick, compact = false, iconOnly = 
   if (allowedModes.length <= 1) return null;
 
   const meta = APP_MODES[appMode] || APP_MODES.normal;
+  const iconNode = (
+    <span className="text-accent shrink-0 flex items-center justify-center">
+      <ModeIcon modeId={appMode} className="w-4 h-4" />
+    </span>
+  );
+
+  if (iconOnly) {
+    return (
+      <Button
+        type="button"
+        variant="glass"
+        size="md"
+        onClick={onClick}
+        icon={iconNode}
+        className={`app-lg-back-btn app-lg-mode-btn shrink-0 ${className}`.trim()}
+        title={`Modo actual: ${meta.label} (pulsar para cambiar)`}
+        aria-label={`Modo actual: ${meta.label}. Cambiar modo`}
+      />
+    );
+  }
 
   return (
-    <button
+    <Button
       type="button"
+      variant="glass"
+      size={compact ? 'sm' : 'md'}
       onClick={onClick}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-full font-bold transition-all active:scale-95 bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 ring-1 ring-black/10 dark:ring-white/15 text-text-primary ${
-        iconOnly ? 'w-8 h-8 p-0' : compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
-      } ${className}`}
+      icon={iconNode}
+      className={`app-lg-back-btn app-lg-mode-pill shrink-0 ${className}`.trim()}
       title={`Modo actual: ${meta.label} (pulsar para cambiar)`}
       aria-label={`Modo actual: ${meta.label}. Cambiar modo`}
     >
-      <span className="text-accent shrink-0">
-        <ModeIcon modeId={appMode} className={compact || iconOnly ? 'w-4 h-4' : 'w-4 h-4'} />
-      </span>
-      {!iconOnly && <span className="truncate max-w-[92px]">{meta.shortLabel}</span>}
-    </button>
+      <span className="truncate max-w-[92px] text-xs font-bold">{meta.shortLabel}</span>
+    </Button>
   );
 }
 
@@ -98,14 +117,11 @@ export default function AppModeSwitcherModal({ visible, onClose, userProfile, on
               </div>
               <h3 className="text-xl font-black text-text-primary mt-0.5">Elegir modo de vista</h3>
             </div>
-            <button
-              type="button"
+            <LiquidGlassCloseButton
               onClick={onClose}
-              aria-label="Cerrar selector de modo"
-              className="p-2 rounded-full bg-black/5 dark:bg-white/10 text-text-secondary hover:text-text-primary transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+              ariaLabel="Cerrar selector de modo"
+              title="Cerrar selector de modo"
+            />
           </div>
 
           <div className="p-5 sm:p-6 space-y-3 max-h-[75vh] overflow-y-auto custom-scrollbar">

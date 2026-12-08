@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Switch } from 'glisse';
 import { Helmet } from 'react-helmet-async';
 import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
@@ -27,6 +28,7 @@ import LevelBadge from '../components/LevelBadge';
 import ConfirmationModal from '../components/ConfirmationModal';
 import ModalPortal from '../components/ModalPortal';
 import useModalLock from '../hooks/useModalLock';
+import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 
 const GalaxyEffectsWarningModal = ({ title = 'Efectos animados de Galaxia', message = 'Las estrellas en movimiento y los meteoros pueden exigir más al dispositivo, aumentar el consumo de batería y reducir la fluidez en algunos móviles. Puedes desactivarlos cuando quieras desde Personalización.', accentClass = 'text-accent', bgClass = 'bg-accent', iconBgClass = 'bg-accent/10 text-accent ring-accent/20', onConfirm, onCancel }) => {
   useModalLock();
@@ -47,9 +49,11 @@ const GalaxyEffectsWarningModal = ({ title = 'Efectos animados de Galaxia', mess
           >
             <span className="h-1.5 w-12 rounded-full bg-black/20 dark:bg-white/25 block" />
           </button>
-          <button type="button" onClick={onCancel} aria-label="Cerrar" className="absolute right-4 top-4 rounded-full p-2 text-text-secondary transition hover:bg-black/5 hover:text-text-primary dark:hover:bg-white/5 sm:right-5 sm:top-5">
-            <X size={20} />
-          </button>
+          <LiquidGlassCloseButton
+            onClick={onCancel}
+            ariaLabel="Cerrar"
+            className="absolute right-4 top-4 sm:right-5 sm:top-5"
+          />
           <div className="mb-5 flex justify-center">
             <div className={`rounded-[20px] p-4 ring-1 ${iconBgClass}`}>
               <Sparkles size={30} strokeWidth={1.8} />
@@ -145,17 +149,16 @@ const SwitchItem = ({ icon: Icon, title, subtitle, checked, onChange, disabled }
         <div className="text-[10px] sm:text-xs font-medium text-text-secondary mt-0.5">{subtitle}</div>
       </div>
     </div>
-    <button
-      role="switch"
-      aria-checked={checked}
-      onClick={onChange}
-      disabled={disabled}
-      className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full transition-all duration-300 ease-in-out focus:outline-none ml-3
-      ${checked ? 'bg-[var(--color-accent)] border-2 border-white/30 bg-gradient-to-br from-white/25 to-transparent backdrop-blur-[12px] shadow-[0_4px_15px_var(--color-accent-transparent),inset_0_2px_2px_rgba(255,255,255,0.4)]' : 'bg-gray-400 dark:bg-gray-600 border-2 border-transparent shadow-inner'} 
-      ${disabled ? 'cursor-not-allowed' : ''}`}
-    >
-      <span className={`inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-300 ease-in-out ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
-    </button>
+    <div className="ml-3 shrink-0 flex items-center">
+      <Switch
+        checked={Boolean(checked)}
+        onCheckedChange={() => {
+          if (!disabled) onChange?.();
+        }}
+        disabled={disabled}
+        aria-label={title}
+      />
+    </div>
   </div>
 );
 

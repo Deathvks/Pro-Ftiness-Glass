@@ -1,7 +1,8 @@
 import ModalPortal from './ModalPortal';
 /* frontend/src/components/StoryViewer.jsx */
 import React, { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect } from 'react';
-import { X, Heart, Download, Loader2, ImageOff, Volume2, VolumeX, Trash2, ChevronLeft, Film } from 'lucide-react';
+import { Heart, Download, Loader2, ImageOff, Volume2, VolumeX, Trash2, ChevronLeft, Film } from 'lucide-react';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import useAppStore from '../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
 import UserAvatar from './UserAvatar';
@@ -84,13 +85,7 @@ const LikesListModal = ({ likes, onClose }) => {
           <Heart size={20} className="text-red-500 fill-current" />
           <h3 className="font-black text-base sm:text-lg text-text-primary">Me gusta ({safeLikes.length})</h3>
         </div>
-        <button 
-          onClick={triggerClose} 
-          className="p-1.5 hover:bg-black/5 dark:hover:bg-white/10 rounded-full text-text-secondary hover:text-text-primary transition-colors active:scale-95"
-          aria-label="Cerrar"
-        >
-          <X size={20} />
-        </button>
+        <LiquidGlassCloseButton onClick={triggerClose} ariaLabel="Cerrar" />
       </div>
 
       {/* Lista */}
@@ -892,9 +887,7 @@ const StoryViewer = ({ userId, onClose }) => {
                     </button>
                   </>
             }
-              <button onClick={animateAndClose} className="p-2 text-white hover:bg-white/10 rounded-full transition drop-shadow-md outline-none focus:outline-none">
-                  <X size={28} style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.6))' }} />
-              </button>
+              <LiquidGlassCloseButton onClick={animateAndClose} tone="dark" />
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 import ModalPortal from './ModalPortal';
 import React from 'react';
-import { Settings, X, ExternalLink, RefreshCw } from 'lucide-react';
+import { Settings, ExternalLink, RefreshCw } from 'lucide-react';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import { Capacitor } from '@capacitor/core';
 import { NativeSettings, AndroidSettings, IOSSettings } from 'capacitor-native-settings';
 import useModalLock from '../hooks/useModalLock';
@@ -41,9 +42,7 @@ export default function PermissionModal({ isOpen, onClose, permissionName, onRet
         
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-bold">Permiso requerido</h2>
-          <button onClick={onClose} className="rounded-full p-1 hover:bg-white/10 transition-colors text-text-secondary">
-            <X size={24} />
-          </button>
+          <LiquidGlassCloseButton onClick={onClose} />
         </div>
         
         <div className="mb-6 flex flex-col items-center text-center">

@@ -7,6 +7,7 @@ import { MapPin, Search, X, Navigation, Dumbbell, Trash2, Check, Loader2, Sparkl
 import { getCurrentLocation, calculateDistance, formatDistance } from '../utils/gpsUtils';
 import { enrichGymWithMedia } from '../utils/gymMedia';
 import { SpainTerritoryBadge } from './Flags';
+import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import { useToast } from '../hooks/useToast';
 import { searchLocalGyms, cleanSearchTokens, normalizeGymText } from '../utils/spainGymsData';
 import { supportEmail } from '../config/mailContacts';
@@ -342,13 +343,11 @@ const GymLocationModal = ({ isOpen, onClose, currentGym, onSave, onRemove }) => 
                 </p>
               </div>
             </div>
-            <button
+            <LiquidGlassCloseButton
               onClick={onClose}
-              className="p-2 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-text-primary transition-colors"
-              aria-label="Cerrar modal"
-            >
-              <X size={20} />
-            </button>
+              ariaLabel="Cerrar modal"
+              title="Cerrar modal"
+            />
           </div>
 
           {/* Gimnasio actual guardado (con foto de club y logo oficial) */}

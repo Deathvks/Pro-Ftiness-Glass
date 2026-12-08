@@ -9,6 +9,7 @@ import { useToast } from '../hooks/useToast';
 import CustomSelect from '../components/CustomSelect';
 import UserAvatar from '../components/UserAvatar';
 import ModalPortal from '../components/ModalPortal';
+import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 
 let cachedPushLogs = null;
 let cachedPushTotalPages = 1;
@@ -673,13 +674,7 @@ const AdminNotifications = () => {
                     {new Date(selectedLog.created_at).toLocaleString()} · {String(selectedLog.type || '').toUpperCase()}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedLog(null)}
-                  className="p-2 rounded-full bg-black/5 dark:bg-white/10 text-text-primary shrink-0"
-                >
-                  <X size={18} />
-                </button>
+                <LiquidGlassCloseButton onClick={() => setSelectedLog(null)} />
               </div>
 
               <div className="space-y-3 text-sm">

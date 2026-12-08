@@ -26,8 +26,8 @@ import {
   Trash2,
   TrendingUp,
   Waves,
-  X,
 } from 'lucide-react';
+import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import CardioShareModal from '../components/CardioShareModal';
 import ConfirmationModal from '../components/ConfirmationModal';
 import GlassCard from '../components/GlassCard';
@@ -1147,13 +1147,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                       <Trash2 className="w-4 h-4" />
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setSelectedRoute(null)}
-                    className="p-2 rounded-full bg-black/5 dark:bg-white/10 text-text-primary"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
+                  <LiquidGlassCloseButton onClick={() => setSelectedRoute(null)} />
                 </div>
               </div>
               <RouteMapPreview path={selectedRoute.path} height={360} />

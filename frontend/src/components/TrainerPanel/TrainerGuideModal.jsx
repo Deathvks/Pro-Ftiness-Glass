@@ -16,8 +16,8 @@ import {
   Trophy,
   UserPlus,
   Utensils,
-  X,
 } from 'lucide-react';
+import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 
 const GUIDE_SECTIONS = [
   {
@@ -194,14 +194,7 @@ export default function TrainerGuideModal({
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Cerrar guía"
-              className="p-2 rounded-full text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-            >
-              <X size={20} />
-            </button>
+            <LiquidGlassCloseButton onClick={onClose} ariaLabel="Cerrar guía" />
           </div>
 
           {/* Mode switch */}
