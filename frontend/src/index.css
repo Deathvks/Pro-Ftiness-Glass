@@ -2197,6 +2197,16 @@ html.dark .app-glisse-tabbar .lg-tab-lens::before {
     inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 
+html.dark .app-glisse-tabbar[data-lifted] .lg-tab-lens.lg-glass {
+  z-index: 0;
+  -webkit-backdrop-filter: blur(6px) saturate(1.45);
+  backdrop-filter: blur(6px) saturate(1.45);
+}
+
+.app-glisse-tabbar[data-lifted] .lg-tab-tint {
+  z-index: 2;
+}
+
 html.dark :is(.app-glisse-tabbar, .app-glisse-segmented)[data-refracting] .lg-tab-rim,
 #landing-glass-showcase .app-glisse-stage :is(.app-glisse-tabbar, .app-glisse-segmented)[data-refracting] .lg-tab-rim {
   background-image: var(--lg-rim-bright, var(--lg-rim, none));

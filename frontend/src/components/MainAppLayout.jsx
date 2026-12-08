@@ -1396,7 +1396,13 @@ export default function MainAppLayout({
 
   const handleGlisseNavChange = (nextId) => {
     if (!nextId) return;
-    handleNavClick(nextId);
+    if (nextId === view) {
+      handleNavClick(nextId);
+      return;
+    }
+    startTransition(() => {
+      handleNavClick(nextId);
+    });
   };
 
   const handleGlissePreloadFromEvent = (e) => {

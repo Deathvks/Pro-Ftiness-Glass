@@ -691,11 +691,11 @@ REGLAS DE RETENCIÓN, EXTENSIÓN Y ESTILO EDITORIAL (OBLIGATORIAS):
       return res.status(500).json({ error: 'La IA no devolvió un JSON válido. Inténtalo de nuevo.' });
     }
 
-    const used = await getUsedNewsCoverIdentities(News);
-    parsed.image_url = await selectNewsCover({ category: parsed.category, used });
-
     // Asegurar slug válido
     parsed.slug = slugify(parsed.slug || parsed.title);
+
+    const used = await getUsedNewsCoverIdentities(News);
+    parsed.image_url = await selectNewsCover({ category: parsed.category, title: parsed.title, tags: parsed.tags, slug: parsed.slug, used });
 
     return res.json({ article: parsed });
   } catch (error) {
@@ -882,7 +882,7 @@ export const createNews = async (req, res) => {
         finalSlug = `${baseSlug}-${counter++}`;
       }
       const used = await getUsedNewsCoverIdentities(News);
-      const cover = await coverForPublication({ requested: image_url, category, slug: finalSlug, used });
+      const cover = await coverForPublication({ requested: image_url, category, title, tags, slug: finalSlug, used });
       return News.create({
         title,
         slug: finalSlug,
@@ -960,7 +960,7 @@ export const updateNews = async (req, res) => {
         cover = editorialCoverPath(finalSlug);
       } else if (image_url != null && image_url !== cover) {
         const used = await getUsedNewsCoverIdentities(News, { id: { [Op.ne]: id } });
-        cover = await coverForPublication({ requested: image_url, category: category ?? article.category, slug: finalSlug, used });
+        cover = await coverForPublication({ requested: image_url, category: category ?? article.category, title: title ?? article.title, tags: tags ?? article.tags, slug: finalSlug, used });
       }
       await article.update({
         title: title ?? article.title,

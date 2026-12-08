@@ -8,6 +8,7 @@ import models from '../models/index.js';
 import { invalidateNewsCache } from '../controllers/newsController.js';
 import { io } from '../server.js';
 import { getUsedNewsCoverIdentities, planNewsCoverRepairs, selectNewsCover, serializeCoverWrite } from './newsCoverService.js';
+import { scheduleNewsPrerender } from './newsPrerenderService.js';
 
 const { News } = models;
 const __filename = fileURLToPath(import.meta.url);
@@ -243,7 +244,7 @@ class NewsAutomationService {
     try {
       const updatedArticles = await serializeCoverWrite(async () => {
         const articles = await News.findAll({
-          attributes: ['id', 'title', 'slug', 'category', 'image_url'],
+          attributes: ['id', 'title', 'slug', 'category', 'tags', 'image_url'],
           order: [['id', 'ASC']],
         });
         const repairs = await planNewsCoverRepairs(articles);
@@ -263,6 +264,7 @@ class NewsAutomationService {
           this.lastResult.image_url = byId.get(this.lastResult.articleId);
         }
         invalidateNewsCache();
+        scheduleNewsPrerender('covers_repaired');
         this.addLog(`🖼️ Se repararon las portadas de ${updatedArticles.length} artículo(s).`, 'info');
       }
 
@@ -419,7 +421,7 @@ Extensión recomendada: 280 a 400 palabras de máxima retención, ultra concisas
         this.currentStep = 'Comprobando la portada contra el histórico de noticias...';
         const category = parsed.category.trim();
         const used = await getUsedNewsCoverIdentities(News);
-        const selectedImage = await selectNewsCover({ category, slug: finalSlug, used });
+        const selectedImage = await selectNewsCover({ category, title: parsed.title, tags: parsed.tags, slug: finalSlug, used });
         this.addLog(`🖼️ Portada asignada para [${category}].`, 'info');
         this.currentStep = 'Guardando artículo en la base de datos y publicando...';
         return News.create({
