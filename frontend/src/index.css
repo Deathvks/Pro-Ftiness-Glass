@@ -2821,6 +2821,29 @@ html.dark .app-lg-news-search.lg-input {
   padding-inline: 4px;
 }
 
+@media (max-width: 639px) {
+  .app-glisse-segmented--pages .app-glisse-segmented.lg-segmented {
+    --lg-tab-width: 34px;
+    --lg-tab-height: 36px;
+    --lg-control-size: 36px;
+    --lg-thumb-inset: 3px;
+    --lg-lens-grow-x: 8px;
+    --lg-lens-grow-y: 8px;
+  }
+
+  .app-glisse-segmented--pages .lg-tab,
+  .app-glisse-segmented--pages .lg-tab-copy {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+}
+
+@media (max-width: 379px) {
+  .app-glisse-segmented--pages .app-glisse-segmented.lg-segmented {
+    --lg-tab-width: 30px;
+  }
+}
+
 .app-lg-page-btn.lg-button,
 .app-lg-page-btn.lg-button.app-lg-news-pill {
   box-shadow: none !important;

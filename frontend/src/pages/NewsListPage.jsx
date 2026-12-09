@@ -977,7 +977,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
           {/* PAGINACIÓN LIQUID GLASS */}
           {effectiveTotalPages > 1 && (
             <div className="w-full flex flex-col items-center justify-center gap-3 pt-8 pb-10 border-t border-black/5 dark:border-white/5 mt-8 px-1">
-              <div className="flex flex-wrap items-center justify-center gap-2 max-w-full">
+              <div className="flex flex-nowrap items-center justify-center gap-1 sm:gap-2 w-full max-w-full">
                 <Button
                   type="button"
                   variant="glass"
@@ -985,7 +985,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                   disabled={currentPage <= 1}
                   onClick={() => handlePageChange(currentPage - 1)}
                   icon={<FaChevronLeft className="text-xs" />}
-                  className="app-lg-news-pill max-sm:!w-10 max-sm:!min-w-10 max-sm:!h-10 max-sm:!p-0 max-sm:!gap-0 max-sm:justify-center font-bold shrink-0"
+                  className="app-lg-news-pill max-sm:!w-9 max-sm:!min-w-9 max-sm:!h-9 max-sm:!p-0 max-sm:!gap-0 max-sm:justify-center font-bold shrink-0"
                   aria-label="Página anterior"
                 >
                   <span className="hidden sm:inline">Anterior</span>
@@ -1001,10 +1001,10 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                       value: String(p),
                       label: String(p),
                     }))}
-                    className="app-glisse-segmented--pages !w-auto !py-4 !px-5 overflow-visible"
+                    className="app-glisse-segmented--pages !w-auto !py-4 !px-2 sm:!px-5 overflow-visible min-w-0"
                   />
                 ) : (
-                  <div className="flex min-w-0 flex-wrap items-center justify-center gap-1.5 sm:gap-2 mx-0.5 sm:mx-1 overflow-visible py-2 px-3">
+                  <div className="flex min-w-0 flex-nowrap items-center justify-center gap-1 sm:gap-2 mx-0.5 sm:mx-1 overflow-visible py-2 px-1 sm:px-3">
                     {visiblePages.map((p, idx) => {
                       const prev = visiblePages[idx - 1];
                       const showEllipsis = prev && p - prev > 1;
@@ -1020,7 +1020,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                             variant={isActive ? 'filled' : 'glass'}
                             size="md"
                             onClick={() => handlePageChange(p)}
-                            className={`min-w-[36px] !px-2.5 font-black shrink-0 app-lg-page-btn ${
+                            className={`min-w-[28px] sm:min-w-[36px] max-sm:!h-9 !px-1.5 sm:!px-2.5 max-sm:text-xs font-black shrink-0 app-lg-page-btn ${
                               isActive
                                 ? 'app-lg-page-btn--active'
                                 : 'app-lg-news-pill'
@@ -1040,7 +1040,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                   size="md"
                   disabled={currentPage >= effectiveTotalPages}
                   onClick={() => handlePageChange(currentPage + 1)}
-                  className="app-lg-ai-pill app-lg-ai-pill--accent font-black shrink-0"
+                  className="app-lg-ai-pill app-lg-ai-pill--accent max-sm:!w-9 max-sm:!min-w-9 max-sm:!h-9 max-sm:!p-0 max-sm:!gap-0 max-sm:justify-center font-black shrink-0"
                   aria-label="Página siguiente"
                 >
                   <span className="hidden sm:inline">Siguiente</span>
