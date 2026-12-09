@@ -1695,7 +1695,7 @@ export default function MainAppLayout({
 
       {/* Navbar Móvil Flotante Liquid Glass con Glisse */}
       <div
-        className={`md:hidden fixed left-0 w-full pointer-events-none z-50 flex justify-center px-4 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${isGlobalModalOpen ? 'translate-y-32 opacity-0' : 'translate-y-0 opacity-100'}`}
+        className={`md:hidden fixed left-0 w-full pointer-events-none z-50 flex justify-center px-4 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${isGlobalModalOpen ? 'translate-y-32 opacity-0' : 'opacity-100'}`}
         style={{ bottom: 'calc(var(--safe-bottom) + 12px)' }}
       >
         <div className="pointer-events-auto nav-touch-area">
