@@ -33,7 +33,7 @@ import UserAvatar from './UserAvatar';
 import MaintenanceNoticeBanner from './MaintenanceNoticeBanner';
 import AppModeSwitcherModal, { AppModePill } from './AppModeSwitcherModal';
 import { getHomeViewForMode, readStoredAppMode, useAppMode } from '../utils/appMode';
-import { TabBar } from 'glisse';
+import { Button, TabBar } from 'glisse';
 import LiquidGlassBackButton from './LiquidGlassBackButton';
 
 import ConfirmationModal from './ConfirmationModal';
@@ -1528,17 +1528,28 @@ export default function MainAppLayout({
                 />
               ) : (
                 <>
-                  <div className="relative shrink-0 z-20">
-                    <div className={`rounded-full transition-all ${hasOwnUnseenStory ? 'p-[2px] bg-bg-primary dark:bg-[#121214] ring-2 ring-accent shadow-sm shadow-accent/40' : ''}`}>
-                      <UserAvatar
-                        user={userProfile}
-                        size={8}
-                        showRoleRing={true}
-                        className="shrink-0 cursor-pointer active:scale-95 transition-transform"
-                        onClick={() => navigate('profile')}
-                      />
-                    </div>
-                  </div>
+                  <Button
+                    type="button"
+                    variant="glass"
+                    size="md"
+                    onClick={() => navigate('profile')}
+                    aria-label={userProfile?.username ? `Perfil de ${userProfile.username}` : 'Ir al perfil'}
+                    title={userProfile?.username ? `Perfil de ${userProfile.username}` : 'Perfil'}
+                    className={`app-lg-back-btn app-lg-avatar-btn relative shrink-0 z-20 ${hasOwnUnseenStory ? 'app-lg-avatar-btn--story' : ''}`}
+                    icon={
+                      <span className="relative flex items-center justify-center w-full h-full rounded-full overflow-hidden">
+                        <UserAvatar
+                          user={userProfile}
+                          size={userProfile?.profile_image_url ? 'full' : 8}
+                          showRoleRing={false}
+                          transparentFallback={true}
+                          gapClass="bg-transparent"
+                          className="pointer-events-none"
+                        />
+                        <span className="app-lg-avatar-sheen" aria-hidden="true" />
+                      </span>
+                    }
+                  />
                   {view === 'dashboard' && (
                     <AppModePill
                       userProfile={userProfile}
@@ -1566,35 +1577,43 @@ export default function MainAppLayout({
               )}
 
             <div className="flex items-center shrink-0">
-              <div className="flex items-center justify-center mr-1 sm:mr-2">
-                <button
-                    onClick={() => setShowAIModal(true)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold transition-colors outline-none focus:outline-none ${
-                      isAILimitReached 
-                        ? 'bg-bg-secondary text-text-muted border border-glass-border opacity-70' 
-                        : 'bg-accent text-accent-contrast shadow-sm border border-transparent'
-                    }`}
-                    style={{ WebkitTapHighlightColor: 'transparent' }}
-                    title="Créditos IA"
-                  >
-                    <FaBrain className={`w-3.5 h-3.5 ${isAILimitReached ? '' : 'text-accent-contrast'}`} />
-                    <span>{aiRemaining}/{aiLimit}</span>
-                  </button>
+              <div className="flex items-center justify-center mr-1.5 sm:mr-2">
+                <Button
+                  type="button"
+                  variant={isAILimitReached ? 'glass' : 'filled'}
+                  size="sm"
+                  onClick={() => setShowAIModal(true)}
+                  icon={<FaBrain className="w-3.5 h-3.5 shrink-0" />}
+                  className={`app-lg-ai-pill shrink-0 ${isAILimitReached ? 'app-lg-ai-pill--empty' : 'app-lg-ai-pill--accent'}`}
+                  title="Créditos IA"
+                  aria-label={`Créditos IA: ${aiRemaining} de ${aiLimit}`}
+                >
+                  <span>{aiRemaining}/{aiLimit}</span>
+                </Button>
               </div>
 
               <div
-                className={`flex items-center justify-center overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${view === 'notifications' ? 'w-0 opacity-0 mr-0 translate-x-4' : 'w-10 opacity-100 mr-0 translate-x-0'}`}
+                className={`flex items-center justify-center overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${view === 'notifications' ? 'w-0 opacity-0 mr-0 translate-x-4 pointer-events-none' : 'w-11 py-1 opacity-100 mr-0 translate-x-0'}`}
               >
-                <button
+                <Button
+                  type="button"
+                  variant="glass"
+                  size="md"
                   onMouseEnter={() => preloadView && preloadView('notifications')}
                   onTouchStart={() => preloadView && preloadView('notifications')}
                   onClick={() => handleNavClick('notifications')}
-                  className="relative w-10 h-10 rounded-full flex items-center justify-center text-text-primary hover:bg-bg-secondary/50 transition-colors z-20 active:scale-95 duration-200 outline-none focus:outline-none"
-                  style={{ WebkitTapHighlightColor: 'transparent' }}
-                >
-                  <FaBell className="w-5 h-5" />
-                  {unreadCount > 0 && <span className="absolute top-1.5 right-2 w-3 h-3 bg-accent rounded-full z-10 border-2 border-[--glass-bg]"></span>}
-                </button>
+                  icon={
+                    <span className="relative flex items-center justify-center w-full h-full">
+                      <FaBell className="w-[17px] h-[17px]" />
+                      {unreadCount > 0 && (
+                        <span className="absolute top-[5px] right-[5px] w-2.5 h-2.5 bg-accent rounded-full z-10 ring-2 ring-[--bg-primary] pointer-events-none" />
+                      )}
+                    </span>
+                  }
+                  className="app-lg-back-btn app-lg-bell-btn relative z-20 shrink-0"
+                  aria-label="Notificaciones"
+                  title="Notificaciones"
+                />
               </div>
 
 

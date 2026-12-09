@@ -29,6 +29,7 @@ const UserAvatar = ({
     showRoleRing = true,
     maskStaffRoles = false,
     gapClass = "bg-bg-primary dark:bg-[#121214]",
+    transparentFallback = false,
     onClick,
     showNetworkStatus = true
 }) => {
@@ -90,7 +91,7 @@ const UserAvatar = ({
     if (!showRoleRing) {
         return (
             <div 
-                className={`${sizeClass} rounded-full bg-bg-secondary border border-glass-border relative flex items-center justify-center shrink-0 ${className}`}
+                className={`${sizeClass} rounded-full ${transparentFallback && (error || !imageUrl) ? 'bg-transparent' : 'bg-bg-secondary border border-glass-border'} relative flex items-center justify-center shrink-0 ${className}`}
                 onClick={onClick}
             >
                 <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center">
@@ -107,7 +108,7 @@ const UserAvatar = ({
                     ) : (
                         <User
                             size={size === "full" ? 32 : Math.round(typeof size === 'number' ? size * 2.5 : 20)}
-                            className="text-text-secondary opacity-50"
+                            className={transparentFallback ? 'text-text-primary opacity-80' : 'text-text-secondary opacity-50'}
                         />
                     )}
                 </div>
@@ -125,15 +126,16 @@ const UserAvatar = ({
     // 1. Borde exterior con degradado del rol (Admin: Rojo | Entrenador: Azul | Asesoría: Dorado | Normal: Verde)
     // 2. Separación circular interior (gap) que crea el efecto icónico de Instagram
     // 3. Foto de perfil o icono centrado
+    const hasResolvedImage = !error && Boolean(imageUrl);
     return (
         <div 
             className={`${sizeClass} rounded-full p-[2px] sm:p-[2.5px] ${roleConfig.borderClass} ${roleConfig.glowClass} flex items-center justify-center shrink-0 transition-transform duration-300 relative select-none ${cleanClassName}`}
             title={`${user?.username || 'Usuario'} (${roleConfig.title})`}
             onClick={onClick}
         >
-            <div className={`w-full h-full rounded-full p-[1.5px] sm:p-[2px] ${gapClass} flex items-center justify-center overflow-hidden`}>
-                <div className="w-full h-full rounded-full bg-bg-secondary flex items-center justify-center overflow-hidden">
-                    {!error && imageUrl ? (
+            <div className={`w-full h-full rounded-full p-[1.5px] sm:p-[2px] ${transparentFallback && !hasResolvedImage ? 'bg-transparent' : gapClass} flex items-center justify-center overflow-hidden`}>
+                <div className={`w-full h-full rounded-full ${transparentFallback && !hasResolvedImage ? 'bg-transparent' : 'bg-bg-secondary'} flex items-center justify-center overflow-hidden`}>
+                    {hasResolvedImage ? (
                         <img
                             src={imageUrl}
                             alt={user?.username || 'User'}
@@ -146,7 +148,7 @@ const UserAvatar = ({
                     ) : (
                         <User
                             size={size === "full" ? 32 : Math.round(typeof size === 'number' ? size * 2.2 : 20)}
-                            className="text-text-secondary opacity-60"
+                            className={transparentFallback ? 'text-text-primary opacity-85' : 'text-text-secondary opacity-60'}
                         />
                     )}
                 </div>

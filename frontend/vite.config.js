@@ -44,6 +44,13 @@ export default defineConfig({
       'react-dom/client',
       'react/jsx-runtime',
       'react/jsx-dev-runtime',
+      'react-router-dom',
+      'react-helmet-async',
+      '@react-oauth/google',
+      'react-i18next',
+      'i18next',
+      'lucide-react',
+      'zustand',
       'glisse'
     ]
   },

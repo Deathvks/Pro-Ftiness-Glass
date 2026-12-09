@@ -1,21 +1,21 @@
 {
-  "version": "7.19.37",
-  "releaseNotes": "Actualización v7.19.37: Refinamiento Apple Liquid Glass en interruptores, barras deslizables, modales y rendimiento.",
+  "version": "7.19.38",
+  "releaseNotes": "Actualización v7.19.38: Gota óptica Glisse a 60+ fps sin retrocesos, navbar móvil minimalista solo con iconos y cristal Glisse directo en el header.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.37)",
-    "subtitle": "Controles Liquid Glass nativos, transiciones más fluidas en Dashboard y diseño optimizado en modo claro y oscuro.",
+    "title": "Novedades Pro Fitness Glass (v7.19.38)",
+    "subtitle": "Cristal Liquid Glass más fluido, header interactivo renovado y barra inferior minimalista.",
     "features": [
       {
-        "title": "Interruptores, Botones y Deslizables Liquid Glass",
-        "description": "Todos los interruptores, botones de cierre, selector de modo y pestañas deslizables ahora usan cristal óptico fluido sin bloqueos al arrastrar."
+        "title": "Gota Liquid Glass Fluida y Sin Retrocesos",
+        "description": "La lente óptica de la barra inferior mantiene el reflejo y refracción reales con físicas amortiguadas al deslizar y pulsar pestañas."
       },
       {
-        "title": "Navegación y Dashboard Instantáneos",
-        "description": "Reducción de renderizados redundantes en el Dashboard y gota del menú inferior sincronizada en 1 frame."
+        "title": "Navbar Minimalista Solo con Iconos",
+        "description": "Barra inferior más limpia, compacta y centrada únicamente con los iconos principales."
       },
       {
-        "title": "Modo Claro Refinado",
-        "description": "Contraste, biseles especulares y modal de consentimiento adaptados con precisión para temas claros y oscuros."
+        "title": "Header Liquid Glass en Avatar, IA y Avisos",
+        "description": "Efecto cristal aplicado directamente sobre la foto de perfil, el indicador de créditos IA con color de acento y el botón de notificaciones."
       }
     ]
   }
