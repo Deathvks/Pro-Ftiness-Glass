@@ -54,7 +54,12 @@ const SWUpdaterCore = () => {
 
   // 2. Registro del Service Worker nativo con detección reactiva instantánea
   useEffect(() => {
-    if (import.meta.env.DEV) return;
+    const isLocalHost =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1' ||
+        window.location.hostname.endsWith('.local'));
+    if (import.meta.env.DEV || isLocalHost) return;
     if (Capacitor.isNativePlatform()) return;
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
 

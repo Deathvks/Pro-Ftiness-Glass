@@ -142,7 +142,7 @@ const ChallengesScreen = ({ setView }) => {
                         />
                     </div>
                     <header id="tutorial-challenges-header" className="px-4 sm:px-6 pt-4 md:pt-6 pb-4 glassCardClass">
-                        <h1 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary tracking-tight mb-2">
+                        <h1 className="text-3xl font-black !leading-[1.4] pb-1 text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary tracking-tight mb-1">
                             Retos y Misiones
                         </h1>
                         <p className="text-text-secondary text-sm">Completa retos para ganar XP y subir de nivel.</p>

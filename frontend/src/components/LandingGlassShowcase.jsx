@@ -251,13 +251,15 @@ export default function LandingGlassShowcase() {
               className="app-lg-back-btn app-lg-bell-btn relative shrink-0"
               icon={
                 <span className="relative flex items-center justify-center w-full h-full">
-                  <FaBell className="w-[17px] h-[17px]" />
-                  {hasUnreadNotifs && (
-                    <span
-                      className="absolute top-[5px] right-[5px] w-2.5 h-2.5 rounded-full z-10 pointer-events-none"
-                      style={{ backgroundColor: theme.accent, boxShadow: '0 0 0 2px rgba(15, 23, 42, 0.45)' }}
-                    />
-                  )}
+                  <span className="relative inline-flex items-center justify-center">
+                    <FaBell className="w-[16px] h-[16px]" />
+                    {hasUnreadNotifs && (
+                      <span
+                        className="absolute -top-[1px] -right-[1px] w-[7px] h-[7px] rounded-full z-10 pointer-events-none"
+                        style={{ backgroundColor: theme.accent, boxShadow: '0 0 0 1.5px rgba(15, 23, 42, 0.45)' }}
+                      />
+                    )}
+                  </span>
                 </span>
               }
             />

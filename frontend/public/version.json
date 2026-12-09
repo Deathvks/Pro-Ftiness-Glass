@@ -1,21 +1,22 @@
 {
-  "version": "7.19.38",
-  "releaseNotes": "Actualización v7.19.38: Gota óptica Glisse a 60+ fps sin retrocesos, navbar móvil minimalista solo con iconos y cristal Glisse directo en el header.",
+  "version": "7.20.0",
+  "releaseNotes": "Actualización v7.20.0: Nuevo Liquid Glass a 120 fps con transparencia legible, navbar solo con iconos, controles Glisse en Noticias y herramientas públicas.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.19.38)",
-    "subtitle": "Cristal Liquid Glass más fluido, header interactivo renovado y barra inferior minimalista.",
+    "title": "Novedades Pro Fitness Glass (v7.20.0)",
+    "subtitle": "Rediseño Liquid Glass ultrarrápido a 120 fps con gota óptica real y controles deslizantes en toda la app.",
+    "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
-        "title": "Gota Liquid Glass Fluida y Sin Retrocesos",
-        "description": "La lente óptica de la barra inferior mantiene el reflejo y refracción reales con físicas amortiguadas al deslizar y pulsar pestañas."
+        "title": "Gota Liquid Glass a 120 FPS y Solo Iconos",
+        "description": "Barra inferior más limpia solo con iconos, cristal translúcido que deja leer lo que pasa detrás y lente óptica fluida en cada gesto."
       },
       {
-        "title": "Navbar Minimalista Solo con Iconos",
-        "description": "Barra inferior más limpia, compacta y centrada únicamente con los iconos principales."
+        "title": "Efecto Glisse en Noticias y Herramientas",
+        "description": "Selector deslizante en categorías, paginación y herramientas públicas (1RM, Macros, Ejercicios y Guías), más tamaño A/A+/A++ y buscador Glisse."
       },
       {
-        "title": "Header Liquid Glass en Avatar, IA y Avisos",
-        "description": "Efecto cristal aplicado directamente sobre la foto de perfil, el indicador de créditos IA con color de acento y el botón de notificaciones."
+        "title": "Header Interactivo y Pulido Visual",
+        "description": "Cristal directo en la foto de perfil, créditos IA con acento, notificaciones sin recortes, títulos nítidos en PC y 4 filas por página en Noticias."
       }
     ]
   }

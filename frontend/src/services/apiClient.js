@@ -11,8 +11,11 @@ const resolveApiBaseUrl = () => {
         (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
         !Capacitor.isNativePlatform();
 
-    if (isLocalDev && envUrl && !envUrl.includes('zeabur')) {
-        return envUrl;
+    if (isLocalDev) {
+        if (envUrl && (envUrl.startsWith('/') || envUrl.includes('localhost') || envUrl.includes('127.0.0.1'))) {
+            return envUrl;
+        }
+        return '/api';
     }
     if (!envUrl || envUrl.includes('localhost') || envUrl.includes('10.0.2.2') || envUrl.includes('zeabur')) {
         return CANONICAL_API_BASE_URL;

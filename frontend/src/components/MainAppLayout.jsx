@@ -1491,7 +1491,7 @@ export default function MainAppLayout({
             transform: 'translate3d(0, 0, 0)',
             opacity: 1,
             willChange: 'transform, opacity',
-            contain: 'layout style paint',
+            contain: 'layout style',
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
             transition: 'transform 0.42s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.35s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.22s ease',
@@ -1562,7 +1562,7 @@ export default function MainAppLayout({
                 {view !== 'dashboard' && (
                   <span
                     key={mobileTitle}
-                    className="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary ml-1 text-lg min-[380px]:text-xl sm:text-2xl leading-none truncate whitespace-nowrap"
+                    className="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary ml-1 text-lg min-[380px]:text-xl sm:text-2xl !leading-snug py-0.5 truncate whitespace-nowrap"
                   >
                     {mobileTitle}
                   </span>
@@ -1593,7 +1593,7 @@ export default function MainAppLayout({
               </div>
 
               <div
-                className={`flex items-center justify-center overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${view === 'notifications' ? 'w-0 opacity-0 mr-0 translate-x-4 pointer-events-none' : 'w-11 py-1 opacity-100 mr-0 translate-x-0'}`}
+                className={`flex items-center justify-center transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${view === 'notifications' ? 'w-0 opacity-0 mr-0 translate-x-4 pointer-events-none overflow-hidden' : 'w-9 opacity-100 mr-0 translate-x-0 overflow-visible'}`}
               >
                 <Button
                   type="button"
@@ -1604,10 +1604,12 @@ export default function MainAppLayout({
                   onClick={() => handleNavClick('notifications')}
                   icon={
                     <span className="relative flex items-center justify-center w-full h-full">
-                      <FaBell className="w-[17px] h-[17px]" />
-                      {unreadCount > 0 && (
-                        <span className="absolute top-[5px] right-[5px] w-2.5 h-2.5 bg-accent rounded-full z-10 ring-2 ring-[--bg-primary] pointer-events-none" />
-                      )}
+                      <span className="relative inline-flex items-center justify-center">
+                        <FaBell className="w-[16px] h-[16px]" />
+                        {unreadCount > 0 && (
+                          <span className="absolute -top-[1px] -right-[1px] w-[7px] h-[7px] bg-accent rounded-full z-10 ring-[1.5px] ring-white/80 dark:ring-black/60 pointer-events-none" />
+                        )}
+                      </span>
                     </span>
                   }
                   className="app-lg-back-btn app-lg-bell-btn relative z-20 shrink-0"

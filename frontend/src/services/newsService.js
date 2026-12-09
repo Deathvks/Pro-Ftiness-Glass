@@ -71,8 +71,11 @@ export const getResolvedApiUrl = () => {
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
     !Capacitor.isNativePlatform();
 
-  if (isLocalDev && envUrl && !envUrl.includes('zeabur')) {
-    return envUrl;
+  if (isLocalDev) {
+    if (envUrl && (envUrl.startsWith('/') || envUrl.includes('localhost') || envUrl.includes('127.0.0.1'))) {
+      return envUrl;
+    }
+    return '/api';
   }
 
   if (!envUrl || envUrl.includes('localhost') || envUrl.includes('10.0.2.2') || envUrl.includes('zeabur')) {
@@ -197,7 +200,7 @@ const publicListMemoryCache = new Map();
 /**
  * Obtiene s�ncronamente (0ms) datos del listado de noticias desde RAM, SessionStorage o datos locales empaquetados
  */
-export const getCachedPublicNews = ({ page = 1, limit = 6, category = '', search = '' } = {}) => {
+export const getCachedPublicNews = ({ page = 1, limit = 12, category = '', search = '' } = {}) => {
   const cacheKey = `${page}_${limit}_${category || 'all'}_${search || 'all'}`;
   if (publicListMemoryCache.has(cacheKey)) {
     return publicListMemoryCache.get(cacheKey);
@@ -243,7 +246,7 @@ export const getCachedPublicNews = ({ page = 1, limit = 6, category = '', search
   return null;
 };
 
-export const fetchPublicNews = async ({ page = 1, limit = 6, category = '', search = '', bypassCache = false } = {}) => {
+export const fetchPublicNews = async ({ page = 1, limit = 12, category = '', search = '', bypassCache = false } = {}) => {
   const cacheKey = `${page}_${limit}_${category || 'all'}_${search || 'all'}`;
 
   if (!bypassCache && inflightListPromises.has(cacheKey)) {

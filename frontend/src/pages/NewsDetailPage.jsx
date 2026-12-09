@@ -8,9 +8,6 @@ import {
   FaCalendarDays,
   FaClock,
   FaEye,
-  FaShareNodes,
-  FaCheck,
-  FaCopy,
   FaArrowRight,
   FaArrowLeft,
   FaBookOpen,
@@ -26,9 +23,12 @@ import {
 } from 'react-icons/fa6';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { Share2, Copy, Check } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
+import { Button } from 'glisse';
 
 import Spinner from '../components/Spinner';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import NewsLoadingSkeleton from '../components/News/NewsLoadingSkeleton';
 import ArticleSEO from '../components/News/ArticleSEO';
 import AdSenseSlot from '../components/News/AdSenseSlot';
@@ -318,26 +318,26 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
           {!isNotFound && (
-            <button
+            <Button
               type="button"
+              variant="filled"
+              size="lg"
               onClick={handleRetry}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-accent text-accent-contrast font-bold text-xs shadow-md shadow-accent/20 cursor-pointer hover:scale-105 active:scale-95 transition-all"
+              icon={<FaArrowsRotate className="text-xs shrink-0" />}
+              className="app-lg-ai-pill app-lg-ai-pill--accent font-bold"
             >
-              <FaArrowsRotate className="text-xs shrink-0" />
               Reintentar
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
+            variant={isNotFound ? 'filled' : 'glass'}
+            size="lg"
             onClick={handleGoBack}
-            className={`px-6 py-2.5 rounded-full font-bold text-xs transition-all cursor-pointer ${
-              isNotFound
-                ? 'bg-accent text-accent-contrast shadow-md shadow-accent/20 hover:scale-105 active:scale-95'
-                : 'bg-glass-surface hover:bg-glass-surface-hover text-text-primary border border-glass-border hover:scale-105 active:scale-95'
-            }`}
+            className={isNotFound ? 'app-lg-ai-pill app-lg-ai-pill--accent font-bold' : 'app-lg-news-pill font-bold'}
           >
             Volver a Noticias
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -385,7 +385,7 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
                 alt="Pro Fitness Glass"
                 loading="eager"
                 decoding="async"
-                className="w-8 h-8 rounded-xl object-contain shadow-xs ring-1 ring-black/10 dark:ring-white/10 group-hover:scale-105 transition-transform shrink-0"
+                className="w-8 h-8 rounded-xl object-contain group-hover:scale-105 transition-transform shrink-0"
               />
               <div className="hidden sm:flex flex-col text-left">
                 <span className="font-black text-xs sm:text-sm tracking-tight text-text-primary leading-none group-hover:text-accent transition-colors truncate">
@@ -399,13 +399,16 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
 
             <span className="text-text-tertiary text-xs shrink-0">/</span>
 
-            <button
+            <Button
               type="button"
+              variant="glass"
+              size="sm"
               onClick={handleGoBack}
-              className="cursor-pointer inline-flex items-center gap-1 text-text-secondary hover:text-accent transition-colors shrink-0 font-bold text-xs"
+              icon={<FaChevronLeft className="text-[11px] shrink-0 text-accent" />}
+              className="app-lg-news-pill font-bold shrink-0"
             >
-              <FaChevronLeft className="text-xs shrink-0" /> Noticias
-            </button>
+              Noticias
+            </Button>
             <span className="shrink-0 hidden md:inline text-text-tertiary text-xs">/</span>
             <button
               type="button"
@@ -419,15 +422,17 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
             {isAuthenticated ? (
-              <button
+              <Button
                 type="button"
+                variant="glass"
+                size="sm"
                 onClick={() => (onBack ? onBack() : customNavigate ? customNavigate('hub') : navigate('/dashboard'))}
-                className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1 rounded-full ring-1 ring-black/10 dark:ring-white/10 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-xs font-bold text-text-secondary hover:text-text-primary shrink-0 active:scale-95 whitespace-nowrap"
+                icon={<FaChevronLeft className="text-accent text-[11px] shrink-0" />}
+                className="app-lg-news-pill font-bold shrink-0 whitespace-nowrap"
               >
-                <FaChevronLeft className="text-accent text-[11px] shrink-0" />
                 <span className="sm:hidden">App</span>
                 <span className="hidden sm:inline">Volver a la App</span>
-              </button>
+              </Button>
             ) : !isNative && isMobile ? (
               <a
                 href={appIntentUrl}
@@ -438,26 +443,44 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
                 <span className="whitespace-nowrap">Abrir App</span>
               </a>
             ) : (
-              <button
+              <Button
                 type="button"
+                variant="filled"
+                size="sm"
                 onClick={() => navigate('/register')}
-                className="cursor-pointer hidden xs:inline-flex items-center gap-1 px-3 py-1 rounded-full bg-accent text-accent-contrast text-xs font-black shadow-xs hover:opacity-90 active:scale-95 transition-all whitespace-nowrap"
+                className="hidden xs:inline-flex app-lg-ai-pill app-lg-ai-pill--accent font-black whitespace-nowrap"
               >
                 <span>Probar Gratis</span>
                 <FaArrowRight className="text-xs shrink-0" />
-              </button>
+              </Button>
             )}
 
-            {/* Control de tamaño de fuente A/A+/A++ */}
-            <button
+            {/* Control de tamaño de fuente Glisse A / A+ / A++ */}
+            <div className="hidden sm:block shrink-0">
+              <GlassSegmentedTabs
+                size="sm"
+                ariaLabel="Tamaño de letra del artículo"
+                value={fontSize}
+                onChange={setFontSize}
+                items={[
+                  { value: 'normal', label: 'A' },
+                  { value: 'large', label: 'A+' },
+                  { value: 'xlarge', label: 'A++' },
+                ]}
+                className="app-glisse-segmented--font !py-0"
+              />
+            </div>
+            <Button
               type="button"
+              variant="glass"
+              size="sm"
               onClick={toggleFontSize}
               title={`Tamaño de letra (actual: ${fontSize})`}
-              className="cursor-pointer shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 ring-1 ring-black/10 dark:ring-white/10 text-xs font-black text-text-secondary hover:text-text-primary transition-all active:scale-95 whitespace-nowrap"
+              icon={<FaFont className="text-accent text-xs shrink-0" />}
+              className="sm:hidden app-lg-news-pill font-black shrink-0 whitespace-nowrap"
             >
-              <FaFont className="text-accent text-xs shrink-0" />
-              <span>{fontSizeLabels[fontSize]}</span>
-            </button>
+              {fontSizeLabels[fontSize]}
+            </Button>
           </div>
         </nav>
         <MaintenanceNoticeBanner className="rounded-2xl mb-4" />
@@ -488,8 +511,8 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between py-3.5 border-y border-black/10 dark:border-white/10 gap-3 sm:gap-4 text-xs">
             <div className="flex items-start sm:items-center gap-3 min-w-0 w-full sm:w-auto">
               {isOfficialAuthor(article.author_name) ? (
-                <div className="w-10 h-10 rounded-full bg-accent/15 border border-accent/30 flex items-center justify-center p-1.5 shrink-0 mt-0.5 sm:mt-0 shadow-sm overflow-hidden" title="Equipo Oficial Pro Fitness Glass">
-                  <img src="/logo.webp" alt="Pro Fitness Glass" className="w-6 h-6 object-contain drop-shadow" />
+                <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 overflow-hidden" title="Equipo Oficial Pro Fitness Glass">
+                  <img src="/icons/icon-96.png" alt="Pro Fitness Glass" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.webp'; }} className="w-8 h-8 rounded-xl object-contain" />
                 </div>
               ) : (
                 <div className="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center font-black text-xs text-accent uppercase shrink-0 mt-0.5 sm:mt-0">
@@ -519,16 +542,18 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
               </div>
             </div>
 
-            {/* Botones Sociales con colores de marca siempre activos */}
+            {/* Botones Sociales con colores de marca y acciones Liquid Glass */}
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap shrink-0 self-start sm:self-center pt-1 sm:pt-0">
-              <button
+              <Button
                 type="button"
+                variant="glass"
+                size="sm"
                 onClick={handleShareNative}
-                className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-accent/15 text-accent border border-accent/30 hover:bg-accent/25 hover:scale-105 active:scale-95 transition-all cursor-pointer shadow-xs"
+                icon={<Share2 size={14} strokeWidth={1.85} className="text-accent" />}
+                className="app-lg-back-btn app-lg-share-btn !w-8 !h-8"
                 title="Compartir"
-              >
-                <FaShareNodes className="text-xs shrink-0" />
-              </button>
+                aria-label="Compartir artículo"
+              />
               <a
                 href={whatsappUrl}
                 target="_blank"
@@ -556,14 +581,16 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
               >
                 <FaTelegram size={14} />
               </a>
-              <button
+              <Button
                 type="button"
+                variant="glass"
+                size="sm"
                 onClick={handleCopyLink}
-                className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-accent/15 text-accent border border-accent/30 hover:bg-accent/25 hover:scale-105 active:scale-95 transition-all cursor-pointer shadow-xs"
+                icon={copied ? <Check size={14} strokeWidth={2} className="text-emerald-500" /> : <Copy size={14} strokeWidth={1.85} className="text-accent" />}
+                className="app-lg-back-btn app-lg-share-btn !w-8 !h-8"
                 title="Copiar enlace"
-              >
-                {copied ? <FaCheck className="text-emerald-500 text-xs shrink-0" /> : <FaCopy className="text-xs shrink-0" />}
-              </button>
+                aria-label="Copiar enlace del artículo"
+              />
             </div>
           </div>
         </header>
@@ -608,21 +635,27 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
             <h4 className="text-sm font-bold text-text-primary">¿Te ha resultado útil esta información?</h4>
             <p className="text-xs text-text-secondary mt-0.5">Tu voto real se guarda en la base de datos para priorizar nuevos temas científicos.</p>
           </div>
-          <button
+          <Button
             type="button"
+            variant={hasLiked ? 'filled' : 'glass'}
+            size="lg"
             onClick={handleToggleLike}
-            className={`cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold transition-all active:scale-95 shadow-sm ${
+            icon={<FaThumbsUp className={`text-xs shrink-0 ${hasLiked ? '' : 'text-accent'}`} />}
+            className={`font-bold shrink-0 ${
               hasLiked
-                ? 'bg-accent text-accent-contrast shadow-accent/20 scale-105'
-                : 'bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-primary border border-black/10 dark:border-white/10'
+                ? 'app-lg-ai-pill app-lg-ai-pill--accent'
+                : 'app-lg-news-pill'
             }`}
           >
-            <FaThumbsUp className="text-xs shrink-0" />
             <span>{hasLiked ? '¡Marcado como útil!' : 'Me ha servido'}</span>
-            <span className="font-mono font-black text-xs px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/10">
+            <span
+              className={`font-mono font-black text-xs px-1.5 py-0.5 rounded-full ${
+                hasLiked ? 'bg-black/15' : 'bg-black/10 dark:bg-white/10'
+              }`}
+            >
               {likesCount}
             </span>
-          </button>
+          </Button>
         </div>
 
         {/* BANNER DINÁMICO DE CONVERSIÓN CONTEXTUAL */}
@@ -685,8 +718,8 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
         {/* FICHA EDITORIAL DEL AUTOR */}
         <div className="p-5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/10 dark:border-white/10 flex items-center gap-4 my-6">
           {isOfficialAuthor(article.author_name) ? (
-            <div className="w-12 h-12 rounded-full bg-accent/15 border border-accent/30 flex items-center justify-center p-2 shrink-0 shadow-sm overflow-hidden" title="Equipo Oficial Pro Fitness Glass">
-              <img src="/logo.webp" alt="Pro Fitness Glass" className="w-7 h-7 object-contain drop-shadow" />
+            <div className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 overflow-hidden" title="Equipo Oficial Pro Fitness Glass">
+              <img src="/icons/icon-96.png" alt="Pro Fitness Glass" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.webp'; }} className="w-10 h-10 rounded-xl object-contain" />
             </div>
           ) : (
             <div className="w-12 h-12 rounded-full bg-accent/20 flex items-center justify-center font-black text-sm text-accent uppercase shrink-0">

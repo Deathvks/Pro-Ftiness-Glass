@@ -540,7 +540,7 @@ export default function SettingsScreen({
           ariaLabel={returnView === 'workout' ? 'Volver a rutina' : 'Atrás'}
           title={returnView === 'workout' ? 'Volver a rutina' : 'Atrás'}
         />
-        <h1 className="text-2xl md:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary tracking-tight">
+        <h1 className="text-2xl md:text-3xl font-extrabold !leading-[1.4] pb-1 -mb-1 text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary tracking-tight">
           Ajustes
         </h1>
         <div className="w-12" />

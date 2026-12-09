@@ -136,7 +136,7 @@ export async function getNewsOpenGraphHtml(req, res, next) {
 export const getPublicNews = async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(30, Math.max(1, parseInt(req.query.limit) || 9));
+    const limit = Math.min(30, Math.max(1, parseInt(req.query.limit) || 12));
     const offset = (page - 1) * limit;
     const { category, search } = req.query;
 

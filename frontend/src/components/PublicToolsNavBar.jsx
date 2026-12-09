@@ -1,7 +1,8 @@
 /* frontend/src/components/PublicToolsNavBar.jsx */
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { FaCalculator, FaUtensils, FaDumbbell, FaMugHot, FaNewspaper } from 'react-icons/fa6';
+import GlassSegmentedTabs from './GlassSegmentedTabs';
 
 const TOOL_ITEMS = [
   {
@@ -11,7 +12,6 @@ const TOOL_ITEMS = [
     fullLabel: 'Calculadora 1RM',
     icon: FaCalculator,
     iconColor: 'text-accent',
-    activeClass: 'bg-accent/15 text-accent border border-accent/30 shadow-xs font-black',
   },
   {
     id: 'macros',
@@ -20,7 +20,6 @@ const TOOL_ITEMS = [
     fullLabel: 'Calorías y Macros',
     icon: FaUtensils,
     iconColor: 'text-emerald-400',
-    activeClass: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-xs font-black',
   },
   {
     id: 'ejercicios',
@@ -29,7 +28,6 @@ const TOOL_ITEMS = [
     fullLabel: 'Ejercicios',
     icon: FaDumbbell,
     iconColor: 'text-blue-400',
-    activeClass: 'bg-blue-500/15 text-blue-400 border border-blue-500/30 shadow-xs font-black',
   },
   {
     id: 'guias',
@@ -38,7 +36,6 @@ const TOOL_ITEMS = [
     fullLabel: 'Guías',
     icon: FaMugHot,
     iconColor: 'text-amber-400',
-    activeClass: 'bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-xs font-black',
   },
   {
     id: 'noticias',
@@ -47,36 +44,49 @@ const TOOL_ITEMS = [
     fullLabel: 'Noticias',
     icon: FaNewspaper,
     iconColor: 'text-purple-400',
-    activeClass: 'bg-purple-500/15 text-purple-400 border border-purple-500/30 shadow-xs font-black',
   },
 ];
 
 export default function PublicToolsNavBar({ active = '', className = '' }) {
-  return (
-    <nav
-      aria-label="Herramientas públicas"
-      className={`flex flex-nowrap sm:grid sm:grid-cols-5 items-center gap-1 sm:gap-1.5 p-1 rounded-2xl bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 backdrop-blur-xl w-full overflow-x-auto scrollbar-none ${className}`}
-    >
-      {TOOL_ITEMS.map((item) => {
-        const Icon = item.icon;
-        const isActive = active === item.id;
+  const navigate = useNavigate();
 
-        return (
-          <Link
-            key={item.id}
-            to={item.to}
-            className={`shrink-0 flex items-center justify-center gap-1 sm:gap-1.5 py-1.5 sm:py-2 px-2.5 sm:px-2 rounded-xl text-[11px] sm:text-xs transition-colors min-w-0 whitespace-nowrap ${
-              isActive
-                ? item.activeClass
-                : 'hover:bg-black/5 dark:hover:bg-white/5 text-text-secondary hover:text-text-primary font-bold'
-            }`}
-          >
-            <Icon className={`${isActive ? '' : item.iconColor} text-[11px] sm:text-xs shrink-0`} />
-            <span className="sm:hidden">{item.shortLabel}</span>
-            <span className="truncate hidden sm:inline">{item.fullLabel}</span>
-          </Link>
-        );
-      })}
+  const segmentedItems = useMemo(
+    () =>
+      TOOL_ITEMS.map((item) => {
+        const Icon = item.icon;
+        return {
+          value: item.id,
+          label: (
+            <span className="inline-flex items-center justify-center gap-1.5 min-w-0 max-w-full">
+              <Icon className={`${item.iconColor} text-[11px] sm:text-xs shrink-0`} />
+              <span className="sm:hidden truncate">{item.shortLabel}</span>
+              <span className="hidden sm:inline truncate">{item.fullLabel}</span>
+            </span>
+          ),
+        };
+      }),
+    []
+  );
+
+  const handleSelectTool = (nextId) => {
+    if (!nextId || nextId === active) return;
+    const target = TOOL_ITEMS.find((item) => item.id === nextId);
+    if (target?.to) {
+      navigate(target.to);
+    }
+  };
+
+  return (
+    <nav aria-label="Herramientas públicas" className={`w-full ${className}`.trim()}>
+      <GlassSegmentedTabs
+        scrollable
+        size="lg"
+        ariaLabel="Herramientas públicas"
+        value={active}
+        onChange={handleSelectTool}
+        items={segmentedItems}
+        className="app-glisse-segmented--tools !py-3"
+      />
     </nav>
   );
 }

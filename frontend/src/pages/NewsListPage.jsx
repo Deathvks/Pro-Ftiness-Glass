@@ -33,8 +33,10 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Capacitor } from '@capacitor/core';
 import { Sparkles } from 'lucide-react';
+import { Button, SearchField } from 'glisse';
 
 import GlassCard from '../components/GlassCard';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import Spinner from '../components/Spinner';
 import AdSenseSlot from '../components/News/AdSenseSlot';
 import TrainerAdvisoryCard from '../components/News/TrainerAdvisoryCard';
@@ -81,7 +83,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
     : 'profitness://noticias';
 
   // Exactamente 6 art�culos por p�gina (2 filas completas de 3 columnas para una cuadr�cula perfecta)
-  const ITEMS_PER_PAGE = 6;
+  const ITEMS_PER_PAGE = 12;
 
   // Carga instant�nea SWR (0ms) desde cach� en memoria, sessionStorage o bundle empaquetado
   const cachedInitial = useMemo(() => {
@@ -343,8 +345,36 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
     return totalPages;
   }, [currentCategory, categoryTotal, totalPages, ITEMS_PER_PAGE]);
 
+  const categorySegmentItems = useMemo(() => {
+    const allCount = totalAll || Object.values(categoryCounts).reduce((acc, n) => acc + (Number(n) || 0), 0) || total;
+    return categories.map((cat) => {
+      const count = cat === 'Todas' ? allCount : (categoryCounts[cat] || 0);
+      const isSelected = currentCategory === cat;
+      return {
+        value: cat,
+        label: (
+          <span className="inline-flex items-center justify-center gap-1.5 min-w-0 max-w-full">
+            {getCategoryIcon(cat)}
+            <span className="truncate">{cat}</span>
+            {count > 0 && (
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none shrink-0 ${
+                  isSelected
+                    ? 'bg-accent/15 text-accent'
+                    : 'bg-black/10 dark:bg-white/10 text-text-tertiary'
+                }`}
+              >
+                {count}
+              </span>
+            )}
+          </span>
+        ),
+      };
+    });
+  }, [categories, categoryCounts, currentCategory, total, totalAll]);
+
   const visiblePages = useMemo(() => {
-    if (effectiveTotalPages <= 5) {
+    if (effectiveTotalPages <= 7) {
       return Array.from({ length: effectiveTotalPages }, (_, i) => i + 1);
     }
     const pages = new Set([1, effectiveTotalPages, currentPage, currentPage - 1, currentPage + 1]);
@@ -352,6 +382,11 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
       .filter((p) => p >= 1 && p <= effectiveTotalPages)
       .sort((a, b) => a - b);
   }, [currentPage, effectiveTotalPages]);
+
+  const hasContiguousVisiblePages = useMemo(
+    () => visiblePages.every((p, idx) => idx === 0 || p - visiblePages[idx - 1] === 1),
+    [visiblePages]
+  );
 
   return (
     <div
@@ -404,7 +439,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                 alt="Logo Pro Fitness Glass"
                 loading="eager"
                 decoding="async"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-contain shadow-xs ring-1 ring-black/10 dark:ring-white/10 group-hover:scale-105 transition-transform shrink-0"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-contain group-hover:scale-105 transition-transform shrink-0"
               />
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className="font-black text-sm sm:text-base tracking-tight text-text-primary leading-none group-hover:text-accent transition-colors truncate">
@@ -420,15 +455,17 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
             {/* Acciones principales (Abrir App / Registrarse / Iniciar Sesión / Volver a la App) */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {isAuthenticated ? (
-                <button
+                <Button
                   type="button"
+                  variant="glass"
+                  size="sm"
                   onClick={handleGoHome}
-                  className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full ring-1 ring-black/10 dark:ring-white/10 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-xs font-bold text-text-secondary hover:text-text-primary shrink-0 active:scale-95"
+                  icon={<FaChevronLeft className="text-accent text-[11px] shrink-0" />}
+                  className={`app-lg-news-pill app-lg-news-sync-btn ${syncFeedback ? 'has-feedback' : ''} font-bold shrink-0`}
                 >
-                  <FaChevronLeft className="text-accent text-[11px] shrink-0" />
                   <span className="sm:hidden">App</span>
                   <span className="hidden sm:inline">Volver a la App</span>
-                </button>
+                </Button>
               ) : !isNative && isMobile ? (
                 <a
                   href={appIntentUrl}
@@ -440,22 +477,26 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                 </a>
               ) : (
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <button
+                  <Button
                     type="button"
+                    variant="glass"
+                    size="sm"
                     onClick={() => navigate('/login')}
-                    className="cursor-pointer hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 text-text-secondary hover:text-text-primary text-xs font-bold transition-colors whitespace-nowrap"
+                    icon={<FaRightToBracket className="text-xs shrink-0" />}
+                    className="hidden sm:inline-flex app-lg-news-pill font-bold whitespace-nowrap"
                   >
-                    <FaRightToBracket className="text-xs shrink-0" />
-                    <span>Iniciar Sesión</span>
-                  </button>
-                  <button
+                    Iniciar Sesión
+                  </Button>
+                  <Button
                     type="button"
+                    variant="filled"
+                    size="sm"
                     onClick={() => navigate('/register')}
-                    className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-accent text-accent-contrast text-xs font-black shadow-md shadow-accent/25 hover:opacity-90 active:scale-95 transition-all shrink-0 whitespace-nowrap"
+                    className="app-lg-ai-pill app-lg-ai-pill--accent font-black shrink-0 whitespace-nowrap"
                   >
                     <span>Empezar Gratis</span>
                     <FaArrowRight className="text-xs shrink-0" />
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -464,32 +505,43 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
 
           {/* Segmented Tool Switcher Pill + Buscador de artículos */}
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
-            <PublicToolsNavBar active="noticias" className="flex-1 max-w-2xl" />
+            <PublicToolsNavBar active="noticias" className="flex-1 md:max-w-[705px]" />
 
-            {/* Buscador de artículos y botón de sincronizar */}
+            {/* Buscador Liquid Glass y botón de sincronizar */}
             <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
-              <form onSubmit={handleSearchSubmit} className="relative flex-1 md:w-64">
-                <input
-                  type="text"
+              <form onSubmit={handleSearchSubmit} className="relative flex-1 md:w-56">
+                <SearchField
+                  size="lg"
                   value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
+                  onValueChange={(nextVal) => {
+                    setSearchInput(nextVal);
+                    if (!nextVal.trim() && currentSearch) {
+                      const next = new URLSearchParams(searchParams);
+                      next.delete('search');
+                      next.delete('page');
+                      setSearchParams(next);
+                    }
+                  }}
                   placeholder="Buscar artículos..."
-                  className="w-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-full pl-9 pr-4 py-2 text-xs sm:text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent transition-all"
+                  aria-label="Buscar artículos"
+                  icon={<FaMagnifyingGlass className="text-xs" />}
+                  className="app-lg-news-search w-full"
                 />
-                <FaMagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary pointer-events-none text-xs" />
               </form>
-              <button
+              <Button
                 type="button"
+                variant="glass"
+                size="lg"
+                loading={isSyncing}
                 onClick={handleManualSync}
-                disabled={isSyncing}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 text-xs font-bold text-text-secondary hover:text-text-primary transition-all shrink-0 cursor-pointer disabled:opacity-60"
+                icon={!isSyncing ? <FaArrowsRotate className="text-xs" /> : undefined}
+                className={`app-lg-news-pill app-lg-news-sync-btn ${syncFeedback ? 'has-feedback' : ''} font-bold shrink-0`}
                 title="Sincronizar últimas noticias en tiempo real"
                 aria-label="Sincronizar noticias"
               >
-                <FaArrowsRotate className={`text-xs ${isSyncing ? 'animate-spin text-accent' : ''}`} />
                 <span className="hidden sm:inline">{syncFeedback || 'Sincronizar'}</span>
                 {syncFeedback && <span className="sm:hidden text-[10px] text-accent font-semibold">{syncFeedback}</span>}
-              </button>
+              </Button>
             </div>
           </div>
         </header>
@@ -718,47 +770,24 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
         </section>
       )}
 
-      {/* CATEGORÍAS */}
-      <nav
-        aria-label="Categorías de artículos"
-        className="flex flex-nowrap items-center gap-2.5 overflow-x-auto pb-3 pt-1 px-1 -mx-1 scrollbar-none md:flex-wrap md:overflow-visible"
-      >
-        {categories.map((cat) => {
-          const isActive = currentCategory === cat;
-          const allCount = totalAll || Object.values(categoryCounts).reduce((acc, n) => acc + (Number(n) || 0), 0) || total;
-          const count = cat === 'Todas' ? allCount : (categoryCounts[cat] || 0);
-
-          return (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => handleSelectCategory(cat)}
-              className={`shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all duration-300 cursor-pointer select-none outline-none ${
-                isActive
-                  ? 'news-category-active bg-accent text-accent-contrast scale-105'
-                  : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:bg-black/10 dark:hover:bg-white/10 hover:text-text-primary'
-              }`}
-            >
-              {getCategoryIcon(cat)}
-              <span>{cat}</span>
-              {count > 0 && (
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-black transition-colors ${
-                    isActive ? 'bg-black/20 text-white' : 'bg-black/5 dark:bg-white/10 text-text-tertiary'
-                  }`}
-                >
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      {/* CATEGORÍAS CON EFECTO GLISSE */}
+      <nav aria-label="Categorías de artículos" className="w-full -mx-1 px-1">
+        <GlassSegmentedTabs
+          id="news-category-tabs"
+          scrollable
+          size="lg"
+          ariaLabel="Categorías de artículos"
+          value={currentCategory}
+          onChange={handleSelectCategory}
+          items={categorySegmentItems}
+          className="app-glisse-segmented--news !py-3"
+        />
       </nav>
 
             {/* CONTENIDO PRINCIPAL */}
       {isActuallyLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(6)].map((_, i) => (
+          {[...Array(12)].map((_, i) => (
             <div
               key={i}
               className="glass p-0 rounded-[28px] overflow-hidden border border-black/5 dark:border-white/10 flex flex-col justify-between"
@@ -903,8 +932,8 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
               </a>
             ))}
 
-            {/* Tarjeta de conversión y comunidad de Pro Fitness Glass para cerrar la cuadrícula simétrica */}
-            {featuredArticle && gridArticles.length === 5 && (
+            {/* Tarjeta de conversión y comunidad de Pro Fitness Glass para cerrar la cuadrícula simétrica (4 filas = 12) */}
+            {featuredArticle && gridArticles.length > 0 && gridArticles.length % 3 === 2 && (
               <div className="rounded-2xl shadow-lg border backdrop-blur-glass bg-gradient-to-br from-accent/10 via-purple-500/5 to-transparent border-accent/20 p-5 sm:p-6 rounded-[28px] overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-accent/40 transition-all duration-300 group">
                 <div className="space-y-3">
                   <div className="w-10 h-10 rounded-2xl bg-accent/20 text-accent flex items-center justify-center shadow-inner">
@@ -938,58 +967,78 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
             )}
           </div>
 
-          {/* PAGINACIÓN ELEGANTE Y RESPONSIVE (Totalmente adaptada a móviles) */}
+          {/* PAGINACIÓN LIQUID GLASS */}
           {effectiveTotalPages > 1 && (
             <div className="w-full flex flex-col items-center justify-center gap-3 pt-8 pb-10 border-t border-black/5 dark:border-white/5 mt-8 px-1">
-              <div className="flex items-center justify-center gap-1.5 sm:gap-2 max-w-full">
-                <button
+              <div className="flex flex-wrap items-center justify-center gap-2 max-w-full">
+                <Button
                   type="button"
+                  variant="glass"
+                  size="md"
                   disabled={currentPage <= 1}
                   onClick={() => handlePageChange(currentPage - 1)}
-                  className="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-25 disabled:cursor-not-allowed border border-black/10 dark:border-white/10 transition-all cursor-pointer text-text-primary shrink-0"
+                  icon={<FaChevronLeft className="text-xs" />}
+                  className={`app-lg-news-pill app-lg-news-sync-btn ${syncFeedback ? 'has-feedback' : ''} font-bold shrink-0`}
                   aria-label="Página anterior"
                 >
-                  <FaChevronLeft className="text-xs" />
                   <span className="hidden sm:inline">Anterior</span>
-                </button>
+                </Button>
 
-                <div className="flex min-w-0 items-center gap-1 sm:gap-1.5 mx-0.5 sm:mx-1 max-w-full overflow-x-auto px-1 py-0.5 scrollbar-none">
-                  {visiblePages.map((p, idx) => {
-                    const prev = visiblePages[idx - 1];
-                    const showEllipsis = prev && p - prev > 1;
-                    const isActive = currentPage === p;
+                {hasContiguousVisiblePages ? (
+                  <GlassSegmentedTabs
+                    size="md"
+                    ariaLabel="Seleccionar página de noticias"
+                    value={String(currentPage)}
+                    onChange={(nextPage) => handlePageChange(Number(nextPage))}
+                    items={visiblePages.map((p) => ({
+                      value: String(p),
+                      label: String(p),
+                    }))}
+                    className="app-glisse-segmented--pages !w-auto !py-4 !px-5 overflow-visible"
+                  />
+                ) : (
+                  <div className="flex min-w-0 flex-wrap items-center justify-center gap-1.5 sm:gap-2 mx-0.5 sm:mx-1 overflow-visible py-2 px-3">
+                    {visiblePages.map((p, idx) => {
+                      const prev = visiblePages[idx - 1];
+                      const showEllipsis = prev && p - prev > 1;
+                      const isActive = currentPage === p;
 
-                    return (
-                      <React.Fragment key={p}>
-                        {showEllipsis && (
-                          <span className="text-text-tertiary text-xs px-0.5 select-none font-bold">…</span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => handlePageChange(p)}
-                          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center justify-center shrink-0 ${
-                            isActive
-                              ? 'bg-accent text-accent-contrast shadow-md shadow-accent/25 scale-105'
-                              : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary hover:bg-black/10 dark:hover:bg-white/10 border border-black/5 dark:border-white/10'
-                          }`}
-                        >
-                          {p}
-                        </button>
-                      </React.Fragment>
-                    );
-                  })}
-                </div>
+                      return (
+                        <React.Fragment key={p}>
+                          {showEllipsis && (
+                            <span className="text-text-tertiary text-xs px-0.5 select-none font-bold">…</span>
+                          )}
+                          <Button
+                            type="button"
+                            variant={isActive ? 'filled' : 'glass'}
+                            size="md"
+                            onClick={() => handlePageChange(p)}
+                            className={`min-w-[36px] !px-2.5 font-black shrink-0 app-lg-page-btn ${
+                              isActive
+                                ? 'app-lg-page-btn--active'
+                                : 'app-lg-news-pill'
+                            }`}
+                          >
+                            {p}
+                          </Button>
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
+                )}
 
-                <button
+                <Button
                   type="button"
+                  variant="filled"
+                  size="md"
                   disabled={currentPage >= effectiveTotalPages}
                   onClick={() => handlePageChange(currentPage + 1)}
-                  className="inline-flex items-center justify-center gap-1 px-3 sm:px-4 py-2 rounded-xl text-xs font-black bg-accent text-accent-contrast hover:brightness-110 disabled:opacity-25 disabled:cursor-not-allowed transition-all cursor-pointer shadow-md shadow-accent/25 shrink-0"
+                  className="app-lg-ai-pill app-lg-ai-pill--accent font-black shrink-0"
                   aria-label="Página siguiente"
                 >
                   <span className="hidden sm:inline">Siguiente</span>
                   <FaChevronRight className="text-xs" />
-                </button>
+                </Button>
               </div>
 
               <span className="text-[11px] font-semibold text-text-tertiary text-center">

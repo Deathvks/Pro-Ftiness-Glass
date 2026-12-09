@@ -2153,10 +2153,14 @@ html.dark .dark\:ring-white\/10 {
   --lg-tab-vivid: var(--color-accent) 90%;
 }
 
+.app-glisse-tabbar > .lg-tab-bar-glass {
+  --lg-blur: 0.75px;
+}
+
 html.light-theme .app-glisse-tabbar,
 html.desert-theme:not(.dark) .app-glisse-tabbar,
 html.ocean-theme:not(.dark) .app-glisse-tabbar {
-  --lg-field-glass: rgba(255, 255, 255, 0.56);
+  --lg-field-glass: rgba(255, 255, 255, 0.30);
   --lg-lens: rgba(255, 255, 255, 0.34);
   --lg-lens-drop: rgba(15, 23, 42, 0.14);
   --lg-tab-selection: rgba(15, 23, 42, 0.08);
@@ -2179,7 +2183,7 @@ html.ocean-theme:not(.dark) .app-glisse-tabbar .lg-tab-lens::before {
 }
 
 html.dark .app-glisse-tabbar {
-  --lg-field-glass: rgba(24, 24, 34, 0.34);
+  --lg-field-glass: rgba(20, 20, 30, 0.24);
   --lg-lens: rgba(255, 255, 255, 0.14);
   --lg-lens-drop: rgba(0, 0, 0, 0.28);
   --lg-tab-selection: rgba(255, 255, 255, 0.16);
@@ -2200,8 +2204,8 @@ html.dark .app-glisse-tabbar .lg-tab-lens::before {
 html.dark .app-glisse-tabbar[data-lifted] .lg-tab-lens.lg-glass,
 #landing-glass-showcase .app-glisse-stage .app-glisse-tabbar[data-lifted] .lg-tab-lens.lg-glass {
   z-index: 0;
-  -webkit-backdrop-filter: var(--lg-filter, blur(2px) saturate(1.6));
-  backdrop-filter: var(--lg-filter, blur(2px) saturate(1.6));
+  -webkit-backdrop-filter: var(--lg-filter, blur(0.5px) saturate(1.5));
+  backdrop-filter: var(--lg-filter, blur(0.5px) saturate(1.5));
 }
 
 html.dark .app-glisse-segmented[data-refracting] .lg-tab-lens.lg-glass,
@@ -2695,6 +2699,193 @@ html.dark .app-consent-card {
 
 html.oled-theme .app-consent-card {
   background: linear-gradient(135deg, rgba(18, 18, 22, 0.92) 0%, rgba(8, 8, 10, 0.88) 100%);
+}
+
+/* ==========================================================================
+   NOTICIAS & PÁGINAS EDITORIALES - APPLE LIQUID GLASS (GLISSE)
+   ========================================================================== */
+.app-lg-news-pill.lg-button {
+  --lg-foreground: var(--text-primary);
+  color: var(--text-primary);
+  border-radius: 9999px !important;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+}
+
+.app-lg-news-pill.lg-button:active {
+  transform: scale(0.95);
+}
+
+.app-lg-news-pill.lg-button > svg {
+  width: 14px;
+  height: 14px;
+}
+
+html.light-theme .app-lg-news-pill.lg-button,
+html.desert-theme:not(.dark) .app-lg-news-pill.lg-button,
+html.ocean-theme:not(.dark) .app-lg-news-pill.lg-button,
+.app-lg-news-pill.lg-button {
+  --lg-field-glass: rgba(255, 255, 255, 0.64);
+  --lg-field-glass-active: rgba(241, 245, 249, 0.9);
+  --lg-field-outline: rgba(15, 23, 42, 0.12);
+  --lg-field-shade: rgba(15, 23, 42, 0.05);
+  --lg-field-inner: rgba(255, 255, 255, 0.72);
+  --lg-edge: rgba(15, 23, 42, 0.11);
+  --lg-field-shine: 0.68;
+  box-shadow:
+    0 2px 10px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+html.dark .app-lg-news-pill.lg-button {
+  color: var(--text-primary);
+  --lg-foreground: var(--text-primary);
+  --lg-field-glass: rgba(255, 255, 255, 0.09);
+  --lg-field-glass-active: rgba(255, 255, 255, 0.18);
+  --lg-field-outline: rgba(255, 255, 255, 0.18);
+  --lg-field-shade: transparent;
+  --lg-field-inner: transparent;
+  --lg-edge: rgba(255, 255, 255, 0.2);
+  --lg-field-shine: 0.34;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+}
+
+.app-lg-news-search.lg-input {
+  max-width: none;
+  --lg-control-size: 38px;
+  --lg-control-font: 13px;
+  --lg-control-pad: 14px;
+  --lg-foreground: var(--text-primary);
+  --lg-placeholder: var(--text-muted);
+  --lg-input-clear: var(--text-tertiary);
+}
+
+html.light-theme .app-lg-news-search.lg-input,
+html.desert-theme:not(.dark) .app-lg-news-search.lg-input,
+html.ocean-theme:not(.dark) .app-lg-news-search.lg-input,
+.app-lg-news-search.lg-input {
+  --lg-field-glass: rgba(255, 255, 255, 0.7);
+  --lg-field-outline: rgba(15, 23, 42, 0.13);
+  --lg-field-shade: rgba(15, 23, 42, 0.05);
+  --lg-field-inner: rgba(255, 255, 255, 0.78);
+  --lg-field-shine: 0.7;
+}
+
+html.dark .app-lg-news-search.lg-input {
+  --lg-field-glass: rgba(255, 255, 255, 0.08);
+  --lg-field-outline: rgba(255, 255, 255, 0.18);
+  --lg-field-shade: transparent;
+  --lg-field-inner: transparent;
+  --lg-field-shine: 0.32;
+}
+
+.app-glisse-segmented--news .app-glisse-segmented.app-glisse-segmented--scroll.lg-segmented {
+  --lg-tab-width: 178px;
+  --lg-tab-height: 40px;
+  --lg-control-size: 40px;
+}
+
+@media (max-width: 639px) {
+  .app-glisse-segmented--news .app-glisse-segmented.app-glisse-segmented--scroll.lg-segmented {
+    --lg-tab-width: 168px;
+  }
+}
+
+.app-glisse-segmented--news .lg-tab,
+.app-glisse-segmented--news .lg-tab-copy {
+  font-size: 12.5px;
+  padding-inline: 10px;
+}
+
+.app-glisse-segmented--pages .app-glisse-segmented.lg-segmented {
+  --lg-tab-width: 44px;
+  --lg-tab-height: 36px;
+  --lg-control-size: 36px;
+  --lg-thumb-inset: 3px;
+  --lg-lens-grow-x: 12px;
+  --lg-lens-grow-y: 10px;
+  --lg-drop: transparent;
+  --lg-lens-drop: transparent;
+}
+
+.app-glisse-segmented--pages .app-glisse-segmented > .lg-tab-bar-glass,
+.app-glisse-segmented--pages .app-glisse-segmented .lg-segmented-thumb,
+.app-glisse-segmented--pages .app-glisse-segmented .lg-tab-lens.lg-glass {
+  box-shadow: none !important;
+}
+
+.app-glisse-segmented--pages .lg-tab,
+.app-glisse-segmented--pages .lg-tab-copy {
+  font-size: 13px;
+  font-weight: 800;
+  padding-inline: 4px;
+}
+
+.app-lg-page-btn.lg-button,
+.app-lg-page-btn.lg-button.app-lg-news-pill {
+  box-shadow: none !important;
+  --lg-drop: transparent;
+}
+
+.app-lg-page-btn.lg-button.app-lg-page-btn--active[data-variant="filled"] {
+  --lg-tint: color-mix(in srgb, var(--color-accent) 88%, transparent);
+  --lg-button-fill: color-mix(in srgb, var(--color-accent) 88%, transparent);
+  color: var(--accent-contrast, #ffffff);
+  box-shadow: none !important;
+}
+
+.app-lg-share-btn.lg-button > svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+.app-lg-news-sync-btn.lg-button > svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 639px) {
+  .app-lg-news-sync-btn.lg-button:not(.has-feedback) {
+    width: var(--lg-control-size, 40px) !important;
+    min-width: var(--lg-control-size, 40px) !important;
+    height: var(--lg-control-size, 40px) !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    justify-content: center;
+  }
+}
+
+.app-glisse-segmented--tools .app-glisse-segmented.app-glisse-segmented--scroll.lg-segmented {
+  --lg-tab-width: 138px;
+  --lg-tab-height: 38px;
+  --lg-control-size: 38px;
+  --lg-thumb-inset: 3px;
+}
+
+@media (max-width: 639px) {
+  .app-glisse-segmented--tools .app-glisse-segmented.app-glisse-segmented--scroll.lg-segmented {
+    --lg-tab-width: 98px;
+  }
+}
+
+.app-glisse-segmented--tools .lg-tab,
+.app-glisse-segmented--tools .lg-tab-copy {
+  font-size: 12px;
+  font-weight: 700;
+  padding-inline: 8px;
+}
+
+.app-glisse-segmented--font .app-glisse-segmented.lg-segmented {
+  --lg-tab-width: 40px;
+  --lg-tab-height: 28px;
+  --lg-control-size: 28px;
+  --lg-thumb-inset: 2px;
+}
+
+.app-glisse-segmented--font .lg-tab,
+.app-glisse-segmented--font .lg-tab-copy {
+  font-size: 11px;
+  font-weight: 900;
+  padding-inline: 4px;
 }
 
 

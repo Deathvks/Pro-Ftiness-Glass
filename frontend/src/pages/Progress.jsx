@@ -412,7 +412,7 @@ const Progress = ({ darkMode, setView, scrollRef }) => {
             </div>
 
             {!isMobile && <div className="hidden md:flex md:items-center md:justify-between gap-6 mb-8">
-                <h1 className="hidden md:block text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary tracking-tight shrink-0">
+                <h1 className="hidden md:block text-3xl md:text-4xl !leading-[1.4] pb-1.5 -mb-1.5 font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-text-secondary tracking-tight shrink-0">
                     Tu Progreso
                 </h1>
 

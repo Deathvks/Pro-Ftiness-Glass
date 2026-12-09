@@ -53,7 +53,9 @@ const WelcomeModal = ({ onClose }) => {
   const effectiveVersion = APP_VERSION;
   const appVersion = `v${effectiveVersion}`;
   const releaseVersion = welcomeRemoteData?.version || APP_VERSION;
-  const { title: welcomeTitle, subtitle: welcomeSubtitle, features } = welcomeRemoteData?.welcome || RELEASE_WELCOME;
+  const welcomeData = welcomeRemoteData?.welcome || RELEASE_WELCOME;
+  const { title: welcomeTitle, subtitle: welcomeSubtitle, features } = welcomeData;
+  const showcaseGif = welcomeData?.showcaseGif || RELEASE_WELCOME?.showcaseGif || '/welcome-liquid-glass.gif';
 
   React.useEffect(() => {
     try {
@@ -262,8 +264,27 @@ const WelcomeModal = ({ onClose }) => {
           background: linear-gradient(to right, transparent, var(--glass-border), transparent);
           margin: 4px 0;
         }
+        .wm-showcase {
+          position: relative;
+          border-radius: 22px;
+          padding: 12px;
+          margin-bottom: 14px;
+          background: linear-gradient(135deg, rgba(14, 165, 233, 0.14) 0%, rgba(15, 23, 42, 0.24) 55%, rgba(56, 189, 248, 0.12) 100%);
+          border: 1px solid rgba(125, 211, 252, 0.28);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 28px -10px rgba(14, 165, 233, 0.35);
+          overflow: hidden;
+          animation: wm-card-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+        }
+        .wm-showcase-frame {
+          position: relative;
+          border-radius: 15px;
+          overflow: hidden;
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+          background: #082f49;
+        }
         @media (orientation: landscape) and (max-height: 620px) {
-          .wm-card { max-width: 560px !important; border-radius: 20px !important; }
+          .wm-card { max-width: 580px !important; border-radius: 20px !important; }
           .wm-scroll-body { padding: 12px 18px !important; }
           .wm-header { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; column-gap: 16px; margin-bottom: 12px !important; }
           .wm-header > div:first-child { margin: 0 !important; }
@@ -271,6 +292,7 @@ const WelcomeModal = ({ onClose }) => {
           .wm-header-copy h1 { font-size: 20px !important; margin-bottom: 4px !important; }
           .wm-header-copy p { max-width: none !important; font-size: 12px !important; line-height: 1.4 !important; }
           .wm-divider { margin-bottom: 10px !important; }
+          .wm-showcase { padding: 8px !important; margin-bottom: 10px !important; border-radius: 16px !important; }
           .wm-feature-list { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; margin-bottom: 12px !important; }
           .wm-feature-card { gap: 10px !important; padding: 10px 12px !important; border-radius: 14px !important; }
           .wm-icon-wrap { width: 30px !important; height: 30px !important; border-radius: 9px !important; }
@@ -299,7 +321,7 @@ const WelcomeModal = ({ onClose }) => {
             style={{
               position: 'relative',
               width: '100%',
-              maxWidth: '380px',
+              maxWidth: '412px',
               background: 'var(--bg-primary)',
               borderRadius: '32px',
               boxShadow: '0 24px 64px -12px rgba(0,0,0,0.4)',
@@ -414,7 +436,58 @@ const WelcomeModal = ({ onClose }) => {
               </div>
 
               {/*  Divider  */}
-              <div className="wm-divider" style={{ marginBottom: '20px' }} />
+              <div className="wm-divider" style={{ marginBottom: '16px' }} />
+
+              {/*  Apple Liquid Glass Live Showcase  */}
+              {showcaseGif && (
+                <div className="wm-showcase">
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '8px' }}>
+                    <span style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      fontSize: '10px',
+                      fontWeight: 900,
+                      letterSpacing: '0.12em',
+                      textTransform: 'uppercase',
+                      color: '#38bdf8'
+                    }}>
+                      <Sparkles size={12} />
+                      Apple Liquid Glass · 120 FPS
+                    </span>
+                    <span style={{
+                      fontSize: '10px',
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: '9999px',
+                      background: 'rgba(56, 189, 248, 0.16)',
+                      color: 'var(--text-primary)',
+                      border: '1px solid rgba(56, 189, 248, 0.28)'
+                    }}>
+                      Gota real
+                    </span>
+                  </div>
+                  <div className="wm-showcase-frame">
+                    <img
+                      src={showcaseGif}
+                      alt="Vista real del nuevo navbar flotante con la gota Liquid Glass"
+                      loading="eager"
+                      decoding="async"
+                      style={{ width: '100%', height: 'auto', display: 'block' }}
+                    />
+                  </div>
+                  <p style={{
+                    fontSize: '11.5px',
+                    color: 'var(--text-secondary)',
+                    margin: '8px 0 0',
+                    lineHeight: 1.45,
+                    textAlign: 'center',
+                    fontWeight: 500
+                  }}>
+                    Nueva barra solo con iconos, cristal translúcido legible y lente óptica real al deslizar.
+                  </p>
+                </div>
+              )}
 
               {/*  Feature Cards  */}
               <div className="wm-feature-list" style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '24px' }}>
