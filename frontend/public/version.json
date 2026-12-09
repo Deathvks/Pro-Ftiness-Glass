@@ -1,8 +1,8 @@
 {
-  "version": "7.20.4",
-  "releaseNotes": "Actualización v7.20.4: Mayor nitidez al leer detrás del navbar Liquid Glass, bisel de cristal en Safari iOS y saltos de gota más fluidos entre iconos.",
+  "version": "7.20.5",
+  "releaseNotes": "Actualización v7.20.5: Eliminado el aro azul interior en Safari iOS con cristal limpio real, y saltos de gota a 120 fps nativos en GPU (WAAPI) con efecto cristal.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.20.4)",
+    "title": "Novedades Pro Fitness Glass (v7.20.5)",
     "subtitle": "Rediseño Liquid Glass ultrarrápido a 120 fps con gota óptica real y controles deslizantes en toda la app.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [

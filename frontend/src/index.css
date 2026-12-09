@@ -2159,60 +2159,67 @@ html.dark .dark\:ring-white\/10 {
   --lg-glass-dispersion: 1.65;
 }
 
-/* Safari / iOS WebKit: no soporta backdrop-filter: url(#svg), así que combinamos centro ultranítido + bisel óptico perimetral GPU */
+/* Safari / iOS WebKit: cristal translúcido real de Apple sin aro interior artificial + gota de cristal 120 FPS en saltos WAAPI */
 @supports (-webkit-touch-callout: none) or ((hanging-punctuation: first) and (font: -apple-system-body)) {
-  .app-glisse-tabbar {
-    --lg-field-saturate: 2.25;
-  }
-
   .app-glisse-tabbar > .lg-tab-bar-glass {
-    --lg-blur: 1.5px;
-  }
-
-  .app-glisse-tabbar::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 8px;
-    pointer-events: none;
-    z-index: 0;
-    -webkit-backdrop-filter: blur(8px) saturate(2.5) brightness(1.16) contrast(1.06);
-    backdrop-filter: blur(8px) saturate(2.5) brightness(1.16) contrast(1.06);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask-composite: exclude;
+    -webkit-backdrop-filter: blur(10px) saturate(185%) brightness(1.05);
+    backdrop-filter: blur(10px) saturate(185%) brightness(1.05);
   }
 
   html.light-theme .app-glisse-tabbar > .lg-tab-bar-glass,
   html.desert-theme:not(.dark) .app-glisse-tabbar > .lg-tab-bar-glass,
   html.ocean-theme:not(.dark) .app-glisse-tabbar > .lg-tab-bar-glass {
-    --lg-field-glass: rgba(255, 255, 255, 0.22);
-    --lg-field-gain: 1.05;
+    background-color: rgba(255, 255, 255, 0.46);
     background-image:
       var(--lg-rim, none),
       linear-gradient(
         180deg,
         rgba(255, 255, 255, 0.36) 0%,
-        rgba(255, 255, 255, 0.03) 36%,
-        rgba(255, 255, 255, 0.00) 70%,
-        rgba(255, 255, 255, 0.20) 100%
+        rgba(255, 255, 255, 0.05) 50%,
+        rgba(255, 255, 255, 0.16) 100%
       );
   }
 
   html.dark .app-glisse-tabbar > .lg-tab-bar-glass {
-    --lg-field-glass: rgba(18, 22, 34, 0.20);
-    --lg-field-gain: 1.14;
+    background-color: rgba(24, 28, 40, 0.48);
     background-image:
       var(--lg-rim, none),
       linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.16) 0%,
-        rgba(255, 255, 255, 0.02) 36%,
-        rgba(255, 255, 255, 0.00) 70%,
-        rgba(255, 255, 255, 0.09) 100%
+        rgba(255, 255, 255, 0.15) 0%,
+        rgba(255, 255, 255, 0.02) 50%,
+        rgba(255, 255, 255, 0.08) 100%
       );
+  }
+
+  .app-glisse-tabbar[data-gliding] .lg-tab-lens.lg-glass {
+    -webkit-backdrop-filter: blur(2.5px) saturate(210%) brightness(1.14);
+    backdrop-filter: blur(2.5px) saturate(210%) brightness(1.14);
+    background-color: rgba(255, 255, 255, 0.24);
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(255, 255, 255, 0.08) 52%,
+      rgba(255, 255, 255, 0.22) 100%
+    );
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.72),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.28),
+      0 6px 16px rgba(15, 23, 42, 0.14);
+  }
+
+  html.dark .app-glisse-tabbar[data-gliding] .lg-tab-lens.lg-glass {
+    background-color: rgba(255, 255, 255, 0.14);
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0.04) 52%,
+      rgba(255, 255, 255, 0.14) 100%
+    );
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.36),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.12),
+      0 6px 18px rgba(0, 0, 0, 0.34);
   }
 }
 
