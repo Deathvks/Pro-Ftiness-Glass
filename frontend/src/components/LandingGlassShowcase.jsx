@@ -5,6 +5,11 @@ import { FaBell, FaBrain, FaCompass, FaDumbbell, FaHouse, FaPersonRunning, FaUse
 import GlassSegmentedTabs from './GlassSegmentedTabs';
 import UserAvatar from './UserAvatar';
 
+const isSafariWebKit = () =>
+  typeof navigator !== 'undefined' &&
+  /AppleWebKit\//.test(navigator.userAgent) &&
+  !/Chrom(?:e|ium)\//.test(navigator.userAgent);
+
 const SHOWCASE_BACKDROPS = {
   ocean: {
     id: 'ocean',
@@ -148,11 +153,17 @@ export default function LandingGlassShowcase() {
             src={theme.image}
             alt={`Fondo ${theme.label}`}
             loading="lazy"
+            data-glisse-backdrop={isSafariWebKit() ? '' : undefined}
             className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
           />
         )}
         {backdropKey === 'galaxy' ? (
-          <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+          <div
+            data-glisse-backdrop={isSafariWebKit() ? '' : undefined}
+            className="absolute inset-0 pointer-events-none overflow-hidden"
+            style={{ backgroundImage: theme.fallbackGradient }}
+            aria-hidden="true"
+          >
             <div className="showcase-galaxy-stars absolute inset-0 opacity-90" />
             <svg
               viewBox="0 0 800 460"

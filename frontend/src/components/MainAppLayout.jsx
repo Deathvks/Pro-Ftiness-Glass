@@ -36,6 +36,11 @@ import { getHomeViewForMode, readStoredAppMode, useAppMode } from '../utils/appM
 import { Button, TabBar } from 'glisse';
 import LiquidGlassBackButton from './LiquidGlassBackButton';
 
+const isSafariWebKit = () =>
+  typeof navigator !== 'undefined' &&
+  /AppleWebKit\//.test(navigator.userAgent) &&
+  !/Chrom(?:e|ium)\//.test(navigator.userAgent);
+
 import ConfirmationModal from './ConfirmationModal';
 import WelcomeModal from './WelcomeModal';
 const EmailVerificationModal = lazy(() => import('./EmailVerificationModal'));
@@ -1485,6 +1490,7 @@ export default function MainAppLayout({
 
         <header 
           ref={mobileHeaderRef}
+          data-glisse-refraction={isSafariWebKit() ? 'off' : undefined}
           className="md:hidden absolute top-0 left-0 w-full z-40 global-header-element bg-transparent"
           style={{
             paddingTop: 'var(--safe-top, env(safe-area-inset-top, 0px))',
@@ -1657,7 +1663,10 @@ export default function MainAppLayout({
             </div>
           )}
 
-          <div className="w-full relative">
+          <div
+            data-glisse-backdrop={isSafariWebKit() ? 'page' : undefined}
+            className="w-full min-h-full relative"
+          >
             <ViewErrorBoundary view={view} navigate={navigate} userProfile={userProfile} homeView={modeHomeView} onGoHome={() => handleNavClick(modeHomeView)}>
             <Suspense fallback={<LoadingFallback onGoHome={() => handleNavClick(modeHomeView)} />}>
               <React.Fragment key={`${view}-${viewResetKey}`}>
