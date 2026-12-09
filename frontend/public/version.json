@@ -1,8 +1,8 @@
 {
-  "version": "7.20.0",
-  "releaseNotes": "Actualización v7.20.0: Nuevo Liquid Glass a 120 fps con transparencia legible, navbar solo con iconos, controles Glisse en Noticias y herramientas públicas.",
+  "version": "7.20.1",
+  "releaseNotes": "Actualización v7.20.1: Corregido el botón App en móvil en Noticias, badge Gota real en una línea y presentación Liquid Glass más pausada.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.20.0)",
+    "title": "Novedades Pro Fitness Glass (v7.20.1)",
     "subtitle": "Rediseño Liquid Glass ultrarrápido a 120 fps con gota óptica real y controles deslizantes en toda la app.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [

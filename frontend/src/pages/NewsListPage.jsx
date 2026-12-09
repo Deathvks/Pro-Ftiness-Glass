@@ -43,6 +43,14 @@ import TrainerAdvisoryCard from '../components/News/TrainerAdvisoryCard';
 import PublicPageFooter from '../components/PublicPageFooter';
 import PublicToolsNavBar from '../components/PublicToolsNavBar';
 import * as newsService from '../services/newsService';
+
+const BACK_TO_APP_ICON = <FaChevronLeft className="text-accent text-[11px] shrink-0" />;
+const BACK_TO_APP_LABEL = (
+  <>
+    <span className="sm:hidden">App</span>
+    <span className="hidden sm:inline">Volver a la App</span>
+  </>
+);
 import NewsCoverImage from '../components/News/NewsCoverImage';
 import { trackCatalogVisit } from '../utils/newsTracker';
 import { buildNewsCollectionSchema } from '../utils/newsSchema.js';
@@ -460,11 +468,10 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                   variant="glass"
                   size="sm"
                   onClick={handleGoHome}
-                  icon={<FaChevronLeft className="text-accent text-[11px] shrink-0" />}
-                  className={`app-lg-news-pill app-lg-news-sync-btn ${syncFeedback ? 'has-feedback' : ''} font-bold shrink-0`}
+                  icon={BACK_TO_APP_ICON}
+                  className="app-lg-news-pill !px-3 sm:!px-3.5 font-bold shrink-0 whitespace-nowrap"
                 >
-                  <span className="sm:hidden">App</span>
-                  <span className="hidden sm:inline">Volver a la App</span>
+                  {BACK_TO_APP_LABEL}
                 </Button>
               ) : !isNative && isMobile ? (
                 <a
@@ -978,7 +985,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                   disabled={currentPage <= 1}
                   onClick={() => handlePageChange(currentPage - 1)}
                   icon={<FaChevronLeft className="text-xs" />}
-                  className={`app-lg-news-pill app-lg-news-sync-btn ${syncFeedback ? 'has-feedback' : ''} font-bold shrink-0`}
+                  className="app-lg-news-pill max-sm:!w-10 max-sm:!min-w-10 max-sm:!h-10 max-sm:!p-0 max-sm:!gap-0 max-sm:justify-center font-bold shrink-0"
                   aria-label="Página anterior"
                 >
                   <span className="hidden sm:inline">Anterior</span>

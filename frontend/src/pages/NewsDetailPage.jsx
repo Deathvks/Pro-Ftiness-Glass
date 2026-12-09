@@ -42,6 +42,14 @@ import { trackArticleVisit } from '../utils/newsTracker';
 import { useToast } from '../hooks/useToast';
 import useAppStore from '../store/useAppStore';
 
+const BACK_TO_APP_ICON = <FaChevronLeft className="text-accent text-[11px] shrink-0" />;
+const BACK_TO_APP_LABEL = (
+  <>
+    <span className="sm:hidden">App</span>
+    <span className="hidden sm:inline">Volver a la App</span>
+  </>
+);
+
 const isOfficialAuthor = (name = '') => {
   if (!name) return true;
   const n = name.toLowerCase();
@@ -427,11 +435,10 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
                 variant="glass"
                 size="sm"
                 onClick={() => (onBack ? onBack() : customNavigate ? customNavigate('hub') : navigate('/dashboard'))}
-                icon={<FaChevronLeft className="text-accent text-[11px] shrink-0" />}
-                className="app-lg-news-pill font-bold shrink-0 whitespace-nowrap"
+                icon={BACK_TO_APP_ICON}
+                className="app-lg-news-pill !px-3 sm:!px-3.5 font-bold shrink-0 whitespace-nowrap"
               >
-                <span className="sm:hidden">App</span>
-                <span className="hidden sm:inline">Volver a la App</span>
+                {BACK_TO_APP_LABEL}
               </Button>
             ) : !isNative && isMobile ? (
               <a

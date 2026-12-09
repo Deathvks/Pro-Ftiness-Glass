@@ -441,28 +441,32 @@ const WelcomeModal = ({ onClose }) => {
               {/*  Apple Liquid Glass Live Showcase  */}
               {showcaseGif && (
                 <div className="wm-showcase">
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '8px', flexWrap: 'nowrap' }}>
                     <span style={{
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: '6px',
-                      fontSize: '10px',
+                      gap: '5px',
+                      fontSize: '9.5px',
                       fontWeight: 900,
-                      letterSpacing: '0.12em',
+                      letterSpacing: '0.09em',
                       textTransform: 'uppercase',
-                      color: '#38bdf8'
+                      color: '#38bdf8',
+                      whiteSpace: 'nowrap',
+                      minWidth: 0
                     }}>
-                      <Sparkles size={12} />
-                      Apple Liquid Glass · 120 FPS
+                      <Sparkles size={12} style={{ flexShrink: 0 }} />
+                      <span>Liquid Glass · 120 FPS</span>
                     </span>
                     <span style={{
                       fontSize: '10px',
                       fontWeight: 700,
-                      padding: '2px 8px',
+                      padding: '2px 9px',
                       borderRadius: '9999px',
                       background: 'rgba(56, 189, 248, 0.16)',
                       color: 'var(--text-primary)',
-                      border: '1px solid rgba(56, 189, 248, 0.28)'
+                      border: '1px solid rgba(56, 189, 248, 0.28)',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0
                     }}>
                       Gota real
                     </span>
