@@ -2828,6 +2828,7 @@ html.ocean-theme .app-glisse-segmented > .lg-tab-bar-glass {
   --lg-foreground: #ffffff;
   --lg-muted: rgba(255, 255, 255, 0.85);
   --lg-segment-label: #ffffff;
+  --lg-tab-selected: color-mix(in srgb, var(--color-accent) 70%, #ffffff);
   --lg-tab-vivid: #ffffff 40%;
   --lg-field-glass: rgba(255, 255, 255, 0.14);
   --lg-field-glass-active: rgba(255, 255, 255, 0.26);
