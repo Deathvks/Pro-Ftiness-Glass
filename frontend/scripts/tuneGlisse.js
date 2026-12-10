@@ -375,13 +375,13 @@ applyVariants(
   `function measure(made, frame, pen) {\n\tif (made.measured === frame) return;\n\tmade.measured = frame;\n\tif (made.stale && !(made.pageBackdrop && made.pieces.length && document.querySelector("[data-lifted], [data-gliding]"))) survey(made, pen);\n\tconst from = made.from = made.source.getBoundingClientRect();\n\tif (made.pageBackdrop) {`
 );
 
-// 9. Safari objectBoundingBox tight-crop in place$1(): crops SVG displacement filter from full wide bar (up to 1200px in News/Community) down to ONLY the active droplet (~128px) for ~8-10x faster Safari dragging
-applyVariants(
-  [
-    `\t\tgraph.filter.setAttribute("x", String(fX));\n\t\tgraph.filter.setAttribute("y", String(fY));\n\t\tgraph.filter.setAttribute("width", String(fW));\n\t\tgraph.filter.setAttribute("height", String(fH));\n\t}\n\tplaced.forEach((lens, k) => {`,
-  ],
-  `\t\tgraph.filter.setAttribute("x", String(fX));\n\t\tgraph.filter.setAttribute("y", String(fY));\n\t\tgraph.filter.setAttribute("width", String(fW));\n\t\tgraph.filter.setAttribute("height", String(fH));\n\t} else if (graph.standIn && placed.length === 1 && across > 0 && down > 0) {\n\t\tconst p = placed[0];\n\t\tconst fX = Math.max(0, Math.min(1 - 1 / across, (p.x - 4) / across));\n\t\tconst fY = Math.max(0, Math.min(1 - 1 / down, (p.y - 4) / down));\n\t\tconst fW = Math.max(1 / across, Math.min(1 - fX, (p.width + 8) / across));\n\t\tconst fH = Math.max(1 / down, Math.min(1 - fY, (p.height + 8) / down));\n\t\tgraph.filter.setAttribute("x", String(fX));\n\t\tgraph.filter.setAttribute("y", String(fY));\n\t\tgraph.filter.setAttribute("width", String(fW));\n\t\tgraph.filter.setAttribute("height", String(fH));\n\t}\n\tplaced.forEach((lens, k) => {`
-);
+// 9. Ensure Safari objectBoundingBox <filter> keeps full 0..1 bounds in place$1()
+// (cropping <filter x/y/w/h> under objectBoundingBox breaks WebKit feDisplacementMap refraction!)
+const brokenBoxCrop = `\t} else if (graph.standIn && placed.length === 1 && across > 0 && down > 0) {\n\t\tconst p = placed[0];\n\t\tconst fX = Math.max(0, Math.min(1 - 1 / across, (p.x - 4) / across));\n\t\tconst fY = Math.max(0, Math.min(1 - 1 / down, (p.y - 4) / down));\n\t\tconst fW = Math.max(1 / across, Math.min(1 - fX, (p.width + 8) / across));\n\t\tconst fH = Math.max(1 / down, Math.min(1 - fY, (p.height + 8) / down));\n\t\tgraph.filter.setAttribute("x", String(fX));\n\t\tgraph.filter.setAttribute("y", String(fY));\n\t\tgraph.filter.setAttribute("width", String(fW));\n\t\tgraph.filter.setAttribute("height", String(fH));\n\t}`;
+if (source.includes(brokenBoxCrop)) {
+  source = source.replace(brokenBoxCrop, `\t}`);
+  changed = true;
+}
 
 const requiredSymbols = [
   'const TAP = [',
@@ -405,11 +405,14 @@ const requiredSymbols = [
   'dispersionProperty: "--lg-segment-dispersion"',
   '.lg-drawn, .lg-segmented, .lg-tab-bar, .lg-switch, .lg-slider, .lg-button',
   'document.querySelector("[data-lifted], [data-gliding]")',
-  'else if (graph.standIn && placed.length === 1 && across > 0 && down > 0)',
 ];
 const missing = requiredSymbols.filter((sym) => !source.includes(sym));
 if (missing.length > 0) {
   console.error('[tuneGlisse] ERROR: missing expected patched symbols:', missing);
+  process.exit(1);
+}
+if (source.includes('else if (graph.standIn && placed.length === 1')) {
+  console.error('[tuneGlisse] ERROR: broken Safari objectBoundingBox filter crop still present in place$1()!');
   process.exit(1);
 }
 

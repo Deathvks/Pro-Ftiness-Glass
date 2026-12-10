@@ -27,6 +27,24 @@ export default function GlassSegmentedTabs({
     rect: null,
   });
 
+  // Medir ancho disponible en barras fullWidth sin usar container-type: inline-size
+  // (que en Safari WebKit introduce contención de layout y puede cortar backdrop-filter / SVG)
+  useEffect(() => {
+    if (!fullWidth || !scrollContainerRef.current) return undefined;
+    const el = scrollContainerRef.current;
+    const syncWidth = () => {
+      const w = Math.round(el.clientWidth);
+      if (w > 0) el.style.setProperty('--lg-seg-w', `${w}px`);
+    };
+    syncWidth();
+    const ro = new ResizeObserver(syncWidth);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      el.style.removeProperty('--lg-seg-w');
+    };
+  }, [fullWidth]);
+
   // Centrar automáticamente la pestaña activa cuando el deslizable supera el ancho de pantalla
   // (diferido 260ms para no competir con el vuelo GPU de la gota en Safari)
   useEffect(() => {
@@ -188,11 +206,10 @@ export default function GlassSegmentedTabs({
       id={id}
       ref={scrollContainerRef}
       onPointerDownCapture={handlePointerDownCapture}
-      style={fullWidth ? { containerType: 'inline-size' } : undefined}
       className={`${
         scrollable
-          ? 'no-swipe w-full overflow-x-auto no-scrollbar py-3 -my-2 px-2 flex'
-          : 'no-swipe w-full flex justify-center py-2 -my-1'
+          ? 'no-swipe w-full overflow-x-auto no-scrollbar py-3.5 -my-2.5 px-2 flex'
+          : 'no-swipe w-full flex justify-center py-2.5 -my-1.5'
       } ${className}`.trim()}
     >
       <TabBar

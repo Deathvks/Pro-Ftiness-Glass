@@ -2177,65 +2177,74 @@ html.dark .dark\:ring-white\/10 {
   }
 
   :is(.app-glisse-tabbar, .app-glisse-segmented) > .lg-tab-bar-glass:not([data-drawn]) {
-    -webkit-backdrop-filter: blur(10px) saturate(185%) brightness(1.05);
-    backdrop-filter: blur(10px) saturate(185%) brightness(1.05);
+    -webkit-backdrop-filter: blur(5px) saturate(195%) brightness(1.06);
+    backdrop-filter: blur(5px) saturate(195%) brightness(1.06);
   }
 
   html.light-theme :is(.app-glisse-tabbar, .app-glisse-segmented) > .lg-tab-bar-glass:not([data-drawn]),
   html.desert-theme:not(.dark) :is(.app-glisse-tabbar, .app-glisse-segmented) > .lg-tab-bar-glass:not([data-drawn]),
   html.ocean-theme:not(.dark) :is(.app-glisse-tabbar, .app-glisse-segmented) > .lg-tab-bar-glass:not([data-drawn]) {
-    background-color: rgba(255, 255, 255, 0.46);
+    background-color: rgba(255, 255, 255, 0.42);
     background-image:
       var(--lg-rim, none),
       linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.36) 0%,
-        rgba(255, 255, 255, 0.05) 50%,
-        rgba(255, 255, 255, 0.16) 100%
+        rgba(255, 255, 255, 0.42) 0%,
+        rgba(255, 255, 255, 0.06) 50%,
+        rgba(255, 255, 255, 0.20) 100%
       );
   }
 
+  html.ocean-theme:not(.dark) .app-glisse-segmented > .lg-tab-bar-glass:not([data-drawn]) {
+    background-color: rgba(255, 255, 255, 0.48);
+  }
+
   html.dark :is(.app-glisse-tabbar, .app-glisse-segmented) > .lg-tab-bar-glass:not([data-drawn]) {
-    background-color: rgba(24, 28, 40, 0.48);
+    background-color: rgba(18, 24, 38, 0.38);
     background-image:
       var(--lg-rim, none),
       linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.15) 0%,
+        rgba(255, 255, 255, 0.16) 0%,
         rgba(255, 255, 255, 0.02) 50%,
-        rgba(255, 255, 255, 0.08) 100%
+        rgba(255, 255, 255, 0.09) 100%
       );
+  }
+
+  /* En Safari WAAPI, ocultar .lg-tab-row durante [data-gliding] evita que WebKit arrastre el texto de la opción anterior dentro de la gota */
+  :is(.app-glisse-tabbar, .app-glisse-segmented)[data-gliding] .lg-tab-row {
+    visibility: hidden;
   }
 
   .app-glisse-tabbar[data-gliding] .lg-tab-lens.lg-glass,
   .app-glisse-segmented[data-gliding] .lg-tab-lens.lg-glass {
-    -webkit-backdrop-filter: blur(2.5px) saturate(210%) brightness(1.14);
-    backdrop-filter: blur(2.5px) saturate(210%) brightness(1.14);
-    background-color: rgba(255, 255, 255, 0.24);
+    -webkit-backdrop-filter: blur(0.8px) saturate(220%) brightness(1.14);
+    backdrop-filter: blur(0.8px) saturate(220%) brightness(1.14);
+    background-color: rgba(255, 255, 255, 0.14);
     background-image: linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.42) 0%,
-      rgba(255, 255, 255, 0.08) 52%,
-      rgba(255, 255, 255, 0.22) 100%
+      rgba(255, 255, 255, 0.44) 0%,
+      rgba(255, 255, 255, 0.05) 50%,
+      rgba(255, 255, 255, 0.20) 100%
     );
     box-shadow:
-      inset 0 1px 0.5px rgba(255, 255, 255, 0.72),
-      inset 0 -1px 1px rgba(255, 255, 255, 0.28),
+      inset 0 1px 0.75px rgba(255, 255, 255, 0.80),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.30),
       0 6px 16px rgba(15, 23, 42, 0.14);
   }
 
   html.dark .app-glisse-tabbar[data-gliding] .lg-tab-lens.lg-glass,
   html.dark .app-glisse-segmented[data-gliding] .lg-tab-lens.lg-glass {
-    background-color: rgba(255, 255, 255, 0.14);
+    background-color: rgba(255, 255, 255, 0.10);
     background-image: linear-gradient(
       180deg,
       rgba(255, 255, 255, 0.28) 0%,
-      rgba(255, 255, 255, 0.04) 52%,
+      rgba(255, 255, 255, 0.03) 50%,
       rgba(255, 255, 255, 0.14) 100%
     );
     box-shadow:
-      inset 0 1px 0.5px rgba(255, 255, 255, 0.36),
-      inset 0 -1px 1px rgba(255, 255, 255, 0.12),
+      inset 0 1px 0.75px rgba(255, 255, 255, 0.40),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.14),
       0 6px 18px rgba(0, 0, 0, 0.34);
   }
 }
@@ -2304,10 +2313,15 @@ html.dark .app-glisse-tabbar > .lg-tab-bar-glass.lg-glass[data-rim] {
 
 /* Tema Océano: reducir saturación/dispersión óptica en el bisel del navbar para eliminar el aro azul neón interior sobre ocean.jpg */
 html.ocean-theme:not(.dark) .app-glisse-tabbar {
-  --lg-field-glass: rgba(255, 255, 255, 0.34);
+  --lg-field-glass: rgba(255, 255, 255, 0.36);
   --lg-field-saturate: 1.24;
   --lg-field-gain: 1.02;
   --lg-field-shine: 0.50;
+  --lg-tab-selected: #0369a1;
+}
+
+html.desert-theme:not(.dark) .app-glisse-tabbar {
+  --lg-tab-selected: #8b4513;
 }
 
 html.dark.ocean-theme .app-glisse-tabbar {
@@ -2628,7 +2642,7 @@ html.dark .app-lg-back-btn.lg-button,
 
 .app-glisse-segmented.app-glisse-segmented--full:is(.lg-tab-bar, .lg-segmented) {
   width: auto;
-  --lg-tab-width: min(176px, calc((100cqi - 10px) / var(--lg-tabs, 3)));
+  --lg-tab-width: min(176px, calc((var(--lg-seg-w, 320px) - 10px) / var(--lg-tabs, 3)));
 }
 
 .app-glisse-segmented.app-glisse-segmented--scroll:is(.lg-tab-bar, .lg-segmented) {
@@ -2671,15 +2685,14 @@ html.dark .app-lg-back-btn.lg-button,
   line-height: 1;
 }
 
-html.light-theme .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented),
-html.desert-theme:not(.dark) .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented),
-html.ocean-theme:not(.dark) .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
-  --lg-field-glass: rgba(255, 255, 255, 0.34);
-  --lg-field-saturate: 1.9;
-  --lg-field-gain: 1.03;
-  --lg-lens: rgba(255, 255, 255, 0.36);
+html.light-theme .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
+  --lg-field-glass: rgba(255, 255, 255, 0.46);
+  --lg-field-saturate: 1.85;
+  --lg-field-gain: 1.02;
+  --lg-lens: rgba(255, 255, 255, 0.34);
   --lg-lens-drop: rgba(15, 23, 42, 0.14);
-  --lg-tab-selection: rgba(15, 23, 42, 0.08);
+  --lg-tab-selection: rgba(15, 23, 42, 0.09);
+  --lg-tab-selected: color-mix(in srgb, var(--text-accent, var(--color-accent)) 84%, #0f172a);
   --lg-tab-well: transparent;
   --lg-field-outline: rgba(15, 23, 42, 0.11);
   --lg-field-shade: rgba(15, 23, 42, 0.05);
@@ -2687,6 +2700,58 @@ html.ocean-theme:not(.dark) .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented)
   --lg-edge: rgba(15, 23, 42, 0.11);
   --lg-drop: rgba(15, 23, 42, 0.10);
   --lg-field-shine: 0.64;
+}
+
+html.light-theme .app-glisse-segmented .lg-tab {
+  color: #0f172a;
+}
+
+/* Tema Océano Claro: alto contraste legible sobre el fondo marino (azul marino profundo + cristal limpio) */
+html.ocean-theme:not(.dark) .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
+  --lg-field-glass: rgba(255, 255, 255, 0.48);
+  --lg-field-saturate: 1.24;
+  --lg-field-gain: 1.02;
+  --lg-lens: rgba(255, 255, 255, 0.36);
+  --lg-lens-drop: rgba(8, 47, 73, 0.14);
+  --lg-tab-selection: rgba(7, 89, 133, 0.15);
+  --lg-tab-selected: #075985;
+  --lg-foreground: #082f49;
+  --lg-muted: #0c4a6e;
+  --lg-tab-well: transparent;
+  --lg-field-outline: rgba(8, 47, 73, 0.13);
+  --lg-field-shade: rgba(8, 47, 73, 0.05);
+  --lg-field-inner: rgba(255, 255, 255, 0.32);
+  --lg-edge: rgba(8, 47, 73, 0.12);
+  --lg-drop: rgba(8, 47, 73, 0.10);
+  --lg-field-shine: 0.56;
+}
+
+html.ocean-theme:not(.dark) .app-glisse-segmented .lg-tab {
+  color: #082f49;
+}
+
+/* Tema Desierto Claro: texto activo en terracota/siena profundo en vez de beige pálido */
+html.desert-theme:not(.dark) .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
+  --lg-field-glass: rgba(255, 252, 248, 0.48);
+  --lg-field-saturate: 1.55;
+  --lg-field-gain: 1.02;
+  --lg-lens: rgba(255, 255, 255, 0.36);
+  --lg-lens-drop: rgba(92, 64, 51, 0.14);
+  --lg-tab-selection: rgba(124, 45, 18, 0.14);
+  --lg-tab-selected: #7c2d12;
+  --lg-foreground: #4a3226;
+  --lg-muted: #6b442a;
+  --lg-tab-well: transparent;
+  --lg-field-outline: rgba(92, 64, 51, 0.13);
+  --lg-field-shade: rgba(92, 64, 51, 0.05);
+  --lg-field-inner: rgba(255, 255, 255, 0.32);
+  --lg-edge: rgba(92, 64, 51, 0.12);
+  --lg-drop: rgba(92, 64, 51, 0.10);
+  --lg-field-shine: 0.58;
+}
+
+html.desert-theme:not(.dark) .app-glisse-segmented .lg-tab {
+  color: #4a3226;
 }
 
 .app-glisse-segmented:not([data-lifted]) .lg-tab-tint {
@@ -2714,18 +2779,23 @@ html.ocean-theme:not(.dark) .app-glisse-segmented .lg-tab-lens::before {
 }
 
 html.dark .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
-  --lg-field-glass: rgba(18, 22, 34, 0.28);
+  --lg-field-glass: rgba(18, 22, 34, 0.36);
   --lg-field-saturate: 1.9;
   --lg-field-gain: 1.12;
   --lg-lens: rgba(255, 255, 255, 0.14);
   --lg-lens-drop: rgba(0, 0, 0, 0.28);
   --lg-tab-selection: rgba(255, 255, 255, 0.16);
+  --lg-tab-selected: color-mix(in srgb, var(--color-accent) 88%, #ffffff);
   --lg-tab-well: transparent;
   --lg-field-outline: rgba(255, 255, 255, 0.14);
   --lg-field-shade: transparent;
   --lg-field-inner: rgba(255, 255, 255, 0.08);
   --lg-edge: rgba(255, 255, 255, 0.18);
   --lg-field-shine: 0.40;
+}
+
+html.dark .app-glisse-segmented .lg-tab {
+  color: rgba(248, 250, 252, 0.90);
 }
 
 html.dark .app-glisse-segmented > .lg-tab-bar-glass.lg-glass[data-rim] {
