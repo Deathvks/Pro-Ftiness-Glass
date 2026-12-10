@@ -339,12 +339,48 @@ applyVariants(
   `\t\tconst startAt = performance.now();\n\t\ttapFlight = { targetX, samples, startAt, dur: durMs };\n\t\tmark();\n\t\tconst timing = { duration: durMs, easing: "linear", fill: "forwards" };\n\t\ttapAnims = [\n\t\t\tlens.animate(lensFrames, timing),\n\t\t\ttint.animate(lensFrames, timing),\n\t\t\trow.animate(rowFrames, timing)\n\t\t];\n\t\tif (thumb) tapAnims.push(thumb.animate(lensFrames, timing));\n\t\tif (rimEl) tapAnims.push(rimEl.animate(rimFrames, timing));`
 );
 
-// 8. 120fps Safari SegmentedControl (Comunidad, Rutinas, Noticias, etc.): skip heavy CPU SVG displacement filter on wide bars in WebKit while keeping Navbar TabBar unchanged
+// 8. Match SegmentedControl optical crystal lens (SEGMENT_LENS) to TabBar (LENS$2), keep real crystal in Safari, prevent page-backdrop survey stalls during SegmentedControl drags/taps, and fire React tab switch after WAAPI flight lands
 applyVariants(
   [
-    `\t\tmark();\n\t\tconst isFlat = flat(bar);\n\t\tconst pose = { tx: x, sx, sy };`,
+    `const SEGMENT_LENS = {\n\tstrength: .3,\n\tstrengthProperty: "--lg-segment-bend",\n\tdispersion: .1,\n\tdepth: 2.5,\n\tdome: 0,\n\tsplay: 1,\n\tlightLifts: true\n};`,
   ],
-  `\t\tmark();\n\t\tconst isFlat = flat(bar) || boxUnits() && !!thumb;\n\t\tconst pose = { tx: x, sx, sy };`
+  `const SEGMENT_LENS = {\n\tstrength: .32,\n\tstrengthProperty: "--lg-segment-bend",\n\tdispersion: 2.2,\n\tdispersionProperty: "--lg-segment-dispersion",\n\tdepth: 5.5,\n\tdome: .18,\n\tsplay: 1,\n\tink: false,\n\tblur: 0,\n\tlightLifts: true\n};`
+);
+
+applyVariants(
+  [
+    `\t\tmark();\n\t\tconst isFlat = flat(bar) || boxUnits() && !!thumb;\n\t\tconst pose = { tx: x, sx, sy };`,
+  ],
+  `\t\tmark();\n\t\tconst isFlat = flat(bar);\n\t\tconst pose = { tx: x, sx, sy };`
+);
+
+applyVariants(
+  [
+    `\t\t\t\tif (wasShown && (prevActive !== index || hops > .08)) {\n\t\t\t\t\tconst durMs = pulseTap(hops) || 0;\n\t\t\t\t\tclickDelayMs = durMs ? Math.max(185, durMs - 10) : 24;`,
+  ],
+  `\t\t\t\tif (wasShown && (prevActive !== index || hops > .08)) {\n\t\t\t\t\tconst durMs = pulseTap(hops) || 0;\n\t\t\t\t\tclickDelayMs = durMs ? (thumb ? durMs + 18 : Math.max(185, durMs - 10)) : 24;`
+);
+
+applyVariants(
+  [
+    `\tconst observer = new MutationObserver((records) => {\n\t\tif (!records.some((record) => !(record.target instanceof Element) || !record.target.closest(".lg-drawn"))) return;`,
+  ],
+  `\tconst observer = new MutationObserver((records) => {\n\t\tif (!records.some((record) => !(record.target instanceof Element) || !record.target.closest(".lg-drawn, .lg-segmented, .lg-tab-bar, .lg-switch, .lg-slider, .lg-button"))) return;`
+);
+
+applyVariants(
+  [
+    `function measure(made, frame, pen) {\n\tif (made.measured === frame) return;\n\tmade.measured = frame;\n\tif (made.stale) survey(made, pen);\n\tconst from = made.from = made.source.getBoundingClientRect();\n\tif (made.pageBackdrop) {`,
+  ],
+  `function measure(made, frame, pen) {\n\tif (made.measured === frame) return;\n\tmade.measured = frame;\n\tif (made.stale && !(made.pageBackdrop && made.pieces.length && document.querySelector("[data-lifted], [data-gliding]"))) survey(made, pen);\n\tconst from = made.from = made.source.getBoundingClientRect();\n\tif (made.pageBackdrop) {`
+);
+
+// 9. Safari objectBoundingBox tight-crop in place$1(): crops SVG displacement filter from full wide bar (up to 1200px in News/Community) down to ONLY the active droplet (~128px) for ~8-10x faster Safari dragging
+applyVariants(
+  [
+    `\t\tgraph.filter.setAttribute("x", String(fX));\n\t\tgraph.filter.setAttribute("y", String(fY));\n\t\tgraph.filter.setAttribute("width", String(fW));\n\t\tgraph.filter.setAttribute("height", String(fH));\n\t}\n\tplaced.forEach((lens, k) => {`,
+  ],
+  `\t\tgraph.filter.setAttribute("x", String(fX));\n\t\tgraph.filter.setAttribute("y", String(fY));\n\t\tgraph.filter.setAttribute("width", String(fW));\n\t\tgraph.filter.setAttribute("height", String(fH));\n\t} else if (graph.standIn && placed.length === 1 && across > 0 && down > 0) {\n\t\tconst p = placed[0];\n\t\tconst fX = Math.max(0, Math.min(1 - 1 / across, (p.x - 4) / across));\n\t\tconst fY = Math.max(0, Math.min(1 - 1 / down, (p.y - 4) / down));\n\t\tconst fW = Math.max(1 / across, Math.min(1 - fX, (p.width + 8) / across));\n\t\tconst fH = Math.max(1 / down, Math.min(1 - fY, (p.height + 8) / down));\n\t\tgraph.filter.setAttribute("x", String(fX));\n\t\tgraph.filter.setAttribute("y", String(fY));\n\t\tgraph.filter.setAttribute("width", String(fW));\n\t\tgraph.filter.setAttribute("height", String(fH));\n\t}\n\tplaced.forEach((lens, k) => {`
 );
 
 const requiredSymbols = [
@@ -366,7 +402,10 @@ const requiredSymbols = [
   'function capturePageBase(changed)',
   'if (made.pageBackdrop) return null;',
   '!!tapFlight || active < 0',
-  'const isFlat = flat(bar) || boxUnits() && !!thumb;',
+  'dispersionProperty: "--lg-segment-dispersion"',
+  '.lg-drawn, .lg-segmented, .lg-tab-bar, .lg-switch, .lg-slider, .lg-button',
+  'document.querySelector("[data-lifted], [data-gliding]")',
+  'else if (graph.standIn && placed.length === 1 && across > 0 && down > 0)',
 ];
 const missing = requiredSymbols.filter((sym) => !source.includes(sym));
 if (missing.length > 0) {

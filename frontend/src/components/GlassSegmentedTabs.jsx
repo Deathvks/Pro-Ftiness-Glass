@@ -1,8 +1,9 @@
 import React, { startTransition, useCallback, useEffect, useRef } from 'react';
-import { SegmentedControl } from 'glisse';
+import { TabBar } from 'glisse';
 
 /**
- * Selector deslizable Apple Liquid Glass basado en Glisse SegmentedControl.
+ * Selector deslizable Apple Liquid Glass basado en Glisse TabBar (mismo motor óptico
+ * de cristal real, refracción live y gota a 120 FPS que el navbar principal).
  * En barras anchas (`scrollable`), desplaza automáticamente el contenedor
  * al arrastrar la gota cerca de los bordes y al cambiar la pestaña activa.
  */
@@ -27,7 +28,7 @@ export default function GlassSegmentedTabs({
   });
 
   // Centrar automáticamente la pestaña activa cuando el deslizable supera el ancho de pantalla
-  // (diferido 240ms para no competir con el vuelo GPU de la gota en Safari)
+  // (diferido 260ms para no competir con el vuelo GPU de la gota en Safari)
   useEffect(() => {
     if (!scrollable || !scrollContainerRef.current) return undefined;
     const timer = setTimeout(() => {
@@ -43,7 +44,7 @@ export default function GlassSegmentedTabs({
       if (Math.abs(container.scrollLeft - clampedLeft) < 2) return;
 
       container.scrollTo({ left: clampedLeft, behavior: 'smooth' });
-    }, 240);
+    }, 260);
 
     return () => clearTimeout(timer);
   }, [value, scrollable, items.length]);
@@ -145,7 +146,7 @@ export default function GlassSegmentedTabs({
     [onChange]
   );
 
-  const segmentedItems = React.useMemo(
+  const tabItems = React.useMemo(
     () =>
       items.map((item) => {
         const IconComponent = item.icon;
@@ -158,7 +159,7 @@ export default function GlassSegmentedTabs({
           label: (
             <span className="inline-flex items-center justify-center gap-1.5 min-w-0 max-w-full leading-none">
               {IconComponent && (
-                <span className={`shrink-0 flex items-center justify-center ${isActive ? 'text-accent' : ''}`}>
+                <span className="shrink-0 flex items-center justify-center">
                   {React.isValidElement(IconComponent) ? (
                     IconComponent
                   ) : (
@@ -190,15 +191,15 @@ export default function GlassSegmentedTabs({
       style={fullWidth ? { containerType: 'inline-size' } : undefined}
       className={`${
         scrollable
-          ? 'no-swipe w-full overflow-x-auto no-scrollbar py-1.5 px-1 flex'
-          : 'no-swipe w-full flex justify-center py-1'
+          ? 'no-swipe w-full overflow-x-auto no-scrollbar py-3 -my-2 px-2 flex'
+          : 'no-swipe w-full flex justify-center py-2 -my-1'
       } ${className}`.trim()}
     >
-      <SegmentedControl
-        items={segmentedItems}
+      <TabBar
+        items={tabItems}
         value={value}
         onValueChange={handleValueChange}
-        size={size}
+        data-size={size}
         aria-label={ariaLabel}
         className={`app-glisse-segmented ${fullWidth ? 'app-glisse-segmented--full' : ''} ${
           scrollable ? 'app-glisse-segmented--scroll' : ''

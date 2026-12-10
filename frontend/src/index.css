@@ -2162,7 +2162,8 @@ html.dark .dark\:ring-white\/10 {
   --lg-tab-vivid: var(--color-accent) 90%;
 }
 
-.app-glisse-tabbar > .lg-tab-bar-glass {
+.app-glisse-tabbar > .lg-tab-bar-glass,
+.app-glisse-segmented > .lg-tab-bar-glass {
   --lg-blur: 0.7px;
   --lg-glass-bend: 2.9;
   --lg-glass-dispersion: 1.65;
@@ -2170,19 +2171,19 @@ html.dark .dark\:ring-white\/10 {
 
 /* Safari / iOS WebKit: lente óptica WebGL2 real de Glisse (data-drawn) + fallback translúcido cuando no hay backdrop + gota 120 FPS en saltos WAAPI */
 @supports (-webkit-touch-callout: none) or ((hanging-punctuation: first) and (font: -apple-system-body)) {
-  .app-glisse-tabbar > .lg-tab-bar-glass[data-drawn] {
+  :is(.app-glisse-tabbar, .app-glisse-segmented) > .lg-tab-bar-glass[data-drawn] {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 
-  .app-glisse-tabbar > .lg-tab-bar-glass:not([data-drawn]) {
+  :is(.app-glisse-tabbar, .app-glisse-segmented) > .lg-tab-bar-glass:not([data-drawn]) {
     -webkit-backdrop-filter: blur(10px) saturate(185%) brightness(1.05);
     backdrop-filter: blur(10px) saturate(185%) brightness(1.05);
   }
 
-  html.light-theme .app-glisse-tabbar > .lg-tab-bar-glass:not([data-drawn]),
-  html.desert-theme:not(.dark) .app-glisse-tabbar > .lg-tab-bar-glass:not([data-drawn]),
-  html.ocean-theme:not(.dark) .app-glisse-tabbar > .lg-tab-bar-glass:not([data-drawn]) {
+  html.light-theme :is(.app-glisse-tabbar, .app-glisse-segmented) > .lg-tab-bar-glass:not([data-drawn]),
+  html.desert-theme:not(.dark) :is(.app-glisse-tabbar, .app-glisse-segmented) > .lg-tab-bar-glass:not([data-drawn]),
+  html.ocean-theme:not(.dark) :is(.app-glisse-tabbar, .app-glisse-segmented) > .lg-tab-bar-glass:not([data-drawn]) {
     background-color: rgba(255, 255, 255, 0.46);
     background-image:
       var(--lg-rim, none),
@@ -2194,7 +2195,7 @@ html.dark .dark\:ring-white\/10 {
       );
   }
 
-  html.dark .app-glisse-tabbar > .lg-tab-bar-glass:not([data-drawn]) {
+  html.dark :is(.app-glisse-tabbar, .app-glisse-segmented) > .lg-tab-bar-glass:not([data-drawn]) {
     background-color: rgba(24, 28, 40, 0.48);
     background-image:
       var(--lg-rim, none),
@@ -2207,9 +2208,9 @@ html.dark .dark\:ring-white\/10 {
   }
 
   .app-glisse-tabbar[data-gliding] .lg-tab-lens.lg-glass,
-  .app-glisse-segmented:is([data-lifted], [data-gliding]) .lg-tab-lens.lg-glass {
-    -webkit-backdrop-filter: blur(2.5px) saturate(200%) brightness(1.12);
-    backdrop-filter: blur(2.5px) saturate(200%) brightness(1.12);
+  .app-glisse-segmented[data-gliding] .lg-tab-lens.lg-glass {
+    -webkit-backdrop-filter: blur(2.5px) saturate(210%) brightness(1.14);
+    backdrop-filter: blur(2.5px) saturate(210%) brightness(1.14);
     background-color: rgba(255, 255, 255, 0.24);
     background-image: linear-gradient(
       180deg,
@@ -2224,7 +2225,7 @@ html.dark .dark\:ring-white\/10 {
   }
 
   html.dark .app-glisse-tabbar[data-gliding] .lg-tab-lens.lg-glass,
-  html.dark .app-glisse-segmented:is([data-lifted], [data-gliding]) .lg-tab-lens.lg-glass {
+  html.dark .app-glisse-segmented[data-gliding] .lg-tab-lens.lg-glass {
     background-color: rgba(255, 255, 255, 0.14);
     background-image: linear-gradient(
       180deg,
@@ -2333,25 +2334,14 @@ html.dark .app-glisse-tabbar .lg-tab-lens::before {
     inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 
-html.dark .app-glisse-tabbar[data-lifted] .lg-tab-lens.lg-glass,
-#landing-glass-showcase .app-glisse-stage .app-glisse-tabbar[data-lifted] .lg-tab-lens.lg-glass {
+html.dark :is(.app-glisse-tabbar, .app-glisse-segmented)[data-lifted] .lg-tab-lens.lg-glass,
+#landing-glass-showcase .app-glisse-stage :is(.app-glisse-tabbar, .app-glisse-segmented)[data-lifted] .lg-tab-lens.lg-glass {
   z-index: 0;
   -webkit-backdrop-filter: var(--lg-filter, blur(0.5px) saturate(1.5));
   backdrop-filter: var(--lg-filter, blur(0.5px) saturate(1.5));
 }
 
-html.dark .app-glisse-segmented[data-refracting] .lg-tab-lens.lg-glass,
-#landing-glass-showcase .app-glisse-stage .app-glisse-segmented[data-refracting] .lg-tab-lens.lg-glass {
-  z-index: 0;
-}
-
-html.dark .app-glisse-segmented[data-refracting] .lg-tab-rim,
-#landing-glass-showcase .app-glisse-stage .app-glisse-segmented[data-refracting] .lg-tab-rim {
-  -webkit-backdrop-filter: var(--lg-filter, none);
-  backdrop-filter: var(--lg-filter, none);
-}
-
-.app-glisse-tabbar[data-lifted] .lg-tab-tint {
+:is(.app-glisse-tabbar, .app-glisse-segmented)[data-lifted] .lg-tab-tint {
   z-index: 2;
 }
 
@@ -2619,27 +2609,29 @@ html.dark .app-lg-back-btn.lg-button,
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
 }
 
-/* SegmentedControl deslizable Liquid Glass (--lg-tab-inset: 0px para centrado exacto) */
-.app-glisse-segmented.lg-segmented {
-  --lg-control-size: 40px;
-  --lg-tab-height: 40px;
-  --lg-tab-inset: 0px;
-  --lg-thumb-inset: 3px;
-  --lg-blur: 2.5px;
+/* Selectores deslizables Liquid Glass (ahora sobre TabBar — mismo motor cristal óptico 120 FPS que el navbar) */
+.app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
+  --lg-control-size: 36px;
+  --lg-tab-height: 36px;
+  --lg-tab-inset: 4px;
+  --lg-thumb-inset: 0px;
+  --lg-lens-grow-x: 18px;
+  --lg-lens-grow-y: 12px;
   --lg-tab-width: 112px;
   --lg-fill: var(--color-accent);
   --lg-foreground: var(--text-primary);
   --lg-muted: var(--text-secondary);
   --lg-segment-label: var(--text-primary);
   --lg-tab-selected: var(--color-accent);
+  --lg-tab-vivid: var(--color-accent) 90%;
 }
 
-.app-glisse-segmented.app-glisse-segmented--full.lg-segmented {
+.app-glisse-segmented.app-glisse-segmented--full:is(.lg-tab-bar, .lg-segmented) {
   width: auto;
-  --lg-tab-width: min(176px, calc(100cqi / var(--lg-tabs, 3)));
+  --lg-tab-width: min(176px, calc((100cqi - 10px) / var(--lg-tabs, 3)));
 }
 
-.app-glisse-segmented.app-glisse-segmented--scroll.lg-segmented {
+.app-glisse-segmented.app-glisse-segmented--scroll:is(.lg-tab-bar, .lg-segmented) {
   width: auto;
   flex-shrink: 0;
   margin-inline: auto;
@@ -2654,6 +2646,11 @@ html.dark .app-lg-back-btn.lg-button,
   padding-inline: 10px;
   box-sizing: border-box;
   line-height: 1;
+  font-size: 13px;
+}
+
+.app-glisse-segmented .lg-tab {
+  color: var(--text-primary);
 }
 
 .app-glisse-segmented .lg-tab-face {
@@ -2674,62 +2671,82 @@ html.dark .app-lg-back-btn.lg-button,
   line-height: 1;
 }
 
-html.light-theme .app-glisse-segmented.lg-segmented,
-html.desert-theme:not(.dark) .app-glisse-segmented.lg-segmented,
-html.ocean-theme:not(.dark) .app-glisse-segmented.lg-segmented {
-  --lg-field-glass: rgba(255, 255, 255, 0.56);
-  --lg-segment-track: rgba(15, 23, 42, 0.06);
-  --lg-segment-thumb: rgba(255, 255, 255, 0.82);
-  --lg-segment-lens: rgba(255, 255, 255, 0.34);
-  --lg-field-outline: rgba(15, 23, 42, 0.13);
+html.light-theme .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented),
+html.desert-theme:not(.dark) .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented),
+html.ocean-theme:not(.dark) .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
+  --lg-field-glass: rgba(255, 255, 255, 0.34);
+  --lg-field-saturate: 1.9;
+  --lg-field-gain: 1.03;
+  --lg-lens: rgba(255, 255, 255, 0.36);
+  --lg-lens-drop: rgba(15, 23, 42, 0.14);
+  --lg-tab-selection: rgba(255, 255, 255, 0.78);
+  --lg-tab-well: transparent;
+  --lg-field-outline: rgba(15, 23, 42, 0.11);
   --lg-field-shade: rgba(15, 23, 42, 0.05);
-  --lg-field-inner: rgba(15, 23, 42, 0.025);
+  --lg-field-inner: rgba(255, 255, 255, 0.28);
   --lg-edge: rgba(15, 23, 42, 0.11);
-  --lg-drop: rgba(15, 23, 42, 0.08);
-  --lg-field-shine: 0.68;
+  --lg-drop: rgba(15, 23, 42, 0.10);
+  --lg-field-shine: 0.64;
 }
 
-html.light-theme .app-glisse-segmented > .lg-tab-bar-glass,
-html.desert-theme:not(.dark) .app-glisse-segmented > .lg-tab-bar-glass,
-html.ocean-theme:not(.dark) .app-glisse-segmented > .lg-tab-bar-glass {
+html.light-theme .app-glisse-segmented > .lg-tab-bar-glass.lg-glass[data-rim],
+html.desert-theme:not(.dark) .app-glisse-segmented > .lg-tab-bar-glass.lg-glass[data-rim],
+html.ocean-theme:not(.dark) .app-glisse-segmented > .lg-tab-bar-glass.lg-glass[data-rim] {
   box-shadow:
-    inset 0 1px 2px rgba(15, 23, 42, 0.06),
-    inset 0 0 0 0.5px rgba(15, 23, 42, 0.11),
-    0 2px 10px rgba(15, 23, 42, 0.05);
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.64),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.24),
+    inset 0 5px 12px rgba(255, 255, 255, 0.16),
+    0 0 0 0.5px var(--lg-field-outline),
+    0 2px 10px var(--lg-drop);
 }
 
-html.light-theme .app-glisse-segmented .lg-segmented-thumb,
-html.desert-theme:not(.dark) .app-glisse-segmented .lg-segmented-thumb,
-html.ocean-theme:not(.dark) .app-glisse-segmented .lg-segmented-thumb {
-  -webkit-backdrop-filter: blur(8px) saturate(1.4);
-  backdrop-filter: blur(8px) saturate(1.4);
+html.light-theme .app-glisse-segmented .lg-tab-lens::before,
+html.desert-theme:not(.dark) .app-glisse-segmented .lg-tab-lens::before,
+html.ocean-theme:not(.dark) .app-glisse-segmented .lg-tab-lens::before {
   box-shadow:
-    0 3px 10px rgba(15, 23, 42, 0.12),
-    0 1px 2px rgba(15, 23, 42, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 3px 10px rgba(15, 23, 42, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
     inset 0 0 0 0.5px rgba(15, 23, 42, 0.08);
 }
 
-html.dark .app-glisse-segmented.lg-segmented {
-  --lg-field-glass: rgba(24, 24, 34, 0.36);
-  --lg-segment-track: rgba(255, 255, 255, 0.06);
-  --lg-segment-thumb: rgba(255, 255, 255, 0.18);
-  --lg-segment-lens: rgba(255, 255, 255, 0.14);
-  --lg-field-outline: rgba(255, 255, 255, 0.18);
+html.dark .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
+  --lg-field-glass: rgba(18, 22, 34, 0.28);
+  --lg-field-saturate: 1.9;
+  --lg-field-gain: 1.12;
+  --lg-lens: rgba(255, 255, 255, 0.14);
+  --lg-lens-drop: rgba(0, 0, 0, 0.28);
+  --lg-tab-selection: rgba(255, 255, 255, 0.16);
+  --lg-tab-well: transparent;
+  --lg-field-outline: rgba(255, 255, 255, 0.14);
   --lg-field-shade: transparent;
-  --lg-field-inner: transparent;
-  --lg-edge: rgba(255, 255, 255, 0.24);
-  --lg-field-shine: 0.32;
+  --lg-field-inner: rgba(255, 255, 255, 0.08);
+  --lg-edge: rgba(255, 255, 255, 0.18);
+  --lg-field-shine: 0.40;
 }
 
-html.dark .app-glisse-segmented .lg-segmented-thumb {
+html.dark .app-glisse-segmented > .lg-tab-bar-glass.lg-glass[data-rim] {
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.08),
+    inset 0 6px 14px rgba(255, 255, 255, 0.06),
+    0 0 0 0.5px var(--lg-field-outline),
+    0 4px 16px rgba(0, 0, 0, 0.28);
+}
+
+html.dark .app-glisse-segmented .lg-tab-lens::before {
   box-shadow:
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 
+html.ocean-theme .app-glisse-segmented > .lg-tab-bar-glass {
+  --lg-glass-bend: 1.7;
+  --lg-glass-dispersion: 0.35;
+  --lg-field-saturate: 1.24;
+}
+
 /* Escenario interactivo oscuro en Landing (Océano / Galaxia / Desierto siempre con cristal translúcido y texto blanco) */
-#landing-glass-showcase .app-glisse-stage .app-glisse-segmented.lg-segmented,
+#landing-glass-showcase .app-glisse-stage .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented),
 #landing-glass-showcase .app-glisse-stage .app-glisse-tabbar.lg-tab-bar,
 #landing-glass-showcase .app-glisse-stage .app-lg-back-btn.lg-button,
 #landing-glass-showcase .app-glisse-stage .app-lg-ai-pill--empty.lg-button {
@@ -2756,8 +2773,17 @@ html.dark .app-glisse-segmented .lg-segmented-thumb {
   --lg-lens-shine: 1;
 }
 
-#landing-glass-showcase .app-glisse-stage .app-glisse-tabbar .lg-tab-lens::before,
-#landing-glass-showcase .app-glisse-stage .app-glisse-segmented .lg-segmented-thumb {
+#landing-glass-showcase .app-glisse-stage .app-glisse-segmented .lg-tab {
+  color: #ffffff;
+}
+
+#landing-glass-showcase .app-glisse-stage .app-glisse-segmented > .lg-tab-bar-glass {
+  --lg-glass-bend: 1.85;
+  --lg-glass-dispersion: 0.45;
+  --lg-field-saturate: 1.32;
+}
+
+#landing-glass-showcase .app-glisse-stage :is(.app-glisse-tabbar, .app-glisse-segmented) .lg-tab-lens::before {
   box-shadow:
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.24),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
@@ -2911,14 +2937,14 @@ html.dark .app-lg-news-search.lg-input {
   --lg-field-shine: 0.32;
 }
 
-.app-glisse-segmented--news .app-glisse-segmented.app-glisse-segmented--scroll.lg-segmented {
+.app-glisse-segmented--news .app-glisse-segmented.app-glisse-segmented--scroll:is(.lg-tab-bar, .lg-segmented) {
   --lg-tab-width: 178px;
-  --lg-tab-height: 40px;
-  --lg-control-size: 40px;
+  --lg-tab-height: 36px;
+  --lg-control-size: 36px;
 }
 
 @media (max-width: 639px) {
-  .app-glisse-segmented--news .app-glisse-segmented.app-glisse-segmented--scroll.lg-segmented {
+  .app-glisse-segmented--news .app-glisse-segmented.app-glisse-segmented--scroll:is(.lg-tab-bar, .lg-segmented) {
     --lg-tab-width: 168px;
   }
 }
@@ -2929,20 +2955,22 @@ html.dark .app-lg-news-search.lg-input {
   padding-inline: 10px;
 }
 
-.app-glisse-segmented--pages .app-glisse-segmented.lg-segmented {
-  --lg-tab-width: 44px;
-  --lg-tab-height: 36px;
-  --lg-control-size: 36px;
-  --lg-thumb-inset: 3px;
-  --lg-lens-grow-x: 12px;
-  --lg-lens-grow-y: 10px;
+.app-glisse-segmented--pages .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 42px;
+  --lg-tab-height: 32px;
+  --lg-control-size: 32px;
+  --lg-tab-inset: 3px;
+  --lg-thumb-inset: 0px;
+  --lg-lens-grow-x: 10px;
+  --lg-lens-grow-y: 8px;
   --lg-drop: transparent;
   --lg-lens-drop: transparent;
 }
 
 .app-glisse-segmented--pages .app-glisse-segmented > .lg-tab-bar-glass,
 .app-glisse-segmented--pages .app-glisse-segmented .lg-segmented-thumb,
-.app-glisse-segmented--pages .app-glisse-segmented .lg-tab-lens.lg-glass {
+.app-glisse-segmented--pages .app-glisse-segmented .lg-tab-lens.lg-glass,
+.app-glisse-segmented--pages .app-glisse-segmented .lg-tab-lens::before {
   box-shadow: none !important;
 }
 
@@ -2954,11 +2982,12 @@ html.dark .app-lg-news-search.lg-input {
 }
 
 @media (max-width: 639px) {
-  .app-glisse-segmented--pages .app-glisse-segmented.lg-segmented {
+  .app-glisse-segmented--pages .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
     --lg-tab-width: 34px;
-    --lg-tab-height: 36px;
-    --lg-control-size: 36px;
-    --lg-thumb-inset: 3px;
+    --lg-tab-height: 32px;
+    --lg-control-size: 32px;
+    --lg-tab-inset: 3px;
+    --lg-thumb-inset: 0px;
     --lg-lens-grow-x: 8px;
     --lg-lens-grow-y: 8px;
   }
@@ -2971,7 +3000,7 @@ html.dark .app-lg-news-search.lg-input {
 }
 
 @media (max-width: 379px) {
-  .app-glisse-segmented--pages .app-glisse-segmented.lg-segmented {
+  .app-glisse-segmented--pages .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
     --lg-tab-width: 30px;
   }
 }
@@ -3010,15 +3039,16 @@ html.dark .app-lg-news-search.lg-input {
   }
 }
 
-.app-glisse-segmented--tools .app-glisse-segmented.app-glisse-segmented--scroll.lg-segmented {
+.app-glisse-segmented--tools .app-glisse-segmented.app-glisse-segmented--scroll:is(.lg-tab-bar, .lg-segmented) {
   --lg-tab-width: 138px;
-  --lg-tab-height: 38px;
-  --lg-control-size: 38px;
-  --lg-thumb-inset: 3px;
+  --lg-tab-height: 34px;
+  --lg-control-size: 34px;
+  --lg-tab-inset: 3px;
+  --lg-thumb-inset: 0px;
 }
 
 @media (max-width: 639px) {
-  .app-glisse-segmented--tools .app-glisse-segmented.app-glisse-segmented--scroll.lg-segmented {
+  .app-glisse-segmented--tools .app-glisse-segmented.app-glisse-segmented--scroll:is(.lg-tab-bar, .lg-segmented) {
     --lg-tab-width: 98px;
   }
 }
@@ -3030,11 +3060,12 @@ html.dark .app-lg-news-search.lg-input {
   padding-inline: 8px;
 }
 
-.app-glisse-segmented--font .app-glisse-segmented.lg-segmented {
+.app-glisse-segmented--font .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
   --lg-tab-width: 40px;
-  --lg-tab-height: 28px;
-  --lg-control-size: 28px;
-  --lg-thumb-inset: 2px;
+  --lg-tab-height: 26px;
+  --lg-control-size: 26px;
+  --lg-tab-inset: 2px;
+  --lg-thumb-inset: 0px;
 }
 
 .app-glisse-segmented--font .lg-tab,
