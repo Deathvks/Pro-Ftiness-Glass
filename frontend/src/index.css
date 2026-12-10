@@ -2679,7 +2679,7 @@ html.ocean-theme:not(.dark) .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented)
   --lg-field-gain: 1.03;
   --lg-lens: rgba(255, 255, 255, 0.36);
   --lg-lens-drop: rgba(15, 23, 42, 0.14);
-  --lg-tab-selection: rgba(255, 255, 255, 0.78);
+  --lg-tab-selection: rgba(15, 23, 42, 0.08);
   --lg-tab-well: transparent;
   --lg-field-outline: rgba(15, 23, 42, 0.11);
   --lg-field-shade: rgba(15, 23, 42, 0.05);
@@ -2687,6 +2687,10 @@ html.ocean-theme:not(.dark) .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented)
   --lg-edge: rgba(15, 23, 42, 0.11);
   --lg-drop: rgba(15, 23, 42, 0.10);
   --lg-field-shine: 0.64;
+}
+
+.app-glisse-segmented:not([data-lifted]) .lg-tab-tint {
+  z-index: 3;
 }
 
 html.light-theme .app-glisse-segmented > .lg-tab-bar-glass.lg-glass[data-rim],
