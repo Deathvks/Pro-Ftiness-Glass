@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { startTransition, useCallback, useEffect, useRef } from 'react';
 import { SegmentedControl } from 'glisse';
 
 /**
@@ -23,21 +23,29 @@ export default function GlassSegmentedTabs({
     pointerId: null,
     clientX: 0,
     rafId: 0,
+    rect: null,
   });
 
   // Centrar automáticamente la pestaña activa cuando el deslizable supera el ancho de pantalla
+  // (diferido 240ms para no competir con el vuelo GPU de la gota en Safari)
   useEffect(() => {
-    if (!scrollable || !scrollContainerRef.current) return;
-    const container = scrollContainerRef.current;
-    const activeTab = container.querySelector('.lg-tab[data-selected]');
-    if (!activeTab) return;
+    if (!scrollable || !scrollContainerRef.current) return undefined;
+    const timer = setTimeout(() => {
+      const container = scrollContainerRef.current;
+      if (!container) return;
+      const activeTab = container.querySelector('.lg-tab[data-selected]');
+      if (!activeTab) return;
 
-    const targetLeft =
-      activeTab.offsetLeft - container.clientWidth / 2 + activeTab.offsetWidth / 2;
-    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
-    const clampedLeft = Math.max(0, Math.min(maxScroll, targetLeft));
+      const targetLeft =
+        activeTab.offsetLeft - container.clientWidth / 2 + activeTab.offsetWidth / 2;
+      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+      const clampedLeft = Math.max(0, Math.min(maxScroll, targetLeft));
+      if (Math.abs(container.scrollLeft - clampedLeft) < 2) return;
 
-    container.scrollTo({ left: clampedLeft, behavior: 'smooth' });
+      container.scrollTo({ left: clampedLeft, behavior: 'smooth' });
+    }, 240);
+
+    return () => clearTimeout(timer);
   }, [value, scrollable, items.length]);
 
   useEffect(() => {
@@ -47,44 +55,50 @@ export default function GlassSegmentedTabs({
       const state = dragStateRef.current;
       state.active = false;
       state.pointerId = null;
+      state.rect = null;
       if (state.rafId) {
         cancelAnimationFrame(state.rafId);
         state.rafId = 0;
       }
     };
 
+    const computeEdgeDelta = (rect, clientX) => {
+      const edgeZone = Math.min(58, rect.width * 0.18);
+      if (clientX > rect.right - edgeZone) {
+        const ratio = Math.min(1, (clientX - (rect.right - edgeZone)) / edgeZone);
+        return 4 + ratio * 10;
+      }
+      if (clientX < rect.left + edgeZone) {
+        const ratio = Math.min(1, (rect.left + edgeZone - clientX) / edgeZone);
+        return -(4 + ratio * 10);
+      }
+      return 0;
+    };
+
     const tickAutoPan = () => {
       const state = dragStateRef.current;
       const container = scrollContainerRef.current;
-      if (!state.active || !container) {
+      if (!state.active || !container || !state.rect) {
         state.rafId = 0;
         return;
       }
 
-      const rect = container.getBoundingClientRect();
-      const edgeZone = Math.min(58, rect.width * 0.18);
-      let delta = 0;
-
-      if (state.clientX > rect.right - edgeZone) {
-        const ratio = Math.min(1, (state.clientX - (rect.right - edgeZone)) / edgeZone);
-        delta = 4 + ratio * 10;
-      } else if (state.clientX < rect.left + edgeZone) {
-        const ratio = Math.min(1, (rect.left + edgeZone - state.clientX) / edgeZone);
-        delta = -(4 + ratio * 10);
+      const delta = computeEdgeDelta(state.rect, state.clientX);
+      if (delta === 0) {
+        state.rafId = 0;
+        return;
       }
 
-      if (delta !== 0) {
-        const prev = container.scrollLeft;
-        container.scrollLeft += delta;
-        if (container.scrollLeft !== prev) {
-          window.dispatchEvent(
-            new PointerEvent('pointermove', {
-              pointerId: state.pointerId ?? 1,
-              clientX: state.clientX,
-              bubbles: true,
-            })
-          );
-        }
+      const prev = container.scrollLeft;
+      container.scrollLeft += delta;
+      if (container.scrollLeft !== prev) {
+        window.dispatchEvent(
+          new PointerEvent('pointermove', {
+            pointerId: state.pointerId ?? 1,
+            clientX: state.clientX,
+            bubbles: true,
+          })
+        );
       }
 
       state.rafId = requestAnimationFrame(tickAutoPan);
@@ -92,10 +106,10 @@ export default function GlassSegmentedTabs({
 
     const handleMove = (e) => {
       const state = dragStateRef.current;
-      if (!state.active) return;
+      if (!state.active || !state.rect) return;
       if (state.pointerId !== null && e.pointerId !== state.pointerId) return;
       state.clientX = e.clientX;
-      if (!state.rafId) {
+      if (!state.rafId && computeEdgeDelta(state.rect, state.clientX) !== 0) {
         state.rafId = requestAnimationFrame(tickAutoPan);
       }
     };
@@ -118,7 +132,18 @@ export default function GlassSegmentedTabs({
     dragStateRef.current.active = true;
     dragStateRef.current.pointerId = e.pointerId ?? 1;
     dragStateRef.current.clientX = e.clientX;
+    dragStateRef.current.rect = scrollContainerRef.current?.getBoundingClientRect() || null;
   };
+
+  const handleValueChange = useCallback(
+    (next) => {
+      if (!onChange) return;
+      startTransition(() => {
+        onChange(next);
+      });
+    },
+    [onChange]
+  );
 
   const segmentedItems = React.useMemo(
     () =>
@@ -172,7 +197,7 @@ export default function GlassSegmentedTabs({
       <SegmentedControl
         items={segmentedItems}
         value={value}
-        onValueChange={onChange}
+        onValueChange={handleValueChange}
         size={size}
         aria-label={ariaLabel}
         className={`app-glisse-segmented ${fullWidth ? 'app-glisse-segmented--full' : ''} ${

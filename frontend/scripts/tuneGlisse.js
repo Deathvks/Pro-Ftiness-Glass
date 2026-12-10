@@ -317,6 +317,36 @@ applyVariants(
   `\t\tmeasure(made, frame, on.pen);\n\t\tconst density = Math.min(devicePixelRatio || 1, made.pageBackdrop ? 2 : 3);`
 );
 
+// 7. Keep all navbar icons visible during tap flight & until React commits data-selected on the landed tab
+applyVariants(
+  [
+    `\tconst mark = () => bar.toggleAttribute("data-away", active < 0 || Math.abs(state.x - active * slot) > .5);`,
+  ],
+  `\tconst mark = () => bar.toggleAttribute("data-away", !!tapFlight || active < 0 || Math.abs(state.x - active * slot) > .5 || (!!tabs[active] && !tabs[active].hasAttribute("data-selected")));`
+);
+
+applyVariants(
+  [
+    `\t\t\tif (!gesture && index === active && (tapFinishTimer || tapLiftTimer || performance.now() < tapUntil || performance.now() < dragUntil)) return;`,
+  ],
+  `\t\t\tif (!gesture && index === active && (tapFinishTimer || tapLiftTimer || performance.now() < tapUntil || performance.now() < dragUntil)) {\n\t\t\t\tmark();\n\t\t\t\treturn;\n\t\t\t}`
+);
+
+applyVariants(
+  [
+    `\t\tmark();\n\t\tconst timing = { duration: durMs, easing: "linear", fill: "forwards" };\n\t\ttapAnims = [\n\t\t\tlens.animate(lensFrames, timing),\n\t\t\ttint.animate(lensFrames, timing),\n\t\t\trow.animate(rowFrames, timing)\n\t\t];\n\t\tif (thumb) tapAnims.push(thumb.animate(lensFrames, timing));\n\t\tif (rimEl) tapAnims.push(rimEl.animate(rimFrames, timing));\n\t\tconst startAt = performance.now();\n\t\ttapFlight = { targetX, samples, startAt, dur: durMs };`,
+  ],
+  `\t\tconst startAt = performance.now();\n\t\ttapFlight = { targetX, samples, startAt, dur: durMs };\n\t\tmark();\n\t\tconst timing = { duration: durMs, easing: "linear", fill: "forwards" };\n\t\ttapAnims = [\n\t\t\tlens.animate(lensFrames, timing),\n\t\t\ttint.animate(lensFrames, timing),\n\t\t\trow.animate(rowFrames, timing)\n\t\t];\n\t\tif (thumb) tapAnims.push(thumb.animate(lensFrames, timing));\n\t\tif (rimEl) tapAnims.push(rimEl.animate(rimFrames, timing));`
+);
+
+// 8. 120fps Safari SegmentedControl (Comunidad, Rutinas, Noticias, etc.): skip heavy CPU SVG displacement filter on wide bars in WebKit while keeping Navbar TabBar unchanged
+applyVariants(
+  [
+    `\t\tmark();\n\t\tconst isFlat = flat(bar);\n\t\tconst pose = { tx: x, sx, sy };`,
+  ],
+  `\t\tmark();\n\t\tconst isFlat = flat(bar) || boxUnits() && !!thumb;\n\t\tconst pose = { tx: x, sx, sy };`
+);
+
 const requiredSymbols = [
   'const TAP = [',
   'const LAND = [',
@@ -335,6 +365,8 @@ const requiredSymbols = [
   'if (content.style.filter !== wantFilter)',
   'function capturePageBase(changed)',
   'if (made.pageBackdrop) return null;',
+  '!!tapFlight || active < 0',
+  'const isFlat = flat(bar) || boxUnits() && !!thumb;',
 ];
 const missing = requiredSymbols.filter((sym) => !source.includes(sym));
 if (missing.length > 0) {

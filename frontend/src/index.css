@@ -258,33 +258,45 @@ html.christmas-theme #root::after {
     transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translate3d(-400px, 400px, 0);
+    transform: translate3d(-360px, 360px, 0);
+  }
+}
+
+@keyframes galaxy-twinkle {
+  0% {
+    opacity: 0.82;
+  }
+  100% {
+    opacity: 1;
   }
 }
 
 @keyframes meteor-shower {
   0% {
-    transform: rotate(35deg) translate3d(-30vw, 0, 0);
+    transform: rotate(32deg) translate3d(-35vw, 0, 0);
     opacity: 0;
   }
-  5% {
-    opacity: 1;
+  4% {
+    opacity: 0.95;
   }
-  15% {
-    transform: rotate(35deg) translate3d(120vw, 0, 0);
+  14% {
+    transform: rotate(32deg) translate3d(125vw, 0, 0);
     opacity: 0;
   }
   100% {
-    transform: rotate(35deg) translate3d(120vw, 0, 0);
+    transform: rotate(32deg) translate3d(125vw, 0, 0);
     opacity: 0;
   }
 }
 
 html.galaxy-theme #root {
-  background-color: transparent !important;
-  background-image: 
-    radial-gradient(circle at 15% 50%, rgba(168, 85, 247, 0.12), transparent 40%),
-    radial-gradient(circle at 85% 30%, rgba(59, 130, 246, 0.12), transparent 40%);
+  background-color: #060612 !important;
+  background-image:
+    radial-gradient(ellipse 76% 48% at 14% 18%, rgba(168, 85, 247, 0.34) 0%, rgba(124, 58, 237, 0.14) 44%, transparent 74%),
+    radial-gradient(ellipse 68% 52% at 86% 24%, rgba(56, 189, 248, 0.28) 0%, rgba(59, 130, 246, 0.12) 44%, transparent 72%),
+    radial-gradient(ellipse 66% 48% at 52% 86%, rgba(236, 72, 153, 0.20) 0%, rgba(139, 92, 246, 0.12) 46%, transparent 76%),
+    radial-gradient(ellipse 56% 42% at 20% 72%, rgba(99, 102, 241, 0.22) 0%, transparent 68%),
+    linear-gradient(165deg, #050510 0%, #0d0822 48%, #070b1e 100%);
   background-attachment: fixed;
   background-repeat: no-repeat;
   background-size: cover;
@@ -292,48 +304,42 @@ html.galaxy-theme #root {
 
 html.galaxy-theme #root::before {
   content: '';
-  position: absolute;
-  top: -50vh;
-  left: -50vw; 
-  width: 200vw;
-  height: 200vh;
-  background-image: 
-    radial-gradient(circle 1px at 20px 30px, #ffffff, transparent),
-    radial-gradient(circle 1.5px at 70px 120px, #ffffff, transparent),
-    radial-gradient(circle 1px at 140px 50px, #ffffff, transparent),
-    radial-gradient(circle 2px at 210px 180px, #ffffff, transparent),
-    radial-gradient(circle 1px at 270px 80px, #ffffff, transparent),
-    radial-gradient(circle 1.5px at 320px 240px, #ffffff, transparent),
-    radial-gradient(circle 1px at 80px 310px, #ffffff, transparent),
-    radial-gradient(circle 2px at 350px 360px, #ffffff, transparent),
-    radial-gradient(circle 1px at 190px 290px, #ffffff, transparent);
-  background-size: 400px 400px;
+  position: fixed;
+  top: -360px;
+  left: -360px;
+  right: -360px;
+  bottom: -360px;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg%3E%3Ccircle cx='18' cy='24' r='1.4' fill='%23ffffff' opacity='0.95'/%3E%3Ccircle cx='54' cy='72' r='0.9' fill='%23c4b5fd' opacity='0.82'/%3E%3Ccircle cx='96' cy='38' r='1.7' fill='%23bae6fd' opacity='0.95'/%3E%3Ccircle cx='96' cy='38' r='4.2' fill='%2338bdf8' opacity='0.22'/%3E%3Ccircle cx='144' cy='86' r='1.0' fill='%23ffffff' opacity='0.75'/%3E%3Ccircle cx='188' cy='22' r='1.3' fill='%23fbcfe8' opacity='0.88'/%3E%3Ccircle cx='236' cy='64' r='0.8' fill='%23ffffff' opacity='0.65'/%3E%3Ccircle cx='286' cy='32' r='1.8' fill='%23ffffff' opacity='0.96'/%3E%3Ccircle cx='286' cy='32' r='4.5' fill='%23a855f7' opacity='0.24'/%3E%3Ccircle cx='332' cy='78' r='1.1' fill='%23e9d5ff' opacity='0.85'/%3E%3Ccircle cx='34' cy='132' r='1.2' fill='%23ffffff' opacity='0.82'/%3E%3Ccircle cx='82' cy='168' r='0.8' fill='%23bae6fd' opacity='0.7'/%3E%3Ccircle cx='126' cy='142' r='1.5' fill='%23fef08a' opacity='0.9'/%3E%3Ccircle cx='174' cy='118' r='0.9' fill='%23ffffff' opacity='0.68'/%3E%3Ccircle cx='216' cy='158' r='2.0' fill='%23ffffff' opacity='0.98'/%3E%3Ccircle cx='216' cy='158' r='5.0' fill='%23c084fc' opacity='0.24'/%3E%3Ccircle cx='268' cy='134' r='1.0' fill='%23ffffff' opacity='0.78'/%3E%3Ccircle cx='314' cy='172' r='1.4' fill='%237dd3fc' opacity='0.9'/%3E%3Ccircle cx='348' cy='122' r='0.8' fill='%23ffffff' opacity='0.65'/%3E%3Ccircle cx='22' cy='218' r='1.7' fill='%23e9d5ff' opacity='0.94'/%3E%3Ccircle cx='22' cy='218' r='4.2' fill='%23a855f7' opacity='0.22'/%3E%3Ccircle cx='68' cy='248' r='1.0' fill='%23ffffff' opacity='0.76'/%3E%3Ccircle cx='114' cy='210' r='0.8' fill='%23fbcfe8' opacity='0.72'/%3E%3Ccircle cx='158' cy='256' r='1.5' fill='%23ffffff' opacity='0.92'/%3E%3Ccircle cx='204' cy='228' r='1.1' fill='%23bae6fd' opacity='0.84'/%3E%3Ccircle cx='248' cy='264' r='0.9' fill='%23ffffff' opacity='0.7'/%3E%3Ccircle cx='294' cy='224' r='1.6' fill='%23ffffff' opacity='0.94'/%3E%3Ccircle cx='338' cy='252' r='1.2' fill='%23c4b5fd' opacity='0.86'/%3E%3Ccircle cx='44' cy='312' r='1.3' fill='%23bae6fd' opacity='0.88'/%3E%3Ccircle cx='92' cy='338' r='0.9' fill='%23ffffff' opacity='0.72'/%3E%3Ccircle cx='138' cy='302' r='1.8' fill='%23ffffff' opacity='0.96'/%3E%3Ccircle cx='138' cy='302' r='4.6' fill='%2338bdf8' opacity='0.22'/%3E%3Ccircle cx='186' cy='342' r='1.0' fill='%23e9d5ff' opacity='0.8'/%3E%3Ccircle cx='232' cy='314' r='1.4' fill='%23ffffff' opacity='0.9'/%3E%3Ccircle cx='278' cy='346' r='0.8' fill='%23fef08a' opacity='0.75'/%3E%3Ccircle cx='322' cy='308' r='1.5' fill='%23fbcfe8' opacity='0.9'/%3E%3Ccircle cx='164' cy='52' r='0.7' fill='%23ffffff' opacity='0.58'/%3E%3Ccircle cx='252' cy='96' r='0.7' fill='%23c4b5fd' opacity='0.6'/%3E%3Ccircle cx='62' cy='192' r='0.7' fill='%23ffffff' opacity='0.58'/%3E%3Ccircle cx='306' cy='282' r='0.7' fill='%23bae6fd' opacity='0.62'/%3E%3Cpath d='M62 110 L63.5 115.5 L69 117 L63.5 118.5 L62 124 L60.5 118.5 L55 117 L60.5 115.5 Z' fill='%23ffffff' opacity='0.92'/%3E%3Cpath d='M256 188 L257.8 194.2 L264 196 L257.8 197.8 L256 204 L254.2 197.8 L248 196 L254.2 194.2 Z' fill='%23bae6fd' opacity='0.9'/%3E%3Cpath d='M178 286 L179.4 290.8 L184 292 L179.4 293.2 L178 298 L176.6 293.2 L172 292 L176.6 290.8 Z' fill='%23e9d5ff' opacity='0.88'/%3E%3Cpath d='M328 46 L329.3 50.5 L334 52 L329.3 53.5 L328 58 L326.7 53.5 L322 52 L326.7 50.5 Z' fill='%23ffffff' opacity='0.86'/%3E%3Cpath d='M98 280 L99.2 284 L103 285 L99.2 286 L98 290 L96.8 286 L93 285 L96.8 284 Z' fill='%23fbcfe8' opacity='0.82'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle 1.5px at 45px 60px, rgba(255, 255, 255, 0.85), transparent 100%),
+    radial-gradient(circle 1.2px at 195px 140px, rgba(196, 181, 253, 0.8), transparent 100%),
+    radial-gradient(circle 1.6px at 310px 260px, rgba(125, 211, 252, 0.85), transparent 100%);
+  background-size: 360px 360px, 240px 240px, 240px 240px, 240px 240px;
   background-repeat: repeat;
-  animation: starry-background 80s linear infinite;
-  opacity: 0.7;
+  animation: starry-background 90s linear infinite;
+  opacity: 0.94;
   z-index: -1;
   pointer-events: none;
   backface-visibility: hidden;
-  perspective: 1000px;
 }
 
 html.galaxy-theme #root::after {
   content: '';
-  position: absolute;
-  top: -50px;
-  left: 20vw;
-  width: 250px;
+  position: fixed;
+  top: 8vh;
+  left: 12vw;
+  width: 240px;
   height: 2px;
-  background: linear-gradient(90deg, rgba(255,255,255,0), #fff);
-  box-shadow: 0 0 10px 2px rgba(168, 85, 247, 0.4), 0 0 20px 4px rgba(59, 130, 246, 0.2);
-  border-radius: 50%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(196, 181, 253, 0.55) 60%, #ffffff 100%);
+  box-shadow: 0 0 12px 2px rgba(168, 85, 247, 0.55), 0 0 22px 4px rgba(56, 189, 248, 0.35);
+  border-radius: 999px;
   z-index: -1;
-  animation: meteor-shower 6s linear infinite;
+  animation: meteor-shower 7s linear infinite;
   pointer-events: none;
 }
 
 /* Lower-cost Galaxy rendering for touch devices (Android WebView and mobile PWAs).
-   Keep the star field but avoid large, continuously moving compositor layers. */
+   Keep rich star field, sparkles & shooting star while avoiding giant 200vw animated layers. */
 @media (hover: none), (pointer: coarse) {
   html:is(.galaxy-theme, .christmas-theme) [class*="backdrop-blur"]:not(.backdrop-blur-glass, .glass, .glass-btn, .bg-glass-bg, .bg-\[--glass-bg\], button) {
     -webkit-backdrop-filter: blur(8px) saturate(115%) !important;
@@ -349,21 +355,24 @@ html.galaxy-theme #root::after {
   html.galaxy-theme #root::before {
     top: 0;
     left: 0;
-    width: 100vw;
-    height: 100vh;
-    animation: none;
-    opacity: 0.4;
+    right: 0;
+    bottom: 0;
+    animation: galaxy-twinkle 6s ease-in-out infinite alternate;
+    opacity: 0.94;
     backface-visibility: visible;
-    perspective: none;
   }
 
   html.galaxy-theme.galaxy-effects-enabled #root::before {
-    animation: starry-background 80s linear infinite;
+    top: -360px;
+    left: -360px;
+    right: -360px;
+    bottom: -360px;
+    animation: starry-background 90s linear infinite;
   }
 
   html.galaxy-theme #root::after {
-    display: none;
-    animation: none;
+    display: block;
+    animation: meteor-shower 7.5s linear infinite;
   }
 
   html.galaxy-theme.galaxy-effects-enabled #root::after {
@@ -2197,9 +2206,10 @@ html.dark .dark\:ring-white\/10 {
       );
   }
 
-  .app-glisse-tabbar[data-gliding] .lg-tab-lens.lg-glass {
-    -webkit-backdrop-filter: blur(2.5px) saturate(210%) brightness(1.14);
-    backdrop-filter: blur(2.5px) saturate(210%) brightness(1.14);
+  .app-glisse-tabbar[data-gliding] .lg-tab-lens.lg-glass,
+  .app-glisse-segmented:is([data-lifted], [data-gliding]) .lg-tab-lens.lg-glass {
+    -webkit-backdrop-filter: blur(2.5px) saturate(200%) brightness(1.12);
+    backdrop-filter: blur(2.5px) saturate(200%) brightness(1.12);
     background-color: rgba(255, 255, 255, 0.24);
     background-image: linear-gradient(
       180deg,
@@ -2213,7 +2223,8 @@ html.dark .dark\:ring-white\/10 {
       0 6px 16px rgba(15, 23, 42, 0.14);
   }
 
-  html.dark .app-glisse-tabbar[data-gliding] .lg-tab-lens.lg-glass {
+  html.dark .app-glisse-tabbar[data-gliding] .lg-tab-lens.lg-glass,
+  html.dark .app-glisse-segmented:is([data-lifted], [data-gliding]) .lg-tab-lens.lg-glass {
     background-color: rgba(255, 255, 255, 0.14);
     background-image: linear-gradient(
       180deg,
@@ -2288,6 +2299,32 @@ html.dark .app-glisse-tabbar > .lg-tab-bar-glass.lg-glass[data-rim] {
     inset 0 6px 14px rgba(255, 255, 255, 0.06),
     0 0 0 0.5px var(--lg-field-outline),
     0 4px 16px rgba(0, 0, 0, 0.32);
+}
+
+/* Tema Océano: reducir saturación/dispersión óptica en el bisel del navbar para eliminar el aro azul neón interior sobre ocean.jpg */
+html.ocean-theme:not(.dark) .app-glisse-tabbar {
+  --lg-field-glass: rgba(255, 255, 255, 0.34);
+  --lg-field-saturate: 1.24;
+  --lg-field-gain: 1.02;
+  --lg-field-shine: 0.50;
+}
+
+html.dark.ocean-theme .app-glisse-tabbar {
+  --lg-field-glass: rgba(14, 24, 38, 0.32);
+  --lg-field-saturate: 1.18;
+  --lg-field-gain: 1.05;
+  --lg-field-shine: 0.36;
+}
+
+html.ocean-theme .app-glisse-tabbar > .lg-tab-bar-glass {
+  --lg-glass-bend: 1.7;
+  --lg-glass-dispersion: 0.35;
+}
+
+#landing-glass-showcase .app-glisse-stage .app-glisse-tabbar > .lg-tab-bar-glass {
+  --lg-glass-bend: 1.85;
+  --lg-glass-dispersion: 0.45;
+  --lg-field-saturate: 1.32;
 }
 
 html.dark .app-glisse-tabbar .lg-tab-lens::before {

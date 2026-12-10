@@ -1,8 +1,8 @@
 {
-  "version": "7.20.6",
-  "releaseNotes": "Actualización v7.20.6: Activada la lente óptica WebGL2 real de Glisse para el navbar en Safari iOS sin perder el cristal en Chromium ni la fluidez a 120 fps.",
+  "version": "7.20.7",
+  "releaseNotes": "Actualización v7.20.7: Iconos del navbar siempre visibles al pulsar, selectores Glisse (Comunidad, Rutinas y Noticias) a 120 fps en Safari, modo Galaxia repleto de estrellas y nebulosas, y bisel limpio sin aro azul en el tema Océano.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.20.6)",
+    "title": "Novedades Pro Fitness Glass (v7.20.7)",
     "subtitle": "Rediseño Liquid Glass ultrarrápido a 120 fps con gota óptica real y controles deslizantes en toda la app.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
