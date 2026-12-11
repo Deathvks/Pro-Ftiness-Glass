@@ -1,8 +1,8 @@
 {
-  "version": "7.20.9",
-  "releaseNotes": "Actualización v7.20.9: Reparada la refracción óptica real de la gota en Safari sobre todos los deslizables (Comunidad, Noticias, Rutinas y Herramientas), eliminado el arrastre del texto anterior al saltar de opción y mejorado el contraste legible del cristal en Océano claro y Desierto claro.",
+  "version": "7.20.10",
+  "releaseNotes": "Actualización v7.20.10: Cristal continuo en todo el navbar sin el fondo interior raro en ningún tema, y los botones de cerrar (X) de los modales ya no reflejan lo que hay debajo del modal.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.20.9)",
+    "title": "Novedades Pro Fitness Glass (v7.20.10)",
     "subtitle": "Rediseño Liquid Glass ultrarrápido a 120 fps con gota óptica real y controles deslizantes en toda la app.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [

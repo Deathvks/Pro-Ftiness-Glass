@@ -193,6 +193,7 @@ const ModalPortal = ({ children, onClose, disableSwipeToClose = false }) => {
   };
 
   const clonedChild = React.cloneElement(child, {
+    'data-glisse-refraction': child.props['data-glisse-refraction'] ?? 'off',
     ref: (node) => {
       overlayRef.current = node;
       if (child.ref) {

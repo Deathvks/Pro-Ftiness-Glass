@@ -116,11 +116,6 @@ export default function LandingGlassShowcase() {
     <section
       id="landing-glass-showcase"
       className="w-full mt-20 mb-8 relative z-10 max-w-5xl mx-auto"
-      style={{
-        contentVisibility: 'auto',
-        containIntrinsicSize: 'auto 650px',
-        contain: 'layout style',
-      }}
     >
       <div className="text-center mb-8 px-2">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-accent/10 border border-accent/25 text-accent text-[11px] font-black uppercase tracking-[0.2em] mb-4">
@@ -141,7 +136,6 @@ export default function LandingGlassShowcase() {
         className="app-glisse-stage relative overflow-hidden rounded-[32px] sm:rounded-[40px] border border-white/20 shadow-2xl p-4 sm:p-8 min-h-[500px] flex flex-col justify-between gap-5"
         style={{
           backgroundImage: theme.fallbackGradient,
-          contain: 'layout paint',
           '--color-accent': theme.accent,
           '--accent-contrast': theme.accentContrast,
           '--lg-tab-selected': theme.accent,

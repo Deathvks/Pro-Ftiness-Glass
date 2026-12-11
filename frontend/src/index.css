@@ -2165,8 +2165,8 @@ html.dark .dark\:ring-white\/10 {
 .app-glisse-tabbar > .lg-tab-bar-glass,
 .app-glisse-segmented > .lg-tab-bar-glass {
   --lg-blur: 0.7px;
-  --lg-glass-bend: 2.9;
-  --lg-glass-dispersion: 1.65;
+  --lg-glass-bend: 2.1;
+  --lg-glass-dispersion: 0.65;
 }
 
 /* Safari / iOS WebKit: lente óptica WebGL2 real de Glisse (data-drawn) + fallback translúcido cuando no hay backdrop + gota 120 FPS en saltos WAAPI */
@@ -2425,6 +2425,10 @@ html.dark :is(.app-glisse-tabbar, .app-glisse-segmented) .lg-tab-lens[data-press
 
 .app-lg-back-btn.lg-button[data-size="md"] {
   --lg-control-size: 34px;
+}
+
+.app-lg-back-btn.lg-button.app-lg-close-btn {
+  --lg-blur: 10px;
 }
 
 .app-lg-back-btn.lg-button.app-lg-mode-btn {

@@ -383,6 +383,37 @@ if (source.includes(brokenBoxCrop)) {
   changed = true;
 }
 
+// 10. Eliminate Safari navbar hollow-ring inner seam (draw full pill face with lens.a instead of hollow bezel-only min(lens.b, lens.a))
+//     + paint multi-layer CSS gradients (Galaxy nebulae) in capturePageBase/paintInto
+//     + restrict data-glisse-backdrop="page" strictly to the floating navbar (.app-glisse-tabbar) so modal X buttons NEVER project the page underneath a modal!
+applyVariants(
+  [
+    `  colour = seen * min(lens.b, lens.a);\n}\`;`,
+  ],
+  `  colour = seen * lens.a;\n}\`;`
+);
+
+applyVariants(
+  [
+    `\tconst rootLayer = split(rootStyle.backgroundImage).at(-1);\n\tconst rootUrl = /^url\\(["']?(.*?)["']?\\)$/.exec(rootLayer)?.[1];\n\tconst rootPicture = rootUrl ? image(rootUrl, changed) : null;\n\tconst beforeBg = getComputedStyle(root, "::before").backgroundColor;\n\tconst rootOverlay = beforeBg && !transparent(beforeBg) ? beforeBg : "";\n\treturn {\n\t\tbg,\n\t\trootLayer,\n\t\trootPicture,\n\t\trootOverlay\n\t};`,
+  ],
+  `\tconst rootLayers = split(rootStyle.backgroundImage).filter((l) => l && l !== "none");\n\tconst rootLayer = rootLayers.at(-1) || "";\n\tconst rootUrl = rootLayers.map((l) => /^url\\(["']?(.*?)["']?\\)$/.exec(l)?.[1]).find(Boolean);\n\tconst rootPicture = rootUrl ? image(rootUrl, changed) : null;\n\tconst beforeBg = getComputedStyle(root, "::before").backgroundColor;\n\tconst rootOverlay = beforeBg && !transparent(beforeBg) ? beforeBg : "";\n\treturn {\n\t\tbg,\n\t\trootLayer,\n\t\trootLayers,\n\t\trootPicture,\n\t\trootOverlay\n\t};`
+);
+
+applyVariants(
+  [
+    `\t\t\tif (base.rootPicture && !base.rootPicture._lgBarred && base.rootPicture.complete && base.rootPicture.naturalWidth) {\n\t\t\t\tplace(pen, base.rootPicture, base.rootPicture.naturalWidth, base.rootPicture.naturalHeight, vp, "cover", "50% 50%", 0);\n\t\t\t} else if (base.rootLayer && base.rootLayer !== "none") {\n\t\t\t\tconst fill = gradient(pen, base.rootLayer, vp);\n\t\t\t\tif (fill) {\n\t\t\t\t\tpen.fillStyle = fill;\n\t\t\t\t\tpen.fillRect(left, top, cw, ch);\n\t\t\t\t}\n\t\t\t}`,
+  ],
+  `\t\t\tif (base.rootPicture && !base.rootPicture._lgBarred && base.rootPicture.complete && base.rootPicture.naturalWidth) {\n\t\t\t\tplace(pen, base.rootPicture, base.rootPicture.naturalWidth, base.rootPicture.naturalHeight, vp, "cover", "50% 50%", 0);\n\t\t\t} else if (base.rootLayers?.length) {\n\t\t\t\tfor (let k = base.rootLayers.length - 1; k >= 0; k--) {\n\t\t\t\t\tconst fill = gradient(pen, base.rootLayers[k], vp);\n\t\t\t\t\tif (fill) {\n\t\t\t\t\t\tpen.fillStyle = fill;\n\t\t\t\t\t\tpen.fillRect(left, top, cw, ch);\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}`
+);
+
+applyVariants(
+  [
+    `\tconst behind = (candidate) => !candidate.contains(element) && !element.contains(candidate) && !(candidate instanceof SVGElement && candidate.ownerSVGElement) && standsWithin(box, candidate);`,
+  ],
+  `\tconst behind = (candidate) => !candidate.contains(element) && !element.contains(candidate) && !(candidate instanceof SVGElement && candidate.ownerSVGElement) && (candidate.getAttribute(MARK) !== "page" || !!element.closest(".app-glisse-tabbar")) && standsWithin(box, candidate);`
+);
+
 const requiredSymbols = [
   'const TAP = [',
   'const LAND = [',
@@ -405,6 +436,8 @@ const requiredSymbols = [
   'dispersionProperty: "--lg-segment-dispersion"',
   '.lg-drawn, .lg-segmented, .lg-tab-bar, .lg-switch, .lg-slider, .lg-button',
   'document.querySelector("[data-lifted], [data-gliding]")',
+  'colour = seen * lens.a;',
+  'candidate.getAttribute(MARK) !== "page" || !!element.closest(".app-glisse-tabbar")',
 ];
 const missing = requiredSymbols.filter((sym) => !source.includes(sym));
 if (missing.length > 0) {

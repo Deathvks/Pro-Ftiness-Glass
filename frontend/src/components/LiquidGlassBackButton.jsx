@@ -56,8 +56,9 @@ export function LiquidGlassCloseButton({
       onClick={onClick}
       aria-label={ariaLabel}
       title={title}
+      data-glisse-refraction="off"
       icon={<X size={resolvedIconSize} strokeWidth={2.5} />}
-      className={`app-lg-back-btn ${toneClass} shrink-0 ${className}`.trim()}
+      className={`app-lg-back-btn app-lg-close-btn ${toneClass} shrink-0 ${className}`.trim()}
       {...rest}
     />
   );
