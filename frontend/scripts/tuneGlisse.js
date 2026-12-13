@@ -557,6 +557,30 @@ applyVariants(
   `\tsource.removeEventListener("load", mark, true);\n\t\tsource.removeEventListener("input", mark, true);\n\t\tsource.removeEventListener("change", mark, true);\n\t\tif (pageBackdrop) {`
 );
 
+// 14. Instant iOS-26 tab/page switching in parallel with snappy 120fps GPU droplet flight:
+//     - Start WAAPI GPU flight on frame 0 (185-245ms, critically damped TAP=[680, 52.2])
+//     - Commit the WAAPI animation on frame 0 and fire React tab switch on the very next rAF (~8-16ms) instead of waiting 220-305ms for landing
+applyVariants(
+  [
+    `const TAP = [\n\t540,\n\t46.5\n];`,
+  ],
+  `const TAP = [\n\t680,\n\t52.2\n];`
+);
+
+applyVariants(
+  [
+    `\t\tconst durMs = Math.round(clamp$1(230 + (span - 1) * 28, 230, 315));`,
+  ],
+  `\t\tconst durMs = Math.round(clamp$1(185 + (span - 1) * 20, 185, 245));`
+);
+
+applyVariants(
+  [
+    `\t\t\tlet clickDelayMs = 16;\n\t\t\tif (!moved) {\n\t\t\t\tconst hops = Math.abs(index * slot - state.x) / (slot || 1);\n\t\t\t\tif (wasShown && (prevActive !== index || hops > .08)) {\n\t\t\t\t\tconst durMs = pulseTap(hops) || 0;\n\t\t\t\t\tclickDelayMs = durMs ? (thumb ? durMs + 18 : Math.max(185, durMs - 10)) : 24;\n\t\t\t\t} else {\n\t\t\t\t\tlandDrag(index * slot);\n\t\t\t\t\tclickDelayMs = 24;\n\t\t\t\t}\n\t\t\t} else {\n\t\t\t\tlandDrag(index * slot);\n\t\t\t\tclickDelayMs = 125;\n\t\t\t}\n\t\t\tlet fired = false;\n\t\t\tconst fire = () => {\n\t\t\t\tif (fired) return;\n\t\t\t\tfired = true;\n\t\t\t\tclearPendingTap();\n\t\t\t\ttargetTab.click();\n\t\t\t};\n\t\t\tpendingTapFallback = setTimeout(fire, clickDelayMs);`,
+  ],
+  `\t\t\tif (!moved) {\n\t\t\t\tconst hops = Math.abs(index * slot - state.x) / (slot || 1);\n\t\t\t\tif (wasShown && (prevActive !== index || hops > .08)) pulseTap(hops);\n\t\t\t\telse landDrag(index * slot);\n\t\t\t} else {\n\t\t\t\tlandDrag(index * slot);\n\t\t\t}\n\t\t\tlet fired = false;\n\t\t\tconst fire = () => {\n\t\t\t\tif (fired) return;\n\t\t\t\tfired = true;\n\t\t\t\tclearPendingTap();\n\t\t\t\ttargetTab.click();\n\t\t\t};\n\t\t\tpendingTapFrame = requestAnimationFrame(fire);\n\t\t\tpendingTapFallback = setTimeout(fire, 32);`
+);
+
 const requiredSymbols = [
   'const TAP = [',
   'const LAND = [',
@@ -594,6 +618,8 @@ const requiredSymbols = [
   'const clipText = style.backgroundClip === "text"',
   'element instanceof HTMLSelectElement',
   'to.textAlign = "left";',
+  'pendingTapFrame = requestAnimationFrame(fire);',
+  'clamp$1(185 + (span - 1) * 20, 185, 245)',
 ];
 const missing = requiredSymbols.filter((sym) => !source.includes(sym));
 if (missing.length > 0) {

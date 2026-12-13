@@ -6,6 +6,7 @@ import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { coverForPublication, editorialCoverPath, getUsedNewsCoverIdentities, isEditorialCover, renderEditorialCover, selectNewsCover, serializeCoverWrite } from '../services/newsCoverService.js';
 import { scheduleNewsPrerender, serveDynamicNewsHtml } from '../services/newsPrerenderService.js';
 import { computeReadingTime, SEO_LONGFORM_RULES } from '../services/newsAutomationService.js';
+import { linkReferencesInMarkdown } from '../services/referenceLinkerService.js';
 
 import { UAParser } from 'ua-parser-js';
 import jwt from 'jsonwebtoken';
@@ -674,7 +675,7 @@ ${SEO_LONGFORM_RULES}`;
     try {
       parsed = JSON.parse(responseText);
     if (parsed.content) {
-      parsed.content = sanitizeNewsContent(parsed.content);
+      parsed.content = await linkReferencesInMarkdown(sanitizeNewsContent(parsed.content));
       parsed.reading_time = computeReadingTime(parsed.content, parsed.reading_time);
     }
     } catch (parseError) {
@@ -791,7 +792,7 @@ ${SEO_LONGFORM_RULES}`;
     }
 
     if (parsed.content) {
-      parsed.content = sanitizeNewsContent(parsed.content);
+      parsed.content = await linkReferencesInMarkdown(sanitizeNewsContent(parsed.content));
       parsed.reading_time = computeReadingTime(parsed.content, parsed.reading_time);
     }
 

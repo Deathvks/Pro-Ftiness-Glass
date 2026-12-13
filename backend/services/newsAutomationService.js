@@ -9,6 +9,7 @@ import { invalidateNewsCache } from '../controllers/newsController.js';
 import { getIO } from './socketBus.js';
 import { getUsedNewsCoverIdentities, planNewsCoverRepairs, selectNewsCover, serializeCoverWrite } from './newsCoverService.js';
 import { scheduleNewsPrerender } from './newsPrerenderService.js';
+import { linkReferencesInMarkdown } from './referenceLinkerService.js';
 
 const { News } = models;
 const __filename = fileURLToPath(import.meta.url);
@@ -414,8 +415,7 @@ ${SEO_LONGFORM_RULES}`;
       try {
         parsed = JSON.parse(rawText);
       if (parsed.content) {
-        
-        parsed.content = sanitizeNewsContent(parsed.content);
+        parsed.content = await linkReferencesInMarkdown(sanitizeNewsContent(parsed.content));
       }
       } catch (err) {
         throw new Error('Gemini no devolvió un JSON con la estructura requerida.');
@@ -713,7 +713,7 @@ IMPORTANTE SOBRE EL TÍTULO EN LA REESCRITURA:
           }
           const parsed = JSON.parse(aiRes.response.text());
 
-          const cleanContent = sanitizeNewsContent(parsed.content || art.content);
+          const cleanContent = await linkReferencesInMarkdown(sanitizeNewsContent(parsed.content || art.content));
           const wordCount = cleanContent.split(/\s+/).filter(Boolean).length;
           const readingTime = computeReadingTime(cleanContent, parsed.reading_time);
           const nextTitle = String(parsed.title || art.title || '').trim().slice(0, 255) || art.title;
