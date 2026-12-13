@@ -11,6 +11,7 @@ import {
   Flame,
   CheckCircle2
 } from 'lucide-react';
+import { Button } from 'glisse';
 import GlassCard from '../GlassCard';
 import useAppStore from '../../store/useAppStore';
 
@@ -172,15 +173,15 @@ export default function NewsConversionBanner({
       <GlassCard
         className={`glass w-full p-5 sm:p-6 rounded-[28px] border-none ring-1 ${bannerData.border} bg-gradient-to-r ${bannerData.gradient} shadow-lg hover:shadow-xl transition-all duration-300 relative overflow-hidden`}
       >
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 relative z-10">
-          <div className="flex items-start gap-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-5 relative z-10">
+          <div className="flex items-start gap-4 min-w-0 flex-1">
             <div
               className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${bannerData.iconBg} shadow-sm mt-0.5 sm:mt-0`}
             >
               <IconComponent size={24} />
             </div>
 
-            <div className="flex flex-col gap-1.5 max-w-xl">
+            <div className="flex flex-col gap-1.5 min-w-0 flex-1 max-w-xl">
               <span
                 className={`self-start text-[10px] sm:text-[11px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full border ${bannerData.badgeColor}`}
               >
@@ -198,14 +199,16 @@ export default function NewsConversionBanner({
           </div>
 
           <div className="w-full sm:w-auto shrink-0 pt-2 sm:pt-0">
-            <button
+            <Button
               type="button"
+              variant="filled"
+              size="lg"
               onClick={handleClick}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-accent text-accent-contrast font-black text-xs sm:text-sm shadow-md shadow-accent/25 hover:scale-105 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+              className="app-lg-ai-pill app-lg-ai-pill--accent app-lg-news-cta w-full sm:w-auto font-black shrink-0 whitespace-nowrap justify-center"
             >
               <span>{isAuthenticated ? bannerData.ctaAuth : bannerData.ctaGuest}</span>
-              <ArrowRight size={16} />
-            </button>
+              <ArrowRight size={16} className="shrink-0" />
+            </Button>
           </div>
         </div>
       </GlassCard>

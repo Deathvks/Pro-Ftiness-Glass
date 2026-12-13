@@ -2544,7 +2544,7 @@ html.dark :is(.app-glisse-tabbar, .app-glisse-segmented) .lg-tab-lens[data-press
   --lg-tint: color-mix(in srgb, var(--color-accent) 82%, transparent);
   --lg-button-fill: color-mix(in srgb, var(--color-accent) 82%, transparent);
   --lg-field-shine: 0.4;
-  color: var(--accent-contrast, #ffffff);
+  color: var(--btn-accent-text, #ffffff);
   -webkit-backdrop-filter: blur(8px) var(--lg-filter, saturate(1.6));
   backdrop-filter: blur(8px) var(--lg-filter, saturate(1.6));
   box-shadow:
@@ -2696,7 +2696,7 @@ html.ocean-theme:not(.dark) .app-glisse-sidebar-active-pill.lg-glass {
   --lg-tint: color-mix(in srgb, var(--color-accent) 84%, transparent);
   --lg-button-fill: color-mix(in srgb, var(--color-accent) 84%, transparent);
   --lg-field-shine: 0.42;
-  color: var(--accent-contrast, #ffffff);
+  color: var(--btn-accent-text, #ffffff);
   box-shadow:
     0 6px 18px color-mix(in srgb, var(--color-accent) 28%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.36),
@@ -3174,21 +3174,63 @@ html.dark .app-lg-news-search.lg-input {
 }
 
 .app-glisse-segmented--news .app-glisse-segmented.app-glisse-segmented--scroll:is(.lg-tab-bar, .lg-segmented) {
-  --lg-tab-width: 178px;
+  --lg-tab-width: 226px;
   --lg-tab-height: 36px;
   --lg-control-size: 36px;
-}
-
-@media (max-width: 639px) {
-  .app-glisse-segmented--news .app-glisse-segmented.app-glisse-segmented--scroll:is(.lg-tab-bar, .lg-segmented) {
-    --lg-tab-width: 168px;
-  }
 }
 
 .app-glisse-segmented--news .lg-tab,
 .app-glisse-segmented--news .lg-tab-copy {
   font-size: 12.5px;
   padding-inline: 10px;
+}
+
+@media (max-width: 639px) {
+  .app-glisse-segmented--news .app-glisse-segmented.app-glisse-segmented--scroll:is(.lg-tab-bar, .lg-segmented) {
+    --lg-tab-width: 214px;
+  }
+
+  .app-glisse-segmented--news .lg-tab,
+  .app-glisse-segmented--news .lg-tab-copy {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+}
+
+.app-lg-news-cta.lg-button {
+  --lg-control-size: 40px;
+  --lg-control-pad: 18px;
+  --lg-control-font: 13px;
+  min-height: 40px;
+  padding-inline: 18px !important;
+  gap: 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.app-lg-news-cta.lg-button > svg {
+  width: 15px;
+  height: 15px;
+}
+
+.app-lg-news-cta--amber.lg-button[data-variant="filled"] {
+  --lg-tint: #f59e0b;
+  --lg-button-fill: #f59e0b;
+  --lg-field-shine: 0.44;
+  color: #0f172a;
+  box-shadow:
+    0 4px 14px rgba(245, 158, 11, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 0 0 0.5px rgba(245, 158, 11, 0.5);
+}
+
+.app-lg-news-cta--coach.lg-button[data-variant="filled"] {
+  --lg-control-size: 44px;
+  min-height: 44px;
+  padding-inline: 24px !important;
+  font-size: 13px;
+  color: #ffffff;
+  background-image: linear-gradient(135deg, var(--color-accent), #9333ea);
 }
 
 .app-glisse-segmented--pages .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
@@ -3250,7 +3292,7 @@ html.dark .app-lg-news-search.lg-input {
 .app-lg-page-btn.lg-button.app-lg-page-btn--active[data-variant="filled"] {
   --lg-tint: color-mix(in srgb, var(--color-accent) 88%, transparent);
   --lg-button-fill: color-mix(in srgb, var(--color-accent) 88%, transparent);
-  color: var(--accent-contrast, #ffffff);
+  color: var(--btn-accent-text, #ffffff);
   box-shadow: none !important;
 }
 

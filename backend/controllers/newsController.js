@@ -136,13 +136,21 @@ export async function getNewsOpenGraphHtml(req, res, next) {
 
 export const getPublicNews = async (req, res) => {
   try {
+    const forceSync = req.query.sync === '1' || req.query.sync === 'true';
+    if (forceSync) {
+      const { syncNewsFromProduction, isLocalDevelopmentDb } = await import('../services/newsSyncService.js');
+      if (isLocalDevelopmentDb()) {
+        await syncNewsFromProduction({ force: true });
+      }
+    }
+
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(30, Math.max(1, parseInt(req.query.limit) || 12));
     const offset = (page - 1) * limit;
     const { category, search } = req.query;
 
     const cacheKey = `${page}_${limit}_${category || 'all'}_${search || 'all'}`;
-    if (publicListCache.has(cacheKey)) {
+    if (!forceSync && publicListCache.has(cacheKey)) {
       const cached = publicListCache.get(cacheKey);
       if (Date.now() - cached.timestamp < PUBLIC_LIST_CACHE_TTL_MS) {
         res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');

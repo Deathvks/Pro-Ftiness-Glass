@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   CheckCircle2
 } from 'lucide-react';
+import { Button } from 'glisse';
 import GlassCard from '../GlassCard';
 import useAppStore from '../../store/useAppStore';
 
@@ -118,14 +119,16 @@ export default function TrainerAdvisoryCard({
               <span>Sin compromisos permanentes ni dietas restrictivas</span>
             </div>
 
-            <button
+            <Button
               type="button"
+              variant="filled"
+              size="lg"
               onClick={handleActionClick}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-gradient-to-r from-accent to-purple-600 text-accent-contrast font-black text-xs sm:text-sm shadow-lg shadow-accent/25 hover:scale-105 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+              className="app-lg-ai-pill app-lg-ai-pill--accent app-lg-news-cta app-lg-news-cta--coach w-full sm:w-auto font-black shrink-0 whitespace-nowrap justify-center"
             >
               <span>{isAuthenticated ? 'Hablar con un preparador' : 'Contactar con un entrenador'}</span>
-              <ArrowRight size={16} />
-            </button>
+              <ArrowRight size={16} className="shrink-0" />
+            </Button>
           </div>
         </div>
       </GlassCard>

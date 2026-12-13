@@ -361,9 +361,9 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
       return {
         value: cat,
         label: (
-          <span className="inline-flex items-center justify-center gap-1.5 min-w-0 max-w-full leading-[1.35]">
+          <span className="inline-flex items-center justify-center gap-1.5 min-w-0 leading-[1.35]">
             {getCategoryIcon(cat)}
-            <span className="truncate leading-[1.4] py-[1.5px]">{cat}</span>
+            <span className="whitespace-nowrap leading-[1.4] py-[1.5px]">{cat}</span>
             {count > 0 && (
               <span
                 className={`px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none shrink-0 ${
@@ -563,28 +563,45 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
         </p>
 
         {/* Banner Acceso Directo: Guías Interactivas (Protocolo Cafeína, Creatina, Descansos) */}
-        <Link
-          to="/guias"
-          className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-amber-500/[0.04] to-transparent hover:border-amber-400/60 transition-all no-underline text-inherit group"
+        <div
+          role="link"
+          tabIndex={0}
+          onClick={() => navigate('/guias')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              navigate('/guias');
+            }
+          }}
+          className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-amber-500/[0.04] to-transparent hover:border-amber-400/60 transition-all text-inherit group cursor-pointer"
         >
-          <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
             <span className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
               <FaFire className="text-sm" />
             </span>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <span className="inline-block text-[10px] font-black uppercase tracking-wider text-amber-400">
                 Guías Prácticas + Calculadora
               </span>
-              <p className="text-sm sm:text-base font-black text-text-primary truncate">
+              <p className="text-sm sm:text-base font-black text-text-primary leading-snug">
                 Protocolo de Cafeína (-50% cada 3 días), Creatina y Descansos
               </p>
             </div>
           </div>
-          <span className="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 text-black font-black text-xs shrink-0 group-hover:scale-105 transition-transform">
+          <Button
+            type="button"
+            variant="filled"
+            size="md"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate('/guias');
+            }}
+            className="app-lg-ai-pill app-lg-news-cta app-lg-news-cta--amber self-start sm:self-center font-black shrink-0 whitespace-nowrap"
+          >
             <span>Abrir Guías</span>
-            <FaArrowRight className="text-[11px]" />
-          </span>
-        </Link>
+            <FaArrowRight className="text-[11px] shrink-0" />
+          </Button>
+        </div>
       </section>
 
       {/* PORTADA DESTACADA: ÚLTIMA NOTICIA CREADA */}
@@ -600,22 +617,29 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
             </span>
           </div>
 
-          <a
-            href={`/noticias/${featuredArticle.slug}`}
+          <article
             onClick={(e) => {
-              if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
-                e.preventDefault();
+              if (!e.target.closest('a, button') && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
                 handleArticleClick(featuredArticle);
               }
             }}
             onMouseEnter={() => newsService.prefetchNewsBySlug(featuredArticle.slug)}
             onTouchStart={() => newsService.prefetchNewsBySlug(featuredArticle.slug)}
-            className="group relative block w-full rounded-[28px] sm:rounded-[36px] overflow-hidden border border-black/10 dark:border-white/10 bg-gradient-to-br from-black/[0.03] to-black/[0.08] dark:from-white/[0.03] dark:to-white/[0.07] backdrop-blur-2xl shadow-xl hover:shadow-2xl hover:border-accent/40 transition-all duration-300 no-underline text-inherit"
+            className="group relative block w-full rounded-[28px] sm:rounded-[36px] overflow-hidden border border-black/10 dark:border-white/10 bg-gradient-to-br from-black/[0.03] to-black/[0.08] dark:from-white/[0.03] dark:to-white/[0.07] backdrop-blur-2xl shadow-xl hover:shadow-2xl hover:border-accent/40 transition-all duration-300 text-inherit cursor-pointer"
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-6 items-stretch">
               
               {/* Portada en gran formato */}
-              <div className="w-full lg:col-span-7 relative overflow-hidden bg-black/15 min-h-[220px] sm:min-h-[300px] aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[360px] lg:h-full">
+              <a
+                href={`/noticias/${featuredArticle.slug}`}
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                    e.preventDefault();
+                    handleArticleClick(featuredArticle);
+                  }
+                }}
+                className="w-full lg:col-span-7 relative overflow-hidden bg-black/15 min-h-[220px] sm:min-h-[300px] aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[360px] lg:h-full block"
+              >
                 <NewsCoverImage
                   article={featuredArticle}
                   alt={featuredArticle.title}
@@ -636,7 +660,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                     {featuredArticle.category}
                   </span>
                 </div>
-              </div>
+              </a>
 
               {/* Panel de texto, resumen y acción */}
               <div className="lg:col-span-5 p-5 sm:p-7 lg:p-6 flex flex-col justify-between gap-4 sm:gap-5">
@@ -654,7 +678,18 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                   </div>
 
                   <h2 className="text-lg sm:text-2xl lg:text-2xl xl:text-3xl font-black text-text-primary tracking-tight leading-snug group-hover:text-accent transition-colors line-clamp-3">
-                    {featuredArticle.title}
+                    <a
+                      href={`/noticias/${featuredArticle.slug}`}
+                      onClick={(e) => {
+                        if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                          e.preventDefault();
+                          handleArticleClick(featuredArticle);
+                        }
+                      }}
+                      className="no-underline text-inherit"
+                    >
+                      {featuredArticle.title}
+                    </a>
                   </h2>
 
                   <p className="text-xs sm:text-sm text-text-secondary leading-relaxed font-normal line-clamp-3 sm:line-clamp-4">
@@ -683,15 +718,24 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                     </div>
                   </div>
 
-                  <div className="inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-full bg-accent text-accent-contrast font-bold text-xs shadow-md shadow-accent/25 group-hover:scale-105 active:scale-95 transition-all shrink-0">
+                  <Button
+                    type="button"
+                    variant="filled"
+                    size="md"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleArticleClick(featuredArticle);
+                    }}
+                    className="app-lg-ai-pill app-lg-ai-pill--accent app-lg-news-cta font-bold shrink-0 whitespace-nowrap"
+                  >
                     <span>Leer artículo</span>
-                    <FaArrowRight className="text-xs group-hover:translate-x-1 transition-transform" />
-                  </div>
+                    <FaArrowRight className="text-xs shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                  </Button>
                 </div>
 
               </div>
             </div>
-          </a>
+          </article>
         </section>
       )}
 
@@ -828,14 +872,16 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                 {error}
               </p>
             </div>
-            <button
+            <Button
               type="button"
+              variant="filled"
+              size="md"
               onClick={handleRetry}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-accent text-accent-contrast font-bold text-xs shadow-md shadow-accent/20 cursor-pointer hover:scale-105 active:scale-95 transition-all"
+              className="app-lg-ai-pill app-lg-ai-pill--accent app-lg-news-cta font-bold shrink-0 whitespace-nowrap"
             >
               <FaArrowsRotate className="text-xs shrink-0" />
-              Reintentar conexión
-            </button>
+              <span>Reintentar conexión</span>
+            </Button>
           </GlassCard>
         </div>
       ) : news.length === 0 ? (
@@ -845,15 +891,18 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
           <p className="text-xs text-text-secondary max-w-sm">
             Prueba a seleccionar otra categoría o cambiar el término de búsqueda.
           </p>
-          <button
+          <Button
+            type="button"
+            variant="filled"
+            size="md"
             onClick={() => {
               setSearchInput('');
               setSearchParams(new URLSearchParams());
             }}
-            className="mt-2 px-4 py-2 rounded-full bg-accent text-accent-contrast font-bold text-xs"
+            className="mt-2 app-lg-ai-pill app-lg-ai-pill--accent app-lg-news-cta font-bold shrink-0 whitespace-nowrap"
           >
-            Ver todos los artículos
-          </button>
+            <span>Ver todos los artículos</span>
+          </Button>
         </div>
       ) : (
         <>
@@ -961,14 +1010,16 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                   <span className="text-xs font-bold text-accent">
                     {isAuthenticated ? 'Abrir Aplicación' : 'Empezar Gratis'}
                   </span>
-                  <button
+                  <Button
                     type="button"
+                    variant="filled"
+                    size="md"
                     onClick={() => navigate(isAuthenticated ? '/dashboard' : '/register')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-accent text-accent-contrast font-black text-xs shadow-md shadow-accent/25 hover:scale-105 active:scale-95 transition-all cursor-pointer shrink-0"
+                    className="app-lg-ai-pill app-lg-ai-pill--accent app-lg-news-cta font-black shrink-0 whitespace-nowrap"
                   >
                     <span>{isAuthenticated ? 'Ir al Panel' : 'Registrarme'}</span>
-                    <FaArrowRight className="text-xs group-hover:translate-x-0.5 transition-transform" />
-                  </button>
+                    <FaArrowRight className="text-xs shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                  </Button>
                 </div>
               </div>
             )}

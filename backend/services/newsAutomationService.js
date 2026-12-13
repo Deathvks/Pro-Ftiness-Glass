@@ -674,16 +674,10 @@ ${SEO_LONGFORM_RULES}`;
       });
 
       let currentModelName = 'gemini-3.6-flash';
-      let model = createOptimizationModel(currentModelName);
-
       let updatedCount = 0;
+      let processedCount = 0;
 
-      for (let i = 0; i < targets.length; i++) {
-        const art = targets[i];
-        this.currentStep = `Optimizando SEO de fondo [${i + 1}/${targets.length}]: "${art.title}"...`;
-        this.addLog(`⚡ [${i + 1}/${targets.length}] Reescribiendo "${art.title}" al estándar SEO de fondo (1.500-2.200 palabras, fuentes reales y FAQ)...`, 'info');
-        this.broadcastStatus();
-
+      const processArticle = async (art, index) => {
         try {
           const prompt = `Eres el editor jefe y especialista en SEO deportivo y E-E-A-T de Pro Fitness Glass.
 Reescribe en profundidad el siguiente artículo ya publicado para transformarlo en una guía completa de referencia que posicione en Google y resuelva la intención de búsqueda real del usuario, conservando su temática central.
@@ -702,15 +696,18 @@ IMPORTANTE SOBRE EL TÍTULO EN LA REESCRITURA:
 
           let aiRes;
           try {
+            const model = createOptimizationModel(currentModelName);
             aiRes = await model.generateContent(prompt);
           } catch (itemModelErr) {
             if (currentModelName !== 'gemini-3.5-flash-lite') {
               this.addLog(`⚠️ Gemini 3.6 Flash ocupado (${itemModelErr.message.substring(0, 60)}...). Conmutando a Gemini 3.5 Flash Lite para las adaptaciones...`, 'warn');
               currentModelName = 'gemini-3.5-flash-lite';
-              model = createOptimizationModel(currentModelName);
-              aiRes = await model.generateContent(prompt);
+              const fallbackModel = createOptimizationModel(currentModelName);
+              aiRes = await fallbackModel.generateContent(prompt);
             } else {
-              throw itemModelErr;
+              await new Promise((r) => setTimeout(r, 2500));
+              const retryModel = createOptimizationModel(currentModelName);
+              aiRes = await retryModel.generateContent(prompt);
             }
           }
           const parsed = JSON.parse(aiRes.response.text());
@@ -718,24 +715,46 @@ IMPORTANTE SOBRE EL TÍTULO EN LA REESCRITURA:
           const cleanContent = sanitizeNewsContent(parsed.content || art.content);
           const wordCount = cleanContent.split(/\s+/).filter(Boolean).length;
           const readingTime = computeReadingTime(cleanContent, parsed.reading_time);
+          const nextTitle = String(parsed.title || art.title || '').trim().slice(0, 255) || art.title;
+          const nextSeoTitle = String(parsed.seo_title || nextTitle || art.seo_title || '').trim().slice(0, 255);
+          const nextTags = String(parsed.tags || art.tags || '').trim().slice(0, 255);
 
           await art.update({
-            title: parsed.title || art.title,
+            title: nextTitle,
             summary: parsed.summary || art.summary,
             content: cleanContent,
             reading_time: readingTime,
-            seo_title: parsed.seo_title || parsed.title || art.seo_title,
+            seo_title: nextSeoTitle,
             seo_description: parsed.seo_description || parsed.summary || art.seo_description,
-            tags: parsed.tags || art.tags
+            tags: nextTags
           });
 
           updatedCount++;
+          processedCount++;
           invalidateNewsCache();
-          this.addLog(`✅ [${i + 1}/${targets.length}] Adaptado con éxito: "${art.title}" (${wordCount} palabras, ~${readingTime} min lectura)`, 'success');
+          this.currentStep = `Optimizando SEO de fondo [${processedCount}/${targets.length}]: "${nextTitle}"...`;
+          this.addLog(`✅ [${index + 1}/${targets.length}] Adaptado con éxito: "${nextTitle}" (${wordCount} palabras, ~${readingTime} min lectura)`, 'success');
+          this.broadcastStatus();
         } catch (itemErr) {
-          this.addLog(`⚠️ Error adaptando "${art.title}": ${itemErr.message}`, 'warn');
+          processedCount++;
+          this.addLog(`⚠️ [${index + 1}/${targets.length}] Error adaptando "${art.title}": ${itemErr.message}`, 'warn');
+          this.broadcastStatus();
         }
-      }
+      };
+
+      const CONCURRENCY = Math.min(3, targets.length);
+      let cursor = 0;
+      const workers = Array.from({ length: CONCURRENCY }, async () => {
+        while (cursor < targets.length) {
+          const idx = cursor++;
+          const art = targets[idx];
+          this.currentStep = `Optimizando SEO de fondo [${idx + 1}/${targets.length}]: "${art.title}"...`;
+          this.addLog(`⚡ [${idx + 1}/${targets.length}] Reescribiendo "${art.title}" al estándar SEO de fondo (1.500-2.200 palabras, fuentes reales y FAQ)...`, 'info');
+          this.broadcastStatus();
+          await processArticle(art, idx);
+        }
+      });
+      await Promise.all(workers);
 
       const durationSeconds = ((Date.now() - startTime) / 1000).toFixed(1);
       this.status = 'completed';

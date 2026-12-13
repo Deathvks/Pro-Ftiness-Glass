@@ -185,7 +185,13 @@ export default function GlassSegmentedTabs({
                   )}
                 </span>
               )}
-              <span className="truncate font-bold leading-[1.4] py-[1.5px]">{item.label}</span>
+              <span
+                className={`${
+                  scrollable ? 'whitespace-nowrap' : 'truncate'
+                } font-bold leading-[1.4] py-[1.5px]`}
+              >
+                {item.label}
+              </span>
               {hasBadgeCount && (
                 <span className="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none shrink-0">
                   {item.badge > 99 ? '99+' : item.badge}

@@ -260,6 +260,7 @@ export const fetchPublicNews = async ({ page = 1, limit = 12, category = '', sea
       if (limit) params.append('limit', limit);
       if (category && category !== 'Todas') params.append('category', category);
       if (search) params.append('search', search);
+      if (bypassCache) params.append('sync', '1');
       // Siempre incluimos timestamp anti-caché de WebView
       params.append('_t', Date.now());
 

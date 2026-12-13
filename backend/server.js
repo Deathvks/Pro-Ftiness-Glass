@@ -452,7 +452,12 @@ const isProductionDB = process.env.NODE_ENV === 'production' || !!process.env.MY
 
     // Retroactively send bot replies for "sin compromiso" users
     chatController.runRetroactiveBotReplies();
-    seedInitialNewsIfEmpty();
+    await seedInitialNewsIfEmpty();
+    if (!isProductionDB) {
+      import('./services/newsSyncService.js')
+        .then(({ syncNewsFromProduction }) => syncNewsFromProduction())
+        .catch((err) => console.warn('[NewsSync] Auto-sync startup warning:', err.message));
+    }
     setTimeout(() => scheduleNewsPrerender('startup'), 3000);
   })
   .catch(err => {
