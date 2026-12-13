@@ -82,13 +82,13 @@ export function sanitizeNewsContent(rawContent = '') {
   for (let line of lines) {
     const trimmed = line.trim();
 
-    // Check if heading line has glued paragraph
+    // Check if heading line has glued paragraph separated by explicit sentence punctuation (?, !, :)
     if (/^#{1,3}\s+/.test(trimmed)) {
       const level = trimmed.match(/^#+/)[0];
       const raw = trimmed.replace(/^#+\s*/, '').trim();
 
-      // Question mark split
-      const qSplit = raw.match(/^(.{4,65}\?)\s+([A-ZÁÉÍÓÚ].{25,})$/);
+      // Question mark / exclamation split
+      const qSplit = raw.match(/^(.{4,85}[?!])\s+([A-ZÁÉÍÓÚ¿¡].{25,})$/);
       if (qSplit) {
         sanitizedLines.push(`${level} ${qSplit[1].trim()}`);
         sanitizedLines.push('');
@@ -97,20 +97,11 @@ export function sanitizeNewsContent(rawContent = '') {
       }
 
       // Colon split
-      const cSplit = raw.match(/^([A-ZÁÉÍÓÚ][^:.?]{4,45}:)\s+([A-ZÁÉÍÓÚ].{30,})$/);
+      const cSplit = raw.match(/^([A-ZÁÉÍÓÚ][^:.?]{4,55}:)\s+([A-ZÁÉÍÓÚ].{30,})$/);
       if (cSplit) {
         sanitizedLines.push(`${level} ${cSplit[1].trim()}`);
         sanitizedLines.push('');
         sanitizedLines.push(cSplit[2].trim());
-        continue;
-      }
-
-      // Title case split
-      const tSplit = raw.match(/^([A-ZÁÉÍÓÚ][a-zà-ÿA-Z0-9\s]{4,45})\s+([A-ZÁÉÍÓÚ][a-zà-ÿ].{30,})$/);
-      if (tSplit) {
-        sanitizedLines.push(`${level} ${tSplit[1].trim()}`);
-        sanitizedLines.push('');
-        sanitizedLines.push(tSplit[2].trim());
         continue;
       }
     }

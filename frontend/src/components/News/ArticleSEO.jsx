@@ -2,7 +2,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { getNewsCoverUrls } from '../../utils/newsCover.js';
-import { buildNewsArticleSchema, buildNewsBreadcrumbSchema, NEWS_BASE_URL } from '../../utils/newsSchema.js';
+import { buildNewsArticleSchema, buildNewsBreadcrumbSchema, buildNewsFaqSchema, NEWS_BASE_URL } from '../../utils/newsSchema.js';
 
 const BASE_URL = NEWS_BASE_URL;
 
@@ -33,11 +33,14 @@ export default function ArticleSEO({ article }) {
     canonicalUrl,
   });
 
+  const faqSchema = buildNewsFaqSchema(article);
+
   return (
     <Helmet>
       {/* Primarios */}
       <title>{title}</title>
       <meta name="description" content={description} />
+      {article.tags && <meta name="keywords" content={article.tags} />}
       <link rel="canonical" href={canonicalUrl} />
       <link rel="alternate" hrefLang="es" href={canonicalUrl} />
       <link rel="alternate" hrefLang="x-default" href={canonicalUrl} />
@@ -74,6 +77,11 @@ export default function ArticleSEO({ article }) {
       <script type="application/ld+json">
         {JSON.stringify(breadcrumbSchema)}
       </script>
+      {faqSchema && (
+        <script type="application/ld+json">
+          {JSON.stringify(faqSchema)}
+        </script>
+      )}
     </Helmet>
   );
 }

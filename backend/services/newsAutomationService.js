@@ -17,22 +17,65 @@ const STATE_FILE_PATH = path.resolve(__dirname, '../data/news_automation_state.j
 
 // Banco SEO de consultas reales de gimnasio con alto volumen de búsqueda en España y Latinoamérica (Long-Tail SEO)
 const HIGH_INTENT_GYM_SEARCH_TOPICS = [
+  '¿Puedo beber cerveza o alcohol si voy al gimnasio? Cómo afecta al músculo y cuánta cantidad importa',
   'Rutina Push Pull Legs (Empuje, Tirón, Pierna) de 3 y 6 días: estructura exacta y series para hipertrofia',
   'Rutina Torso Pierna 4 días en el gimnasio: cómo distribuir ejercicios para ganar masa muscular y fuerza',
+  'Cuánta proteína al día necesito para ganar músculo según mi peso (y qué dice la ciencia sobre el reparto)',
+  'Creatina monohidrato: cuánta tomar por kilo, cuándo es mejor y mitos reales sobre riñones y retención',
   'Cómo subir tu 1RM en Press de Banca sin dolor de hombro: retracción escapular, leg drive y progresión',
-  'Cuántas series por grupo muscular a la semana necesitas realmente para hipertrofia según la ciencia',
+  'Cuántas series por grupo muscular a la semana necesitas realmente para hipertrofia según la evidencia',
+  '¿Hacer cardio antes o después de las pesas? Cómo combinarlos sin frenar tus ganancias de fuerza',
   'Sentadilla Búlgara en el gimnasio: cómo colocar el pie y el torso para enfocar glúteo vs cuádriceps',
-  'Mejores ejercicios de espalda en gimnasio para amplitud dorsal (forma en V) vs densidad muscular',
-  'Volumen limpio o definición: qué hacer primero si eres principiante con grasa abdominal (recomposición corporal)',
-  'Elevaciones laterales con mancuernas vs polea baja: biomecánica para construir hombros 3D',
+  'Volumen limpio o definición: qué hacer primero si tienes grasa abdominal (guía práctica paso a paso)',
   'Qué es el RIR y el RPE en el gimnasio: a cuántas repeticiones del fallo entrenar en cada ejercicio',
   'Peso Muerto Rumano vs Peso Muerto Convencional: cuál elegir para hipertrofiar isquiosurales y glúteos',
-  'Press Inclinado con mancuernas a 30 grados vs Press Plano: cómo llenar el pecho superior (haz clavicular)',
-  'Cómo estructurar una dieta de volumen limpio de 2500 a 3000 kcal sin ganar grasa excesiva',
+  'Qué comer antes y después de entrenar para ganar músculo: timing real sin obsesiones',
   'Dominadas pronas vs Jalón al pecho: diferencias reales de activación dorsal y cómo progresar en lastre',
-  'Hip Thrust con barra vs Prensa de piernas: cómo combinarlos para maximizar el desarrollo del glúteo',
-  'Tríceps gigantes en el gimnasio: por qué necesitas entrenar la cabeza larga con extensiones trasnuca (overhead)'
+  'Cuánto descansar entre series para ganar masa muscular y fuerza según cada tipo de ejercicio'
 ];
+
+/**
+ * Estándar editorial y SEO E-E-A-T compartido para artículos de fondo en Pro Fitness Glass.
+ */
+export const SEO_LONGFORM_RULES = `ESTÁNDAR EDITORIAL Y SEO DE FONDO (OBLIGATORIO):
+1. EXTENSIÓN REAL PARA POSICIONAR EN GOOGLE (YMYL / FITNESS): Entre 1.500 y 2.200 palabras reales (~8 a 11 minutos de lectura). Prohibido entregar resúmenes cortos de 300-500 palabras. Cada apartado debe aportar contexto práctico, ejemplos numéricos concretos, matices por dosis o nivel y criterio real de entrenador.
+2. INTENCIÓN DE BÚSQUEDA Y RESPUESTA DIRECTA INICIAL:
+   - Titular H1 / "title": formulado como busca un usuario real en Google (ej. "¿Puedo beber cerveza si voy al gimnasio?..." o "Cuánta proteína tomar al día para ganar músculo..."), claro y específico (máx. 85 caracteres).
+   - "summary" (entradilla, 2 frases): resume la respuesta práctica y el enfoque del artículo.
+   - Primeros 2 párrafos del cuerpo: RESPUESTA DIRECTA a la búsqueda real desde la primera frase (qué pasa en la práctica según cantidad/nivel, sin intros vacías como "Desde hace siglos...", "El deporte es vital..." ni frases hechas de IA como "La ciencia tiene respuestas definitivas").
+3. RIGOR YMYL Y FUENTES CIENTÍFICAS VERIFICABLES (E-E-A-T):
+   - PROHIBIDO lanzar porcentajes o afirmaciones fisiológicas huérfanas ("reduce un 37%", "sube la fuerza un 12%") sin citar el estudio o entidad y explicar la dosis/condiciones reales del experimento.
+   - Cita estudios concretos reales (primer autor, año y revista u organismo: p. ej. Parr et al., 2014 en PLOS ONE; Morton et al., 2018 en British Journal of Sports Medicine; Schoenfeld et al., 2017 en Journal of Sports Sciences; JISSN / ISSN Position Stand; ACSM; OMS). Nunca inventes URLs ni DOIs falsos.
+   - Al final del artículo, incluye siempre la sección "## Referencias y estudios citados" con una lista de 3 a 5 estudios u organismos reales citados en el texto (autor, año, tema del hallazgo y revista/institución).
+4. TONO HUMANO, CERCANO Y PRÁCTICO:
+   - Escribe como un preparador físico y nutricionista deportivo experimentado hablando de tú a tú con alguien que entrena en el gimnasio.
+   - Evita por completo muletillas de IA ("dato científico:", "en conclusión", "es fundamental destacar", "puntos clave para llevarte", "desmintiendo el mito:" como fórmula robótica).
+   - Párrafos ágiles de 2 a 4 líneas para lectura cómoda en móvil, con ejemplos reales de sesiones, gramos o repeticiones.
+5. ESTRUCTURA MARKDOWN Y ENCABEZADOS LIMPIOS:
+   - Entre 5 y 7 secciones principales "## " con subapartados "### " cuando ayuden a ordenar dosis, niveles o errores frecuentes.
+   - Cada "## " y "### " va OBLIGATORIAMENTE en su propia línea con una línea en blanco antes y después. NUNCA uses "#" solo ni Title Case forzado en cada palabra.
+6. BLOQUES VISUALES Y TABLAS PRÁCTICAS:
+   - Incluye 1 o 2 tablas comparativas Markdown útiles (ej. impacto según dosis/volumen, principiante vs avanzado, alimentos/protocolos).
+   - Incluye 1 o 2 cajas editoriales (> [!TIP], > [!IMPORTANT] o > [!NOTE]) con un consejo práctico o matiz relevante escrito en lenguaje natural, sin encabezados "#" ni corchetes dentro.
+7. ENLACES INTERNOS SEO NATURALES (2 o 3 enlaces contextuales):
+   - Integra de forma natural donde realmente aporten utilidad al lector enlaces Markdown hacia nuestras herramientas gratuitas:
+     * [Calculadora de 1RM y Porcentajes](/calculadora-1rm)
+     * [Calculadora de Calorías y Macros](/calculadora-calorias-macros)
+     * [Guía de Ejercicios de Gimnasio](/ejercicios)
+     * [Guía de Rutinas de Entrenamiento](/rutinas)
+8. SECCIÓN DE PREGUNTAS FRECUENTES PARA RICH SNIPPETS:
+   - Incluye la sección "## Preguntas frecuentes" con exactamente 4 preguntas reales formuladas como las busca la gente en "Otras preguntas de los usuarios" usando "### ¿...?" y respuestas claras de 2 a 4 líneas debajo de cada una.
+9. METADATOS SEO:
+   - seo_title: entre 50 y 60 caracteres con la palabra clave principal al inicio.
+   - seo_description: entre 140 y 155 caracteres con respuesta clara y beneficio práctico.
+   - tags: 5 a 8 palabras clave separadas por comas.
+   - reading_time: entero acorde a ~200 palabras/minuto (normalmente entre 8 y 11).`;
+
+export function computeReadingTime(content = '', declaredMinutes = null) {
+  const words = String(content || '').trim().split(/\s+/).filter(Boolean).length;
+  if (words > 0) return Math.max(1, Math.round(words / 200));
+  return Math.max(1, Number(declaredMinutes) || 8);
+}
 
 const slugify = (text) => {
   return text
@@ -338,51 +381,20 @@ class NewsAutomationService {
         }
       });
 
-      const prompt = `Eres el redactor científico en jefe y estratega de contenido de Pro Fitness Glass (plataforma de entrenamiento, sobrecarga progresiva y nutrición deportiva).
-Tu objetivo es crear una NOTICIA/GUÍA DE ÉLITE que capte la atención inmediatamente, retenga la lectura hasta el final y tenga un SEO orgánico perfecto.
+      const prompt = `Eres el redactor jefe y especialista en SEO deportivo y E-E-A-T de Pro Fitness Glass (plataforma de entrenamiento, sobrecarga progresiva y nutrición deportiva).
+Tu objetivo es crear una GUÍA COMPLETA Y PRÁCTICA DE ÉLITE que responda a la búsqueda real del usuario en Google, aporte contexto honesto respaldado por estudios reales y posicione en primeras posiciones.
 
 ${forcedTopic ? `TEMA SOLICITADO: "${forcedTopic}"` : `INSTRUCCIÓN DE TEMA:
-1. Elige un tema de actualidad científica, debate candente o descubrimiento reciente sobre hipertrofia, nutrición deportiva, biohacking, recuperación, descanso, biomecánica o recomposición corporal.
+1. Elige un tema de alto interés práctico en entrenamiento, hipertrofia, nutrición deportiva, recuperación o suplementación (priorizando dudas reales que la gente busca en Google).
 2. IMPORTANTE: NO repitas temas ya tratados. Aquí tienes los títulos recientes que NO debes duplicar:
-${recentTitlesList || '(No hay artículos previos)'}`}
+${recentTitlesList || '(No hay artículos previos)'}
+Ideas orientativas de formato e intención de búsqueda:
+- ${HIGH_INTENT_GYM_SEARCH_TOPICS.slice(0, 6).join('\n- ')}`}
 
 CATEGORÍAS PERMITIDAS:
-Puedes elegir una de las estándar: "Entrenamiento", "Nutrición", "Suplementación", "Salud", "Novedades".
-O SI EL TEMA LO REQUIERE, puedes crear y nombrar una NUEVA categoría coherente en mayúsculas/minúsculas correctas (por ejemplo: "Longevidad", "Descanso y Sueño", "Biohacking", "Biomecánica", "Psicología Deportiva", "Cardio y Resistencia").
+Puedes elegir una de las estándar: "Entrenamiento", "Nutrición", "Suplementación", "Salud", "Novedades", o crear una coherente ("Descanso y Sueño", "Biomecánica", "Cardio y Resistencia", "Longevidad").
 
-ESTRUCTURA EDITORIAL Y DE RETENCIÓN OBLIGATORIA (Markdown enriquecido):
-1. TÍTULO ATRACTIVO: Gancho potente y profesional sin ser clickbait engañoso (máx. 85 caracteres).
-2. RESUMEN EN 2 FRASES: Explicar el beneficio directo y tangible para el lector.
-3. EXTENSIÓN ESTRICTA PARA MÁXIMA RETENCIÓN: Entre 280 y 400 palabras en total (~2 minutos de lectura ágil). PROHIBIDO crear artículos largos, densos o con exceso de texto. Debe poder leerse completo en 2 minutos sin cansar.
-4. RITMO Y PÁRRAFOS CORTOS:
-   - Máximo 2 a 3 líneas por párrafo. Prohibidas las paredes de texto.
-   - Gancho potente al inicio ("Hook"): Ve directo al grano sin introducciones tópicas ni rodeos ("Desde la antigüedad...", "El deporte es vital...").
-   - Explica la ciencia de forma visual, amena y conversacional, como un entrenador de élite hablando con su atleta. Cero jerga pesada o aburrida.
-5. SUBTÍTULOS ## Y ### (2 o 3 secciones breves y directas al grano):
-   - REGLA TÉCNICA ESTRICTA: Usa siempre ## para secciones principales y ### para subapartados. CADA SUBTÍTULO DEBE IR OBLIGATORIAMENTE EN SU PROPIA LÍNEA SEGUIDO DE DOS SALTOS DE LÍNEA ANTES DEL PÁRRAFO. NUNCA coloques el párrafo pegado en la misma línea que el ##. NUNCA uses # solo.
-6. ALERTAS GITHUB FLAVORED (1 sola alerta clave de alto impacto):
-   > [!TIP]
-   > **Consejo Práctico:** Explica aquí el consejo o truco directo.
-   O
-   > [!IMPORTANT]
-   > **Dato Científico:** El estudio o dato relevante explicado en lenguaje simple.
-   O
-   > [!NOTE]
-   > **Desmintiendo el Mito:** Aclaración clara y directa.
-   REGLAS: NUNCA uses almohadillas (## o ###) dentro de una alerta (>), ni corchetes sueltos como [ESTUDIO].
-7. TABLA COMPARATIVA MARKDOWN COMPACTA (| Parámetro | Opción A | Opción B |) de 3-4 filas máx, muy visual.
-8. ENLACES INTERNOS SEO NATURALES (OBLIGATORIO): Incluye de forma natural dentro del texto 1 o 2 enlaces en formato Markdown hacia nuestras herramientas públicas gratuitas cuando menciones fuerza, calorías o ejercicios:
-   - [Calculadora de 1RM y Porcentajes](/calculadora-1rm)
-   - [Calculadora de Calorías y Macros](/calculadora-calorias-macros)
-   - [Guía de Ejercicios y Rutinas de Gimnasio](/ejercicios)
-9. SECCIÓN FINAL OBLIGATORIA: "## Puntos clave para llevarte" con 3 a 4 puntos accionables muy directos para el gimnasio o la nutrición.
-9. SEO Y METADATOS:
-   - seo_title: Título optimizado para Google (50-60 caracteres).
-   - seo_description: Meta descripción persuasiva con llamada a la acción (140-160 caracteres).
-   - tags: 5 a 8 palabras clave separadas por comas.
-   - reading_time: Tiempo de lectura estimado en minutos (debe ser 2 minutos).
-
-Extensión recomendada: 280 a 400 palabras de máxima retención, ultra concisas y de alto valor práctico.`;
+${SEO_LONGFORM_RULES}`;
 
       this.addLog('⚡ Enviando directrices editoriales y SEO a Gemini 3.6 Flash...', 'info');
       let aiResponse;
@@ -433,7 +445,7 @@ Extensión recomendada: 280 a 400 palabras de máxima retención, ultra concisas
           tags: parsed.tags || '',
           image_url: selectedImage,
           author_name: 'Equipo Científico Pro Fitness Glass',
-          reading_time: parsed.reading_time || Math.max(3, Math.ceil(parsed.content.split(/\s+/).length / 200)),
+          reading_time: computeReadingTime(parsed.content, parsed.reading_time),
           views_count: 0,
           likes_count: 0,
           is_published: true,
@@ -617,7 +629,8 @@ Extensión recomendada: 280 a 400 palabras de máxima retención, ultra concisas
         return { success: true, updatedCount: 0 };
       }
 
-      // Si no es un artículo individual ni forceAll, priorizar los que aún no tienen enlaces internos o son demasiado largos
+      // Si no es un artículo individual ni forceAll, priorizar los que son cortos (< 1100 palabras),
+      // carecen de preguntas frecuentes, referencias científicas o enlaces internos
       let targets = allArticles;
       if (!articleId && !forceAll) {
         const unadapted = allArticles.filter((a) => {
@@ -625,9 +638,12 @@ Extensión recomendada: 280 a 400 palabras de máxima retención, ultra concisas
           const hasInternalLinks =
             text.includes('/calculadora-1rm') ||
             text.includes('/calculadora-calorias-macros') ||
-            text.includes('/ejercicios');
-          const wordCount = text.split(/\s+/).length;
-          return !hasInternalLinks || wordCount > 700;
+            text.includes('/ejercicios') ||
+            text.includes('/rutinas');
+          const hasFaq = /##\s+preguntas frecuentes/i.test(text);
+          const hasReferences = /##\s+referencias/i.test(text);
+          const wordCount = text.split(/\s+/).filter(Boolean).length;
+          return !hasInternalLinks || !hasFaq || !hasReferences || wordCount < 1100;
         });
         if (unadapted.length > 0) {
           targets = unadapted;
@@ -664,13 +680,13 @@ Extensión recomendada: 280 a 400 palabras de máxima retención, ultra concisas
 
       for (let i = 0; i < targets.length; i++) {
         const art = targets[i];
-        this.currentStep = `Adaptando [${i + 1}/${targets.length}]: "${art.title}"...`;
-        this.addLog(`⚡ [${i + 1}/${targets.length}] Adaptando "${art.title}" (formato ágil 3 min + enlaces SEO)...`, 'info');
+        this.currentStep = `Optimizando SEO de fondo [${i + 1}/${targets.length}]: "${art.title}"...`;
+        this.addLog(`⚡ [${i + 1}/${targets.length}] Reescribiendo "${art.title}" al estándar SEO de fondo (1.500-2.200 palabras, fuentes reales y FAQ)...`, 'info');
         this.broadcastStatus();
 
         try {
-          const prompt = `Eres el editor jefe y especialista en retención de lectores y SEO de Pro Fitness Glass.
-Reescribe y adapta el siguiente artículo ya publicado para que cumpla nuestro NUEVO ESTÁNDAR DE ALTA RETENCIÓN Y SEO DE GIMNASIO, manteniendo exactamente su temática central.
+          const prompt = `Eres el editor jefe y especialista en SEO deportivo y E-E-A-T de Pro Fitness Glass.
+Reescribe en profundidad el siguiente artículo ya publicado para transformarlo en una guía completa de referencia que posicione en Google y resuelva la intención de búsqueda real del usuario, conservando su temática central.
 
 ARTÍCULO ACTUAL:
 - Título actual: "${art.title}"
@@ -679,26 +695,10 @@ ARTÍCULO ACTUAL:
 - Contenido actual:
 ${art.content}
 
-REGLAS OBLIGATORIAS DE ADAPTACIÓN:
-1. EXTENSIÓN ÁGIL DE MÁXIMA RETENCIÓN (280 a 400 palabras en total, 2 minutos de lectura):
-   - Elimina cualquier relleno, introducción lenta o jerga médica/académica aburrida.
-   - Párrafos súper cortos (máximo 2 a 3 líneas por párrafo). Cero paredes de texto.
-   - Gancho directo en las primeras 2 líneas explicando por qué esto cambia tus resultados en el gimnasio o en tu dieta hoy mismo.
-2. SUBTÍTULOS ## Y ### (3 o 4 secciones dinámicas):
-   - Cada subtítulo (## o ###) debe ir en su propia línea seguido de dos saltos de línea antes del párrafo. NUNCA uses # solo.
-3. ENLACES INTERNOS SEO NATURALES (OBLIGATORIO):
-   - Incluye de forma natural dentro del texto 1 o 2 enlaces en formato Markdown hacia nuestras herramientas públicas gratuitas:
-     * [Calculadora de 1RM y Porcentajes](/calculadora-1rm)
-     * [Calculadora de Calorías y Macros](/calculadora-calorias-macros)
-     * [Guía de Ejercicios y Rutinas de Gimnasio](/ejercicios)
-4. BLOQUES VISUALES:
-   - Incluye 1 o 2 alertas GitHub Flavored (> [!TIP] o > [!IMPORTANT]) con consejos accionables (sin usar ## dentro de la alerta).
-   - Incluye 1 tabla comparativa Markdown muy compacta (máximo 3 a 4 filas).
-5. CIERRE OBLIGATORIO:
-   - Termina con "## Puntos clave para llevarte" con 3 o 4 puntos numerados directos al grano.
-6. SEO:
-   - Puedes pulir ligeramente el título si mejora el CTR en búsquedas de gimnasio, pero manteniendo la promesa exacta del artículo.
-   - reading_time debe ser 2.`;
+${SEO_LONGFORM_RULES}
+
+IMPORTANTE SOBRE EL TÍTULO EN LA REESCRITURA:
+- Mejora el título y seo_title si suenan robóticos o abstractos para adaptarlos a cómo busca la gente en Google, manteniendo la promesa temática del artículo.`;
 
           let aiRes;
           try {
@@ -716,8 +716,8 @@ REGLAS OBLIGATORIAS DE ADAPTACIÓN:
           const parsed = JSON.parse(aiRes.response.text());
 
           const cleanContent = sanitizeNewsContent(parsed.content || art.content);
-          const wordCount = cleanContent.split(/\s+/).length;
-          const readingTime = Math.min(4, Math.max(2, Math.round(wordCount / 190)));
+          const wordCount = cleanContent.split(/\s+/).filter(Boolean).length;
+          const readingTime = computeReadingTime(cleanContent, parsed.reading_time);
 
           await art.update({
             title: parsed.title || art.title,
@@ -750,6 +750,9 @@ REGLAS OBLIGATORIAS DE ADAPTACIÓN:
       };
 
       this.addLog(`🎉 ¡PROCESO COMPLETADO en ${durationSeconds}s! Se han adaptado ${updatedCount} noticia(s) existentes conservando sus URLs.`, 'success');
+      if (updatedCount > 0) {
+        scheduleNewsPrerender('existing_optimized');
+      }
       this.savePersistedState();
       this.broadcastStatus();
 

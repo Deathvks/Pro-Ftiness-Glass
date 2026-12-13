@@ -8,7 +8,11 @@ import {
   buildNewsArticleSchema,
   buildNewsBreadcrumbSchema,
   buildNewsCollectionSchema,
+  buildNewsFaqSchema,
+  estimateReadingStats,
+  slugifyHeading,
 } from '../src/utils/newsSchema.js';
+import { sanitizeNewsContent } from '../src/utils/newsSanitizer.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -44,21 +48,54 @@ function formatInlineMarkdown(str = '') {
   return str
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.*?)\*/g, '<em>$1</em>')
-    .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" rel="noopener noreferrer">$1</a>');
+    .replace(/\[(.*?)\]\((.*?)\)/g, (m, label, href) => {
+      const cleanHref = String(href || '').trim();
+      const isInternal = cleanHref.startsWith('/') || /^https:\/\/(?:www\.)?profitnessglass\.es(?:\/|$)/i.test(cleanHref);
+      if (isInternal) {
+        const localHref = cleanHref.replace(/^https:\/\/(?:www\.)?profitnessglass\.es/i, '') || '/';
+        return `<a href="${escapeUrlAttr(localHref)}">${label}</a>`;
+      }
+      return `<a href="${escapeUrlAttr(cleanHref)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    });
 }
 
 function markdownToSemanticHtml(md = '') {
   if (!md) return '';
-  if (md.includes('\\n') || md.includes('\\r')) {
-    md = md.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\r/g, '\n');
-  }
-  md = md.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-  const lines = md.split('\n');
+  const normalized = sanitizeNewsContent(md);
+  const lines = normalized.split('\n');
   const htmlParts = [];
   let inList = false;
+  let inTable = false;
+  let tableHeader = [];
+  let tableRows = [];
+
+  const flushTable = () => {
+    if (!inTable || tableHeader.length === 0) return;
+    const thead = `<thead><tr>${tableHeader.map(c => `<th style="text-align:left;padding:0.75rem;border-bottom:1px solid rgba(255,255,255,0.15);color:#38bdf8;font-size:0.85rem;">${formatInlineMarkdown(c)}</th>`).join('')}</tr></thead>`;
+    const tbody = `<tbody>${tableRows.map(r => `<tr>${r.map(c => `<td style="padding:0.75rem;border-bottom:1px solid rgba(255,255,255,0.08);color:#e2e8f0;">${formatInlineMarkdown(c)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    htmlParts.push(`<div style="overflow-x:auto;margin:1.5rem 0;"><table style="width:100%;border-collapse:collapse;">${thead}${tbody}</table></div>`);
+    inTable = false;
+    tableHeader = [];
+    tableRows = [];
+  };
 
   for (let rawLine of lines) {
     const line = rawLine.trim();
+
+    if (line.startsWith('|') && line.endsWith('|')) {
+      if (inList) { htmlParts.push('</ul>'); inList = false; }
+      const cells = line.slice(1, -1).split('|').map(c => c.trim());
+      if (cells.every(c => /^:?-+:?$/.test(c))) continue;
+      if (!inTable) {
+        inTable = true;
+        tableHeader = cells;
+      } else {
+        tableRows.push(cells);
+      }
+      continue;
+    } else if (inTable) {
+      flushTable();
+    }
 
     if (!line) {
       if (inList) {
@@ -68,32 +105,38 @@ function markdownToSemanticHtml(md = '') {
       continue;
     }
 
-    // Encabezados (downgrade de # a <h2> para preservar un único <h1> por página)
+    // Encabezados (downgrade de # a <h2> para preservar un único <h1> por página, con id ancla SEO)
     if (line.startsWith('#### ')) {
       if (inList) { htmlParts.push('</ul>'); inList = false; }
-      htmlParts.push(`<h4 style="font-size: 1.15rem; font-weight: 700; margin: 1.25rem 0 0.5rem; color: #cbd5e1;">${formatInlineMarkdown(line.slice(5))}</h4>`);
+      const text = line.slice(5);
+      htmlParts.push(`<h4 id="${slugifyHeading(text)}" style="font-size: 1.15rem; font-weight: 700; margin: 1.25rem 0 0.5rem; color: #cbd5e1;">${formatInlineMarkdown(text)}</h4>`);
       continue;
     }
     if (line.startsWith('### ')) {
       if (inList) { htmlParts.push('</ul>'); inList = false; }
-      htmlParts.push(`<h3 style="font-size: 1.35rem; font-weight: 800; margin: 1.5rem 0 0.5rem; color: #f8fafc;">${formatInlineMarkdown(line.slice(4))}</h3>`);
+      const text = line.slice(4);
+      htmlParts.push(`<h3 id="${slugifyHeading(text)}" style="font-size: 1.35rem; font-weight: 800; margin: 1.5rem 0 0.5rem; color: #f8fafc;">${formatInlineMarkdown(text)}</h3>`);
       continue;
     }
     if (line.startsWith('## ')) {
       if (inList) { htmlParts.push('</ul>'); inList = false; }
-      htmlParts.push(`<h2 style="font-size: 1.75rem; font-weight: 900; margin: 2rem 0 0.75rem; color: #f8fafc;">${formatInlineMarkdown(line.slice(3))}</h2>`);
+      const text = line.slice(3);
+      htmlParts.push(`<h2 id="${slugifyHeading(text)}" style="font-size: 1.75rem; font-weight: 900; margin: 2rem 0 0.75rem; color: #f8fafc;">${formatInlineMarkdown(text)}</h2>`);
       continue;
     }
     if (line.startsWith('# ')) {
       if (inList) { htmlParts.push('</ul>'); inList = false; }
-      htmlParts.push(`<h2 style="font-size: 1.75rem; font-weight: 900; margin: 2rem 0 0.75rem; color: #f8fafc;">${formatInlineMarkdown(line.slice(2))}</h2>`);
+      const text = line.slice(2);
+      htmlParts.push(`<h2 id="${slugifyHeading(text)}" style="font-size: 1.75rem; font-weight: 900; margin: 2rem 0 0.75rem; color: #f8fafc;">${formatInlineMarkdown(text)}</h2>`);
       continue;
     }
 
     // Cita / Blockquote
     if (line.startsWith('> ')) {
       if (inList) { htmlParts.push('</ul>'); inList = false; }
-      htmlParts.push(`<blockquote style="border-left: 4px solid #38bdf8; padding-left: 1rem; margin: 1.5rem 0; color: #cbd5e1; font-style: italic;"><p>${formatInlineMarkdown(line.slice(2))}</p></blockquote>`);
+      const cleanQuote = line.slice(2).replace(/^\[!(IMPORTANT|TIP|WARNING|NOTE|CAUTION)\]\s*/i, '');
+      if (!cleanQuote) continue;
+      htmlParts.push(`<blockquote style="border-left: 4px solid #38bdf8; padding-left: 1rem; margin: 1.5rem 0; color: #cbd5e1; font-style: italic;"><p>${formatInlineMarkdown(cleanQuote)}</p></blockquote>`);
       continue;
     }
 
@@ -124,6 +167,7 @@ function markdownToSemanticHtml(md = '') {
     htmlParts.push(`<p style="margin: 1.1rem 0; line-height: 1.8; color: #e2e8f0;">${formatInlineMarkdown(line)}</p>`);
   }
 
+  flushTable();
   if (inList) {
     htmlParts.push('</ul>');
   }
@@ -461,7 +505,9 @@ export function buildArticleHtml(baseHtml, article, contentOverride = '') {
     year: 'numeric'
   });
 
-  const semanticArticleHtml = markdownToSemanticHtml(contentOverride || article.content || '');
+  const resolvedContent = contentOverride || article.content || '';
+  const { readingMinutes } = estimateReadingStats(resolvedContent, article.reading_time);
+  const semanticArticleHtml = markdownToSemanticHtml(resolvedContent);
   const articleBodyHtml = `
   <article style="padding: 2.5rem 1.5rem; max-width: 860px; margin: 0 auto; color: #f8fafc; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.8;">
     <nav style="margin-bottom: 2rem;">
@@ -476,7 +522,7 @@ export function buildArticleHtml(baseHtml, article, contentOverride = '') {
         <span>•</span>
         <time datetime="${pubIso}">${pubFormatted}</time>
         <span>•</span>
-        <span>${article.reading_time || 5} min de lectura</span>
+        <span>${readingMinutes} min de lectura</span>
       </div>
     </header>
     ${articleImage ? `<div style="margin: 2rem 0; border-radius: 1.5rem; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.5);"><img src="${escapeUrlAttr(articleImage)}" alt="${escapeHtml(article.title)}" style="width: 100%; height: auto; display: block; object-fit: cover; max-height: 480px;" /></div>` : ''}
@@ -490,6 +536,8 @@ export function buildArticleHtml(baseHtml, article, contentOverride = '') {
 
   const canonicalUrl = `${BASE_URL}/noticias/${slug}`;
   const metaDescription = article.seo_description || article.summary || 'Guía científica de entrenamiento y nutrición deportiva en Pro Fitness Glass.';
+  const enrichedArticle = resolvedContent ? { ...article, content: resolvedContent } : article;
+  const faqSchema = buildNewsFaqSchema(enrichedArticle);
   const articleHtml = injectMeta(baseHtml, {
     title: article.seo_title || article.title,
     description: metaDescription,
@@ -501,7 +549,7 @@ export function buildArticleHtml(baseHtml, article, contentOverride = '') {
     dateModified: article.updatedAt || article.published_at || article.createdAt,
     jsonLdScripts: [
       buildNewsArticleSchema({
-        article,
+        article: enrichedArticle,
         canonicalUrl,
         description: metaDescription,
         image: articleImage,
@@ -509,9 +557,10 @@ export function buildArticleHtml(baseHtml, article, contentOverride = '') {
         modifiedDate: article.updatedAt || article.published_at || article.createdAt,
       }),
       buildNewsBreadcrumbSchema({
-        article,
+        article: enrichedArticle,
         canonicalUrl,
       }),
+      ...(faqSchema ? [faqSchema] : []),
     ],
   });
   return injectPrerenderBody(articleHtml, articleBodyHtml, 'NewsDetailPage');

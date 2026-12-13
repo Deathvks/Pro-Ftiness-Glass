@@ -888,7 +888,7 @@ export default function AdminNewsAutomation({ onNavigateToArticle, onAutomationC
 
               <div className="flex items-center gap-2 p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-bold">
                 <Sparkles size={14} className="shrink-0" />
-                <span>Modelo asignado: Gemini 3.6 Flash (formato conciso 280-400 palabras)</span>
+                <span>Modelo asignado: Gemini 3.6 Flash (guía SEO de fondo 1.500-2.200 palabras + fuentes y FAQ)</span>
               </div>
 
               <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">

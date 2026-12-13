@@ -41,6 +41,7 @@ import NewsCoverImage from '../components/News/NewsCoverImage';
 import { trackArticleVisit } from '../utils/newsTracker';
 import { useToast } from '../hooks/useToast';
 import useAppStore from '../store/useAppStore';
+import { estimateReadingStats } from '../utils/newsSchema';
 
 const BACK_TO_APP_ICON = <FaChevronLeft className="text-accent text-[11px] shrink-0" />;
 const BACK_TO_APP_LABEL = (
@@ -211,6 +212,14 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
     if (onBack) onBack();
     else if (customNavigate) customNavigate('noticias');
     else navigate('/noticias');
+  };
+
+  const handleGoToApp = () => {
+    if (customNavigate) {
+      customNavigate('hub');
+      return;
+    }
+    navigate('/hub');
   };
 
   const currentUrl = `https://profitnessglass.es/noticias/${article?.slug || slug}`;
@@ -434,7 +443,7 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
                 type="button"
                 variant="glass"
                 size="sm"
-                onClick={() => (onBack ? onBack() : customNavigate ? customNavigate('hub') : navigate('/dashboard'))}
+                onClick={handleGoToApp}
                 icon={BACK_TO_APP_ICON}
                 className="app-lg-news-pill !px-3 sm:!px-3.5 font-bold shrink-0 whitespace-nowrap"
               >
@@ -538,7 +547,7 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
                   <span className="hidden sm:inline text-text-tertiary/40 select-none">•</span>
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                     <FaClock className="shrink-0 text-text-secondary text-[11px]" />
-                    <span>{article.reading_time} min de lectura</span>
+                    <span>{estimateReadingStats(article.content, article.reading_time).readingMinutes} min de lectura</span>
                   </span>
                   <span className="hidden sm:inline text-text-tertiary/40 select-none">•</span>
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -733,10 +742,10 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
               {article.author_name.slice(0, 2)}
             </div>
           )}
-          <div className="space-y-0.5">
+          <div className="space-y-1">
             <h4 className="text-sm font-bold text-text-primary">{article.author_name}</h4>
             <p className="text-xs text-text-secondary leading-relaxed">
-              Equipo de redacción y divulgación científica de Pro Fitness Glass. Artículos contrastados con la literatura de la ISSN, PubMed y NSCA.
+              Guía divulgativa revisada conforme a la literatura científica disponible (PubMed, ISSN, NSCA y ACSM). Contenido informativo orientado a entrenamiento y nutrición deportiva; no sustituye la valoración médica individualizada.
             </p>
           </div>
         </div>

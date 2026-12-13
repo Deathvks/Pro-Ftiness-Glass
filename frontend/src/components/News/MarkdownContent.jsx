@@ -1,14 +1,17 @@
 /* frontend/src/components/News/MarkdownContent.jsx */
-import React from 'react';
+import React, { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Lightbulb,
   AlertTriangle,
   AlertCircle,
   Info,
   Award,
-  Quote
+  Quote,
+  ListTree
 } from 'lucide-react';
 import { sanitizeNewsContent } from '../../utils/newsSanitizer';
+import { slugifyHeading } from '../../utils/newsSchema';
 
 /**
  * Renderizador editorial continuo al estilo Xataka / Webpedia.
@@ -17,6 +20,7 @@ import { sanitizeNewsContent } from '../../utils/newsSanitizer';
  * Normaliza y elimina automáticamente corchetes no renderizados y almohadillas desalineadas.
  */
 export default function MarkdownContent({ content = '', fontSize = 'normal' }) {
+  const navigate = useNavigate();
   if (!content) return null;
 
   // Clases dinámicas de tamaño de fuente para lectura cómoda
@@ -59,6 +63,9 @@ export default function MarkdownContent({ content = '', fontSize = 'normal' }) {
     return '#';
   };
 
+  const isInternalUrl = (url = '') =>
+    url.startsWith('/') || /^https:\/\/(?:www\.)?profitnessglass\.es(?:\/|$)/i.test(url);
+
   const renderInline = (rawText) => {
     if (!rawText) return '';
 
@@ -82,6 +89,10 @@ export default function MarkdownContent({ content = '', fontSize = 'normal' }) {
       .replace(codeRegex, '<code class="px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 text-accent font-mono text-sm font-semibold">$1</code>')
       .replace(linkRegex, (match, label, href) => {
         const safeHref = sanitizeUrl(href);
+        if (isInternalUrl(safeHref)) {
+          const pathOnly = safeHref.replace(/^https:\/\/(?:www\.)?profitnessglass\.es/i, '') || '/';
+          return `<a href="${pathOnly}" data-internal-link="true" class="text-accent underline underline-offset-4 decoration-accent/50 hover:decoration-accent transition-colors font-semibold">${label}</a>`;
+        }
         return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="text-accent underline underline-offset-4 decoration-accent/50 hover:decoration-accent transition-colors font-semibold">${label}</a>`;
       });
 
@@ -90,16 +101,35 @@ export default function MarkdownContent({ content = '', fontSize = 'normal' }) {
     );
   };
 
-  const slugify = (str) =>
-    str
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, '')
-      .trim()
-      .replace(/\s+/g, '-');
+  const slugify = (str) => slugifyHeading(str);
 
   // Normalizamos el contenido antes de descomponerlo en líneas
   const normalizedContent = sanitizeNewsContent(content);
   const lines = normalizedContent.split('\n');
+
+  const tocHeadings = useMemo(() => {
+    const found = [];
+    for (const rawLine of lines) {
+      const trimmed = rawLine.trim();
+      if (trimmed.startsWith('## ')) {
+        const text = trimmed.replace(/^##\s*/, '').replace(/\*\*/g, '').trim();
+        if (text) {
+          found.push({ id: slugifyHeading(text), text });
+        }
+      }
+    }
+    return found;
+  }, [normalizedContent]);
+
+  const handleContainerClick = (e) => {
+    const anchor = e.target.closest('a[data-internal-link="true"]');
+    if (!anchor || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    const href = anchor.getAttribute('href');
+    if (href && href.startsWith('/')) {
+      e.preventDefault();
+      navigate(href);
+    }
+  };
   const elements = [];
   let currentList = [];
   let listType = null;
@@ -478,7 +508,38 @@ export default function MarkdownContent({ content = '', fontSize = 'normal' }) {
   flushTable();
 
   return (
-    <div className="editorial-article-body text-text-primary font-sans">
+    <div onClick={handleContainerClick} className="editorial-article-body text-text-primary font-sans">
+      {tocHeadings.length >= 3 && (
+        <nav
+          aria-label="Índice del artículo"
+          className="my-6 p-4 sm:p-5 rounded-2xl bg-black/[0.03] dark:bg-white/[0.03] border border-black/10 dark:border-white/10"
+        >
+          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-accent mb-3">
+            <ListTree size={15} className="shrink-0" />
+            <span>En este artículo</span>
+          </div>
+          <ol className="space-y-1.5 text-sm">
+            {tocHeadings.map((heading, idx) => (
+              <li key={heading.id || idx}>
+                <a
+                  href={`#${heading.id}`}
+                  onClick={(e) => {
+                    const target = document.getElementById(heading.id);
+                    if (target) {
+                      e.preventDefault();
+                      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                  }}
+                  className="inline-flex items-baseline gap-2 text-text-secondary hover:text-accent transition-colors no-underline font-medium"
+                >
+                  <span className="text-[11px] font-black text-accent/80 tabular-nums">{idx + 1}.</span>
+                  <span>{heading.text}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
       {elements}
     </div>
   );

@@ -5,6 +5,7 @@ import models from '../models/index.js';
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { coverForPublication, editorialCoverPath, getUsedNewsCoverIdentities, isEditorialCover, renderEditorialCover, selectNewsCover, serializeCoverWrite } from '../services/newsCoverService.js';
 import { scheduleNewsPrerender, serveDynamicNewsHtml } from '../services/newsPrerenderService.js';
+import { computeReadingTime, SEO_LONGFORM_RULES } from '../services/newsAutomationService.js';
 
 import { UAParser } from 'ua-parser-js';
 import jwt from 'jsonwebtoken';
@@ -642,34 +643,13 @@ export const generateAINews = async (req, res) => {
       }
     });
 
-    const prompt = `Eres un redactor y divulgador de élite de fitness, hipertrofia y nutrición deportiva de Pro Fitness Glass (estilo divulgador moderno de alto impacto: directo, entretenido, riguroso pero sin tecnicismos aburridos).
-Tu máxima prioridad es la RETENCIÓN DEL LECTOR: que empiece a leer y no pueda soltar el artículo porque cada frase aporta valor práctico inmediato.
+    const prompt = `Eres un redactor experto en entrenamiento, hipertrofia y nutrición deportiva de Pro Fitness Glass.
+Tu máxima prioridad es resolver la intención de búsqueda real del lector con un artículo de fondo honesto, práctico y bien fundamentado científicamente para posicionar en Google.
 
-Genera un artículo de blog/noticia ágil, fascinante y optimizado para SEO sobre el siguiente tema: "${topic}".
+Genera un artículo completo optimizado para SEO y E-E-A-T sobre el siguiente tema: "${topic}".
 Categoría sugerida: ${category}.
 
-REGLAS DE RETENCIÓN, EXTENSIÓN Y ESTILO EDITORIAL (OBLIGATORIAS):
-1. EXTENSIÓN ESTRICTA PARA MÁXIMA RETENCIÓN: Entre 280 y 400 palabras en total (~2 minutos de lectura ágil). ¡NO lo hagas largo ni denso! Debe ser ultra directo, conciso y de alto impacto, eliminando cualquier introducción o frase de relleno.
-2. RITMO, TONO Y PÁRRAFOS CORTOS:
-   - Párrafos muy cortos (máximo 2 a 3 líneas por párrafo). NUNCA generes bloques o paredes de texto densas.
-   - Gancho inicial ("Hook"): Las primeras 2-3 líneas deben plantear una curiosidad, un error común o un beneficio directo para el lector. Prohibido empezar con introducciones genéricas o aburridas ("Desde hace siglos...", "El deporte es fundamental..."). Ve directo a la acción.
-   - Lenguaje claro, magnético y aplicable: Traduce la ciencia a un lenguaje directo para el gimnasio o la cocina. Cero tecnicismos farragosos o jerga académica que aburra al lector.
-3. ESTRUCTURA CON SUBTÍTULOS ## (2 o 3 secciones concisas):
-   - Usa subtítulos intrigantes y enfocados al beneficio del lector.
-   - REGLA TÉCNICA ESTRICTA: Cada subtítulo (## o ###) debe ir OBLIGATORIAMENTE en su propia línea, seguido de dos saltos de línea antes del texto explicativo. NUNCA coloques texto en la misma línea que el ##. NUNCA uses # solo.
-4. BLOQUES DE ALERTA MARKDOWN (1 solo bloque clave de alto valor):
-   > [!TIP]
-   > **Consejo Práctico:** El truco accionable directo para aplicar hoy.
-   O
-   > [!IMPORTANT]
-   > **Dato Científico:** El hallazgo clave explicado de forma sencilla y directa.
-   (REGLA: NUNCA uses almohadillas ## dentro de las alertas ni corchetes sueltos como [ESTUDIO]).
-5. TABLA COMPARATIVA VISUAL Y CONCISA:
-   - Tabla Markdown sencilla (| Parámetro | Enfoque A | Enfoque B |) de máximo 3 a 4 filas, para que se entienda de un vistazo sin cansar.
-6. INTERLINKING SEO INTERNO:
-   - Incluye de forma natural en el cuerpo del artículo 1 o 2 enlaces Markdown hacia nuestras herramientas públicas si encajan con el tema: [Calculadora de 1RM](/calculadora-1rm), [Calculadora de Calorías y Macros](/calculadora-calorias-macros) o [Guía de Ejercicios de Gimnasio](/ejercicios).
-7. CIERRE OBLIGATORIO:
-   - Termina con la sección "## Puntos clave para llevarte" con 3 o 4 conclusiones numeradas muy directas ("Haz esto", "Evita esto", "Tu meta hoy").`;
+${SEO_LONGFORM_RULES}`;
 
     let result;
     try {
@@ -685,7 +665,10 @@ REGLAS DE RETENCIÓN, EXTENSIÓN Y ESTILO EDITORIAL (OBLIGATORIAS):
     let parsed;
     try {
       parsed = JSON.parse(responseText);
-    if (parsed.content) parsed.content = sanitizeNewsContent(parsed.content);
+    if (parsed.content) {
+      parsed.content = sanitizeNewsContent(parsed.content);
+      parsed.reading_time = computeReadingTime(parsed.content, parsed.reading_time);
+    }
     } catch (parseError) {
       console.error('Error parsing AI response JSON:', responseText);
       return res.status(500).json({ error: 'La IA no devolvió un JSON válido. Inténtalo de nuevo.' });
@@ -754,42 +737,22 @@ export const polishNewsContent = async (req, res) => {
       }
     });
 
-    const prompt = `Eres el editor jefe y especialista en SEO y retención de lectura de Pro Fitness Glass (plataforma de entrenamiento, sobrecarga progresiva y nutrición deportiva).
-Tu objetivo es REVISAR, CORREGIR Y PULIR el siguiente borrador de artículo para que cumpla a la perfección con nuestro NUEVO ESTÁNDAR DE MÁXIMA RETENCIÓN Y SEO DE ÉLITE.
+    const prompt = `Eres el editor jefe y especialista en SEO deportivo y E-E-A-T de Pro Fitness Glass.
+Tu objetivo es REVISAR, AMPLIAR Y PERFECCIONAR el siguiente borrador de artículo para que cumpla con nuestro estándar de artículos de fondo posicionables en Google (intención de búsqueda real, fuentes científicas citadas, FAQ y tono humano cercano).
 
 DATOS DEL BORRADOR ACTUAL:
 - TÍTULO ACTUAL: "${title || '(Sin título)'}"
 - CATEGORÍA: "${category}"
 - RESUMEN ACTUAL: "${summary || '(Sin resumen)'}"
-- CONTENIDO A CORREGIR:
+- CONTENIDO A MEJORAR:
 """
 ${sanitizedBase}
 """
 
-REGLAS DE ORO OBLIGATORIAS (CUMPLE TODAS RIGUROSAMENTE):
-1. FORMATO MARKDOWN Y SALTOS DE LÍNEA:
-   - Prohibido devolver secuencias de escape literales como "\\n". Usa saltos de línea reales de Markdown.
-   - Párrafos cortos de máximo 2 a 3 líneas. Prohibidas las paredes de texto densas.
-   - Subtítulos: Usa siempre "## " para apartados principales y "### " para subapartados. Cada subtítulo debe ir OBLIGATORIAMENTE en su propia línea, con espacio antes y después.
-2. ALERTAS GITHUB FLAVORED (1 o 2 bloques de alto valor visual):
-   - Transforma cualquier cita, evidencia o truco en alertas limpias oficiales:
-     > [!IMPORTANT]
-     > **Dato Científico:** El hallazgo científico explicado en lenguaje humano claro.
-     O
-     > [!TIP]
-     > **Consejo Práctico:** El truco directo para aplicar en el gimnasio o en la cocina.
-   - Prohibido dejar líneas "> " vacías o colocar almohadillas dentro de las alertas.
-3. TABLA COMPARATIVA MARKDOWN:
-   - Si el artículo compara intensidades, series, alimentos o ejercicios, incluye una tabla Markdown compacta (| Parámetro | Opción A | Opción B |) de 3-4 filas máximo.
-4. ENLACES INTERNOS OBLIGATORIOS (SEO DE PRO FITNESS GLASS):
-   - Inserta de forma completamente natural en el texto 1 o 2 enlaces hacia nuestras herramientas gratuitas:
-     * Si menciona fuerza, cargas, porcentajes o 1RM: [Calculadora de 1RM y Porcentajes](/calculadora-1rm)
-     * Si menciona calorías, macros, proteína o dieta: [Calculadora de Calorías y Macros](/calculadora-calorias-macros)
-     * Si menciona ejercicios, biomecánica o rutinas: [Guía de Ejercicios y Rutinas de Gimnasio](/ejercicios)
-5. CIERRE OBLIGATORIO:
-   - Finaliza con la sección "## Puntos clave para llevarte" con 3 puntos clave numerados y accionables.
-6. EXTENSIÓN Y RETENCIÓN:
-   - Extensión ágil: entre 280 y 400 palabras en total (~2 minutos de lectura). Ultra directo, ameno y fascinante.`;
+REGLA DE FORMATO:
+- Prohibido devolver secuencias de escape literales como "\\n". Usa saltos de línea reales de Markdown.
+
+${SEO_LONGFORM_RULES}`;
 
     let result;
     try {
@@ -821,6 +784,7 @@ REGLAS DE ORO OBLIGATORIAS (CUMPLE TODAS RIGUROSAMENTE):
 
     if (parsed.content) {
       parsed.content = sanitizeNewsContent(parsed.content);
+      parsed.reading_time = computeReadingTime(parsed.content, parsed.reading_time);
     }
 
     return res.json({
@@ -947,6 +911,12 @@ export const updateNews = async (req, res) => {
     } = req.body;
 
     const sanitizedContent = content !== undefined ? sanitizeNewsContent(content) : undefined;
+    const computedReadingTime =
+      reading_time !== undefined && reading_time !== null && reading_time !== ''
+        ? reading_time
+        : sanitizedContent !== undefined
+          ? computeReadingTime(sanitizedContent, article.reading_time)
+          : article.reading_time;
     await serializeCoverWrite(async () => {
       await article.reload();
       const baseSlug = (newSlug && slugify(newSlug)) || article.slug;
@@ -970,7 +940,7 @@ export const updateNews = async (req, res) => {
         image_url: cover,
         category: category ?? article.category,
         tags: tags ?? article.tags,
-        reading_time: reading_time ?? article.reading_time,
+        reading_time: computedReadingTime,
         is_published: is_published !== undefined ? is_published : article.is_published,
         author_name: author_name ?? article.author_name,
         seo_title: seo_title ?? article.seo_title,
