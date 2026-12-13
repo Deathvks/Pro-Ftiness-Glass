@@ -503,6 +503,60 @@ applyVariants(
   `\t\tconst lift = createSpring(0, 200, 22, (value) => {\n\t\t\tscale = .65 + .11 * value;`
 );
 
+// 13. Fix WebGL2 backdrop text & color fidelity:
+//     - Fix transparent()/alphaOf() bug where rgb(0, 0, 0) (#000000 black button text like --btn-accent-text) and any rgb(r, g, 0) matched /,\s*0\)/ and were dropped!
+//     - Render bg-clip-text text-transparent headings as gradient text instead of solid rectangles
+//     - Render <input>, <textarea>, and <select> displayed values & placeholders
+//     - Fix inline span font scaling (grown), text-transform: capitalize, display: contents anchor, explicit textAlign, and CSS Color 4 gradient syntax
+applyVariants(
+  [
+    `\t\t} else if (first.startsWith("to ")) {\n\t\t\tconst [a, b] = first.slice(3).split(" ");`,
+  ],
+  `\t\t} else if (first.startsWith("to ")) {\n\t\t\tconst [a, b] = first.replace(/\\s+in\\s+.*$/i, "").slice(3).trim().split(/\\s+/);`
+);
+
+applyVariants(
+  [
+    `const transparent = (colour) => colour === "transparent" || /,\\\s*0\\)$|\\\/\\s*0\\)$/.test(colour);\nconst alphaOf = (colour) => {\n\tif (!colour || colour === "transparent") return 0;\n\tconst m = /rgba?\\([^)]*?(?:,|\\/)\\s*([\\d.]+)\\s*\\)/.exec(colour);\n\treturn m ? parseFloat(m[1]) : 1;\n};\nfunction boxes$1(element, style, alpha, changed, pieces, isPage, source) {\n\tconst radius = parseFloat(style.borderTopLeftRadius) || 0;\n\tconst colour = style.backgroundColor;\n\tconst rawLayers = split(style.backgroundImage).filter((l) => l && l !== "none");\n\tconst filled = !transparent(colour);`,
+  ],
+  `const alphaOf = (colour) => {\n\tif (!colour || colour === "transparent") return 0;\n\tconst slash = /\\/\\s*([\\d.]+)(%?)\\s*\\)$/.exec(colour);\n\tif (slash) return slash[2] ? parseFloat(slash[1]) / 100 : parseFloat(slash[1]);\n\tconst rgba = /^(?:rgba|hsla)\\(\\s*[^,]+,\\s*[^,]+,\\s*[^,]+,\\s*([\\d.]+)(%?)\\s*\\)$/i.exec(colour);\n\tif (rgba) return rgba[2] ? parseFloat(rgba[1]) / 100 : parseFloat(rgba[1]);\n\treturn 1;\n};\nconst transparent = (colour) => alphaOf(colour) <= .001;\nfunction boxes$1(element, style, alpha, changed, pieces, isPage, source) {\n\tconst radius = parseFloat(style.borderTopLeftRadius) || 0;\n\tconst clipText = style.backgroundClip === "text" || style.webkitBackgroundClip === "text";\n\tconst colour = style.backgroundColor;\n\tconst rawLayers = clipText ? [] : split(style.backgroundImage).filter((l) => l && l !== "none");\n\tconst filled = !clipText && !transparent(colour);`
+);
+
+applyVariants(
+  [
+    `\t} else if (element instanceof HTMLCanvasElement) {\n\t\tlet frame = 0;\n\t\tpieces.push({\n\t\t\telement,\n\t\t\talpha,\n\t\t\tmedia: element,\n\t\t\tlive: () => frame++,\n\t\t\tpaint(pen, box) {\n\t\t\t\tif (!this.barred && element.width && element.height) place(pen, element, element.width, element.height, box, "fill", position, radius);\n\t\t\t}\n\t\t});\n\t}\n}`,
+  ],
+  `\t} else if (element instanceof HTMLCanvasElement) {\n\t\tlet frame = 0;\n\t\tpieces.push({\n\t\t\telement,\n\t\t\talpha,\n\t\t\tmedia: element,\n\t\t\tlive: () => frame++,\n\t\t\tpaint(pen, box) {\n\t\t\t\tif (!this.barred && element.width && element.height) place(pen, element, element.width, element.height, box, "fill", position, radius);\n\t\t\t}\n\t\t});\n\t} else if ((element instanceof HTMLInputElement && !/^(?:checkbox|radio|range|hidden|file|color|image)$/i.test(element.type)) || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {\n\t\tconst isSelect = element instanceof HTMLSelectElement;\n\t\tconst rawVal = isSelect ? element.options[element.selectedIndex]?.text || "" : element.value || "";\n\t\tconst isPlaceholder = !isSelect && !rawVal && !!element.placeholder;\n\t\tconst label = !isSelect && element.type === "password" && rawVal ? "\\u2022".repeat(rawVal.length) : rawVal || (isPlaceholder ? element.placeholder : "");\n\t\tconst textColour = style.webkitTextFillColor || style.color;\n\t\tif (label.trim() && !transparent(textColour)) {\n\t\t\tconst font = \`\${style.fontStyle} \${style.fontWeight} \${parseFloat(style.fontSize) || 14}px \${style.fontFamily}\`;\n\t\t\tconst padL = parseFloat(style.paddingLeft) || 0;\n\t\t\tconst padR = parseFloat(style.paddingRight) || 0;\n\t\t\tconst padT = parseFloat(style.paddingTop) || 0;\n\t\t\tconst padB = parseFloat(style.paddingBottom) || 0;\n\t\t\tconst align = style.textAlign;\n\t\t\tconst isArea = element instanceof HTMLTextAreaElement;\n\t\t\tconst lineH = parseFloat(style.lineHeight) || (parseFloat(style.fontSize) || 14) * 1.3;\n\t\t\tconst shownLine = label.split("\\n")[0];\n\t\t\tpieces.push({\n\t\t\t\telement,\n\t\t\t\talpha: isPlaceholder ? alpha * .55 : alpha,\n\t\t\t\tpaint(pen, box) {\n\t\t\t\t\tconst iw = box.width - padL - padR;\n\t\t\t\t\tconst ih = box.height - padT - padB;\n\t\t\t\t\tif (iw <= 2 || ih <= 2) return;\n\t\t\t\t\tpen.save();\n\t\t\t\t\tpen.beginPath();\n\t\t\t\t\tpen.rect(box.x + padL, box.y + padT, iw, ih);\n\t\t\t\t\tpen.clip();\n\t\t\t\t\tpen.font = font;\n\t\t\t\t\tpen.fillStyle = textColour;\n\t\t\t\t\tpen.textBaseline = "middle";\n\t\t\t\t\tpen.textAlign = align === "center" ? "center" : align === "right" || align === "end" ? "right" : "left";\n\t\t\t\t\tconst tx = align === "center" ? box.x + padL + iw / 2 : align === "right" || align === "end" ? box.x + box.width - padR : box.x + padL;\n\t\t\t\t\tconst ty = isArea ? box.y + padT + lineH / 2 : box.y + box.height / 2;\n\t\t\t\t\tpen.fillText(shownLine, tx, ty);\n\t\t\t\t\tpen.restore();\n\t\t\t\t}\n\t\t\t});\n\t\t}\n\t}\n}`
+);
+
+applyVariants(
+  [
+    `\tconst upper = style.textTransform === "uppercase";\n\tconst lower = style.textTransform === "lowercase";\n\tconst data = node.data;\n\tconst re = /\\S+/g;\n\tlet m;\n\twhile ((m = re.exec(data)) !== null) {\n\t\tconst start = m.index;\n\t\tconst token = m[0];\n\t\trange.setStart(node, start);\n\t\trange.setEnd(node, start + token.length);\n\t\tconst rects = range.getClientRects();\n\t\tif (!rects.length) continue;\n\t\tif (rects.length === 1) {\n\t\t\tconst box = rects[0];\n\t\t\tif (!box.width) continue;\n\t\t\tconst baseline = box.top + (box.height - ascent - descent) / 2 + ascent;\n\t\t\tfound.push({\n\t\t\t\ttext: upper ? token.toUpperCase() : lower ? token.toLowerCase() : token,\n\t\t\t\tx: box.left - origin.left,\n\t\t\t\ty: baseline - origin.top\n\t\t\t});`,
+  ],
+  `\tconst upper = style.textTransform === "uppercase";\n\tconst lower = style.textTransform === "lowercase";\n\tconst cap = style.textTransform === "capitalize";\n\tconst data = node.data;\n\tconst re = /\\S+/g;\n\tlet m;\n\twhile ((m = re.exec(data)) !== null) {\n\t\tconst start = m.index;\n\t\tconst token = m[0];\n\t\trange.setStart(node, start);\n\t\trange.setEnd(node, start + token.length);\n\t\tconst rects = range.getClientRects();\n\t\tif (!rects.length) continue;\n\t\tif (rects.length === 1) {\n\t\t\tconst box = rects[0];\n\t\t\tif (!box.width) continue;\n\t\t\tconst baseline = box.top + (box.height - ascent - descent) / 2 + ascent;\n\t\t\tfound.push({\n\t\t\t\ttext: upper ? token.toUpperCase() : lower ? token.toLowerCase() : cap ? token.charAt(0).toUpperCase() + token.slice(1) : token,\n\t\t\t\tx: box.left - origin.left,\n\t\t\t\ty: baseline - origin.top\n\t\t\t});`
+);
+
+applyVariants(
+  [
+    `function text(node, parent, style, alpha, pen, pieces) {\n\tif (!node.data.trim()) return;\n\tconst box = parent.getBoundingClientRect();\n\tconst grown = parent instanceof HTMLElement && parent.offsetHeight ? box.height / parent.offsetHeight : 1;\n\tconst font = \`\${style.fontStyle} \${style.fontWeight} \${parseFloat(style.fontSize) * grown}px \${style.fontFamily}\`;\n\tconst spacing = style.letterSpacing === "normal" ? "0px" : \`\${parseFloat(style.letterSpacing) * grown}px\`;\n\tconst colour = style.webkitTextFillColor || style.color;\n\tpen.font = font;\n\tconst found = words(node, style, pen, box);\n\tif (!found.length || transparent(colour)) return;\n\tpieces.push({\n\t\telement: parent,\n\t\talpha,\n\t\tpaint(to, box) {\n\t\t\tto.font = font;\n\t\t\tto.fillStyle = colour;\n\t\t\tto.textBaseline = "alphabetic";\n\t\t\tif ("letterSpacing" in to) to.letterSpacing = spacing;\n\t\t\tfor (const word of found) to.fillText(word.text, box.x + word.x, box.y + word.y);\n\t\t\tif ("letterSpacing" in to) to.letterSpacing = "0px";\n\t\t}\n\t});\n}`,
+  ],
+  `function text(node, parent, style, alpha, pen, pieces) {\n\tif (!node.data.trim()) return;\n\tlet anchor = parent;\n\tlet box = anchor.getBoundingClientRect();\n\tif (!box.width && !box.height && anchor.parentElement) {\n\t\tanchor = anchor.parentElement;\n\t\tbox = anchor.getBoundingClientRect();\n\t}\n\tconst rawGrown = parent instanceof HTMLElement && style.display !== "inline" && parent.offsetHeight > 0 && Math.abs(box.height - parent.offsetHeight) > 1.5 ? box.height / parent.offsetHeight : 1;\n\tconst grown = Math.max(.25, Math.min(4, rawGrown));\n\tconst font = \`\${style.fontStyle} \${style.fontWeight} \${parseFloat(style.fontSize) * grown}px \${style.fontFamily}\`;\n\tconst spacing = style.letterSpacing === "normal" ? "0px" : \`\${parseFloat(style.letterSpacing) * grown}px\`;\n\tconst colour = style.webkitTextFillColor || style.color;\n\tconst clipText = style.backgroundClip === "text" || style.webkitBackgroundClip === "text";\n\tlet gradLayer = "";\n\tlet fallbackColour = colour;\n\tif (transparent(colour)) {\n\t\tif (!clipText) return;\n\t\tgradLayer = split(style.backgroundImage).find((l) => l && l !== "none") || "";\n\t\tfallbackColour = !transparent(style.color) ? style.color : !transparent(style.backgroundColor) ? style.backgroundColor : "";\n\t\tif (!gradLayer && !fallbackColour) return;\n\t}\n\tpen.font = font;\n\tconst found = words(node, style, pen, box);\n\tif (!found.length) return;\n\tpieces.push({\n\t\telement: anchor,\n\t\talpha,\n\t\tpaint(to, box) {\n\t\t\tto.font = font;\n\t\t\tto.fillStyle = gradLayer ? gradient(to, gradLayer, box) || fallbackColour || "#ffffff" : fallbackColour;\n\t\t\tto.textBaseline = "alphabetic";\n\t\t\tto.textAlign = "left";\n\t\t\tif ("letterSpacing" in to) to.letterSpacing = spacing;\n\t\t\tfor (const word of found) to.fillText(word.text, box.x + word.x, box.y + word.y);\n\t\t\tif ("letterSpacing" in to) to.letterSpacing = "0px";\n\t\t}\n\t});\n}`
+);
+
+applyVariants(
+  [
+    `\tsource.addEventListener("load", mark, true);\n\tif (pageBackdrop) {`,
+  ],
+  `\tsource.addEventListener("load", mark, true);\n\tsource.addEventListener("input", mark, true);\n\tsource.addEventListener("change", mark, true);\n\tif (pageBackdrop) {`
+);
+
+applyVariants(
+  [
+    `\tsource.removeEventListener("load", mark, true);\n\t\tif (pageBackdrop) {`,
+  ],
+  `\tsource.removeEventListener("load", mark, true);\n\t\tsource.removeEventListener("input", mark, true);\n\t\tsource.removeEventListener("change", mark, true);\n\t\tif (pageBackdrop) {`
+);
+
 const requiredSymbols = [
   'const TAP = [',
   'const LAND = [',
@@ -536,6 +590,10 @@ const requiredSymbols = [
   'cachedFinish = { tint: finished.backgroundColor',
   'const syncLayout = () => {',
   'scale = .65 + .11 * value;',
+  'const transparent = (colour) => alphaOf(colour) <= .001;',
+  'const clipText = style.backgroundClip === "text"',
+  'element instanceof HTMLSelectElement',
+  'to.textAlign = "left";',
 ];
 const missing = requiredSymbols.filter((sym) => !source.includes(sym));
 if (missing.length > 0) {

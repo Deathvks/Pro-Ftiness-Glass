@@ -1,8 +1,8 @@
 {
-  "version": "7.20.12",
-  "releaseNotes": "Actualización v7.20.12: Sidebar de PC en Liquid Glass optimizado para 120 FPS sin lag, motor WebGL2 del navbar más preciso y rápido, gota centrada en todos los deslizantes sin recorte de letras ('g'/'p') e interruptores compactos en su contenedor.",
+  "version": "7.20.13",
+  "releaseNotes": "Actualización v7.20.13: Corrección del reflejo WebGL2 del navbar para textos negros (#000) en botones de acento (como Nuevo Usuario), títulos con degradado (bg-clip-text) y textos/placeholders en inputs y selectores.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.20.12)",
+    "title": "Novedades Pro Fitness Glass (v7.20.13)",
     "subtitle": "Rediseño Liquid Glass ultrarrápido a 120 fps con gota óptica real y controles deslizantes en toda la app.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
