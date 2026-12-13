@@ -266,11 +266,6 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
   }, []);
 
   const handleSelectCategory = (cat) => {
-    const next = new URLSearchParams(searchParams);
-    if (cat === 'Todas') next.delete('category');
-    else next.set('category', cat);
-    next.delete('page'); // Volver a página 1 al cambiar de tema
-
     // Sincronización instantánea para que la paginación desaparezca al instante si no hay suficientes artículos
     if (cat !== 'Todas' && categoryCounts && categoryCounts[cat] !== undefined) {
       const count = Number(categoryCounts[cat]) || 0;
@@ -281,7 +276,13 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
       setTotalPages(Math.max(1, Math.ceil(totalAll / ITEMS_PER_PAGE)));
     }
 
-    setSearchParams(next);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (cat === 'Todas') next.delete('category');
+      else next.set('category', cat);
+      next.delete('page'); // Volver a página 1 al cambiar de tema
+      return next;
+    });
   };
 
   const handleSearchSubmit = (e) => {
@@ -294,16 +295,20 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
   };
 
   const handlePageChange = (newPage) => {
-    if (newPage < 1 || newPage > effectiveTotalPages || newPage === currentPage) return;
-    const next = new URLSearchParams(searchParams);
-    if (newPage === 1) next.delete('page');
-    else next.set('page', newPage.toString());
-    setSearchParams(next);
+    if (newPage < 1 || newPage > effectiveTotalPages) return;
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (newPage === 1) next.delete('page');
+      else next.set('page', newPage.toString());
+      return next;
+    });
 
-    if (containerRef.current) {
-      containerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (newPage !== currentPage) {
+      if (containerRef.current) {
+        containerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
   };
 

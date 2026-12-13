@@ -19,10 +19,12 @@ export default function GlassSegmentedTabs({
   ariaLabel = 'Pestañas',
 }) {
   const scrollContainerRef = useRef(null);
+  const centerRafRef = useRef(0);
   const dragStateRef = useRef({
     active: false,
     pointerId: null,
     clientX: 0,
+    clientY: 0,
     rafId: 0,
     rect: null,
   });
@@ -46,25 +48,57 @@ export default function GlassSegmentedTabs({
   }, [fullWidth]);
 
   // Centrar automáticamente la pestaña activa cuando el deslizable supera el ancho de pantalla
-  // (diferido 260ms para no competir con el vuelo GPU de la gota en Safari)
+  // (usa tween rAF directo sobre scrollLeft para funcionar de forma fiable con overflow-x-hidden en todos los navegadores)
   useEffect(() => {
     if (!scrollable || !scrollContainerRef.current) return undefined;
+    const cancelCenterTween = () => {
+      if (centerRafRef.current) {
+        cancelAnimationFrame(centerRafRef.current);
+        centerRafRef.current = 0;
+      }
+    };
+
     const timer = setTimeout(() => {
       const container = scrollContainerRef.current;
       if (!container) return;
+      if (container.querySelector('.app-glisse-segmented[data-dragging]')) return;
       const activeTab = container.querySelector('.lg-tab[data-selected]');
       if (!activeTab) return;
 
-      const targetLeft =
-        activeTab.offsetLeft - container.clientWidth / 2 + activeTab.offsetWidth / 2;
+      const cRect = container.getBoundingClientRect();
+      const tRect = activeTab.getBoundingClientRect();
+      const tabCenterInScroll = container.scrollLeft + (tRect.left - cRect.left) + tRect.width / 2;
+      const targetLeft = tabCenterInScroll - container.clientWidth / 2;
       const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
       const clampedLeft = Math.max(0, Math.min(maxScroll, targetLeft));
-      if (Math.abs(container.scrollLeft - clampedLeft) < 2) return;
+      const startLeft = container.scrollLeft;
+      const delta = clampedLeft - startLeft;
+      if (Math.abs(delta) < 2) return;
 
-      container.scrollTo({ left: clampedLeft, behavior: 'smooth' });
-    }, 260);
+      cancelCenterTween();
+      const startTime = performance.now();
+      const duration = 220;
+      const step = (now) => {
+        if (!scrollContainerRef.current || scrollContainerRef.current.querySelector('.app-glisse-segmented[data-dragging]')) {
+          centerRafRef.current = 0;
+          return;
+        }
+        const t = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        scrollContainerRef.current.scrollLeft = startLeft + delta * eased;
+        if (t < 1) {
+          centerRafRef.current = requestAnimationFrame(step);
+        } else {
+          centerRafRef.current = 0;
+        }
+      };
+      centerRafRef.current = requestAnimationFrame(step);
+    }, 180);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      cancelCenterTween();
+    };
   }, [value, scrollable, items.length]);
 
   useEffect(() => {
@@ -82,14 +116,14 @@ export default function GlassSegmentedTabs({
     };
 
     const computeEdgeDelta = (rect, clientX) => {
-      const edgeZone = Math.min(58, rect.width * 0.18);
+      const edgeZone = Math.min(72, rect.width * 0.22);
       if (clientX > rect.right - edgeZone) {
         const ratio = Math.min(1, (clientX - (rect.right - edgeZone)) / edgeZone);
-        return 4 + ratio * 10;
+        return 6 + ratio * 12;
       }
       if (clientX < rect.left + edgeZone) {
         const ratio = Math.min(1, (rect.left + edgeZone - clientX) / edgeZone);
-        return -(4 + ratio * 10);
+        return -(6 + ratio * 12);
       }
       return 0;
     };
@@ -97,7 +131,8 @@ export default function GlassSegmentedTabs({
     const tickAutoPan = () => {
       const state = dragStateRef.current;
       const container = scrollContainerRef.current;
-      if (!state.active || !container || !state.rect) {
+      const isDropletDragging = !!container?.querySelector('.app-glisse-segmented[data-dragging]');
+      if (!state.active || !container || !state.rect || !isDropletDragging) {
         state.rafId = 0;
         return;
       }
@@ -115,6 +150,7 @@ export default function GlassSegmentedTabs({
           new PointerEvent('pointermove', {
             pointerId: state.pointerId ?? 1,
             clientX: state.clientX,
+            clientY: state.clientY,
             bubbles: true,
           })
         );
@@ -128,7 +164,9 @@ export default function GlassSegmentedTabs({
       if (!state.active || !state.rect) return;
       if (state.pointerId !== null && e.pointerId !== state.pointerId) return;
       state.clientX = e.clientX;
-      if (!state.rafId && computeEdgeDelta(state.rect, state.clientX) !== 0) {
+      state.clientY = e.clientY;
+      const isDropletDragging = !!scrollContainerRef.current?.querySelector('.app-glisse-segmented[data-dragging]');
+      if (isDropletDragging && !state.rafId && computeEdgeDelta(state.rect, state.clientX) !== 0) {
         state.rafId = requestAnimationFrame(tickAutoPan);
       }
     };
@@ -148,9 +186,16 @@ export default function GlassSegmentedTabs({
   const handlePointerDownCapture = (e) => {
     if (!scrollable) return;
     if (!e.isPrimary || (e.button !== undefined && e.button !== 0)) return;
+    const target = e.target;
+    if (!(target instanceof Element) || !target.closest('.lg-tab[data-selected]')) return;
+    if (centerRafRef.current) {
+      cancelAnimationFrame(centerRafRef.current);
+      centerRafRef.current = 0;
+    }
     dragStateRef.current.active = true;
     dragStateRef.current.pointerId = e.pointerId ?? 1;
     dragStateRef.current.clientX = e.clientX;
+    dragStateRef.current.clientY = e.clientY;
     dragStateRef.current.rect = scrollContainerRef.current?.getBoundingClientRect() || null;
   };
 
@@ -214,8 +259,8 @@ export default function GlassSegmentedTabs({
       onPointerDownCapture={handlePointerDownCapture}
       className={`${
         scrollable
-          ? 'no-swipe w-full overflow-x-auto no-scrollbar py-3.5 -my-2.5 px-2 flex items-center'
-          : 'no-swipe w-full flex items-center justify-center py-2.5 -my-1.5'
+          ? 'no-swipe w-full overflow-x-hidden touch-pan-y no-scrollbar py-3.5 -my-2.5 px-3 flex items-center'
+          : 'no-swipe w-full touch-pan-y flex items-center justify-center py-2.5 -my-1.5'
       } ${className}`.trim()}
     >
       <TabBar

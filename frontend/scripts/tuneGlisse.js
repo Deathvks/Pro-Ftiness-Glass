@@ -581,6 +581,88 @@ applyVariants(
   `\t\t\tif (!moved) {\n\t\t\t\tconst hops = Math.abs(index * slot - state.x) / (slot || 1);\n\t\t\t\tif (wasShown && (prevActive !== index || hops > .08)) pulseTap(hops);\n\t\t\t\telse landDrag(index * slot);\n\t\t\t} else {\n\t\t\t\tlandDrag(index * slot);\n\t\t\t}\n\t\t\tlet fired = false;\n\t\t\tconst fire = () => {\n\t\t\t\tif (fired) return;\n\t\t\t\tfired = true;\n\t\t\t\tclearPendingTap();\n\t\t\t\ttargetTab.click();\n\t\t\t};\n\t\t\tpendingTapFrame = requestAnimationFrame(fire);\n\t\t\tpendingTapFallback = setTimeout(fire, 32);`
 );
 
+// 15. Segmented-slider droplet-only drag & bulletproof rapid-tap state machine (preserves .app-glisse-tabbar navbar behavior):
+//     - Prevent paint() microtasks from clobbering active tapFlight refraction/transforms
+//     - Carry live curLift seamlessly when redirecting a droplet mid-flight (zero 1-frame collapse)
+//     - On .app-glisse-segmented, only dragging the active droplet initiates drag (inactive tabs tap cleanly, never teleport/drag without droplet)
+//     - Shield rapid spam-taps from stale React startTransition/router setActive() commits + auto-reconcile & auto-release orphaned gestures
+applyVariants(
+  [
+    `\tconst tabs = [...labels.querySelectorAll(".lg-tab")];\n\tlet slot = 0;`,
+  ],
+  `\tconst tabs = [...labels.querySelectorAll(".lg-tab")];\n\tconst isSegmented = bar.classList.contains("app-glisse-segmented");\n\tlet controlledActive = -1;\n\tlet pendingUserIndex = -1;\n\tlet pendingUserUntil = 0;\n\tlet reconcileTimer = 0;\n\tconst clearReconcile = () => {\n\t\tclearTimeout(reconcileTimer);\n\t\treconcileTimer = 0;\n\t};\n\tlet slot = 0;`
+);
+
+applyVariants(
+  [
+    `\tconst paint = () => {\n\t\tconst { x, vx, lift } = state;`,
+  ],
+  `\tconst paint = () => {\n\t\tif (tapFlight) return;\n\t\tconst { x, vx, lift } = state;`
+);
+
+applyVariants(
+  [
+    `\tconst finishTapFlight = () => {\n\t\tclearTimeout(tapFinishTimer);\n\t\ttapFinishTimer = 0;\n\t\tcancelAnimationFrame(tapLensFrame);\n\t\ttapLensFrame = 0;\n\t\tconst finalX = tapFlight ? tapFlight.targetX : active * slot;`,
+  ],
+  `\tconst finishTapFlight = () => {\n\t\tclearTimeout(tapFinishTimer);\n\t\ttapFinishTimer = 0;\n\t\tcancelAnimationFrame(tapLensFrame);\n\t\ttapLensFrame = 0;\n\t\tconst finalX = active >= 0 ? active * slot : tapFlight ? tapFlight.targetX : 0;`
+);
+
+applyVariants(
+  [
+    `\tconst launchTapFlight = (targetX) => {\n\t\tfit();\n\t\tcaptureTapFlight();\n\t\tconst curX = state.x;\n\t\tconst curVx = state.vx || 0;\n\t\tx.stop();\n\t\tlift.stop();\n\t\tclearTapBloom();\n\t\tconst dx = targetX - curX;\n\t\tconst dist = Math.abs(dx);\n\t\tif (document.hidden || prefersReducedMotion() || typeof lens.animate !== "function" || dist < 1) {\n\t\t\tfinishTapFlight();\n\t\t\treturn 0;\n\t\t}`,
+  ],
+  `\tconst launchTapFlight = (targetX) => {\n\t\tfit();\n\t\tconst fromFlight = captureTapFlight();\n\t\tconst curX = state.x;\n\t\tconst curVx = state.vx || 0;\n\t\tconst curLift = clamp$1(fromFlight ? fromFlight.lift : state.lift || 0, 0, 1);\n\t\tx.stop();\n\t\tlift.stop();\n\t\tclearTapBloom();\n\t\tconst dx = targetX - curX;\n\t\tconst dist = Math.abs(dx);\n\t\tif (document.hidden || prefersReducedMotion() || typeof lens.animate !== "function") {\n\t\t\tfinishTapFlight();\n\t\t\treturn 0;\n\t\t}\n\t\tif (dist < 1) {\n\t\t\tif (curLift > .02) {\n\t\t\t\tlandDrag(targetX);\n\t\t\t\treturn 150;\n\t\t\t}\n\t\t\tfinishTapFlight();\n\t\t\treturn 0;\n\t\t}`
+);
+
+applyVariants(
+  [
+    `\t\t\tconst liftVal = i === STEPS ? 0 : peak * Math.sin(Math.PI * Math.pow(u, .62));`,
+  ],
+  `\t\t\tconst arch = peak * Math.sin(Math.PI * Math.pow(u, .62));\n\t\t\tconst carry = curLift * Math.pow(1 - u, 2.2);\n\t\t\tconst liftVal = i === STEPS ? 0 : Math.min(1, Math.max(arch, carry));`
+);
+
+applyVariants(
+  [
+    `\tconst release = () => {\n\t\tconst old = gesture;\n\t\tgesture = null;\n\t\tdelete lens.dataset.pressed;\n\t\tif (old && bar.hasPointerCapture(old.id)) bar.releasePointerCapture(old.id);\n\t\treturn old;\n\t};`,
+  ],
+  `\tconst release = () => {\n\t\tconst old = gesture;\n\t\tgesture = null;\n\t\tdelete bar.dataset.dragging;\n\t\tdelete lens.dataset.pressed;\n\t\tif (old && bar.hasPointerCapture(old.id)) bar.releasePointerCapture(old.id);\n\t\treturn old;\n\t};`
+);
+
+applyVariants(
+  [
+    `\tconst onPointerDown = (event) => {\n\t\tconst tab = event.target.closest(".lg-tab");\n\t\tif (!event.isPrimary || event.button !== 0 || gesture || !tab) return;\n\t\tif (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;\n\t\tclearPendingTap();\n\t\tclearTapBloom();\n\t\tcaptureTapFlight();\n\t\tcancelAnimationFrame(settleFrame);\n\t\tsettleFrame = 0;\n\t\tfit();\n\t\tconst box = bar.getBoundingClientRect();\n\t\tgesture = {\n\t\t\tid: event.pointerId,\n\t\t\tx: event.clientX,\n\t\t\tanchor: tabs.indexOf(tab) * slot,\n\t\t\tmoved: false,\n\t\t\tbox,\n\t\t\tboxLeft: box.left,\n\t\t\tscale: bar.offsetWidth && box.width ? box.width / bar.offsetWidth : 1,\n\t\t\tat: performance.now()\n\t\t};\n\t\tconst clickedIndex = tabs.indexOf(tab);\n\t\tsuppressClick = false;\n\t\tdelete bar.dataset.hidden;\n\t\tlens.dataset.pressed = "";\n\t\tlight(event, box, gesture.scale);\n\t\tif (clickedIndex === active || !shown) {\n\t\t\ttapUntil = 0;\n\t\t\tbar.dataset.lifted = "";\n\t\t\tbar.dataset.refracting = "";\n\t\t\tmove(gesture.anchor, true, !shown);\n\t\t}\n\t\tshown = true;\n\t};\n\tconst onPointerMove = (event) => {\n\t\tif (event.pointerId !== gesture?.id) return;\n\t\tconst dragThreshold = Math.abs(gesture.anchor - active * slot) < 1 ? 6 : 12;\n\t\tif (!gesture.moved && Math.abs(event.clientX - gesture.x) > dragThreshold) {\n\t\t\tgesture.moved = true;\n\t\t\ttapUntil = 0;\n\t\t\tbar.dataset.lifted = "";\n\t\t\tbar.dataset.refracting = "";\n\t\t\tbar.setPointerCapture(event.pointerId);\n\t\t}\n\t\tif (gesture.moved) move(position(event), true);\n\t\tlight(event, gesture.box, gesture.scale);\n\t};\n\tconst onPointerEnd = (event) => {\n\t\tif (event.pointerId !== gesture?.id) return;\n\t\tif (event.type === "lostpointercapture" && event.target !== bar) return;\n\t\tconst index = clamp$1(Math.round(position(event) / slot), 0, tabs.length - 1);\n\t\tconst { moved, box } = release();\n\t\tconst near = event.clientY >= box.top - 24 && event.clientY <= box.bottom + 24;\n\t\tconst targetTab = tabs[index];\n\t\tconst isValidTarget = targetTab && !targetTab.disabled && targetTab.getAttribute("aria-disabled") !== "true";\n\t\tif (event.type === "pointerup" && (moved || near) && isValidTarget) {\n\t\t\tsuppressClick = true;\n\t\t\tclearPendingTap();\n\t\t\tclearTapBloom();\n\t\t\tconst prevActive = active;\n\t\t\tactive = index;\n\t\t\tdelete bar.dataset.hidden;\n\t\t\tconst wasShown = shown;\n\t\t\tshown = true;\n\t\t\tif (!moved) {\n\t\t\t\tconst hops = Math.abs(index * slot - state.x) / (slot || 1);\n\t\t\t\tif (wasShown && (prevActive !== index || hops > .08)) pulseTap(hops);\n\t\t\t\telse landDrag(index * slot);\n\t\t\t} else {\n\t\t\t\tlandDrag(index * slot);\n\t\t\t}\n\t\t\tlet fired = false;\n\t\t\tconst fire = () => {\n\t\t\t\tif (fired) return;\n\t\t\t\tfired = true;\n\t\t\t\tclearPendingTap();\n\t\t\t\ttargetTab.click();\n\t\t\t};\n\t\t\tpendingTapFrame = requestAnimationFrame(fire);\n\t\t\tpendingTapFallback = setTimeout(fire, 32);\n\t\t} else {\n\t\t\tsuppressClick = moved;\n\t\t\tif (moved && isValidTarget) {\n\t\t\t\tactive = index;\n\t\t\t\tlandDrag(index * slot);\n\t\t\t} else {\n\t\t\t\tsettle();\n\t\t\t}\n\t\t}\n\t};\n\tconst onTouchMove = (event) => {\n\t\tif (gesture && event.cancelable && held(gesture.at, gesture.moved)) event.preventDefault();\n\t};`,
+  ],
+  `\tconst onPointerDown = (event) => {\n\t\tconst tab = event.target.closest(".lg-tab");\n\t\tif (!event.isPrimary || event.button !== 0 || !tab) return;\n\t\tif (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;\n\t\tif (gesture) {\n\t\t\tif (gesture.id === event.pointerId) return;\n\t\t\trelease();\n\t\t}\n\t\tconst clickedIndex = tabs.indexOf(tab);\n\t\tif (clickedIndex < 0) return;\n\t\tconst canDrag = !isSegmented || clickedIndex === active || !shown;\n\t\tclearPendingTap();\n\t\tclearTapBloom();\n\t\tif (canDrag) captureTapFlight();\n\t\tcancelAnimationFrame(settleFrame);\n\t\tsettleFrame = 0;\n\t\tfit();\n\t\tconst box = bar.getBoundingClientRect();\n\t\tgesture = {\n\t\t\tid: event.pointerId,\n\t\t\tx: event.clientX,\n\t\t\ty: event.clientY,\n\t\t\tindex: clickedIndex,\n\t\t\tcanDrag,\n\t\t\tanchor: clickedIndex * slot,\n\t\t\tmoved: false,\n\t\t\taborted: false,\n\t\t\tbox,\n\t\t\tboxLeft: box.left,\n\t\t\tscale: bar.offsetWidth && box.width ? box.width / bar.offsetWidth : 1,\n\t\t\tat: performance.now()\n\t\t};\n\t\tsuppressClick = false;\n\t\tdelete bar.dataset.hidden;\n\t\tif (canDrag) lens.dataset.pressed = "";\n\t\tlight(event, box, gesture.scale);\n\t\tif (clickedIndex === active || !shown) {\n\t\t\ttapUntil = 0;\n\t\t\tbar.dataset.lifted = "";\n\t\t\tbar.dataset.refracting = "";\n\t\t\tmove(gesture.anchor, true, !shown);\n\t\t}\n\t\tshown = true;\n\t};\n\tconst onPointerMove = (event) => {\n\t\tif (event.pointerId !== gesture?.id) return;\n\t\tconst dx = Math.abs(event.clientX - gesture.x);\n\t\tconst dy = Math.abs(event.clientY - gesture.y);\n\t\tif (!gesture.canDrag) {\n\t\t\tif (dx > 14 || dy > 18) gesture.aborted = true;\n\t\t\treturn;\n\t\t}\n\t\tconst dragThreshold = Math.abs(gesture.anchor - active * slot) < 1 ? 6 : 12;\n\t\tif (!gesture.moved && dx > dragThreshold) {\n\t\t\tgesture.moved = true;\n\t\t\ttapUntil = 0;\n\t\t\tbar.dataset.dragging = "";\n\t\t\tbar.dataset.lifted = "";\n\t\t\tbar.dataset.refracting = "";\n\t\t\tbar.setPointerCapture(event.pointerId);\n\t\t}\n\t\tif (gesture.moved) move(position(event), true);\n\t\tlight(event, gesture.box, gesture.scale);\n\t};\n\tconst onPointerEnd = (event) => {\n\t\tif (event.pointerId !== gesture?.id) return;\n\t\tif (event.type === "lostpointercapture" && event.target !== bar) return;\n\t\tconst ended = gesture;\n\t\tconst index = ended.moved ? clamp$1(Math.round(position(event) / slot), 0, tabs.length - 1) : ended.index;\n\t\tconst { moved, box, aborted } = release();\n\t\tconst near = !aborted && event.clientY >= box.top - 24 && event.clientY <= box.bottom + 24;\n\t\tconst targetTab = tabs[index];\n\t\tconst isValidTarget = targetTab && !targetTab.disabled && targetTab.getAttribute("aria-disabled") !== "true";\n\t\tif (event.type === "pointerup" && (moved || near) && isValidTarget) {\n\t\t\tsuppressClick = true;\n\t\t\tclearPendingTap();\n\t\t\tclearTapBloom();\n\t\t\tclearReconcile();\n\t\t\tconst prevActive = active;\n\t\t\tactive = index;\n\t\t\tpendingUserIndex = index;\n\t\t\tpendingUserUntil = performance.now() + 450;\n\t\t\treconcileTimer = setTimeout(() => {\n\t\t\t\treconcileTimer = 0;\n\t\t\t\tpendingUserIndex = -1;\n\t\t\t\tpendingUserUntil = 0;\n\t\t\t\tif (!gesture && controlledActive >= 0 && controlledActive !== active) {\n\t\t\t\t\tactive = controlledActive;\n\t\t\t\t\tpulseTap(Math.abs(active * slot - state.x) / (slot || 1));\n\t\t\t\t}\n\t\t\t}, 470);\n\t\t\tdelete bar.dataset.hidden;\n\t\t\tconst wasShown = shown;\n\t\t\tshown = true;\n\t\t\tif (!moved) {\n\t\t\t\tconst alreadyFlyingThere = tapFlight && Math.abs(tapFlight.targetX - index * slot) < 1;\n\t\t\t\tif (!alreadyFlyingThere) {\n\t\t\t\t\tlet curPos = state.x;\n\t\t\t\t\tif (tapFlight) {\n\t\t\t\t\t\tconst { samples, startAt, dur } = tapFlight;\n\t\t\t\t\t\tconst u = clamp$1((performance.now() - startAt) / (dur || 1), 0, 1);\n\t\t\t\t\t\tconst sc = u * (samples.length - 1);\n\t\t\t\t\t\tconst i0 = Math.min(samples.length - 2, Math.floor(sc));\n\t\t\t\t\t\tconst f = sc - i0;\n\t\t\t\t\t\tcurPos = samples[i0].x + (samples[i0 + 1].x - samples[i0].x) * f;\n\t\t\t\t\t}\n\t\t\t\t\tconst hops = Math.abs(index * slot - curPos) / (slot || 1);\n\t\t\t\t\tif (wasShown && (prevActive !== index || hops > .08)) pulseTap(hops);\n\t\t\t\t\telse landDrag(index * slot);\n\t\t\t\t}\n\t\t\t} else {\n\t\t\t\tlandDrag(index * slot);\n\t\t\t}\n\t\t\tlet fired = false;\n\t\t\tconst fire = () => {\n\t\t\t\tif (fired) return;\n\t\t\t\tfired = true;\n\t\t\t\tclearPendingTap();\n\t\t\t\ttargetTab.click();\n\t\t\t};\n\t\t\tpendingTapFrame = requestAnimationFrame(fire);\n\t\t\tpendingTapFallback = setTimeout(fire, 32);\n\t\t} else {\n\t\t\tsuppressClick = moved || aborted;\n\t\t\tif (moved && isValidTarget) {\n\t\t\t\tactive = index;\n\t\t\t\tlandDrag(index * slot);\n\t\t\t} else if (!tapFlight) {\n\t\t\t\tsettle();\n\t\t\t}\n\t\t}\n\t};\n\tconst onTouchMove = (event) => {\n\t\tif (gesture && gesture.canDrag && event.cancelable && (gesture.moved || isSegmented || held(gesture.at, gesture.moved))) event.preventDefault();\n\t};`
+);
+
+applyVariants(
+  [
+    `\tconst reset = () => {\n\t\tclearPendingTap();\n\t\tclearTapBloom();\n\t\tcancelTapAnims();\n\t\tcancelAnimationFrame(settleFrame);\n\t\tsettleFrame = 0;\n\t\trelease();\n\t\tsettle(true);\n\t};`,
+  ],
+  `\tconst reset = () => {\n\t\tclearPendingTap();\n\t\tclearTapBloom();\n\t\tclearReconcile();\n\t\tpendingUserIndex = -1;\n\t\tpendingUserUntil = 0;\n\t\tcancelTapAnims();\n\t\tcancelAnimationFrame(settleFrame);\n\t\tsettleFrame = 0;\n\t\trelease();\n\t\tsettle(true);\n\t};`
+);
+
+applyVariants(
+  [
+    `\t\tsetActive(index) {\n\t\t\tcancelAnimationFrame(settleFrame);\n\t\t\tsettleFrame = 0;\n\t\t\tif (!gesture && index === active && (tapFinishTimer || tapLiftTimer || performance.now() < tapUntil || performance.now() < dragUntil)) {\n\t\t\t\tmark();\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tconst prevActive = active;\n\t\t\tactive = index;\n\t\t\tif (!gesture && shown && prevActive >= 0 && prevActive !== index && index >= 0 && Math.abs(active * slot - state.x) > 1) {\n\t\t\t\tpulseTap(Math.abs(active * slot - state.x) / (slot || 1));\n\t\t\t} else if (!tapFinishTimer) {\n\t\t\t\tsettle();\n\t\t\t}\n\t\t},`,
+  ],
+  `\t\tsetActive(index) {\n\t\t\tcontrolledActive = index;\n\t\t\tcancelAnimationFrame(settleFrame);\n\t\t\tsettleFrame = 0;\n\t\t\tconst now = performance.now();\n\t\t\tif (!gesture && pendingUserIndex >= 0 && now < pendingUserUntil) {\n\t\t\t\tif (index === pendingUserIndex) {\n\t\t\t\t\tpendingUserIndex = -1;\n\t\t\t\t\tpendingUserUntil = 0;\n\t\t\t\t\tclearReconcile();\n\t\t\t\t\tmark();\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tif (!gesture && index === active && (tapFinishTimer || tapLiftTimer || now < tapUntil || now < dragUntil)) {\n\t\t\t\tmark();\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tconst prevActive = active;\n\t\t\tactive = index;\n\t\t\tif (!gesture && shown && prevActive >= 0 && prevActive !== index && index >= 0 && Math.abs(active * slot - state.x) > 1) {\n\t\t\t\tpulseTap(Math.abs(active * slot - state.x) / (slot || 1));\n\t\t\t} else if (!tapFinishTimer) {\n\t\t\t\tsettle();\n\t\t\t}\n\t\t},`
+);
+
+applyVariants(
+  [
+    `\t\tdestroy() {\n\t\t\tready();\n\t\t\tclearPendingTap();\n\t\t\tclearTapBloom();\n\t\t\tcancelTapAnims();`,
+  ],
+  `\t\tdestroy() {\n\t\t\tready();\n\t\t\tclearPendingTap();\n\t\t\tclearTapBloom();\n\t\t\tclearReconcile();\n\t\t\tcancelTapAnims();`
+);
+
+applyVariants(
+  [
+    `\t\t\tfor (const key of [\n\t\t\t\t"ready",\n\t\t\t\t"hidden",\n\t\t\t\t"lifted",\n\t\t\t\t"refracting",\n\t\t\t\t"lensing",\n\t\t\t\t"away",\n\t\t\t\t"light",\n\t\t\t\t"under"\n\t\t\t]) delete bar.dataset[key];`,
+  ],
+  `\t\t\tfor (const key of [\n\t\t\t\t"ready",\n\t\t\t\t"hidden",\n\t\t\t\t"dragging",\n\t\t\t\t"gliding",\n\t\t\t\t"lifted",\n\t\t\t\t"refracting",\n\t\t\t\t"lensing",\n\t\t\t\t"away",\n\t\t\t\t"light",\n\t\t\t\t"under"\n\t\t\t]) delete bar.dataset[key];`
+);
+
 const requiredSymbols = [
   'const TAP = [',
   'const LAND = [',
@@ -620,6 +702,11 @@ const requiredSymbols = [
   'to.textAlign = "left";',
   'pendingTapFrame = requestAnimationFrame(fire);',
   'clamp$1(185 + (span - 1) * 20, 185, 245)',
+  'const isSegmented = bar.classList.contains("app-glisse-segmented");',
+  'if (tapFlight) return;',
+  'const canDrag = !isSegmented || clickedIndex === active || !shown;',
+  'const alreadyFlyingThere = tapFlight && Math.abs(tapFlight.targetX - index * slot) < 1;',
+  'let pendingUserIndex = -1;',
 ];
 const missing = requiredSymbols.filter((sym) => !source.includes(sym));
 if (missing.length > 0) {
