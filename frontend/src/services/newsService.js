@@ -28,7 +28,6 @@ export const getCachedArticle = (slug) => {
       const parsed = JSON.parse(raw);
       const artData = parsed?.article ? parsed : (parsed?.data?.article ? parsed.data : null);
       if (artData) {
-        articleMemoryCache.set(slug, artData);
         return artData;
       }
     }
