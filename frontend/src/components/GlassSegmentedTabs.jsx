@@ -175,7 +175,7 @@ export default function GlassSegmentedTabs({
         return {
           value: item.value,
           label: (
-            <span className="inline-flex items-center justify-center gap-1.5 min-w-0 max-w-full leading-none">
+            <span className="inline-flex items-center justify-center gap-1.5 min-w-0 max-w-full leading-[1.35]">
               {IconComponent && (
                 <span className="shrink-0 flex items-center justify-center">
                   {React.isValidElement(IconComponent) ? (
@@ -185,7 +185,7 @@ export default function GlassSegmentedTabs({
                   )}
                 </span>
               )}
-              <span className="truncate font-bold leading-none">{item.label}</span>
+              <span className="truncate font-bold leading-[1.4] py-[1.5px]">{item.label}</span>
               {hasBadgeCount && (
                 <span className="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none shrink-0">
                   {item.badge > 99 ? '99+' : item.badge}
@@ -208,8 +208,8 @@ export default function GlassSegmentedTabs({
       onPointerDownCapture={handlePointerDownCapture}
       className={`${
         scrollable
-          ? 'no-swipe w-full overflow-x-auto no-scrollbar py-3.5 -my-2.5 px-2 flex'
-          : 'no-swipe w-full flex justify-center py-2.5 -my-1.5'
+          ? 'no-swipe w-full overflow-x-auto no-scrollbar py-3.5 -my-2.5 px-2 flex items-center'
+          : 'no-swipe w-full flex items-center justify-center py-2.5 -my-1.5'
       } ${className}`.trim()}
     >
       <TabBar

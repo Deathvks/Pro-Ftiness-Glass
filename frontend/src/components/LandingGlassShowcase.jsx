@@ -329,8 +329,8 @@ export default function LandingGlassShowcase() {
 
             <div className="flex items-center justify-between gap-3 rounded-2xl bg-black/20 border border-white/15 px-3.5 py-2.5">
               <div className="text-left min-w-0">
-                <span className="text-xs font-extrabold block text-white truncate">Avisos en vivo</span>
-                <span className={`text-[10px] font-medium block truncate ${theme.subTextClass}`}>
+                <span className="text-xs font-extrabold block text-white truncate leading-[1.35] py-[0.5px]">Avisos en vivo</span>
+                <span className={`text-[10px] font-medium block truncate leading-[1.35] py-[0.5px] ${theme.subTextClass}`}>
                   Interruptor Glisse interactivo
                 </span>
               </div>

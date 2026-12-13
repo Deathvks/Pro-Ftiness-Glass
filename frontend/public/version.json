@@ -1,8 +1,8 @@
 {
-  "version": "7.20.11",
-  "releaseNotes": "Actualización v7.20.11: Nuevo estándar SEO y E-E-A-T en noticias (guías completas de 1.500-2.200 palabras con estudios reales, índice, preguntas frecuentes con datos estructurados FAQPage, reparación de encabezados partidos y botones diferenciados de Noticias y Volver a la App).",
+  "version": "7.20.12",
+  "releaseNotes": "Actualización v7.20.12: Sidebar de PC en Liquid Glass optimizado para 120 FPS sin lag, motor WebGL2 del navbar más preciso y rápido, gota centrada en todos los deslizantes sin recorte de letras ('g'/'p') e interruptores compactos en su contenedor.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.20.11)",
+    "title": "Novedades Pro Fitness Glass (v7.20.12)",
     "subtitle": "Rediseño Liquid Glass ultrarrápido a 120 fps con gota óptica real y controles deslizantes en toda la app.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [

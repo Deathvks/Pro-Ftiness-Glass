@@ -159,7 +159,7 @@ const GlobalPrivacyModal = ({ onClose }) => {
               </button>
             </div>
 
-            <div className={`transition-all duration-300 overflow-hidden ${visibility !== 'private' ? 'max-h-40 opacity-100 mt-6' : 'max-h-0 opacity-0 mt-0'}`}>
+            <div className={`transition-all duration-300 ${visibility !== 'private' ? 'max-h-40 opacity-100 mt-6 overflow-visible' : 'max-h-0 opacity-0 mt-0 overflow-hidden'}`}>
               <div className="p-5 rounded-[24px] bg-black/5 dark:bg-white/5 flex items-center justify-between gap-4">
                 <div className="text-left">
                   <span className="block font-bold text-sm text-text-primary">Notificar a mis amigos</span>

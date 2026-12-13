@@ -361,9 +361,9 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
       return {
         value: cat,
         label: (
-          <span className="inline-flex items-center justify-center gap-1.5 min-w-0 max-w-full">
+          <span className="inline-flex items-center justify-center gap-1.5 min-w-0 max-w-full leading-[1.35]">
             {getCategoryIcon(cat)}
-            <span className="truncate">{cat}</span>
+            <span className="truncate leading-[1.4] py-[1.5px]">{cat}</span>
             {count > 0 && (
               <span
                 className={`px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none shrink-0 ${

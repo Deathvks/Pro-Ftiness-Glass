@@ -2,6 +2,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { UserIcon } from '@heroicons/react/24/outline';
 import { FaBrain, FaBell, FaChevronLeft, FaChevronRight, FaRightFromBracket, FaCirclePlay, FaSliders } from 'react-icons/fa6';
+import { Glass, Button } from 'glisse';
 import useAppStore from '../store/useAppStore';
 import { getFirstAvailableStoryTarget } from '../store/storySlice';
 import { getUserRoleRingConfig } from '../utils/userRoleUtils';
@@ -15,22 +16,30 @@ import AIInfoModal from './AIInfoModal';
 
 const SidebarItem = ({ label, icon, isActive, onClick, onPreload, onIconClick, badgeCount, isRed, shouldTruncate, className = '', isCollapsed, badge, scaleIcon = true, disableTranslate = false }) => (
   <button
+    type="button"
     onMouseEnter={onPreload}
     onTouchStart={onPreload}
     onClick={onClick}
     title={isCollapsed ? label : undefined}
-    className={`flex items-center w-full rounded-2xl text-[15px] font-semibold transition-colors duration-200 group text-left overflow-hidden ${
-      isCollapsed ? 'justify-center p-3' : 'px-4 py-2.5 gap-4'
+    aria-current={isActive ? 'page' : undefined}
+    className={`app-glisse-sidebar-item relative flex items-center w-full rounded-2xl text-[15px] font-semibold transition-all duration-200 active:scale-[0.98] group text-left overflow-hidden ${
+      isCollapsed ? 'justify-center p-3' : 'px-3.5 py-2.5 gap-3.5'
     } ${className} ${
       isRed
-        ? 'text-text-secondary hover:bg-red-500/10 hover:text-red-500'
+        ? 'text-text-secondary hover:bg-red-500/12 hover:text-red-500'
         : isActive
-        ? `liquid-glass-sidebar-active text-text-primary ${disableTranslate ? '' : 'translate-x-1'}`
-        : `text-text-secondary hover:bg-black/5 dark:hover:bg-white/5 ${disableTranslate ? '' : 'hover:translate-x-1'}`
+        ? `app-glisse-sidebar-item--active text-text-primary ${disableTranslate ? '' : 'translate-x-0.5'}`
+        : `text-text-secondary hover:text-text-primary hover:bg-black/[0.045] dark:hover:bg-white/[0.06] ${disableTranslate ? '' : 'hover:translate-x-0.5'}`
     }`}
   >
+    {isActive && !isRed && (
+      <Glass
+        aria-hidden="true"
+        className="app-glisse-sidebar-active-pill pointer-events-none"
+      />
+    )}
     <div 
-        className={`relative flex items-center justify-center shrink-0 ${
+        className={`relative z-10 flex items-center justify-center shrink-0 ${
           scaleIcon 
             ? `transition-transform duration-300 ${isActive ? 'scale-110' : 'group-hover:scale-110 active:scale-95'}` 
             : 'active:scale-95'
@@ -48,12 +57,10 @@ const SidebarItem = ({ label, icon, isActive, onClick, onPreload, onIconClick, b
         <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 bg-accent rounded-full border-[1.5px] border-bg-primary z-10 pointer-events-none" />
       )}
       {badgeCount === 0 && badge && (
-        <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 bg-accent rounded-full border-[1.5px] border-bg-primary z-10 pointer-events-none">
-          <span className="absolute inset-0 rounded-full bg-accent animate-ping opacity-75"></span>
-        </span>
+        <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 bg-accent rounded-full border-[1.5px] border-bg-primary z-10 pointer-events-none shadow-[0_0_6px_var(--color-accent)]" />
       )}
     </div>
-    <span className={`transition-all duration-300 whitespace-nowrap ${isCollapsed ? 'max-w-0 opacity-0' : 'max-w-[250px] opacity-100'} ${shouldTruncate ? "truncate" : ""}`}>
+    <span className={`relative z-10 transition-all duration-300 whitespace-nowrap ${isCollapsed ? 'max-w-0 opacity-0' : 'max-w-[250px] opacity-100'} ${shouldTruncate ? "truncate" : ""}`}>
       {label}
     </span>
   </button>
@@ -145,7 +152,7 @@ const Sidebar = ({ view, navigate, preloadView, navItems, userProfile, BACKEND_B
           title={`${userProfile?.username || 'Perfil'} • ${roleConfig.title} • Historias sin ver`}
         >
           {/* Aro exterior de historia sin ver + separador para convivir con el aro de usuario */}
-          <div className="absolute inset-0 rounded-full bg-accent shadow-md shadow-accent/40 animate-pulse-slow pointer-events-none" />
+          <div className="absolute inset-0 rounded-full bg-accent shadow-md shadow-accent/40 pointer-events-none" />
           <div className="absolute inset-[2px] rounded-full bg-bg-primary dark:bg-[#121214] pointer-events-none" />
           <div className={`absolute inset-[3.5px] rounded-full ${roleConfig.borderClass} ${roleConfig.glowClass} pointer-events-none`} />
           <div className="absolute inset-[5.5px] rounded-full bg-bg-primary dark:bg-[#121214] pointer-events-none" />
@@ -203,12 +210,23 @@ const Sidebar = ({ view, navigate, preloadView, navItems, userProfile, BACKEND_B
           onModeChanged={(nextMode) => navigate(getHomeViewForMode(nextMode, userProfile), { fromModeSwitch: true })}
         />
 
-        <nav className={`hidden md:flex flex-col h-full relative z-40 liquid-glass-sidebar overflow-y-auto overflow-x-hidden transition-all duration-300 ease-in-out ${isCollapsed ? 'w-[88px] px-3 py-5' : 'w-64 lg:w-72 px-5 py-5'}`}>
+        <aside
+          data-glisse-refraction="off"
+          className="hidden md:flex h-full shrink-0 p-2.5 pr-1 z-40"
+          style={{ contain: 'layout paint style' }}
+        >
+        <Glass
+          role="navigation"
+          aria-label="Navegación principal"
+          className={`app-glisse-sidebar flex flex-col h-full relative overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${isCollapsed ? 'w-[78px]' : 'w-[252px] lg:w-[272px]'}`}
+        >
+        <div className={`flex flex-col flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar transition-[padding] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${isCollapsed ? 'px-2.5 py-4' : 'px-3.5 py-4'}`}>
         
         <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'justify-start px-2'} mb-5 shrink-0`}>
             <button 
+                type="button"
                 onClick={() => navigate(getHomeViewForMode(appMode, userProfile))} 
-                className={`flex items-center gap-3 transition-transform hover:scale-105 shrink-0 outline-none focus:outline-none ${isCollapsed ? 'w-fit' : 'w-full'}`}
+                className={`flex items-center gap-3 transition-transform hover:scale-[1.03] active:scale-[0.98] shrink-0 outline-none focus:outline-none ${isCollapsed ? 'w-fit' : 'w-full'}`}
                 title="Ir al inicio"
             >
                 <img src="/logo.webp" alt="Logo" className="h-9 w-9 object-contain drop-shadow-md shrink-0" />
@@ -234,58 +252,59 @@ const Sidebar = ({ view, navigate, preloadView, navItems, userProfile, BACKEND_B
             ))}
         </div>
 
-        <div className="mt-auto flex flex-col gap-1 shrink-0 pt-4">
+        <div className="mt-auto flex flex-col gap-1.5 shrink-0 pt-4">
             {allowedModes.length > 1 && (
-                <SidebarItem
-                    label={`Modo: ${APP_MODES[appMode]?.shortLabel || 'Normal'}`}
-                    icon={<FaSliders className="w-5 h-5" />}
+                <Button
+                    type="button"
+                    variant="glass"
                     onClick={() => setShowModeSwitcher(true)}
-                    shouldTruncate={true}
-                    isCollapsed={isCollapsed}
-                    className="mb-1 text-text-primary bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10"
-                />
+                    title={isCollapsed ? `Modo: ${APP_MODES[appMode]?.shortLabel || 'Normal'}` : undefined}
+                    className={`app-glisse-sidebar-pill app-glisse-sidebar-mode w-full ${
+                        isCollapsed ? 'justify-center !px-0' : 'justify-start'
+                    }`}
+                >
+                    <FaSliders className="w-[18px] h-[18px] shrink-0 text-text-secondary" />
+                    {!isCollapsed && (
+                        <span className="truncate text-[14px] font-semibold text-text-primary">
+                            Modo: {APP_MODES[appMode]?.shortLabel || 'Normal'}
+                        </span>
+                    )}
+                </Button>
             )}
 
-            <button
+            <Button
+                type="button"
+                variant={isAILimitReached ? 'glass' : 'filled'}
                 onClick={() => setShowAIModal(true)}
                 title={isCollapsed ? `Créditos IA: ${aiRemaining}/${aiLimit}` : undefined}
-                className={`flex items-center w-full rounded-2xl font-bold transition-all duration-300 overflow-hidden mb-1.5 ${
-                    isCollapsed ? 'justify-center p-3' : 'px-4 py-2.5 gap-4'
-                } ${
-                    isAILimitReached
-                        ? 'bg-bg-secondary text-text-muted border border-glass-border opacity-70 shadow-sm'
-                        : 'bg-accent text-accent-contrast shadow-md shadow-accent/30 hover:shadow-accent/50 hover:scale-[1.02] border border-transparent'
-                }`}
+                className={`app-glisse-sidebar-pill app-glisse-sidebar-ai w-full ${
+                    isCollapsed ? 'justify-center !px-0' : 'justify-start'
+                } ${isAILimitReached ? 'app-glisse-sidebar-ai--empty' : 'app-glisse-sidebar-ai--accent'}`}
             >
                 <div className="relative flex items-center justify-center shrink-0">
-                    <FaBrain className={`w-5 h-5 ${isAILimitReached ? 'text-text-muted' : 'text-accent-contrast drop-shadow-md animate-pulse'}`} />
+                    <FaBrain className={`w-5 h-5 ${isAILimitReached ? 'text-text-muted' : 'text-accent-contrast drop-shadow-sm'}`} />
                 </div>
                 {!isCollapsed && (
-                    <div className="flex flex-col items-start min-w-0">
-                        <span className={`text-sm font-black tracking-wide truncate ${isAILimitReached ? '' : 'drop-shadow-md'}`}>
+                    <div className="flex flex-col items-start min-w-0 leading-tight">
+                        <span className={`text-[13px] font-black tracking-wide truncate ${isAILimitReached ? '' : 'drop-shadow-sm'}`}>
                             ENTRENADOR IA
                         </span>
-                        <span className={`text-[10px] font-semibold opacity-90 truncate ${isAILimitReached ? '' : 'drop-shadow-md'}`}>
+                        <span className={`text-[10px] font-semibold opacity-90 truncate ${isAILimitReached ? '' : 'drop-shadow-sm'}`}>
                             {aiRemaining} de {aiLimit} usos libres
                         </span>
                     </div>
                 )}
-            </button>
-
-
+            </Button>
 
             {sidebarStoryTarget.userId != null && (
-                <button
+                <Button
                     type="button"
+                    variant="glass"
                     onClick={() => openStory?.(sidebarStoryTarget.userId)}
                     title={isCollapsed ? `Historias (${sidebarStoryTarget.unseenUsers || sidebarStoryTarget.totalUsers || 1})` : undefined}
-                    className={`flex items-center w-full rounded-2xl font-bold transition-all duration-300 overflow-hidden mb-1.5 ${
-                        isCollapsed ? 'justify-center p-3.5' : 'px-4 py-3 gap-3'
-                    } ${
-                        sidebarStoryTarget.hasUnseen
-                            ? 'bg-gradient-to-r from-accent/20 via-accent/10 to-transparent border border-accent/40 text-text-primary shadow-sm shadow-accent/20 hover:border-accent hover:scale-[1.01]'
-                            : 'bg-bg-secondary/70 border border-glass-border text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/5'
-                    }`}
+                    className={`app-glisse-sidebar-pill app-glisse-sidebar-stories w-full ${
+                        isCollapsed ? 'justify-center !px-0' : 'justify-start'
+                    } ${sidebarStoryTarget.hasUnseen ? 'app-glisse-sidebar-stories--unseen' : ''}`}
                 >
                     <div className="relative flex items-center justify-center shrink-0">
                         <FaCirclePlay className={`w-5 h-5 ${sidebarStoryTarget.hasUnseen ? 'text-accent' : 'text-text-secondary'}`} />
@@ -297,8 +316,8 @@ const Sidebar = ({ view, navigate, preloadView, navItems, userProfile, BACKEND_B
                     </div>
                     {!isCollapsed && (
                         <>
-                            <div className="flex flex-col items-start min-w-0 flex-1">
-                                <span className="text-sm font-extrabold tracking-tight truncate">
+                            <div className="flex flex-col items-start min-w-0 flex-1 leading-tight">
+                                <span className="text-[13px] font-extrabold tracking-tight truncate text-text-primary">
                                     Historias
                                 </span>
                                 <span className={`text-[10px] font-semibold truncate ${sidebarStoryTarget.hasUnseen ? 'text-accent' : 'text-text-muted'}`}>
@@ -320,7 +339,7 @@ const Sidebar = ({ view, navigate, preloadView, navItems, userProfile, BACKEND_B
                             </span>
                         </>
                     )}
-                </button>
+                </Button>
             )}
 
             <SidebarItem
@@ -338,10 +357,10 @@ const Sidebar = ({ view, navigate, preloadView, navItems, userProfile, BACKEND_B
                 icon={isCollapsed ? <FaChevronRight className="w-4 h-4" /> : <FaChevronLeft className="w-4 h-4" />}
                 onClick={toggleSidebar}
                 isCollapsed={isCollapsed}
-                className="text-text-muted hover:text-text-primary mt-1"
+                className="text-text-muted hover:text-text-primary"
             />
 
-            <div className={`h-px bg-glass-border my-2 transition-all duration-300 ${isCollapsed ? 'mx-4' : 'mx-2'}`} />
+            <div className={`h-px bg-glass-border my-1.5 transition-all duration-300 ${isCollapsed ? 'mx-3' : 'mx-2'}`} />
 
             <SidebarItem
                 label={userProfile?.username || 'Perfil'}
@@ -364,7 +383,9 @@ const Sidebar = ({ view, navigate, preloadView, navItems, userProfile, BACKEND_B
                 isCollapsed={isCollapsed}
             />
         </div>
-        </nav>
+        </div>
+        </Glass>
+        </aside>
     </>
   );
 };
