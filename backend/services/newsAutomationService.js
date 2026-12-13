@@ -6,7 +6,7 @@ import { fileURLToPath } from 'url';
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import models from '../models/index.js';
 import { invalidateNewsCache } from '../controllers/newsController.js';
-import { io } from '../server.js';
+import { getIO } from './socketBus.js';
 import { getUsedNewsCoverIdentities, planNewsCoverRepairs, selectNewsCover, serializeCoverWrite } from './newsCoverService.js';
 import { scheduleNewsPrerender } from './newsPrerenderService.js';
 
@@ -254,6 +254,7 @@ class NewsAutomationService {
 
   broadcastStatus() {
     try {
+      const io = getIO();
       if (io) {
         io.emit('news_automation_status', this.getStatus());
       }
