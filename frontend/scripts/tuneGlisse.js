@@ -663,6 +663,67 @@ applyVariants(
   `\t\t\tfor (const key of [\n\t\t\t\t"ready",\n\t\t\t\t"hidden",\n\t\t\t\t"dragging",\n\t\t\t\t"gliding",\n\t\t\t\t"lifted",\n\t\t\t\t"refracting",\n\t\t\t\t"lensing",\n\t\t\t\t"away",\n\t\t\t\t"light",\n\t\t\t\t"under"\n\t\t\t]) delete bar.dataset[key];`
 );
 
+// 16. Recover cleanly from app background/resume GPU texture & backdrop-filter corruption (especially dark-mode navbar):
+//     - Check gl.isContextLost() in stage() and before blitting WebGL2 canvas to 2D canvas
+//     - Clear WebGL2 FBO targets before drawing so purged/recycled VRAM never leaks weird colors
+//     - Pause WebGL2 tick() while document.hidden; on resume (visibilitychange / bfcache pageshow / Capacitor pfg:app-resume),
+//       rebuild shared WebGL2 stage, re-survey scenes, re-read theme finish, and refresh Chromium SVG backdrop-filter on navbar
+applyVariants(
+  [
+    `let shared;\nfunction stage() {\n\tif (shared !== void 0) return shared;\n\tshared = null;\n\tif (typeof document === "undefined") return null;\n\ttry {\n\t\tshared = build();\n\t} catch {}\n\treturn shared;\n}`,
+  ],
+  `let shared;\nfunction stage() {\n\tif (shared && shared.gl.isContextLost()) shared = void 0;\n\tif (shared !== void 0) return shared;\n\tshared = null;\n\tif (typeof document === "undefined") return null;\n\ttry {\n\t\tshared = build();\n\t} catch {}\n\treturn shared;\n}`
+);
+
+applyVariants(
+  [
+    `\tcanvas.addEventListener("webglcontextlost", () => {\n\t\tshared = void 0;\n\t});`,
+  ],
+  `\tcanvas.addEventListener("webglcontextlost", (event) => {\n\t\tevent.preventDefault();\n\t\tif (shared?.canvas === canvas) resetDrawnStage();\n\t});`
+);
+
+applyVariants(
+  [
+    `const lenses = /* @__PURE__ */ new Set();\nlet ticking = 0;\nlet frames = 0;\nfunction tick() {\n\tframes++;\n\tfor (const lens of lenses) lens.draw(frames);\n\tticking = lenses.size ? requestAnimationFrame(tick) : 0;\n}`,
+  ],
+  `const lenses = /* @__PURE__ */ new Set();\nlet ticking = 0;\nlet frames = 0;\nlet resumeDrawnTimer = 0;\nfunction resetDrawnStage() {\n\tconst old = shared;\n\tshared = void 0;\n\tif (old) {\n\t\ttry {\n\t\t\tconst { gl } = old;\n\t\t\tif (!gl.isContextLost()) {\n\t\t\t\tfor (const set of old.drawn.values()) for (const each of set) gl.deleteTexture(each);\n\t\t\t\told.drawn.clear();\n\t\t\t\tgl.deleteTexture(old.under);\n\t\t\t\tgl.deleteFramebuffer(old.frame);\n\t\t\t\tgl.getExtension("WEBGL_lose_context")?.loseContext();\n\t\t\t}\n\t\t} catch {}\n\t}\n\tfor (const s of scenes.values()) {\n\t\ts.whole = null;\n\t\ts.markNow();\n\t}\n\tfor (const lens of lenses) lens.reset?.();\n\tif (lenses.size && !document.hidden) ticking ||= requestAnimationFrame(tick);\n}\nfunction onDrawnAppResume() {\n\tif (document.hidden) return;\n\tresetDrawnStage();\n\tclearTimeout(resumeDrawnTimer);\n\tresumeDrawnTimer = setTimeout(() => {\n\t\tresumeDrawnTimer = 0;\n\t\tif (document.hidden) return;\n\t\tfor (const s of scenes.values()) s.markNow();\n\t\tfor (const lens of lenses) lens.invalidate?.();\n\t\tif (lenses.size) ticking ||= requestAnimationFrame(tick);\n\t}, 180);\n}\nif (typeof document !== "undefined") {\n\tdocument.addEventListener("visibilitychange", () => {\n\t\tif (!document.hidden) onDrawnAppResume();\n\t});\n\twindow.addEventListener("pageshow", (event) => {\n\t\tif (event.persisted) onDrawnAppResume();\n\t});\n\twindow.addEventListener("pfg:app-resume", onDrawnAppResume);\n}\nfunction tick() {\n\tif (document.hidden) {\n\t\tticking = 0;\n\t\treturn;\n\t}\n\tframes++;\n\tfor (const lens of lenses) lens.draw(frames);\n\tticking = lenses.size ? requestAnimationFrame(tick) : 0;\n}`
+);
+
+applyVariants(
+  [
+    `\tconst [r = 0, g = 0, b = 0, a = 1] = (value.match(/[\\d.]+/g) ?? []).map(Number);\n\treturn [\n\t\tr / 255,\n\t\tg / 255,\n\t\tb / 255,\n\t\ta\n\t];`,
+  ],
+  `\tif (value.startsWith("color(")) {\n\t\tconst [r = 0, g = 0, b = 0, a = 1] = (value.match(/-?[\\d.]+/g) ?? []).map(Number);\n\t\treturn [r, g, b, a];\n\t}\n\tconst [r = 0, g = 0, b = 0, a = 1] = (value.match(/[\\d.]+/g) ?? []).map(Number);\n\treturn [\n\t\tr / 255,\n\t\tg / 255,\n\t\tb / 255,\n\t\ta\n\t];`
+);
+
+applyVariants(
+  [
+    `\tconst drawn = { draw(frame) {\n\t\tconst on = stage();\n\t\tif (!on || !to || !shape) return;`,
+  ],
+  `\tconst drawn = {\n\t\treset() {\n\t\t\tfield = null;\n\t\t\tfieldOf = null;\n\t\t\tlast = "";\n\t\t\twas = "";\n\t\t\tcachedFinish = null;\n\t\t\tfinishVersion = -1;\n\t\t\tif (active) read();\n\t\t},\n\t\tinvalidate() {\n\t\t\tlast = "";\n\t\t\tcachedFinish = null;\n\t\t\tfinishVersion = -1;\n\t\t\tif (active) read();\n\t\t},\n\t\tdraw(frame) {\n\t\tif (document.hidden) return;\n\t\tconst on = stage();\n\t\tif (!on || on.gl.isContextLost() || !to || !shape) return;`
+);
+
+applyVariants(
+  [
+    `\t\tconst into = (step, target) => {\n\t\t\tgl.useProgram(step.program);\n\t\t\tgl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);\n\t\t\tgl.bindTexture(gl.TEXTURE_2D, seen);\n\t\t\tseen = target;\n\t\t\treturn step.at;\n\t\t};`,
+  ],
+  `\t\tconst into = (step, target) => {\n\t\t\tgl.useProgram(step.program);\n\t\t\tgl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);\n\t\t\tgl.clearColor(0, 0, 0, 0);\n\t\t\tgl.clear(gl.COLOR_BUFFER_BIT);\n\t\t\tgl.bindTexture(gl.TEXTURE_2D, seen);\n\t\t\tseen = target;\n\t\t\treturn step.at;\n\t\t};`
+);
+
+applyVariants(
+  [
+    `\t\tgl.drawArrays(gl.TRIANGLES, 0, 3);\n\t\tif (canvas.width !== width || canvas.height !== height) {\n\t\t\tcanvas.width = width;\n\t\t\tcanvas.height = height;\n\t\t} else to.clearRect(0, 0, width, height);\n\t\tto.drawImage(on.canvas, 0, on.canvas.height - height, width, height, 0, 0, width, height);`,
+  ],
+  `\t\tgl.drawArrays(gl.TRIANGLES, 0, 3);\n\t\tif (gl.isContextLost()) {\n\t\t\tresetDrawnStage();\n\t\t\treturn;\n\t\t}\n\t\tif (canvas.width !== width || canvas.height !== height) {\n\t\t\tcanvas.width = width;\n\t\t\tcanvas.height = height;\n\t\t} else to.clearRect(0, 0, width, height);\n\t\tto.drawImage(on.canvas, 0, on.canvas.height - height, width, height, 0, 0, width, height);`
+);
+
+applyVariants(
+  [
+    `\t\tconst stopFinding = onBackdropChange(() => {\n\t\t\tfind();\n\t\t\tif (level === flat(element)) return;\n\t\t\tlevel = !level;\n\t\t\tfitting.refit();\n\t\t});\n\t\treturn () => {\n\t\t\trefit.current = null;\n\t\t\tgrown.disconnect();\n\t\t\tcancelAnimationFrame(looking);\n\t\t\tstopWatching();\n\t\t\tstopFinding();\n\t\t\tstopStanding?.();\n\t\t\tfitting.stop();\n\t\t\telement.removeAttribute("data-rim");\n\t\t};`,
+  ],
+  `\t\tconst stopFinding = onBackdropChange(() => {\n\t\t\tfind();\n\t\t\tif (level === flat(element)) return;\n\t\t\tlevel = !level;\n\t\t\tfitting.refit();\n\t\t});\n\t\tlet resumeFrame = 0;\n\t\tconst refreshOnResume = () => {\n\t\t\tif (document.hidden || element.hasAttribute("data-drawn") || !element.closest(".app-glisse-tabbar")) return;\n\t\t\tcancelAnimationFrame(resumeFrame);\n\t\t\telement.style.removeProperty("--lg-filter");\n\t\t\tresumeFrame = requestAnimationFrame(() => {\n\t\t\t\tresumeFrame = 0;\n\t\t\t\tif (!element.isConnected) return;\n\t\t\t\tpaintRim(element, false, true);\n\t\t\t\tfitting.refit();\n\t\t\t});\n\t\t};\n\t\tconst onVisResume = () => {\n\t\t\tif (!document.hidden) refreshOnResume();\n\t\t};\n\t\tconst onPageResume = (event) => {\n\t\t\tif (event.persisted) refreshOnResume();\n\t\t};\n\t\tdocument.addEventListener("visibilitychange", onVisResume);\n\t\twindow.addEventListener("pageshow", onPageResume);\n\t\twindow.addEventListener("pfg:app-resume", refreshOnResume);\n\t\treturn () => {\n\t\t\trefit.current = null;\n\t\t\tgrown.disconnect();\n\t\t\tcancelAnimationFrame(looking);\n\t\t\tcancelAnimationFrame(resumeFrame);\n\t\t\tdocument.removeEventListener("visibilitychange", onVisResume);\n\t\t\twindow.removeEventListener("pageshow", onPageResume);\n\t\t\twindow.removeEventListener("pfg:app-resume", refreshOnResume);\n\t\t\tstopWatching();\n\t\t\tstopFinding();\n\t\t\tstopStanding?.();\n\t\t\tfitting.stop();\n\t\t\telement.removeAttribute("data-rim");\n\t\t};`
+);
+
 const requiredSymbols = [
   'const TAP = [',
   'const LAND = [',
@@ -707,6 +768,11 @@ const requiredSymbols = [
   'const canDrag = !isSegmented || clickedIndex === active || !shown;',
   'const alreadyFlyingThere = tapFlight && Math.abs(tapFlight.targetX - index * slot) < 1;',
   'let pendingUserIndex = -1;',
+  'function resetDrawnStage() {',
+  'function onDrawnAppResume() {',
+  'if (shared && shared.gl.isContextLost()) shared = void 0;',
+  'if (value.startsWith("color(")) {',
+  'window.addEventListener("pfg:app-resume", refreshOnResume);',
 ];
 const missing = requiredSymbols.filter((sym) => !source.includes(sym));
 if (missing.length > 0) {

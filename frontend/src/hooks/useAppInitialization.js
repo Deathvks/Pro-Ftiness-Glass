@@ -241,7 +241,10 @@ export const useAppInitialization = ({ setView, view }) => {
     if (!Capacitor.isNativePlatform()) return;
 
     const handleAppStateChange = ({ isActive }) => {
-      if (isActive && isAuthenticated) useAppStore.getState().fetchUnreadChats?.();
+      if (isActive) {
+        window.dispatchEvent(new Event('pfg:app-resume'));
+        if (isAuthenticated) useAppStore.getState().fetchUnreadChats?.();
+      }
     };
 
     const listener = CapApp.addListener('appStateChange', handleAppStateChange);
