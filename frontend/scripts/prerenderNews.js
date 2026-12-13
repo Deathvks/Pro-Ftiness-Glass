@@ -641,20 +641,27 @@ export async function prerenderNewsArtifacts({ articles, distOnly = isDistOnly()
     const articleDir = path.join(distDir, 'noticias', slug);
     if (!fs.existsSync(articleDir)) fs.mkdirSync(articleDir, { recursive: true });
 
+    let mergedArticle = article;
     let content = article.content || cachedMap.get(slug)?.content || '';
     if (!content) {
       try {
         const artRes = await fetch(`${API_URL}/news/article/${slug}`);
         if (artRes.ok) {
           const artData = await artRes.json();
-          content = artData.article?.content || artData.news?.content || artData.content || '';
+          const remoteArt = artData.article || artData.news || null;
+          if (remoteArt) {
+            mergedArticle = { ...article, ...remoteArt };
+            content = remoteArt.content || '';
+          } else {
+            content = artData.content || '';
+          }
         }
       } catch (e) {
         console.warn(`[Prerender] No se pudo obtener contenido remoto para ${slug}:`, e.message);
       }
     }
 
-    fs.writeFileSync(path.join(articleDir, 'index.html'), buildArticleHtml(baseHtml, article, content), 'utf8');
+    fs.writeFileSync(path.join(articleDir, 'index.html'), buildArticleHtml(baseHtml, mergedArticle, content), 'utf8');
     count++;
   }
 

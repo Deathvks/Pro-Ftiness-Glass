@@ -173,7 +173,7 @@ export const getPublicNews = async (req, res) => {
         limit,
         offset,
         attributes: [
-          'id', 'slug', 'title', 'summary', 'image_url', 'category',
+          'id', 'slug', 'title', 'summary', 'seo_title', 'seo_description', 'image_url', 'category',
           'tags', 'author_name', 'author_avatar', 'reading_time',
           'views_count', 'likes_count', 'published_at', 'updatedAt'
         ]
