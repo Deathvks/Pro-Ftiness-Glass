@@ -271,6 +271,7 @@ export default function GlassSegmentedTabs({
         onValueChange={handleValueChange}
         data-size={size}
         aria-label={ariaLabel}
+        style={{ '--lg-tabs': Math.max(1, items.length) }}
         className={`app-glisse-segmented ${fullWidth ? 'app-glisse-segmented--full' : ''} ${
           scrollable ? 'app-glisse-segmented--scroll' : ''
         }`.trim()}

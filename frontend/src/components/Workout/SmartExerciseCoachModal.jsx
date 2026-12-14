@@ -1,6 +1,7 @@
 /* frontend/src/components/Workout/SmartExerciseCoachModal.jsx */
 import React, { useMemo, useState, useEffect } from 'react';
 import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
+import GlassSegmentedTabs from '../GlassSegmentedTabs';
 import { 
   X, 
   TrendingUp, 
@@ -619,49 +620,27 @@ const SmartExerciseCoachModal = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleDifficultyChange('normal')}
-                  className={`p-2.5 sm:p-3 rounded-[16px] flex flex-col items-center justify-center text-center transition-all cursor-pointer ${
-                    difficultyFeedback === 'normal'
-                      ? 'bg-emerald-500/20 ring-2 ring-emerald-500 text-emerald-600 dark:text-emerald-400 font-black shadow-sm'
-                      : 'bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-muted font-bold'
-                  }`}
-                >
-                  <span className="text-base sm:text-lg mb-0.5">🟢</span>
-                  <span className="text-xs leading-tight">Llego bien</span>
-                  <span className="text-[9px] opacity-75 hidden sm:inline">Con energía</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleDifficultyChange('struggling')}
-                  className={`p-2.5 sm:p-3 rounded-[16px] flex flex-col items-center justify-center text-center transition-all cursor-pointer ${
-                    difficultyFeedback === 'struggling'
-                      ? 'bg-amber-500/20 ring-2 ring-amber-500 text-amber-600 dark:text-amber-400 font-black shadow-sm'
-                      : 'bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-muted font-bold'
-                  }`}
-                >
-                  <span className="text-base sm:text-lg mb-0.5">🟡</span>
-                  <span className="text-xs leading-tight">Me cuesta</span>
-                  <span className="text-[9px] opacity-75 hidden sm:inline">Al límite</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleDifficultyChange('cannot_reach')}
-                  className={`p-2.5 sm:p-3 rounded-[16px] flex flex-col items-center justify-center text-center transition-all cursor-pointer ${
-                    difficultyFeedback === 'cannot_reach'
-                      ? 'bg-rose-500/20 ring-2 ring-rose-500 text-rose-600 dark:text-rose-400 font-black shadow-sm'
-                      : 'bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-muted font-bold'
-                  }`}
-                >
-                  <span className="text-base sm:text-lg mb-0.5">🔴</span>
-                  <span className="text-xs leading-tight">No llego</span>
-                  <span className="text-[9px] opacity-75 hidden sm:inline">Carga alta</span>
-                </button>
+              <div className="app-glisse-segmented--filters">
+                <GlassSegmentedTabs
+                  id="coach-difficulty-feeling-tabs"
+                  size="sm"
+                  fullWidth
+                  ariaLabel="¿Cómo sientes este peso y repeticiones?"
+                  value={difficultyFeedback}
+                  onChange={(next) => handleDifficultyChange(String(next))}
+                  items={[
+                    { value: 'normal', label: '🟢 Llego bien' },
+                    { value: 'struggling', label: '🟡 Me cuesta' },
+                    { value: 'cannot_reach', label: '🔴 No llego' },
+                  ]}
+                />
               </div>
+
+              {difficultyFeedback === 'normal' && (
+                <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold px-1 pt-0.5 leading-snug">
+                  Con energía: mantenemos el plan óptimo de progresión para la sesión de hoy.
+                </p>
+              )}
 
               {difficultyFeedback === 'struggling' && (
                 <p className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold px-1 pt-0.5 leading-snug">

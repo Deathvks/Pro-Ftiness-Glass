@@ -3,6 +3,7 @@ import ModalPortal from './ModalPortal';
 import React, { useEffect, useState } from 'react';
 import { Download, Sparkles } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
+import { Button } from 'glisse';
 import { APP_VERSION } from '../config/version';
 import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
@@ -80,12 +81,16 @@ const APKUpdater = () => {
                         {updateAvailable.notes || "Mejoras y correcciones disponibles."}
                     </p>
 
-                    <button
-            onClick={handleUpdate}
-            className="w-full py-3 px-4 bg-accent text-accent-contrast dark:text-bg-secondary font-bold rounded-xl flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform shadow-lg shadow-accent/20">
-            
-                        <Download size={20} /> Actualizar Ahora
-                    </button>
+                    <Button
+                      type="button"
+                      variant="filled"
+                      size="lg"
+                      onClick={handleUpdate}
+                      className="app-lg-accent-cta w-full py-3 justify-center text-sm sm:text-base"
+                    >
+                      <Download size={20} />
+                      <span>Actualizar Ahora</span>
+                    </Button>
                     <p className="text-center text-[10px] text-text-muted mt-3">
                         Se descargará el APK. Pulsa "Abrir" al finalizar.
                     </p>

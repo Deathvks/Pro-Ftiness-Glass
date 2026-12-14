@@ -3412,6 +3412,28 @@ html.dark .app-lg-news-search.lg-input {
   padding-inline: 5px;
 }
 
+.app-glisse-segmented--mini .app-glisse-segmented--full .lg-tab,
+.app-glisse-segmented--mini .app-glisse-segmented--full .lg-tab-copy {
+  padding-inline: 2px;
+}
+
+.app-glisse-segmented--chips .app-glisse-segmented.app-glisse-segmented--scroll:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 158px;
+  --lg-tab-height: 32px;
+  --lg-control-size: 32px;
+  --lg-tab-inset: 3px;
+  --lg-thumb-inset: 0px;
+  --lg-lens-grow-x: 12px;
+  --lg-lens-grow-y: 8px;
+}
+
+.app-glisse-segmented--chips .lg-tab,
+.app-glisse-segmented--chips .lg-tab-copy {
+  font-size: 11px;
+  font-weight: 800;
+  padding-inline: 8px;
+}
+
 .app-glisse-segmented--filters .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
   --lg-tab-width: 146px;
   --lg-tab-height: 34px;
@@ -3474,6 +3496,50 @@ html.dark .app-lg-news-search.lg-input {
   font-size: 12.5px;
   font-weight: 800;
   padding-inline: 10px;
+}
+
+/* Pill flotante Liquid Glass (Glisse) para aviso de nueva versión */
+.app-lg-version-pill.lg-glass {
+  --lg-glass: rgba(255, 255, 255, 0.72);
+  --lg-blur: 14px;
+  --lg-saturate: 1.75;
+  --lg-gain: 1.03;
+  --lg-edge: rgba(15, 23, 42, 0.12);
+  --lg-drop: rgba(15, 23, 42, 0.14);
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 0 0 0.5px color-mix(in srgb, var(--color-accent) 26%, rgba(15, 23, 42, 0.12));
+}
+
+html.dark .app-lg-version-pill.lg-glass {
+  --lg-glass: rgba(18, 22, 34, 0.62);
+  --lg-blur: 16px;
+  --lg-saturate: 1.85;
+  --lg-gain: 1.08;
+  --lg-edge: rgba(255, 255, 255, 0.18);
+  --lg-drop: rgba(0, 0, 0, 0.36);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 0 0.5px color-mix(in srgb, var(--color-accent) 34%, rgba(255, 255, 255, 0.16));
+}
+
+.app-lg-version-close.lg-button {
+  --lg-control-size: 28px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  color: var(--text-muted);
+  --lg-foreground: var(--text-muted);
+}
+
+.app-lg-version-close.lg-button:hover {
+  color: var(--text-primary);
+  --lg-foreground: var(--text-primary);
 }
 
 

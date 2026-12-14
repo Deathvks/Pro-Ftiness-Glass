@@ -544,24 +544,29 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
                       />
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-0.5 touch-pan-x">
-                    {SWIM_DISTANCE_PRESETS.map((distM) => {
-                      const active = Number(swimMeters) === distM;
-                      return (
-                        <button
-                          key={distM}
-                          type="button"
-                          onClick={() => handleApplySwimPreset(distM)}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap shrink-0 transition-colors ${
-                            active
-                              ? 'bg-accent text-accent-contrast shadow-sm'
-                              : 'bg-bg-primary text-text-secondary hover:text-text-primary ring-1 ring-black/10 dark:ring-white/10'
-                          }`}
-                        >
-                          {distM}m
-                        </button>
-                      );
-                    })}
+                  <div className="app-glisse-segmented--presets -mx-1">
+                    <GlassSegmentedTabs
+                      id="quick-cardio-swim-distance-tabs"
+                      size="sm"
+                      scrollable
+                      ariaLabel="Distancia de natación"
+                      value={SWIM_DISTANCE_PRESETS.includes(Number(swimMeters)) ? Number(swimMeters) : 0}
+                      onChange={(next) => {
+                        if (Number(next) > 0) {
+                          handleApplySwimPreset(Number(next));
+                        } else {
+                          setSwimMeters('');
+                          setSwimLaps('');
+                        }
+                      }}
+                      items={[
+                        { value: 0, label: 'Manual' },
+                        ...SWIM_DISTANCE_PRESETS.map((distM) => ({
+                          value: distM,
+                          label: `${distM}m`,
+                        })),
+                      ]}
+                    />
                   </div>
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
@@ -663,25 +668,29 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
               {levelMode === 'pro' ? profile.proTip : profile.hobbyTip}
             </p>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-0.5 touch-pan-x">
-              {(levelMode === 'pro' ? profile.proFocuses : profile.hobbyFocuses).map((focus) => {
-                const active = sessionFocus === focus;
-                return (
-                  <button
-                    key={focus}
-                    type="button"
-                    onClick={() => setSessionFocus((prev) => (prev === focus ? '' : focus))}
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 ${
-                      active
-                        ? 'bg-accent text-accent-contrast'
-                        : 'bg-bg-primary text-text-secondary hover:text-text-primary ring-1 ring-black/10 dark:ring-white/10'
-                    }`}
-                  >
-                    {focus}
-                  </button>
-                );
-              })}
-            </div>
+            {(() => {
+              const focusList = levelMode === 'pro' ? profile.proFocuses : profile.hobbyFocuses;
+              const activeFocus = focusList.includes(sessionFocus) ? sessionFocus : '';
+              return (
+                <div className="app-glisse-segmented--chips -mx-1">
+                  <GlassSegmentedTabs
+                    id="quick-cardio-focus-tabs"
+                    size="sm"
+                    scrollable
+                    ariaLabel="Tipo o sensación de sesión"
+                    value={activeFocus}
+                    onChange={(next) => setSessionFocus(String(next || ''))}
+                    items={[
+                      { value: '', label: 'Libre' },
+                      ...focusList.map((focus) => ({
+                        value: focus,
+                        label: focus,
+                      })),
+                    ]}
+                  />
+                </div>
+              );
+            })()}
 
             {levelMode === 'pro' && profile.kind === 'boxing' && (
               <div className="space-y-2.5 pt-2 border-t border-black/10 dark:border-white/10">
@@ -690,25 +699,39 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
                     Asaltos rápidos (+1 min descanso)
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-0.5 touch-pan-x">
-                  {(profile.roundPresets || []).map((preset) => {
-                    const isSelected = boxingRounds === String(preset.rounds) && boxingRoundMin === String(preset.roundMin);
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => handleApplyBoxingPreset(preset)}
-                        className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 ${
-                          isSelected
-                            ? 'bg-accent text-accent-contrast'
-                            : 'bg-bg-primary text-text-secondary hover:text-text-primary ring-1 ring-black/10 dark:ring-white/10'
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                {(() => {
+                  const presets = profile.roundPresets || [];
+                  const matched = presets.find(
+                    (p) => boxingRounds === String(p.rounds) && boxingRoundMin === String(p.roundMin)
+                  );
+                  return (
+                    <div className="app-glisse-segmented--chips -mx-1">
+                      <GlassSegmentedTabs
+                        id="quick-cardio-boxing-presets-tabs"
+                        size="sm"
+                        scrollable
+                        ariaLabel="Asaltos rápidos"
+                        value={matched ? matched.id : ''}
+                        onChange={(nextId) => {
+                          const found = presets.find((p) => p.id === nextId);
+                          if (found) {
+                            handleApplyBoxingPreset(found);
+                          } else {
+                            setBoxingRounds('');
+                            setBoxingRoundMin('3');
+                          }
+                        }}
+                        items={[
+                          { value: '', label: 'Manual' },
+                          ...presets.map((preset) => ({
+                            value: preset.id,
+                            label: preset.label,
+                          })),
+                        ]}
+                      />
+                    </div>
+                  );
+                })()}
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-[11px] font-bold text-text-secondary mb-1">Nº Asaltos</label>
@@ -741,21 +764,22 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
                 <span className="block text-[11px] font-bold text-text-secondary uppercase tracking-wider">
                   Bloque / Estructura
                 </span>
-                <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-0.5 touch-pan-x">
-                  {profile.proBlocks.map((block) => (
-                    <button
-                      key={block}
-                      type="button"
-                      onClick={() => setSessionBlock((prev) => (prev === block ? '' : block))}
-                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 ${
-                        sessionBlock === block
-                          ? 'bg-accent text-accent-contrast'
-                          : 'bg-bg-primary text-text-secondary hover:text-text-primary ring-1 ring-black/10 dark:ring-white/10'
-                      }`}
-                    >
-                      {block}
-                    </button>
-                  ))}
+                <div className="app-glisse-segmented--chips -mx-1">
+                  <GlassSegmentedTabs
+                    id="quick-cardio-swim-blocks-tabs"
+                    size="sm"
+                    scrollable
+                    ariaLabel="Bloque o estructura de natación"
+                    value={profile.proBlocks.includes(sessionBlock) ? sessionBlock : ''}
+                    onChange={(next) => setSessionBlock(String(next || ''))}
+                    items={[
+                      { value: '', label: 'General' },
+                      ...profile.proBlocks.map((block) => ({
+                        value: block,
+                        label: block,
+                      })),
+                    ]}
+                  />
                 </div>
               </div>
             )}
@@ -836,25 +860,35 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
               <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider truncate">
                 Esfuerzo / Sensación (RPE)
               </span>
-              <span className="text-xs font-extrabold text-accent shrink-0">
-                {rpe > 0 ? `${rpe}/10` : 'Opcional'}
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="text-xs font-extrabold text-accent">
+                  {rpe > 0 ? `${rpe}/10` : 'Opcional'}
+                </span>
+                {rpe > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setRpe(0)}
+                    className="text-[10px] font-bold text-text-muted hover:text-text-primary px-1.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10 transition-colors"
+                    aria-label="Quitar esfuerzo RPE"
+                  >
+                    Quitar
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-1">
-              {[2, 4, 6, 7, 8, 9, 10].map((val) => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => setRpe((prev) => (prev === val ? 0 : val))}
-                  className={`flex-1 min-w-[36px] py-1.5 rounded-xl text-xs font-extrabold transition-colors shrink-0 ${
-                    rpe === val
-                      ? 'bg-accent text-accent-contrast'
-                      : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary'
-                  }`}
-                >
-                  {val}
-                </button>
-              ))}
+            <div className="app-glisse-segmented--mini">
+              <GlassSegmentedTabs
+                id="quick-cardio-rpe-tabs"
+                size="sm"
+                fullWidth
+                ariaLabel="Esfuerzo o sensación (RPE)"
+                value={[1, 2, 4, 6, 7, 8, 9, 10].includes(rpe) ? rpe : null}
+                onChange={(next) => setRpe(Number(next) || 0)}
+                items={[1, 2, 4, 6, 7, 8, 9, 10].map((val) => ({
+                  value: val,
+                  label: String(val),
+                }))}
+              />
             </div>
           </div>
 

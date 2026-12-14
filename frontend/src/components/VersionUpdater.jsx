@@ -3,6 +3,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Sparkles, RefreshCw, X } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
+import { Button, Glass } from 'glisse';
 import { APP_VERSION, hasSeenCurrentWelcome, isNewerVersion } from '../config/version';
 import useAppStore from '../store/useAppStore';
 
@@ -271,7 +272,7 @@ const SWUpdaterCore = () => {
     return null;
   }
 
-  // Pill sutil, moderno, 100% adaptado a temas y responsive en cualquier móvil (en portal para evitar recortes de z-index)
+  // Pill sutil, moderno, 100% Liquid Glass (Glisse), adaptado a temas y responsive en cualquier móvil
   const banner = (
     <div
       role="status"
@@ -279,34 +280,43 @@ const SWUpdaterCore = () => {
       className="fixed left-1/2 -translate-x-1/2 z-[99999] animate-[fade-in_0.3s_ease-out] w-auto max-w-[calc(100vw-1.5rem)] px-1 pointer-events-auto"
       style={{ top: 'calc(var(--safe-top, 0px) + 0.65rem)' }}
     >
-      <div className="flex items-center gap-2 sm:gap-3 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-bg-secondary/95 text-text-primary shadow-2xl border border-glass-border ring-1 ring-accent/30 dark:ring-accent/40 backdrop-blur-2xl transition-colors">
-        <Sparkles size={14} className="text-accent shrink-0 animate-pulse" />
-        <span className="text-xs sm:text-sm font-semibold tracking-tight text-text-primary whitespace-nowrap">
+      <Glass
+        data-glisse-refraction="off"
+        className="app-lg-version-pill flex items-center gap-2 sm:gap-2.5 px-3 sm:px-3.5 py-1.5 rounded-full"
+      >
+        <Sparkles size={14} className="text-accent shrink-0 animate-pulse relative z-10" />
+        <span className="text-xs sm:text-sm font-semibold tracking-tight text-text-primary whitespace-nowrap relative z-10">
           <span className="hidden xs:inline">Nueva versión </span>
           <span className="xs:hidden">Nueva </span>
           <strong className="text-accent font-extrabold">v{pendingRemoteVersion}</strong>
           <span className="hidden sm:inline"> disponible</span>
         </span>
-        <button
+        <Button
+          type="button"
+          variant="filled"
+          size="sm"
           onClick={handleApplyUpdate}
           disabled={isUpdating}
-          className="ml-0.5 sm:ml-1 px-2.5 sm:px-3 py-1 bg-accent text-accent-contrast font-extrabold text-[11px] sm:text-xs rounded-full hover:brightness-110 active:scale-95 transition-all shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-60 shrink-0"
+          className="app-lg-accent-cta app-lg-accent-cta--compact relative z-10 shrink-0 !min-h-[28px] !px-2.5 sm:!px-3 text-[11px] sm:text-xs"
         >
           {isUpdating ? (
             <RefreshCw size={12} className="animate-spin" />
           ) : (
             <span>Actualizar</span>
           )}
-        </button>
-        <button
+        </Button>
+        <Button
+          type="button"
+          variant="glass"
+          size="sm"
           onClick={() => setIsDismissed(true)}
-          className="text-text-muted hover:text-text-primary p-1 hover:bg-black/5 dark:hover:bg-white/10 rounded-full transition-colors shrink-0"
+          className="app-lg-version-close relative z-10 shrink-0"
           title="Descartar aviso"
           aria-label="Cerrar aviso"
         >
-          <X size={14} />
-        </button>
-      </div>
+          <X size={13} />
+        </Button>
+      </Glass>
     </div>
   );
 
