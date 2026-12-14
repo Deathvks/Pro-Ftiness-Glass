@@ -3509,10 +3509,12 @@ html.dark .app-lg-news-search.lg-input {
   --lg-tint: color-mix(in srgb, var(--color-accent) 90%, transparent);
   --lg-button-fill: color-mix(in srgb, var(--color-accent) 90%, transparent);
   --lg-field-shine: 0.44;
+  --lg-control-pad: 20px;
   color: var(--btn-accent-text, #ffffff);
   --lg-foreground: var(--btn-accent-text, #ffffff);
   min-height: 40px;
-  padding-inline: 18px !important;
+  justify-content: center;
+  text-align: center;
   gap: 8px;
   flex-shrink: 0;
   white-space: nowrap;
@@ -3529,11 +3531,13 @@ html.dark .app-lg-news-search.lg-input {
 }
 
 .app-lg-accent-cta--compact.lg-button[data-variant="filled"] {
-  --lg-control-size: 30px;
-  min-height: 30px;
-  padding-inline: 11px !important;
-  gap: 5px;
-  font-size: 11.5px;
+  --lg-control-size: 32px;
+  --lg-control-pad: 14px;
+  min-height: 32px;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  font-size: 12px;
 }
 
 .app-glisse-segmented--compact .app-glisse-segmented:not(.app-glisse-segmented--full):is(.lg-tab-bar, .lg-segmented) {

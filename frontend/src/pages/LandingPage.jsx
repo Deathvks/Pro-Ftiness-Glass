@@ -590,11 +590,11 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     variant="filled"
                                     size="md"
                                     onClick={onRegister}
-                                    className="app-lg-accent-cta app-lg-accent-cta--compact sm:px-5 text-xs sm:text-sm font-extrabold gap-1 shrink-0 whitespace-nowrap"
+                                    className="app-lg-accent-cta app-lg-accent-cta--compact px-3.5 sm:px-5 text-xs sm:text-sm font-extrabold gap-1 justify-center shrink-0 whitespace-nowrap"
                                     title="Crear Cuenta Gratis en Pro Fitness Glass"
                                 >
                                     <span>Empezar</span>
-                                    <ChevronRight size={15} strokeWidth={3} className="shrink-0" />
+                                    <ChevronRight size={15} strokeWidth={3} className="shrink-0 -mr-1" />
                                 </Button>
                             </div>
                         </div>
@@ -651,10 +651,10 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     variant="filled"
                                     size="lg"
                                     onClick={onRegister}
-                                    className="app-lg-accent-cta group relative px-10 !min-h-[54px] !rounded-[24px] text-base sm:text-lg font-black z-20 overflow-hidden"
+                                    className="app-lg-accent-cta group relative px-10 !min-h-[54px] !rounded-[24px] text-base sm:text-lg font-black z-20 overflow-hidden justify-center"
                                 >
                                     <span>Empezar Gratis</span>
-                                    <ArrowRight size={20} strokeWidth={2.5} className="group-hover:translate-x-1 transition-transform" />
+                                    <ArrowRight size={20} strokeWidth={2.5} className="group-hover:translate-x-1 transition-transform -mr-0.5" />
                                 </Button>
                                 <Button
                                     type="button"
