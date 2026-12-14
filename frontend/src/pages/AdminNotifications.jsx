@@ -209,8 +209,9 @@ const AdminNotifications = () => {
     <div className="animate-[fade-in_0.3s_ease-out]">
       
       {/* Selector principal Glisse */}
-      <div className="mb-6 app-glisse-segmented--admin-fit w-full">
+      <div className="mb-6 w-full">
         <GlassSegmentedTabs
+          preset="admin-fit"
           id="admin-push-main-tabs"
           fullWidth
           ariaLabel="Apartados de notificaciones push"
@@ -312,8 +313,9 @@ const AdminNotifications = () => {
             </form>
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="app-glisse-segmented--admin-fit w-full sm:w-auto sm:min-w-[330px]">
+              <div className="w-full sm:w-auto sm:min-w-[330px]">
                 <GlassSegmentedTabs
+                  preset="admin-fit"
                   id="admin-push-channel-tabs"
                   fullWidth
                   size="sm"
@@ -328,8 +330,9 @@ const AdminNotifications = () => {
                 />
               </div>
 
-              <div className="app-glisse-segmented--admin-fit w-full sm:w-auto sm:min-w-[290px]">
+              <div className="w-full sm:w-auto sm:min-w-[290px]">
                 <GlassSegmentedTabs
+                  preset="admin-fit"
                   id="admin-push-status-tabs"
                   fullWidth
                   size="sm"
@@ -345,8 +348,9 @@ const AdminNotifications = () => {
               </div>
             </div>
 
-            <div className="app-glisse-segmented--ranges w-full">
+            <div className="w-full">
               <GlassSegmentedTabs
+                preset="ranges"
                 id="admin-push-range-tabs"
                 fullWidth
                 size="sm"

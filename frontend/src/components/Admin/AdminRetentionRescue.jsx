@@ -539,8 +539,9 @@ export default function AdminRetentionRescue() {
 
       {/* Selector de Sub-pestañas Deslizable Glisse + Buscador */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-black/5 dark:bg-white/5 p-3 sm:p-4 rounded-[24px] ring-1 ring-black/5 dark:ring-white/10">
-        <div className="flex-1 min-w-0 app-glisse-segmented--wide">
+        <div className="flex-1 min-w-0">
           <GlassSegmentedTabs
+            preset="wide"
             id="admin-retention-subtabs"
             scrollable
             size="sm"
@@ -688,8 +689,7 @@ export default function AdminRetentionRescue() {
               return (
                 <div
                   key={ch.key}
-                  className="rounded-3xl p-4 sm:p-5 bg-bg-primary/60 dark:bg-white/[0.03] ring-1 ring-black/5 dark:ring-white/10 flex flex-col justify-between gap-4"
-                >
+                  className="rounded-3xl p-4 sm:p-5 bg-bg-primary/60 dark:bg-white/[0.03] ring-1 ring-black/5 dark:ring-white/10 flex flex-col justify-between gap-4">
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -772,8 +772,7 @@ export default function AdminRetentionRescue() {
               return (
                 <div
                   key={u.id}
-                  className="p-4 sm:p-5 rounded-[24px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-black/[0.07] dark:hover:bg-white/[0.07] transition-colors"
-                >
+                  className="p-4 sm:p-5 rounded-[24px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-black/[0.07] dark:hover:bg-white/[0.07] transition-colors">
                   <div className="flex-1 min-w-0 space-y-3">
                     {/* Fila Superior: Usuario + Tiempo Inactivo */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -894,8 +893,7 @@ export default function AdminRetentionRescue() {
               return (
                 <div
                   key={log.id}
-                  className="p-4 sm:p-5 rounded-[24px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 space-y-3"
-                >
+                  className="p-4 sm:p-5 rounded-[24px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-3 min-w-0">
                       <UserAvatar user={userObj} size={10} className="w-10 h-10 shrink-0" />
@@ -995,8 +993,7 @@ export default function AdminRetentionRescue() {
               return (
                 <div
                   key={u.id}
-                  className="p-4 sm:p-5 rounded-[24px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-                >
+                  className="p-4 sm:p-5 rounded-[24px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="flex-1 min-w-0 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-3 min-w-0">

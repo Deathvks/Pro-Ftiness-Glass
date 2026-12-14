@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { TabBar } from 'glisse';
+import './GlassSegmentedTabs.css';
 
 /**
  * Selector deslizable Apple Liquid Glass basado en Glisse TabBar (mismo motor óptico
@@ -14,6 +15,7 @@ export default function GlassSegmentedTabs({
   onChange,
   onReselect,
   size = 'lg',
+  preset = 'default',
   fullWidth = false,
   scrollable = false,
   className = '',
@@ -327,6 +329,7 @@ export default function GlassSegmentedTabs({
       onPointerDownCapture={handlePointerDownSelectCheck}
       onClickCapture={handleClickCapture}
       data-size={size}
+      data-density={preset}
       aria-label={ariaLabel}
       style={{ '--lg-tabs': Math.max(1, items.length) }}
       className={`app-glisse-segmented ${fullWidth ? 'app-glisse-segmented--full' : ''} ${

@@ -242,8 +242,9 @@ export default function AdminServerResources({ onBack }) {
             <span>Auto ({Math.round(refreshIntervalMs / 1000)}s)</span>
           </Button>
 
-          <div className="app-glisse-segmented--presets max-w-full">
+          <div className="max-w-full">
             <GlassSegmentedTabs
+              preset="presets"
               id="admin-server-interval-tabs"
               scrollable
               size="sm"

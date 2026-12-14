@@ -394,8 +394,9 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
 
         {/* Tabs */}
         {(!embeddedSection || embeddedSection === 'clients') && (
-        <div className="app-glisse-segmented--admin">
+        <div>
           <GlassSegmentedTabs
+            preset="admin"
             id="trainer-main-glisse-tabs"
             scrollable
             ariaLabel="Secciones del panel de entrenador"
@@ -495,8 +496,9 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
             )}
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex-1 min-w-0 app-glisse-segmented--filters">
+              <div className="flex-1 min-w-0">
                 <GlassSegmentedTabs
+                  preset="filters"
                   id="trainer-adherence-glisse-tabs"
                   scrollable
                   size="sm"
@@ -572,8 +574,7 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
                                 : client.adherenceStatus === 'warning'
                                 ? 'text-amber-500 bg-amber-500/10 ring-amber-500/20'
                                 : 'text-text-secondary bg-bg-secondary ring-black/5 dark:ring-white/10'
-                            }`}
-                          >
+                            }`}>
                             {client.trainedToday && <CheckCircleIcon className="w-3.5 h-3.5" />}
                             <span>{formatLastWorkoutLabel(client)}</span>
                           </div>

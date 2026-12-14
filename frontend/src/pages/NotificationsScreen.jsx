@@ -687,8 +687,9 @@ const NotificationsScreen = ({ setView }) => {
 
       {/* Deslizable Glisse para filtrar notificaciones */}
       {hasNotifications && (
-        <div className="mb-6 app-glisse-segmented--tools">
+        <div className="mb-6">
           <GlassSegmentedTabs
+            preset="tools"
             id="notifications-filter-glisse-tabs"
             scrollable
             ariaLabel="Filtrar notificaciones"

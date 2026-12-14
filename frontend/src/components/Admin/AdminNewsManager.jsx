@@ -337,7 +337,7 @@ export default function AdminNewsManager() {
             id="admin-news-section-tabs"
             scrollable
             size="sm"
-            className="app-glisse-segmented--admin"
+            preset="admin"
             ariaLabel="Secciones de gestión de noticias"
             value={viewMode}
             onChange={(nextMode) => {
@@ -416,8 +416,7 @@ export default function AdminNewsManager() {
               {articles.map((art) => (
                 <div
                   key={art.id}
-                  className="p-3.5 sm:p-5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 hover:border-accent/30 transition-all overflow-hidden"
-                >
+                  className="p-3.5 sm:p-5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 hover:border-accent/30 transition-all overflow-hidden">
                   <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
                     {art.image_url ? (
                       <NewsCoverImage

@@ -474,6 +474,7 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
             {/* Control de tamaño de fuente Glisse A / A+ / A++ */}
             <div className="hidden sm:block shrink-0">
               <GlassSegmentedTabs
+                preset="font"
                 size="sm"
                 ariaLabel="Tamaño de letra del artículo"
                 value={fontSize}
@@ -483,7 +484,7 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
                   { value: 'large', label: 'A+' },
                   { value: 'xlarge', label: 'A++' },
                 ]}
-                className="app-glisse-segmented--font !py-0"
+                className="!py-0"
               />
             </div>
             <Button

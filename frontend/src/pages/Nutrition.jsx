@@ -108,8 +108,7 @@ const MealImage = ({ src, alt, className, onClick }) => {
         return (
             <div
                 className={`flex-shrink-0 bg-bg-secondary ring-1 ring-black/5 dark:ring-white/10 border-none overflow-hidden flex items-center justify-center rounded-[16px] ${className}`}
-                onClick={onClick}
-            >
+                onClick={onClick}>
                 <ImageIcon size={20} className="text-text-muted opacity-50" />
             </div>
         );
@@ -734,14 +733,18 @@ const Nutrition = ({ setView, navParams }) => {
     const totalCarbsPct = remainingCPct + sugarPct;
 
     const getCircleProps = (macroId) => ({
-        onMouseEnter: () => setHoveredMacro(macroId),
-        onMouseLeave: () => setHoveredMacro(null),
+        onPointerEnter: (e) => {
+            if (e.pointerType === 'mouse') setHoveredMacro(macroId);
+        },
+        onPointerLeave: (e) => {
+            if (e.pointerType === 'mouse') setHoveredMacro(null);
+        },
         onClick: (e) => {
             e.stopPropagation();
             setHoveredMacro(prev => prev === macroId ? null : macroId);
         },
         className: `cursor-pointer outline-none transition-none`,
-        style: { touchAction: 'none', WebkitTapHighlightColor: 'transparent' }
+        style: { touchAction: 'pan-y', WebkitTapHighlightColor: 'transparent' }
     });
 
     const renderChartCenterText = () => {
@@ -914,8 +917,9 @@ const Nutrition = ({ setView, navParams }) => {
                                         </Button>
                                     )}
                                 </div>
-                                <div className="app-glisse-segmented--mini shrink-0">
+                                <div className="shrink-0">
                                     <GlassSegmentedTabs
+                                      preset="mini"
                                         id="nutrition-summary-view-tabs"
                                         size="sm"
                                         ariaLabel="Vista de resumen nutricional"
@@ -978,7 +982,7 @@ const Nutrition = ({ setView, navParams }) => {
                             ) : (
                                 <div className="flex flex-col items-center justify-center py-2 animate-[fade-in_0.3s_ease-out]" onClick={() => setHoveredMacro(null)}>
                                     <div className="relative w-48 h-48 sm:w-56 sm:h-56 mb-8">
-                                        <svg viewBox="0 0 42 42" className="w-full h-full transform -rotate-90 drop-shadow-lg">
+                                        <svg viewBox="0 0 42 42" className="w-full h-full transform -rotate-90 drop-shadow-lg" style={{ touchAction: 'pan-y' }}>
                                             <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="currentColor" className="text-black/10 dark:text-white/10 transition-colors duration-300" strokeWidth="4" />
 
                                             {totalMacroCals > 0 && (
@@ -1123,8 +1127,8 @@ const Nutrition = ({ setView, navParams }) => {
                                 </div>
 
                                 <div className="flex flex-col items-center justify-center py-2 relative z-10 gap-3">
-                                    <div className={`relative transition-all duration-500 ${todaysCreatineLog?.length > 0 ? 'scale-110' : 'scale-100'}`}>
-                                        <div className={`p-4 rounded-[20px] transition-all duration-500 border ${todaysCreatineLog?.length > 0 ? 'bg-purple-500 text-white border-purple-500 shadow-[0_0_30px_rgba(168,85,247,0.5)]' : 'bg-glass-bg border-black/5 dark:border-white/10 text-text-muted'}`}>
+                                    <div className={`relative transition-all duration-500 ${todaysCreatineLog?.length> 0 ? 'scale-110' : 'scale-100'}`}>
+                                        <div className={`p-4 rounded-[20px] transition-all duration-500 border ${todaysCreatineLog?.length> 0 ? 'bg-purple-500 text-white border-purple-500 shadow-[0_0_30px_rgba(168,85,247,0.5)]' : 'bg-glass-bg border-black/5 dark:border-white/10 text-text-muted'}`}>
                                             {todaysCreatineLog?.length > 0 ? (
                                                 <Check size={40} strokeWidth={4} />
                                             ) : (
@@ -1146,7 +1150,7 @@ const Nutrition = ({ setView, navParams }) => {
                                     </div>
                                 </div>
 
-                                <div className={`absolute -bottom-6 -right-6 rotate-12 pointer-events-none transition-all duration-700 ${todaysCreatineLog?.length > 0 ? 'text-purple-500/20 scale-125' : 'text-text-muted/5'}`}>
+                                <div className={`absolute -bottom-6 -right-6 rotate-12 pointer-events-none transition-all duration-700 ${todaysCreatineLog?.length> 0 ? 'text-purple-500/20 scale-125' : 'text-text-muted/5'}`}>
                                     <Zap size={140} />
                                 </div>
                             </GlassCard>

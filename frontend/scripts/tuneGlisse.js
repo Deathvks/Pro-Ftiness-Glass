@@ -755,6 +755,23 @@ applyVariants(
   `\t\tconst stopFinding = onBackdropChange(() => {\n\t\t\tfind();\n\t\t\tif (level === flat(element)) return;\n\t\t\tlevel = !level;\n\t\t\tfitting.refit();\n\t\t});\n\t\tlet resumeFrame = 0;\n\t\tconst refreshOnResume = () => {\n\t\t\tif (document.hidden || element.hasAttribute("data-drawn") || !element.closest(".app-glisse-tabbar, .app-glisse-workout-toolbar")) return;\n\t\t\tcancelAnimationFrame(resumeFrame);\n\t\t\telement.style.removeProperty("--lg-filter");\n\t\t\tresumeFrame = requestAnimationFrame(() => {\n\t\t\t\tresumeFrame = 0;\n\t\t\t\tif (!element.isConnected) return;\n\t\t\t\tpaintRim(element, false, true);\n\t\t\t\tfitting.refit();\n\t\t\t});\n\t\t};\n\t\tconst onVisResume = () => {\n\t\t\tif (!document.hidden) refreshOnResume();\n\t\t};\n\t\tconst onPageResume = (event) => {\n\t\t\tif (event.persisted) refreshOnResume();\n\t\t};\n\t\tdocument.addEventListener("visibilitychange", onVisResume);\n\t\twindow.addEventListener("pageshow", onPageResume);\n\t\twindow.addEventListener("pfg:app-resume", refreshOnResume);\n\t\treturn () => {\n\t\t\trefit.current = null;\n\t\t\tgrown.disconnect();\n\t\t\tcancelAnimationFrame(looking);\n\t\t\tcancelAnimationFrame(resumeFrame);\n\t\t\tdocument.removeEventListener("visibilitychange", onVisResume);\n\t\t\twindow.removeEventListener("pageshow", onPageResume);\n\t\t\twindow.removeEventListener("pfg:app-resume", refreshOnResume);\n\t\t\tstopWatching();\n\t\t\tstopFinding();\n\t\t\tstopStanding?.();\n\t\t\tfitting.stop();\n\t\t\telement.removeAttribute("data-rim");\n\t\t};`
 );
 
+// 17. Prevent segmented control droplet stretch/lift from overflowing container edges at first/last tab
+applyVariants(
+  [
+    `\t\tconst sx = 1 + growX / w * lift + flow;\n\t\tconst sy = Math.max(.86, 1 + growY / h * lift - flow * .22);`,
+    `\t\tconst rawSx = 1 + growX / w * lift + flow;\n\t\tlet sx = rawSx;\n\t\tif (isSegmented) {\n\t\t\tconst maxX = Math.max(0, (tabs.length - 1) * slot);\n\t\t\tconst edgeRoom = Math.max(1, (padding || 4) - 1);\n\t\t\tconst allowedHalf = Math.min(Math.max(0, x + edgeRoom), Math.max(0, maxX - x + edgeRoom));\n\t\t\tsx = Math.min(rawSx, 1 + 2 * allowedHalf / w);\n\t\t}\n\t\tconst sy = Math.max(.86, 1 + growY / h * lift - flow * .22);`,
+  ],
+  `\t\tconst rawSx = 1 + growX / w * lift + flow;\n\t\tconst rawSy = Math.max(.86, 1 + growY / h * lift - flow * .22);\n\t\tlet sx = rawSx;\n\t\tlet sy = rawSy;\n\t\tif (isSegmented) {\n\t\t\tconst maxX = Math.max(0, (tabs.length - 1) * slot);\n\t\t\tconst edgeRoom = Math.max(1, (padding || 4) - 2);\n\t\t\tconst allowedHalf = Math.min(Math.max(0, x + edgeRoom), Math.max(0, maxX - x + edgeRoom));\n\t\t\tsx = Math.min(rawSx, 1 + 2 * allowedHalf / w);\n\t\t\tsy = Math.min(rawSy, 1 + 2 * edgeRoom / h);\n\t\t}`
+);
+
+applyVariants(
+  [
+    `\t\t\tconst scaleX = i === STEPS ? 1 : 1 + growX / w * liftVal + flow;\n\t\t\tconst scaleY = i === STEPS ? 1 : Math.max(.86, 1 + growY / hPx * liftVal - flow * .22);`,
+    `\t\t\tconst rawScaleX = i === STEPS ? 1 : 1 + growX / w * liftVal + flow;\n\t\t\tlet scaleX = rawScaleX;\n\t\t\tif (isSegmented && i !== STEPS) {\n\t\t\t\tconst maxX = Math.max(0, (tabs.length - 1) * slot);\n\t\t\t\tconst edgeRoom = Math.max(1, (padding || 4) - 1);\n\t\t\t\tconst allowedHalf = Math.min(Math.max(0, posX + edgeRoom), Math.max(0, maxX - posX + edgeRoom));\n\t\t\t\tscaleX = Math.min(rawScaleX, 1 + 2 * allowedHalf / w);\n\t\t\t}\n\t\t\tconst scaleY = i === STEPS ? 1 : Math.max(.86, 1 + growY / hPx * liftVal - flow * .22);`,
+  ],
+  `\t\t\tconst rawScaleX = i === STEPS ? 1 : 1 + growX / w * liftVal + flow;\n\t\t\tconst rawScaleY = i === STEPS ? 1 : Math.max(.86, 1 + growY / hPx * liftVal - flow * .22);\n\t\t\tlet scaleX = rawScaleX;\n\t\t\tlet scaleY = rawScaleY;\n\t\t\tif (isSegmented && i !== STEPS) {\n\t\t\t\tconst maxX = Math.max(0, (tabs.length - 1) * slot);\n\t\t\t\tconst edgeRoom = Math.max(1, (padding || 4) - 2);\n\t\t\t\tconst allowedHalf = Math.min(Math.max(0, posX + edgeRoom), Math.max(0, maxX - posX + edgeRoom));\n\t\t\t\tscaleX = Math.min(rawScaleX, 1 + 2 * allowedHalf / w);\n\t\t\t\tscaleY = Math.min(rawScaleY, 1 + 2 * edgeRoom / hPx);\n\t\t\t}`
+);
+
 const requiredSymbols = [
   'const TAP = [',
   'const LAND = [',

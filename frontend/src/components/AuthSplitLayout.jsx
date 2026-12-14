@@ -119,8 +119,9 @@ export default function AuthSplitLayout({ children, mode = 'login', isRegister =
 
           {/* Showcase Glisse interactivo en vivo dentro del panel de autenticación */}
           <div className="pfg-motion-rise w-full space-y-4" style={{ '--pfg-delay': '120ms' }}>
-            <div className="app-glisse-segmented--compact w-full">
+            <div className="w-full">
               <GlassSegmentedTabs
+                preset="compact"
                 id="auth-showcase-preview-tabs"
                 fullWidth
                 size="sm"
@@ -138,8 +139,7 @@ export default function AuthSplitLayout({ children, mode = 'login', isRegister =
             <div
               key={previewTab}
               data-glisse-refraction="off"
-              className="pfg-motion-panel-swap app-lg-auth-card app-lg-specular-card rounded-[28px] p-5 xl:p-6 text-left relative"
-            >
+              className="pfg-motion-panel-swap app-lg-auth-card app-lg-specular-card rounded-[28px] p-5 xl:p-6 text-left relative">
               <div className="relative z-10 flex items-center justify-between gap-3 mb-3">
                 <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.16em] text-text-secondary">
                   <span
@@ -153,8 +153,7 @@ export default function AuthSplitLayout({ children, mode = 'login', isRegister =
                 <div
                   className="w-11 h-11 rounded-[15px] text-white flex items-center justify-center shrink-0 border border-white/30"
                   style={activePreview.badgeStyle}
-                  aria-hidden="true"
-                >
+                  aria-hidden="true">
                   <PreviewIcon size={18} />
                 </div>
               </div>
@@ -205,8 +204,7 @@ export default function AuthSplitLayout({ children, mode = 'login', isRegister =
                 return (
                   <div
                     key={item.label}
-                    className="app-lg-auth-surface rounded-[18px] px-2.5 py-2.5 flex flex-col items-center justify-center gap-1.5 text-center"
-                  >
+                    className="app-lg-auth-surface rounded-[18px] px-2.5 py-2.5 flex flex-col items-center justify-center gap-1.5 text-center">
                     <ItemIcon size={14} className={item.tint} />
                     <span className="text-[10px] font-extrabold text-text-primary leading-tight">
                       {item.label}
@@ -222,8 +220,7 @@ export default function AuthSplitLayout({ children, mode = 'login', isRegister =
       {/* Panel Derecho (Móvil, Tablet y PC) */}
       <div
         className="flex-1 min-h-0 w-full lg:w-[60%] xl:w-[62%] h-full overflow-y-auto overscroll-y-contain relative z-10 bg-bg-primary custom-scrollbar"
-        style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
-      >
+        style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
         {/* Resplandor radial ligero sin filter:blur detrás de la tarjeta de autenticación */}
         <div
           className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] sm:w-[680px] h-80 rounded-full opacity-25"
@@ -236,8 +233,7 @@ export default function AuthSplitLayout({ children, mode = 'login', isRegister =
           style={{
             paddingTop: 'calc(1rem + var(--safe-top, env(safe-area-inset-top, 0px)))',
             paddingBottom: 'calc(4.25rem + var(--safe-bottom, env(safe-area-inset-bottom, 0px)))',
-          }}
-        >
+          }}>
           <div className="mx-auto w-full max-w-md md:max-w-lg lg:max-w-md text-center relative z-10 pb-2">
             {children}
 

@@ -335,8 +335,9 @@ export default function ClientDetailPanel({ client, onBack }) {
         </div>
 
         {/* Navegación por secciones */}
-        <div className="app-glisse-segmented--admin">
+        <div>
           <GlassSegmentedTabs
+            preset="admin"
             id="trainer-client-detail-tabs"
             scrollable
             ariaLabel="Secciones de la ficha del alumno"
@@ -464,8 +465,7 @@ export default function ClientDetailPanel({ client, onBack }) {
                     {assignedRoutines.map((routine) => (
                       <div
                         key={routine.id}
-                        className="flex flex-col gap-3 p-4 bg-bg-primary border border-glass-border rounded-2xl"
-                      >
+                        className="flex flex-col gap-3 p-4 bg-bg-primary border border-glass-border rounded-2xl">
                         <div className="flex items-center gap-3 min-w-0">
                           {routine.image_url ? (
                             <img src={routine.image_url} alt={routine.name} className="w-12 h-12 rounded-xl object-cover shrink-0" />

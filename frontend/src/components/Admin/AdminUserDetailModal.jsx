@@ -252,8 +252,7 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
     <ModalPortal>
       <div
         className="fixed inset-0 z-[115] bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-[fade-in_0.2s_ease-out]"
-        onClick={onClose}
-      >
+        onClick={onClose}>
         <div
           onClick={(e) => e.stopPropagation()}
           className="w-full sm:max-w-2xl bg-bg-primary border border-b-0 sm:border-b border-glass-border rounded-t-[28px] rounded-b-none sm:rounded-[28px] shadow-2xl flex flex-col max-h-[90vh] sm:max-h-[86vh] overflow-hidden animate-[slide-up_0.25s_ease-out] sm:animate-[scale-in_0.2s_ease-out]"
@@ -303,8 +302,9 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
             </div>
 
             {/* Tabs Glisse en 1 línea */}
-            <div className="mt-3.5 app-glisse-segmented--filters">
+            <div className="mt-3.5">
               <GlassSegmentedTabs
+                preset="filters"
                 id="admin-user-detail-tabs"
                 scrollable
                 size="sm"
@@ -488,8 +488,7 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
                       {detail.sessions.map((s, idx) => (
                         <div
                           key={`${s.device_type}-${s.app_version}-${idx}`}
-                          className="flex items-center justify-between gap-2 text-xs rounded-xl bg-bg-primary/70 px-3 py-2 border border-black/5 dark:border-white/5"
-                        >
+                          className="flex items-center justify-between gap-2 text-xs rounded-xl bg-bg-primary/70 px-3 py-2 border border-black/5 dark:border-white/5">
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="font-bold text-text-primary uppercase">{s.device_type || 'web'}</span>
                             {s.app_os && <span className="text-text-muted">{s.app_os}</span>}
@@ -542,8 +541,7 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
                   detail.routines.map((routine) => (
                     <div
                       key={routine.id}
-                      className="rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 p-4 space-y-2.5"
-                    >
+                      className="rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 p-4 space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
@@ -579,8 +577,7 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
                           {routine.exercises.map((ex) => (
                             <div
                               key={ex.id}
-                              className="flex items-center justify-between gap-2 text-xs rounded-xl bg-bg-primary/70 px-3 py-1.5 border border-black/5 dark:border-white/5"
-                            >
+                              className="flex items-center justify-between gap-2 text-xs rounded-xl bg-bg-primary/70 px-3 py-1.5 border border-black/5 dark:border-white/5">
                               <span className="font-semibold text-text-primary truncate">{ex.name}</span>
                               <span className="text-[11px] font-bold text-text-secondary shrink-0">
                                 {ex.sets} × {ex.reps}
@@ -621,8 +618,7 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
                     return (
                       <div
                         key={w.id}
-                        className="rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 p-4 space-y-2"
-                      >
+                        className="rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 p-4 space-y-2">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
@@ -684,8 +680,7 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
                             {w.details.map((det) => (
                               <div
                                 key={det.id}
-                                className="flex items-center justify-between gap-2 text-xs rounded-xl bg-bg-primary/70 px-3 py-1.5 border border-black/5 dark:border-white/5"
-                              >
+                                className="flex items-center justify-between gap-2 text-xs rounded-xl bg-bg-primary/70 px-3 py-1.5 border border-black/5 dark:border-white/5">
                                 <span className="font-semibold text-text-primary truncate">{det.exercise_name}</span>
                                 <span className="text-[11px] font-bold text-text-secondary shrink-0">
                                   {det.setsCount} ser.
@@ -714,8 +709,7 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
                   nutritionByDate.map((day) => (
                     <div
                       key={day.date}
-                      className="rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 p-4 space-y-2.5"
-                    >
+                      className="rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 p-4 space-y-2.5">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <span className="font-extrabold text-sm text-text-primary">{formatDateShort(day.date)}</span>
                         <div className="flex items-center gap-1.5 flex-wrap text-[10px] font-black">
@@ -743,8 +737,7 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
                         {day.items.map((item) => (
                           <div
                             key={item.id}
-                            className="flex items-center justify-between gap-2 text-xs rounded-xl bg-bg-primary/70 px-3 py-1.5 border border-black/5 dark:border-white/5"
-                          >
+                            className="flex items-center justify-between gap-2 text-xs rounded-xl bg-bg-primary/70 px-3 py-1.5 border border-black/5 dark:border-white/5">
                             <div className="min-w-0 flex-1 flex items-center gap-1.5">
                               <span className="text-[10px] font-black uppercase text-accent shrink-0">
                                 {MEAL_LABELS[item.meal_type] || item.meal_type}
@@ -808,8 +801,7 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
                       {detail.aiActivity.challenges.map((ch) => (
                         <div
                           key={ch.challengeId}
-                          className="flex items-center justify-between gap-2 text-xs rounded-xl bg-bg-primary/70 px-3 py-2 border border-black/5 dark:border-white/5"
-                        >
+                          className="flex items-center justify-between gap-2 text-xs rounded-xl bg-bg-primary/70 px-3 py-2 border border-black/5 dark:border-white/5">
                           <span className="font-bold text-text-primary">{ch.label}</span>
                           <span className="text-[11px] font-black text-fuchsia-600 dark:text-fuchsia-400 shrink-0">
                             {ch.progress} {ch.progress === 1 ? 'vez' : 'veces'}
@@ -839,8 +831,7 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
                     detail.aiActivity.logs.map((log) => (
                       <div
                         key={log.id}
-                        className="rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 p-3.5 space-y-2"
-                      >
+                        className="rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 p-3.5 space-y-2">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400">

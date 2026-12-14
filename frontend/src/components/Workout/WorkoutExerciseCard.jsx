@@ -466,12 +466,10 @@ const WorkoutExerciseCard = ({
       <div className="w-full h-px bg-black/5 dark:bg-white/10" />
 
       {/* --- Deslizante Liquid Glass (Glisse): Historial, Objetivo, Meta, Calentar, Sustituir --- */}
-      <div
-        className="app-glisse-workout-tools"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div onClick={(e) => e.stopPropagation()}>
         <GlassSegmentedTabs
           id={`workout-tools-${exercise.id || actualExIndex}`}
+          preset="workout-tools"
           items={toolItems}
           value={selectedTool}
           onChange={handleSelectTool}

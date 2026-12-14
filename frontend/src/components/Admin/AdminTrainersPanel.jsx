@@ -314,8 +314,9 @@ export default function AdminTrainersPanel() {
         </div>
 
         {/* Sub-tabs del entrenador */}
-        <div className="app-glisse-segmented--filters">
+        <div>
           <GlassSegmentedTabs
+            preset="filters"
             id="admin-trainer-sub-tabs"
             scrollable
             ariaLabel="Secciones del entrenador"
@@ -345,8 +346,9 @@ export default function AdminTrainersPanel() {
                   className="w-full rounded-xl bg-bg-secondary border border-glass-border pl-10 pr-4 py-2.5 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40"
                 />
               </div>
-              <div className="app-glisse-segmented--compact shrink-0">
+              <div className="shrink-0">
                 <GlassSegmentedTabs
+                  preset="compact"
                   id="admin-trainer-client-filter-tabs"
                   size="sm"
                   ariaLabel="Filtrar alumnos"
@@ -370,8 +372,7 @@ export default function AdminTrainersPanel() {
                 {filteredPanelClients.map((c) => (
                   <div
                     key={c.id}
-                    className="p-4 rounded-2xl bg-bg-secondary border border-glass-border flex flex-col gap-3"
-                  >
+                    className="p-4 rounded-2xl bg-bg-secondary border border-glass-border flex flex-col gap-3">
                     <div
                       onClick={() => openClientDetail(c)}
                       className="flex items-center gap-3 cursor-pointer"
@@ -471,8 +472,7 @@ export default function AdminTrainersPanel() {
           <ModalPortal disableSwipeToClose>
             <div
               className="fixed inset-0 z-[115] bg-bg-primary overflow-y-auto overscroll-y-contain pt-[calc(var(--safe-top,env(safe-area-inset-top,0px))+12px)] pb-[calc(var(--safe-bottom,env(safe-area-inset-bottom,0px))+24px)]"
-              style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
-            >
+              style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
               <div className="max-w-4xl mx-auto px-4 pb-6 pt-2 sm:p-6 space-y-5">
                 <div className="flex items-center gap-3">
                   <LiquidGlassBackButton
@@ -492,7 +492,7 @@ export default function AdminTrainersPanel() {
                   </div>
                 </div>
 
-                <div className="app-glisse-segmented--admin">
+                <div preset="admin">
                   <GlassSegmentedTabs
                     id="admin-trainer-detail-tabs"
                     scrollable
@@ -557,7 +557,7 @@ export default function AdminTrainersPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="app-glisse-segmented--filters">
+      <div preset="filters">
         <GlassSegmentedTabs
           id="admin-trainers-main-glisse-tabs"
           fullWidth
@@ -603,8 +603,7 @@ export default function AdminTrainersPanel() {
                 key={coach.id}
                 className={`p-4 rounded-2xl bg-bg-secondary border space-y-3 ${
                   coach.isNextInQueue ? 'border-accent/50 ring-1 ring-accent/25' : 'border-glass-border'
-                }`}
-              >
+                }`}>
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <UserAvatar user={coach} size={10} className="shrink-0" />
@@ -678,8 +677,7 @@ export default function AdminTrainersPanel() {
                   return (
                     <div
                       key={log.id}
-                      className="p-4 rounded-2xl bg-bg-secondary border border-glass-border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                    >
+                      className="p-4 rounded-2xl bg-bg-secondary border border-glass-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1.5 min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${badge.cls}`}>

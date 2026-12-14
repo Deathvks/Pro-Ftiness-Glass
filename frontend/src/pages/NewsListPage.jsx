@@ -831,12 +831,12 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
         <GlassSegmentedTabs
           id="news-category-tabs"
           scrollable
+          preset="wide"
           size="lg"
           ariaLabel="Categorías de artículos"
           value={currentCategory}
           onChange={handleSelectCategory}
           items={categorySegmentItems}
-          className="app-glisse-segmented--news !py-3"
         />
       </nav>
 
@@ -1049,6 +1049,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
 
                 {hasContiguousVisiblePages ? (
                   <GlassSegmentedTabs
+                    preset="pages"
                     size="md"
                     ariaLabel="Seleccionar página de noticias"
                     value={String(currentPage)}
@@ -1057,7 +1058,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                       value: String(p),
                       label: String(p),
                     }))}
-                    className="app-glisse-segmented--pages !w-auto !py-4 !px-2 sm:!px-5 overflow-visible min-w-0"
+                    className="!w-auto min-w-0"
                   />
                 ) : (
                   <div className="flex min-w-0 flex-nowrap items-center justify-center gap-1 sm:gap-2 mx-0.5 sm:mx-1 overflow-visible py-2 px-1 sm:px-3">

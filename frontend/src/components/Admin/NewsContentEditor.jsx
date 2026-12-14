@@ -264,8 +264,9 @@ export default function NewsContentEditor({
         </div>
 
         {/* Pestañas Glisse de modo de vista */}
-        <div className="app-glisse-segmented--filters self-start sm:self-auto">
+        <div className="self-start sm:self-auto">
           <GlassSegmentedTabs
+            preset="filters"
             id="news-editor-viewmode-tabs"
             scrollable
             size="sm"

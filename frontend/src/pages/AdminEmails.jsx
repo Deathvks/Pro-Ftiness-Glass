@@ -221,8 +221,9 @@ const AdminEmails = () => {
           Correos y Plantillas
         </h2>
 
-        <div className="app-glisse-segmented--admin-fit w-full sm:w-[320px] shrink-0">
+        <div className="w-full sm:w-[320px] shrink-0">
           <GlassSegmentedTabs
+            preset="admin-fit"
             id="admin-emails-main-tabs"
             fullWidth
             ariaLabel="Apartados de correos admin"
@@ -270,8 +271,9 @@ const AdminEmails = () => {
               </Button>
             </div>
 
-            <div className="w-full app-glisse-segmented--ranges">
+            <div className="w-full">
               <GlassSegmentedTabs
+                preset="ranges"
                 id="admin-email-range-tabs"
                 fullWidth
                 size="sm"
@@ -400,8 +402,9 @@ const AdminEmails = () => {
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 bg-black/5 dark:bg-white/5 p-3 sm:p-4 rounded-2xl border border-glass-border">
-            <div className="w-full sm:w-auto max-w-full app-glisse-segmented--categories">
+            <div className="w-full sm:w-auto max-w-full">
               <GlassSegmentedTabs
+                preset="categories"
                 id="admin-email-preview-categories"
                 scrollable
                 size="sm"
@@ -573,7 +576,7 @@ const AdminEmails = () => {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <div className="app-glisse-segmented--compact">
+                        <div preset="compact">
                           <GlassSegmentedTabs
                             id="admin-email-viewport-tabs"
                             size="sm"
@@ -586,7 +589,7 @@ const AdminEmails = () => {
                             ]}
                           />
                         </div>
-                        <div className="app-glisse-segmented--compact">
+                        <div preset="compact">
                           <GlassSegmentedTabs
                             id="admin-email-format-tabs"
                             size="sm"
@@ -625,8 +628,7 @@ const AdminEmails = () => {
                       <div
                         className={`w-full transition-all duration-200 rounded-2xl overflow-hidden shadow-lg ring-1 ring-black/10 dark:ring-white/10 bg-[#f1f5f9] ${
                           previewViewport === 'mobile' ? 'max-w-[375px]' : 'max-w-[680px]'
-                        }`}
-                      >
+                        }`}>
                         <iframe
                           ref={iframeRef}
                           key={`${activeTemplate.id}-${previewViewport}`}

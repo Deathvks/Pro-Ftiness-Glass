@@ -60,8 +60,7 @@ function RouteMapPreview({ path, height = 180 }) {
   return (
     <div
       className="w-full rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 relative"
-      style={{ height }}
-    >
+      style={{ height }}>
       <MapContainer
         bounds={bounds}
         boundsOptions={{ padding: [20, 20] }}
@@ -431,8 +430,9 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
       </div>
 
       {/* Filtro de disciplina en una línea deslizable */}
-      <div id="tutorial-cardio-disciplines" className="app-glisse-segmented--tools py-1">
+      <div id="tutorial-cardio-disciplines" className="py-1">
         <GlassSegmentedTabs
+          preset="tools"
           id="cardio-discipline-glisse-tabs"
           scrollable
           ariaLabel="Disciplinas de cardio"
@@ -784,8 +784,9 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                   <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-accent shrink-0" />
                   <span className="truncate">Volumen ({metricUnit})</span>
                 </h2>
-                <div className="app-glisse-segmented--compact shrink-0">
+                <div className="shrink-0">
                   <GlassSegmentedTabs
+                    preset="compact"
                     id="cardio-chart-mode-tabs"
                     size="sm"
                     ariaLabel="Periodo del gráfico de volumen"
@@ -812,7 +813,7 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                       <div className="w-full max-w-[34px] flex-1 min-h-0 flex items-end overflow-hidden">
                         <div
                           className={`w-full rounded-t-xl transition-all duration-300 ${
-                            val > 0 ? 'bg-accent' : 'bg-black/10 dark:bg-white/10'
+                            val> 0 ? 'bg-accent' : 'bg-black/10 dark:bg-white/10'
                           }`}
                           style={{ height: `${pct}%` }}
                         />
@@ -913,8 +914,9 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
       ) : (
         /* Vista de Rutas e Historial Cardio */
         <div className="space-y-4">
-          <div id="tutorial-cardio-routes-filter" className="app-glisse-segmented--filters py-1">
+          <div id="tutorial-cardio-routes-filter" className="py-1">
             <GlassSegmentedTabs
+              preset="filters"
               id="cardio-routes-filter-tabs"
               size="sm"
               ariaLabel="Filtrar rutas cardio"

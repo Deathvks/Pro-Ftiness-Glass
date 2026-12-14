@@ -255,8 +255,9 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
             </p>
           </div>
           <div className="flex items-center justify-end gap-2 shrink-0 whitespace-nowrap">
-            <div className="app-glisse-segmented--compact">
+            <div>
               <GlassSegmentedTabs
+                preset="compact"
                 id="admin-analytics-timeframe"
                 size="sm"
                 ariaLabel="Temporalidad de analítica"
@@ -411,8 +412,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
               <div
                 key={item.platform}
                 title={`${item.label}: ${item.users} usuarios distintos · ${formatDurationShort(item.appMinutes)} en sesiones`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-bg-primary/70 ring-1 ring-inset ring-black/5 dark:ring-white/10 text-[11px] font-bold text-text-primary shrink-0 whitespace-nowrap"
-              >
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-bg-primary/70 ring-1 ring-inset ring-black/5 dark:ring-white/10 text-[11px] font-bold text-text-primary shrink-0 whitespace-nowrap">
                 <Smartphone size={11} className="text-accent shrink-0" />
                 <span>{item.label}</span>
                 <span className="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-[10px] font-black tabular-nums">

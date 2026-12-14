@@ -249,8 +249,9 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
           </div>
         )}
         
-        <div id="tutorial-security-filters" className="app-glisse-segmented--ranges w-full lg:w-[468px] shrink-0">
+        <div id="tutorial-security-filters" className="w-full lg:w-[468px] shrink-0">
           <GlassSegmentedTabs
+            preset="ranges"
             id="admin-security-range-tabs"
             fullWidth
             size="sm"
@@ -271,8 +272,7 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
       <div id="tutorial-security-tiles" className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <div
           className="bg-black/5 dark:bg-white/5 p-4 rounded-2xl flex flex-col items-center justify-center ring-1 ring-black/5 dark:ring-white/10"
-          title="Incluye logins fallidos, escaneos honeypot e intentos desde IPs bloqueadas"
-        >
+          title="Incluye logins fallidos, escaneos honeypot e intentos desde IPs bloqueadas">
           <i className="fa-solid fa-triangle-exclamation text-red text-xl mb-1.5"></i>
           <span className="text-2xl font-black text-text-primary">{stats.attacks ?? stats.failedLogins ?? 0}</span>
           <span className="text-[10px] text-text-secondary text-center uppercase tracking-wider font-bold">Ataques</span>
@@ -325,8 +325,9 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
         )}
       </div>
 
-      <div className="mb-2 app-glisse-segmented--admin-fit w-full">
+      <div className="mb-2 w-full">
         <GlassSegmentedTabs
+          preset="admin-fit"
           id="admin-security-main-tabs"
           fullWidth
           ariaLabel="Secciones de ciberseguridad"

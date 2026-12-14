@@ -318,8 +318,7 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
     <ModalPortal>
       <div
         className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-md p-0 !pt-[calc(1rem+var(--safe-top,env(safe-area-inset-top,0px)))] sm:p-4 animate-[fade-in_0.2s_ease-out]"
-        onClick={onClose}
-      >
+        onClick={onClose}>
         <div
           onClick={(e) => e.stopPropagation()}
           className="mt-auto sm:mt-0 w-full sm:max-w-md p-0 flex flex-col max-h-[calc(100dvh-var(--safe-top,env(safe-area-inset-top,0px))-1rem)] sm:max-h-[90vh] overflow-hidden shadow-2xl animate-[slide-up_0.3s_ease-out] sm:animate-[scale-in_0.2s_ease-out] relative rounded-t-[32px] rounded-b-none sm:rounded-[32px] border-none ring-1 ring-black/5 dark:ring-white/10 z-10 bg-bg-primary"
@@ -387,8 +386,9 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
                 <span className="text-[10px] font-bold text-text-secondary uppercase tracking-wider block mb-1.5 px-1">
                   ¿Cómo entrenas hoy?
                 </span>
-                <div className="app-glisse-segmented--compact">
+                <div>
                   <GlassSegmentedTabs
+                    preset="compact"
                     id="quick-cardio-context-tabs"
                     fullWidth
                     size="sm"
@@ -458,7 +458,7 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
                     width:
                       percentage <= 0
                         ? '0px'
-                        : percentage >= 100
+                        : percentage>= 100
                         ? '100%'
                         : `calc(${percentage}% + ${(12 - percentage * 0.24).toFixed(2)}px)`,
                     background: 'var(--color-accent-gradient, var(--color-accent))'
@@ -505,8 +505,9 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
               <span>3 h</span>
             </div>
 
-            <div className="pt-2.5 app-glisse-segmented--presets">
+            <div className="pt-2.5">
               <GlassSegmentedTabs
+                preset="presets"
                 id="quick-cardio-duration-tabs"
                 scrollable
                 size="sm"
@@ -530,8 +531,9 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
                     <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider leading-snug">
                       Piscina & Distancia (obligatorio)
                     </span>
-                    <div className="app-glisse-segmented--mini shrink-0">
+                    <div className="shrink-0">
                       <GlassSegmentedTabs
+                        preset="mini"
                         id="quick-cardio-pool-tabs"
                         size="sm"
                         ariaLabel="Longitud de piscina"
@@ -544,8 +546,9 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
                       />
                     </div>
                   </div>
-                  <div className="app-glisse-segmented--presets -mx-1">
+                  <div className="-mx-1">
                     <GlassSegmentedTabs
+                      preset="presets"
                       id="quick-cardio-swim-distance-tabs"
                       size="sm"
                       scrollable
@@ -645,8 +648,9 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
               <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider">
                 Enfoque
               </span>
-              <div className="app-glisse-segmented--compact shrink-0">
+              <div className="shrink-0">
                 <GlassSegmentedTabs
+                  preset="compact"
                   id="quick-cardio-level-tabs"
                   size="sm"
                   ariaLabel="Nivel de enfoque"
@@ -672,8 +676,9 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
               const focusList = levelMode === 'pro' ? profile.proFocuses : profile.hobbyFocuses;
               const activeFocus = focusList.includes(sessionFocus) ? sessionFocus : '';
               return (
-                <div className="app-glisse-segmented--chips -mx-1">
+                <div className="-mx-1">
                   <GlassSegmentedTabs
+                    preset="chips"
                     id="quick-cardio-focus-tabs"
                     size="sm"
                     scrollable
@@ -705,8 +710,9 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
                     (p) => boxingRounds === String(p.rounds) && boxingRoundMin === String(p.roundMin)
                   );
                   return (
-                    <div className="app-glisse-segmented--chips -mx-1">
+                    <div className="-mx-1">
                       <GlassSegmentedTabs
+                        preset="chips"
                         id="quick-cardio-boxing-presets-tabs"
                         size="sm"
                         scrollable
@@ -764,8 +770,9 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
                 <span className="block text-[11px] font-bold text-text-secondary uppercase tracking-wider">
                   Bloque / Estructura
                 </span>
-                <div className="app-glisse-segmented--chips -mx-1">
+                <div className="-mx-1">
                   <GlassSegmentedTabs
+                    preset="chips"
                     id="quick-cardio-swim-blocks-tabs"
                     size="sm"
                     scrollable
@@ -876,7 +883,7 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
                 )}
               </div>
             </div>
-            <div className="app-glisse-segmented--mini">
+            <div preset="mini">
               <GlassSegmentedTabs
                 id="quick-cardio-rpe-tabs"
                 size="sm"
@@ -1348,8 +1355,7 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
               return (
                 <div
                   key={session.id}
-                  className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1.5 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 shrink-0 whitespace-nowrap"
-                >
+                  className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1.5 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 shrink-0 whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => {

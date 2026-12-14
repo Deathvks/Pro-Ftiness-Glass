@@ -80,12 +80,12 @@ export default function PublicToolsNavBar({ active = '', className = '' }) {
     <nav aria-label="Herramientas públicas" className={`w-full ${className}`.trim()}>
       <GlassSegmentedTabs
         scrollable
+        preset="tools"
         size="lg"
         ariaLabel="Herramientas públicas"
         value={active}
         onChange={handleSelectTool}
         items={segmentedItems}
-        className="app-glisse-segmented--tools !py-3"
       />
     </nav>
   );

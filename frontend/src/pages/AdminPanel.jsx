@@ -244,8 +244,7 @@ const ReportGuideModal = ({ open, onClose }) => {
     <ModalPortal>
       <div
         className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-[fade-in_0.2s_ease-out]"
-        onClick={onClose}
-      >
+        onClick={onClose}>
         <div
           onClick={(e) => e.stopPropagation()}
           className="w-full sm:max-w-xl bg-bg-primary border border-glass-border rounded-t-[28px] sm:rounded-[28px] p-5 pb-[calc(1.25rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] sm:p-6 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto"
@@ -266,8 +265,7 @@ const ReportGuideModal = ({ open, onClose }) => {
             {REPORT_GUIDE_ITEMS.map((section) => (
               <div
                 key={section.title}
-                className="rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 p-3.5 space-y-1.5 text-left"
-              >
+                className="rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 p-3.5 space-y-1.5 text-left">
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-accent">
                   {section.title}
                 </h4>
@@ -321,8 +319,7 @@ const ReportManageModal = ({ report, isSaving, onSave, onCancel }) => {
     <ModalPortal>
       <div
         className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-[fade-in_0.2s_ease-out]"
-        onClick={onCancel}
-      >
+        onClick={onCancel}>
         <div
           onClick={(e) => e.stopPropagation()}
           className="w-full sm:max-w-lg bg-bg-primary border border-glass-border rounded-t-[28px] sm:rounded-[28px] p-5 pb-[calc(1.25rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] sm:p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto"
@@ -346,8 +343,9 @@ const ReportManageModal = ({ report, isSaving, onSave, onCancel }) => {
             <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary">
               Nuevo estado
             </label>
-            <div className="app-glisse-segmented--filters">
+            <div>
               <GlassSegmentedTabs
+                preset="filters"
                 id="admin-report-modal-status-tabs"
                 scrollable
                 size="sm"
@@ -368,7 +366,7 @@ const ReportManageModal = ({ report, isSaving, onSave, onCancel }) => {
             <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary">
               Prioridad
             </label>
-            <div className="app-glisse-segmented--filters">
+            <div preset="filters">
               <GlassSegmentedTabs
                 id="admin-report-modal-priority-tabs"
                 scrollable
@@ -1696,8 +1694,9 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         />
       )}
       {!isMobile && (
-        <nav id="tutorial-admin-tabs" aria-label="Apartados del panel Admin" className="hidden md:block mb-6 app-glisse-segmented--admin">
+        <nav id="tutorial-admin-tabs" aria-label="Apartados del panel Admin" className="hidden md:block mb-6">
           <GlassSegmentedTabs
+            preset="admin"
             id="admin-section-glisse-tabs"
             scrollable
             ariaLabel="Apartados del panel Admin"
@@ -1788,8 +1787,9 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                 </button>
 
                 {showUsersFunnel && (
-                  <div className="app-glisse-segmented--compact self-end sm:self-auto shrink-0">
+                  <div className="self-end sm:self-auto shrink-0">
                     <GlassSegmentedTabs
+                      preset="compact"
                       id="admin-funnel-range-tabs"
                       size="sm"
                       ariaLabel="Rango del embudo de activación"
@@ -2528,8 +2528,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                                 {(Boolean(user.hasChristmasTheme) || (user.referralCount || 0) >= 1 || user.role === 'admin') && (
                                   <div
                                     className="w-4 h-4 rounded-full bg-[#e11d48] flex items-center justify-center ring-2 ring-bg-primary z-40"
-                                    title={user.hasChristmasBadge ? 'Navidad 2026 (conseguido/reclamado)' : 'Navidad 2026 (desbloqueado por referido/admin)'}
-                                  >
+                                    title={user.hasChristmasBadge ? 'Navidad 2026 (conseguido/reclamado)' : 'Navidad 2026 (desbloqueado por referido/admin)'}>
                                     <Snowflake size={9} className="text-white" />
                                   </div>
                                 )}
@@ -2724,8 +2723,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                               {(Boolean(user.hasChristmasTheme) || (user.referralCount || 0) >= 1 || user.role === 'admin') && (
                                 <div
                                   className="w-5 h-5 rounded-full bg-[#e11d48] flex items-center justify-center ring-2 ring-bg-primary z-40"
-                                  title={user.hasChristmasBadge ? 'Navidad 2026 (conseguido/reclamado)' : 'Navidad 2026 (desbloqueado por referido/admin)'}
-                                >
+                                  title={user.hasChristmasBadge ? 'Navidad 2026 (conseguido/reclamado)' : 'Navidad 2026 (desbloqueado por referido/admin)'}>
                                   <Snowflake size={10} className="text-white" />
                                 </div>
                               )}
@@ -3037,8 +3035,9 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
               </div>
             </div>
 
-            <div className="mb-6 app-glisse-segmented--filters">
+            <div className="mb-6">
               <GlassSegmentedTabs
+                preset="filters"
                 id="admin-report-status-tabs"
                 scrollable
                 size="sm"

@@ -188,8 +188,7 @@ const SmartExerciseCoachModal = ({
     <ModalPortal>
       <div 
         className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-md animate-[fade-in_0.2s_ease-out]"
-        onClick={onClose}
-      >
+        onClick={onClose}>
         <div 
           className="relative w-full max-w-xl max-h-[90vh] flex flex-col bg-bg-secondary ring-1 ring-black/5 dark:ring-white/10 border-none rounded-t-[32px] sm:rounded-2xl shadow-2xl overflow-hidden animate-[slide-up_0.25s_cubic-bezier(0.16,1,0.3,1)] sm:animate-[scale-in_0.2s_ease-out]"
           onClick={(e) => e.stopPropagation()}
@@ -335,8 +334,7 @@ const SmartExerciseCoachModal = ({
                     : followUp.type === 'next_session_target'
                     ? 'bg-accent/10'
                     : 'bg-amber-500/10'
-                }`}
-              >
+                }`}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <div
@@ -350,8 +348,7 @@ const SmartExerciseCoachModal = ({
                           : followUp.type === 'next_session_target'
                           ? 'bg-accent/20 text-accent'
                           : 'bg-amber-500/20 text-amber-600 dark:text-amber-400'
-                      }`}
-                    >
+                      }`}>
                       {followUp.type === 'ok_green' ? (
                         <CheckCircle2 size={16} strokeWidth={2.5} />
                       ) : followUp.type === 'inactivity_warning' ? (
@@ -620,8 +617,9 @@ const SmartExerciseCoachModal = ({
                 )}
               </div>
 
-              <div className="app-glisse-segmented--filters">
+              <div>
                 <GlassSegmentedTabs
+                  preset="filters"
                   id="coach-difficulty-feeling-tabs"
                   size="sm"
                   fullWidth
@@ -770,8 +768,7 @@ const SmartExerciseCoachModal = ({
                           s.type === 'top_set'
                             ? 'bg-accent/15 ring-accent/30 shadow-sm'
                             : 'bg-black/5 dark:bg-white/5 ring-black/5 dark:ring-white/10'
-                        }`}
-                      >
+                        }`}>
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-[10px] font-bold text-text-muted">
                             Serie {s.set_number}
@@ -953,8 +950,7 @@ const SmartExerciseCoachModal = ({
                     {sessions.slice(0, 5).map((s, idx) => (
                       <div 
                         key={s.logId || idx}
-                        className="flex items-center justify-between p-2 rounded-[14px] bg-bg-secondary text-xs font-semibold gap-2"
-                      >
+                        className="flex items-center justify-between p-2 rounded-[14px] bg-bg-secondary text-xs font-semibold gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="w-5 h-5 rounded-full bg-black/5 dark:bg-white/10 text-[10px] flex items-center justify-center font-bold text-text-muted shrink-0">
                             #{idx + 1}

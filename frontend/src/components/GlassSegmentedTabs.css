@@ -1,0 +1,591 @@
+/* frontend/src/components/GlassSegmentedTabs.css */
+/* Estilos comunes y únicos para TODOS los deslizantes Liquid Glass (Glisse) de la web.
+   Basados en el acabado del panel Admin: mismo cristal, borde fino de 0.5px, gota uniforme
+   y crecimiento contenido para que la gota nunca se salga del contenedor en los extremos. */
+
+.app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
+  --lg-control-size: 36px;
+  --lg-tab-height: 36px;
+  --lg-tab-inset: 4px;
+  --lg-thumb-inset: 0px;
+  --lg-lens-grow-x: 6px;
+  --lg-lens-grow-y: 6px;
+  --lg-tab-width: 112px;
+  --lg-fill: var(--color-accent);
+  --lg-foreground: var(--text-primary);
+  --lg-muted: var(--text-secondary);
+  --lg-segment-label: var(--text-primary);
+  --lg-tab-selected: var(--color-accent);
+  --lg-tab-vivid: var(--color-accent) 90%;
+  --lg-blur: 0.7px;
+  --lg-glass-bend: 2.1;
+  --lg-glass-dispersion: 0.65;
+  align-self: center;
+}
+
+.app-glisse-segmented.app-glisse-segmented--full:is(.lg-tab-bar, .lg-segmented) {
+  width: auto;
+  --lg-tab-width: min(176px, calc((var(--lg-seg-w, 320px) - 10px) / var(--lg-tabs, 3)));
+}
+
+.app-glisse-segmented.app-glisse-segmented--scroll:is(.lg-tab-bar, .lg-segmented) {
+  width: auto;
+  flex-shrink: 0;
+  margin-inline: 0;
+  --lg-tab-width: 128px;
+}
+
+/* Contenedor con desbordamiento horizontal controlado (mismo borde y cristal que Admin) */
+.app-glisse-scroll-shell {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 9999px;
+}
+
+.app-glisse-scroll-clip {
+  position: relative;
+  width: 100%;
+  border-radius: 9999px;
+  overflow: hidden;
+  overscroll-behavior: none;
+  clip-path: inset(0 round 9999px);
+}
+
+.app-glisse-scroll-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 0;
+  background-color: rgba(255, 255, 255, 0.46);
+  -webkit-backdrop-filter: blur(10px) saturate(1.85);
+  backdrop-filter: blur(10px) saturate(1.85);
+}
+
+html.ocean-theme:not(.dark) .app-glisse-scroll-bg {
+  background-color: rgba(255, 255, 255, 0.48);
+  -webkit-backdrop-filter: blur(10px) saturate(1.24);
+  backdrop-filter: blur(10px) saturate(1.24);
+}
+
+html.desert-theme:not(.dark) .app-glisse-scroll-bg {
+  background-color: rgba(255, 252, 248, 0.48);
+  -webkit-backdrop-filter: blur(10px) saturate(1.55);
+  backdrop-filter: blur(10px) saturate(1.55);
+}
+
+html.dark .app-glisse-scroll-bg {
+  background-color: rgba(18, 22, 34, 0.36);
+  -webkit-backdrop-filter: blur(12px) saturate(1.9);
+  backdrop-filter: blur(12px) saturate(1.9);
+}
+
+.app-glisse-scroll-viewport {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  overscroll-behavior: none;
+  border-radius: 9999px;
+}
+
+.app-glisse-scroll-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 4;
+  box-shadow:
+    0 0 0 0.5px rgba(15, 23, 42, 0.11),
+    0 2px 8px rgba(15, 23, 42, 0.10);
+}
+
+html.ocean-theme:not(.dark) .app-glisse-scroll-rim {
+  box-shadow:
+    0 0 0 0.5px rgba(8, 47, 73, 0.13),
+    0 2px 8px rgba(8, 47, 73, 0.10);
+}
+
+html.desert-theme:not(.dark) .app-glisse-scroll-rim {
+  box-shadow:
+    0 0 0 0.5px rgba(92, 64, 51, 0.13),
+    0 2px 8px rgba(92, 64, 51, 0.10);
+}
+
+html.dark .app-glisse-scroll-rim {
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.14),
+    0 3px 12px rgba(0, 0, 0, 0.24);
+}
+
+/* Cuando hay desbordamiento real, el track nativo se oculta para evitar bordes dobles */
+[data-scroll-overflow="true"] .app-glisse-segmented.app-glisse-segmented--scroll > .lg-tab-bar-glass {
+  opacity: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Tipografía y alineación uniforme */
+.app-glisse-segmented .lg-tab,
+.app-glisse-segmented .lg-tab-copy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 10px;
+  box-sizing: border-box;
+  line-height: 1.35;
+  font-size: 13px;
+}
+
+.app-glisse-segmented .lg-tab {
+  color: var(--text-primary);
+}
+
+.app-glisse-segmented .lg-tab-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.app-glisse-segmented .lg-tab-text {
+  text-box: normal !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  max-width: 100%;
+  line-height: 1.35;
+  overflow: visible;
+}
+
+/* ==========================================================================
+   ACABADO ÚNICO POR TEMA (IDÉNTICO AL PANEL ADMIN PARA TODAS LAS GOTAS)
+   ========================================================================== */
+html.light-theme .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
+  --lg-field-glass: rgba(255, 255, 255, 0.46);
+  --lg-field-saturate: 1.85;
+  --lg-field-gain: 1.02;
+  --lg-lens: rgba(255, 255, 255, 0.34);
+  --lg-lens-drop: rgba(15, 23, 42, 0.14);
+  --lg-tab-selection: rgba(15, 23, 42, 0.09);
+  --lg-tab-selected: color-mix(in srgb, var(--text-accent, var(--color-accent)) 84%, #0f172a);
+  --lg-foreground: #0f172a;
+  --lg-muted: #475569;
+  --lg-tab-well: transparent;
+  --lg-field-outline: rgba(15, 23, 42, 0.11);
+  --lg-field-shade: rgba(15, 23, 42, 0.05);
+  --lg-field-inner: rgba(255, 255, 255, 0.28);
+  --lg-edge: rgba(15, 23, 42, 0.11);
+  --lg-drop: rgba(15, 23, 42, 0.10);
+  --lg-field-shine: 0.64;
+}
+
+html.light-theme .app-glisse-segmented .lg-tab {
+  color: #0f172a;
+}
+
+html.ocean-theme:not(.dark) .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
+  --lg-field-glass: rgba(255, 255, 255, 0.48);
+  --lg-field-saturate: 1.24;
+  --lg-field-gain: 1.02;
+  --lg-lens: rgba(255, 255, 255, 0.36);
+  --lg-lens-drop: rgba(8, 47, 73, 0.14);
+  --lg-tab-selection: rgba(7, 89, 133, 0.15);
+  --lg-tab-selected: #075985;
+  --lg-foreground: #082f49;
+  --lg-muted: #0c4a6e;
+  --lg-tab-well: transparent;
+  --lg-field-outline: rgba(8, 47, 73, 0.13);
+  --lg-field-shade: rgba(8, 47, 73, 0.05);
+  --lg-field-inner: rgba(255, 255, 255, 0.32);
+  --lg-edge: rgba(8, 47, 73, 0.12);
+  --lg-drop: rgba(8, 47, 73, 0.10);
+  --lg-field-shine: 0.56;
+}
+
+html.ocean-theme:not(.dark) .app-glisse-segmented .lg-tab {
+  color: #082f49;
+}
+
+html.desert-theme:not(.dark) .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
+  --lg-field-glass: rgba(255, 252, 248, 0.48);
+  --lg-field-saturate: 1.55;
+  --lg-field-gain: 1.02;
+  --lg-lens: rgba(255, 255, 255, 0.36);
+  --lg-lens-drop: rgba(92, 64, 51, 0.14);
+  --lg-tab-selection: rgba(124, 45, 18, 0.14);
+  --lg-tab-selected: #7c2d12;
+  --lg-foreground: #4a3226;
+  --lg-muted: #6b442a;
+  --lg-tab-well: transparent;
+  --lg-field-outline: rgba(92, 64, 51, 0.13);
+  --lg-field-shade: rgba(92, 64, 51, 0.05);
+  --lg-field-inner: rgba(255, 255, 255, 0.32);
+  --lg-edge: rgba(92, 64, 51, 0.12);
+  --lg-drop: rgba(92, 64, 51, 0.10);
+  --lg-field-shine: 0.58;
+}
+
+html.desert-theme:not(.dark) .app-glisse-segmented .lg-tab {
+  color: #4a3226;
+}
+
+.app-glisse-segmented:not([data-lifted]) .lg-tab-tint {
+  z-index: 3;
+}
+
+html.light-theme .app-glisse-segmented > .lg-tab-bar-glass.lg-glass[data-rim],
+html.desert-theme:not(.dark) .app-glisse-segmented > .lg-tab-bar-glass.lg-glass[data-rim],
+html.ocean-theme:not(.dark) .app-glisse-segmented > .lg-tab-bar-glass.lg-glass[data-rim] {
+  box-shadow:
+    0 0 0 0.5px var(--lg-field-outline),
+    0 2px 8px var(--lg-drop);
+}
+
+html.light-theme .app-glisse-segmented .lg-tab-lens::before,
+html.desert-theme:not(.dark) .app-glisse-segmented .lg-tab-lens::before,
+html.ocean-theme:not(.dark) .app-glisse-segmented .lg-tab-lens::before {
+  box-shadow:
+    0 1px 4px rgba(15, 23, 42, 0.08),
+    0 0 0 0.5px rgba(15, 23, 42, 0.08);
+}
+
+html.dark .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
+  --lg-field-glass: rgba(18, 22, 34, 0.36);
+  --lg-field-saturate: 1.9;
+  --lg-field-gain: 1.12;
+  --lg-lens: rgba(255, 255, 255, 0.14);
+  --lg-lens-drop: rgba(0, 0, 0, 0.28);
+  --lg-tab-selection: rgba(255, 255, 255, 0.16);
+  --lg-tab-selected: color-mix(in srgb, var(--color-accent) 88%, #ffffff);
+  --lg-foreground: rgba(248, 250, 252, 0.94);
+  --lg-muted: rgba(203, 213, 225, 0.85);
+  --lg-tab-well: transparent;
+  --lg-field-outline: rgba(255, 255, 255, 0.14);
+  --lg-field-shade: transparent;
+  --lg-field-inner: rgba(255, 255, 255, 0.08);
+  --lg-edge: rgba(255, 255, 255, 0.18);
+  --lg-field-shine: 0.40;
+}
+
+html.dark .app-glisse-segmented .lg-tab {
+  color: rgba(248, 250, 252, 0.90);
+}
+
+html.dark .app-glisse-segmented > .lg-tab-bar-glass.lg-glass[data-rim] {
+  box-shadow:
+    0 0 0 0.5px var(--lg-field-outline),
+    0 3px 12px rgba(0, 0, 0, 0.24);
+}
+
+html.dark .app-glisse-segmented .lg-tab-lens::before {
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.22),
+    0 0 0 0.5px rgba(255, 255, 255, 0.20);
+}
+
+html.ocean-theme .app-glisse-segmented > .lg-tab-bar-glass {
+  --lg-glass-bend: 1.7;
+  --lg-glass-dispersion: 0.35;
+  --lg-field-saturate: 1.24;
+}
+
+/* ==========================================================================
+   DENSIDADES DE TAMANO (SOLO ANCHO/ALTURA/FUENTE; BORDE Y GOTA IDENTICOS)
+   ========================================================================== */
+.app-glisse-segmented[data-density="admin"]:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 154px;
+  --lg-tab-height: 38px;
+  --lg-control-size: 38px;
+  --lg-tab-inset: 4px;
+  --lg-lens-grow-x: 6px;
+  --lg-lens-grow-y: 6px;
+}
+
+.app-glisse-segmented[data-density="admin"] .lg-tab,
+.app-glisse-segmented[data-density="admin"] .lg-tab-copy {
+  font-size: 12.5px;
+  font-weight: 800;
+  padding-inline: 10px;
+}
+
+.app-glisse-segmented[data-density="admin-fit"].app-glisse-segmented--full:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: min(154px, calc((var(--lg-seg-w, 320px) - 10px) / var(--lg-tabs, 3)));
+}
+
+.app-glisse-segmented[data-density="admin-fit"]:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-height: 36px;
+  --lg-control-size: 36px;
+  --lg-tab-inset: 4px;
+  --lg-lens-grow-x: 6px;
+  --lg-lens-grow-y: 6px;
+}
+
+.app-glisse-segmented[data-density="admin-fit"] .lg-tab,
+.app-glisse-segmented[data-density="admin-fit"] .lg-tab-copy {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding-inline: 6px;
+  gap: 5px;
+}
+
+.app-glisse-segmented[data-density="wide"]:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 210px;
+  --lg-tab-height: 36px;
+  --lg-control-size: 36px;
+  --lg-tab-inset: 4px;
+  --lg-lens-grow-x: 6px;
+  --lg-lens-grow-y: 6px;
+}
+
+.app-glisse-segmented[data-density="wide"] .lg-tab,
+.app-glisse-segmented[data-density="wide"] .lg-tab-copy {
+  font-size: 12.5px;
+  font-weight: 800;
+  padding-inline: 10px;
+}
+
+@media (max-width: 639px) {
+  .app-glisse-segmented[data-density="wide"]:is(.lg-tab-bar, .lg-segmented) {
+    --lg-tab-width: 196px;
+  }
+
+  .app-glisse-segmented[data-density="wide"] .lg-tab,
+  .app-glisse-segmented[data-density="wide"] .lg-tab-copy {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+}
+
+.app-glisse-segmented[data-density="tools"]:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 138px;
+  --lg-tab-height: 36px;
+  --lg-control-size: 36px;
+  --lg-tab-inset: 4px;
+  --lg-lens-grow-x: 6px;
+  --lg-lens-grow-y: 6px;
+}
+
+@media (max-width: 639px) {
+  .app-glisse-segmented[data-density="tools"]:is(.lg-tab-bar, .lg-segmented) {
+    --lg-tab-width: 98px;
+  }
+}
+
+.app-glisse-segmented[data-density="tools"] .lg-tab,
+.app-glisse-segmented[data-density="tools"] .lg-tab-copy {
+  font-size: 12px;
+  font-weight: 700;
+  padding-inline: 8px;
+}
+
+.app-glisse-segmented[data-density="workout-tools"]:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 112px;
+  --lg-tab-height: 36px;
+  --lg-control-size: 36px;
+  --lg-tab-inset: 4px;
+  --lg-lens-grow-x: 6px;
+  --lg-lens-grow-y: 6px;
+}
+
+.app-glisse-segmented[data-density="workout-tools"] .lg-tab,
+.app-glisse-segmented[data-density="workout-tools"] .lg-tab-copy {
+  font-size: 12.5px;
+  font-weight: 800;
+  padding-inline: 8px;
+}
+
+.app-glisse-segmented[data-density="filters"]:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 146px;
+  --lg-tab-height: 34px;
+  --lg-control-size: 34px;
+  --lg-tab-inset: 3px;
+  --lg-lens-grow-x: 4px;
+  --lg-lens-grow-y: 4px;
+}
+
+.app-glisse-segmented[data-density="filters"] .lg-tab,
+.app-glisse-segmented[data-density="filters"] .lg-tab-copy {
+  font-size: 12px;
+  font-weight: 800;
+  padding-inline: 10px;
+}
+
+.app-glisse-segmented[data-density="compact"]:not(.app-glisse-segmented--full):is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 78px;
+}
+
+.app-glisse-segmented[data-density="compact"]:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-height: 30px;
+  --lg-control-size: 30px;
+  --lg-tab-inset: 3px;
+  --lg-lens-grow-x: 4px;
+  --lg-lens-grow-y: 4px;
+}
+
+.app-glisse-segmented[data-density="compact"] .lg-tab,
+.app-glisse-segmented[data-density="compact"] .lg-tab-copy {
+  font-size: 11px;
+  font-weight: 800;
+  padding-inline: 6px;
+}
+
+.app-glisse-segmented[data-density="mini"]:not(.app-glisse-segmented--full):is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 48px;
+}
+
+.app-glisse-segmented[data-density="mini"]:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-height: 28px;
+  --lg-control-size: 28px;
+  --lg-tab-inset: 3px;
+  --lg-lens-grow-x: 4px;
+  --lg-lens-grow-y: 4px;
+}
+
+.app-glisse-segmented[data-density="mini"] .lg-tab,
+.app-glisse-segmented[data-density="mini"] .lg-tab-copy {
+  font-size: 11px;
+  font-weight: 800;
+  padding-inline: 5px;
+}
+
+.app-glisse-segmented[data-density="mini"].app-glisse-segmented--full .lg-tab,
+.app-glisse-segmented[data-density="mini"].app-glisse-segmented--full .lg-tab-copy {
+  padding-inline: 2px;
+}
+
+.app-glisse-segmented[data-density="font"]:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 40px;
+  --lg-tab-height: 28px;
+  --lg-control-size: 28px;
+  --lg-tab-inset: 3px;
+  --lg-lens-grow-x: 4px;
+  --lg-lens-grow-y: 4px;
+}
+
+.app-glisse-segmented[data-density="font"] .lg-tab,
+.app-glisse-segmented[data-density="font"] .lg-tab-copy {
+  font-size: 11px;
+  font-weight: 900;
+  padding-inline: 4px;
+}
+
+.app-glisse-segmented[data-density="pages"]:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 42px;
+  --lg-tab-height: 34px;
+  --lg-control-size: 34px;
+  --lg-tab-inset: 4px;
+  --lg-lens-grow-x: 4px;
+  --lg-lens-grow-y: 4px;
+}
+
+.app-glisse-segmented[data-density="pages"] .lg-tab,
+.app-glisse-segmented[data-density="pages"] .lg-tab-copy {
+  font-size: 13px;
+  font-weight: 800;
+  padding-inline: 4px;
+}
+
+@media (max-width: 639px) {
+  .app-glisse-segmented[data-density="pages"]:is(.lg-tab-bar, .lg-segmented) {
+    --lg-tab-width: 34px;
+    --lg-tab-height: 32px;
+    --lg-control-size: 32px;
+  }
+
+  .app-glisse-segmented[data-density="pages"] .lg-tab,
+  .app-glisse-segmented[data-density="pages"] .lg-tab-copy {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+}
+
+@media (max-width: 379px) {
+  .app-glisse-segmented[data-density="pages"]:is(.lg-tab-bar, .lg-segmented) {
+    --lg-tab-width: 32px;
+  }
+}
+
+.app-glisse-segmented[data-density="presets"]:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 72px;
+  --lg-tab-height: 30px;
+  --lg-control-size: 30px;
+  --lg-tab-inset: 3px;
+  --lg-lens-grow-x: 4px;
+  --lg-lens-grow-y: 4px;
+}
+
+.app-glisse-segmented[data-density="presets"] .lg-tab,
+.app-glisse-segmented[data-density="presets"] .lg-tab-copy {
+  font-size: 11px;
+  font-weight: 800;
+  padding-inline: 6px;
+}
+
+.app-glisse-segmented[data-density="chips"]:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 158px;
+  --lg-tab-height: 32px;
+  --lg-control-size: 32px;
+  --lg-tab-inset: 3px;
+  --lg-lens-grow-x: 4px;
+  --lg-lens-grow-y: 4px;
+}
+
+.app-glisse-segmented[data-density="chips"] .lg-tab,
+.app-glisse-segmented[data-density="chips"] .lg-tab-copy {
+  font-size: 11px;
+  font-weight: 800;
+  padding-inline: 8px;
+}
+
+.app-glisse-segmented[data-density="ranges"]:not(.app-glisse-segmented--full):is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 88px;
+}
+
+.app-glisse-segmented[data-density="ranges"].app-glisse-segmented--full:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: min(92px, calc((var(--lg-seg-w, 320px) - 8px) / var(--lg-tabs, 5)));
+}
+
+.app-glisse-segmented[data-density="ranges"]:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-height: 32px;
+  --lg-control-size: 32px;
+  --lg-tab-inset: 3px;
+  --lg-lens-grow-x: 4px;
+  --lg-lens-grow-y: 4px;
+}
+
+.app-glisse-segmented[data-density="ranges"] .lg-tab,
+.app-glisse-segmented[data-density="ranges"] .lg-tab-copy {
+  font-size: 11px;
+  font-weight: 800;
+  padding-inline: 4px;
+}
+
+.app-glisse-segmented[data-density="categories"]:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 110px;
+  --lg-tab-height: 34px;
+  --lg-control-size: 34px;
+  --lg-tab-inset: 3px;
+  --lg-lens-grow-x: 4px;
+  --lg-lens-grow-y: 4px;
+}
+
+@media (max-width: 639px) {
+  .app-glisse-segmented[data-density="categories"]:is(.lg-tab-bar, .lg-segmented) {
+    --lg-tab-width: 100px;
+  }
+}
+
+.app-glisse-segmented[data-density="categories"] .lg-tab,
+.app-glisse-segmented[data-density="categories"] .lg-tab-copy {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding-inline: 6px;
+}
