@@ -358,7 +358,7 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
           </div>
         </div>
 
-        <div data-glisse-backdrop="modal" className="p-5 sm:p-7 overflow-y-auto custom-scrollbar flex-1 space-y-6">
+        <div className="p-5 sm:p-7 overflow-y-auto custom-scrollbar flex-1 space-y-6">
           {/* MODALIDAD REAL + REPETIR ÚLTIMA (en 1 línea) */}
           {!activity.hasGPS && (
             <div className="space-y-3">

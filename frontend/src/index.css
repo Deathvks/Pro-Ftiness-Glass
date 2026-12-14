@@ -2787,22 +2787,7 @@ html.dark .app-lg-back-btn.lg-button,
   --lg-segment-label: var(--text-primary);
   --lg-tab-selected: var(--color-accent);
   --lg-tab-vivid: var(--color-accent) 90%;
-  height: calc(var(--lg-tab-height) + 2 * var(--lg-tab-inset));
-  box-sizing: border-box;
-  align-items: center;
   align-self: center;
-}
-
-.app-glisse-segmented :is(.lg-tab-lens, .lg-tab-tint) {
-  top: 50%;
-  margin-top: calc((var(--lg-tab-height) - 2 * var(--lg-thumb-inset)) / -2);
-}
-
-.app-glisse-segmented .lg-tab-lensed {
-  top: 50%;
-  margin-top: 0;
-  margin-bottom: 0;
-  transform: translateY(-50%);
 }
 
 .app-glisse-segmented.app-glisse-segmented--full:is(.lg-tab-bar, .lg-segmented) {
