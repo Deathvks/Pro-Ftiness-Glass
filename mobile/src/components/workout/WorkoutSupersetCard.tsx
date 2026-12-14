@@ -1,5 +1,5 @@
 /* mobile/src/components/workout/WorkoutSupersetCard.tsx */
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,7 +8,9 @@ import {
   ScrollView,
   TextInput,
   Image,
+  Platform,
 } from 'react-native';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import {
   Link2,
   Clock,
@@ -53,6 +55,14 @@ export const WorkoutSupersetCard: React.FC<WorkoutSupersetCardProps> = ({
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme) || 'oled';
   const isDark = !['light', 'ocean', 'desert'].includes(theme);
+  const nativeGlassAvailable = useMemo(() => {
+    if (Platform.OS !== 'ios') return false;
+    try {
+      return isLiquidGlassAvailable();
+    } catch {
+      return false;
+    }
+  }, []);
 
   const userProfile = useAppStore(state => state.userProfile || (state as any).user);
   const workoutLog = useAppStore(state => state.workoutLog) || [];
@@ -84,12 +94,24 @@ export const WorkoutSupersetCard: React.FC<WorkoutSupersetCardProps> = ({
         styles.supersetCard,
         getAppleCardSurfaceStyle(theme, 28),
         {
-          backgroundColor: theme === 'light' ? '#FFFFFF' : getThemedModalCardColor(theme),
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
-          borderWidth: 1,
+          backgroundColor: nativeGlassAvailable
+            ? 'transparent'
+            : theme === 'light'
+            ? '#FFFFFF'
+            : getThemedModalCardColor(theme),
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.08)',
+          borderWidth: nativeGlassAvailable ? StyleSheet.hairlineWidth : 1,
         },
       ]}
     >
+      {nativeGlassAvailable && (
+        <GlassView
+          pointerEvents="none"
+          glassEffectStyle="regular"
+          colorScheme={isDark ? 'dark' : 'light'}
+          style={[StyleSheet.absoluteFill, { borderRadius: 28 }]}
+        />
+      )}
       {/* 1. Header con Badge de Superserie */}
       <View style={styles.headerRow}>
         <View style={[styles.badgePill, { backgroundColor: colors.tint }]}>

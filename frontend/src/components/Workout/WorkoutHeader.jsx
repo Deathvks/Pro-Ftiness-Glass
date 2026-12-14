@@ -1,6 +1,7 @@
 /* frontend/src/components/Workout/WorkoutHeader.jsx */
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, Play, Pause, Square, Calculator, Activity, Timer, Sliders } from 'lucide-react';
+import { Button, Glass } from 'glisse';
 import LiquidGlassBackButton from '../LiquidGlassBackButton';
 
 const formatTime = (timeInSeconds) => {
@@ -119,14 +120,17 @@ const WorkoutHeader = ({
           />
 
           {onOpenSettings && (
-            <button
+            <Button
+              type="button"
+              variant="glass"
+              size="md"
               onClick={onOpenSettings}
-              className="flex shrink-0 items-center gap-2 px-4 py-2.5 rounded-full bg-bg-secondary/60 backdrop-blur-md ring-1 ring-black/5 dark:ring-white/10 text-sm font-bold hover:bg-bg-secondary/80 hover:scale-105 transition-all active:scale-95 shadow-sm text-text-primary"
+              icon={<Sliders size={15} className="shrink-0" />}
+              className="app-lg-pill-btn shrink-0 !rounded-full !px-4 !text-sm !font-bold"
               title="Ajustes de descanso y sonido"
             >
-              <Sliders size={16} />
               <span>Ajustes</span>
-            </button>
+            </Button>
           )}
         </div>
 
@@ -147,34 +151,42 @@ const WorkoutHeader = ({
           {formatTime(timer)}
         </div>
 
-        {/* Controles (Píldora flotante tipo Dynamic Island adaptada al tema Glass) */}
-        <div className="flex items-center gap-1 sm:gap-2 p-2 sm:p-2.5 rounded-full bg-bg-secondary/80 backdrop-blur-xl ring-1 ring-black/5 dark:ring-white/10 shadow-xl text-text-primary">
+        {/* Controles (Píldora flotante Glisse Liquid Glass) */}
+        <Glass
+          variant="regular"
+          className="app-glisse-workout-toolbar flex items-center gap-1 sm:gap-2 p-2 sm:p-2.5 rounded-full text-text-primary"
+        >
           
           <button
+            type="button"
             onClick={onShowHeatmap}
-            className="p-3.5 sm:p-4 rounded-full text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/5 transition-all active:scale-95"
+            className="relative z-10 p-3.5 sm:p-4 rounded-full text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/5 transition-all active:scale-95"
             title="Mapa Muscular"
           >
             <Activity size={24} />
           </button>
           
           <button
+            type="button"
             onClick={onShowCalculator}
-            className="p-3.5 sm:p-4 rounded-full text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/5 transition-all active:scale-95"
+            className="relative z-10 p-3.5 sm:p-4 rounded-full text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/5 transition-all active:scale-95"
             title="Calculadora de Discos"
           >
             <Calculator size={24} />
           </button>
 
-          <div className="w-[1px] h-8 bg-black/10 dark:bg-white/10 mx-1 sm:mx-2" />
+          <div className="relative z-10 w-[1px] h-8 bg-black/10 dark:bg-white/10 mx-1 sm:mx-2" />
 
           {/* Botón Principal (Play/Pause) */}
-          <button
+          <Button
+            type="button"
+            variant={hasWorkoutStarted && !isWorkoutPaused ? 'glass' : 'filled'}
             onClick={onTogglePause}
-            className={`p-4 sm:p-5 rounded-full transition-all flex items-center justify-center active:scale-90 ${
+            aria-label={isWorkoutPaused ? 'Iniciar o reanudar entrenamiento' : 'Pausar entrenamiento'}
+            className={`relative z-10 !p-4 sm:!p-5 !rounded-full flex items-center justify-center ${
               hasWorkoutStarted && !isWorkoutPaused
-                ? 'bg-black/5 dark:bg-white/10 text-text-primary hover:bg-black/10 dark:hover:bg-white/20 ring-1 ring-black/5 dark:ring-white/10'
-                : 'bg-accent text-accent-contrast hover:scale-105 shadow-lg shadow-accent/40 ring-1 ring-accent/50'
+                ? 'app-lg-pill-btn text-text-primary'
+                : 'app-lg-accent-cta shadow-lg shadow-accent/40'
             }`}
           >
             {isWorkoutPaused ? (
@@ -182,19 +194,20 @@ const WorkoutHeader = ({
             ) : (
               <Pause size={28} fill="currentColor" />
             )}
-          </button>
+          </Button>
 
-          <div className="w-[1px] h-8 bg-black/10 dark:bg-white/10 mx-1 sm:mx-2" />
+          <div className="relative z-10 w-[1px] h-8 bg-black/10 dark:bg-white/10 mx-1 sm:mx-2" />
 
           <button
+            type="button"
             onClick={onFinishClick}
-            className="p-3.5 sm:p-4 rounded-full text-red-500/80 hover:text-red-500 hover:bg-red-500/10 transition-all active:scale-95"
+            className="relative z-10 p-3.5 sm:p-4 rounded-full text-red-500/80 hover:text-red-500 hover:bg-red-500/10 transition-all active:scale-95"
             title="Finalizar Entrenamiento"
           >
             <Square size={24} fill="currentColor" />
           </button>
           
-        </div>
+        </Glass>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 /* frontend/src/components/Workout/PreviousWorkoutNoteBanner.jsx */
 import React from 'react';
 import { StickyNote, X, Copy, Check } from 'lucide-react';
+import { Glass } from 'glisse';
 import { formatDateForDisplay, formatDateToShort } from '../../utils/dateUtils';
 
 const PreviousWorkoutNoteBanner = ({
@@ -21,7 +22,11 @@ const PreviousWorkoutNoteBanner = ({
   };
 
   return (
-    <div className="mb-6 relative overflow-hidden rounded-[28px] bg-gradient-to-r from-accent/15 via-accent/10 to-transparent dark:from-accent/20 dark:via-accent/10 dark:to-transparent ring-1 ring-accent/30 dark:ring-accent/40 backdrop-blur-xl p-4 sm:p-5 shadow-lg animate-[fade-in_0.3s_ease-out]">
+    <Glass
+      variant="regular"
+      data-glisse-refraction="off"
+      className="app-glisse-workout-card mb-6 relative overflow-hidden rounded-[28px] bg-gradient-to-r from-accent/15 via-accent/10 to-transparent dark:from-accent/20 dark:via-accent/10 dark:to-transparent ring-1 ring-accent/30 dark:ring-accent/40 p-4 sm:p-5 animate-[fade-in_0.3s_ease-out]"
+    >
       {/* Glow decorativo sutil en la esquina */}
       <div className="absolute -right-12 -top-12 w-32 h-32 bg-accent/20 rounded-full blur-2xl pointer-events-none" />
 
@@ -81,7 +86,7 @@ const PreviousWorkoutNoteBanner = ({
           </button>
         )}
       </div>
-    </div>
+    </Glass>
   );
 };
 

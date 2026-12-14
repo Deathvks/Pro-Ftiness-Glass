@@ -16,13 +16,15 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { Activity, Calculator, CheckCheck, Maximize2, Pause, Play, Timer } from 'lucide-react-native';
 
 import useAppStore from '@/store/useAppStore';
 import { useAppColors } from '@/hooks/useAppColors';
 import ThemeBackground from '@/components/ThemeBackground';
-import { getAppleCardSurfaceStyle, getThemeBaseBackground } from '@/constants/theme';
+import { getAppleCardSurfaceStyle, getThemeBaseBackground, getThemeSurfaceMode } from '@/constants/theme';
 import { getThemedModalCardColor } from '@/components/ui/ModalThemeBackground';
 import { ExpressiveFloatingToolbar } from '@/components/ui/ExpressiveUI';
 import { getContrastTextColor } from '@/utils/colorUtils';
@@ -62,8 +64,17 @@ export default function WorkoutScreen() {
   const isWideWorkout = windowWidth >= 560;
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme) || 'oled';
-  const isDark = !['light', 'ocean', 'desert'].includes(theme);
+  const surfaceMode = getThemeSurfaceMode(theme);
+  const isDark = surfaceMode !== 'light';
   const baseBackground = getThemeBaseBackground(theme);
+  const nativeGlassAvailable = useMemo(() => {
+    if (Platform.OS !== 'ios') return false;
+    try {
+      return isLiquidGlassAvailable();
+    } catch {
+      return false;
+    }
+  }, []);
 
   // Zustand Store State
   const activeWorkout = useAppStore(state => state.activeWorkout);
@@ -420,12 +431,23 @@ export default function WorkoutScreen() {
                     styles.inlineHeatmapCard,
                     getAppleCardSurfaceStyle(theme, 26),
                     {
-                      backgroundColor:
-                        theme === 'light' ? '#FFFFFF' : getThemedModalCardColor(theme),
+                      backgroundColor: nativeGlassAvailable
+                        ? 'transparent'
+                        : theme === 'light'
+                        ? '#FFFFFF'
+                        : getThemedModalCardColor(theme),
                       borderColor: colors.tint + '36',
                     },
                   ]}
                 >
+                  {nativeGlassAvailable && (
+                    <GlassView
+                      pointerEvents="none"
+                      glassEffectStyle="regular"
+                      colorScheme={isDark ? 'dark' : 'light'}
+                      style={[StyleSheet.absoluteFill, { borderRadius: 26 }]}
+                    />
+                  )}
                   <View style={styles.inlineHeatmapHeader}>
                     <View style={styles.inlineHeatmapTitleRow}>
                       <View
@@ -681,7 +703,7 @@ export default function WorkoutScreen() {
         />
       )}
 
-      {/* Barra Flotante Expressive en Android durante el entrenamiento (solo al bajar de la cabecera) */}
+      {/* Barra Flotante Liquid Glass oficial (iOS) / Expressive (Android) durante el entrenamiento */}
       <Animated.View
         pointerEvents={showFloatingToolbar ? 'box-none' : 'none'}
         style={{
@@ -744,6 +766,114 @@ export default function WorkoutScreen() {
               togglePauseWorkout();
             },
           }}
+          fallback={
+            <View style={styles.floatingDockOuter} pointerEvents="box-none">
+              <View
+                style={[
+                  styles.floatingDockCapsule,
+                  {
+                    backgroundColor: nativeGlassAvailable
+                      ? 'transparent'
+                      : `${baseBackground}${surfaceMode === 'light' ? 'D9' : 'C9'}`,
+                    borderColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.10)',
+                  },
+                ]}
+              >
+                {nativeGlassAvailable ? (
+                  <GlassView
+                    pointerEvents="none"
+                    glassEffectStyle="regular"
+                    isInteractive
+                    colorScheme={isDark ? 'dark' : 'light'}
+                    style={[StyleSheet.absoluteFill, { borderRadius: 32 }]}
+                  />
+                ) : Platform.OS === 'ios' ? (
+                  <BlurView
+                    intensity={55}
+                    tint={isDark ? 'dark' : 'light'}
+                    style={[StyleSheet.absoluteFill, { borderRadius: 32 }]}
+                  />
+                ) : null}
+
+                <TouchableOpacity
+                  onPress={() => {
+                    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+                    openRestModal(90);
+                  }}
+                  style={styles.floatingDockIconBtn}
+                  activeOpacity={0.7}
+                  accessibilityLabel="Temporizador de descanso"
+                >
+                  <Timer size={20} color={colors.tint} />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => {
+                    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+                    setShowCalculator(true);
+                  }}
+                  style={styles.floatingDockIconBtn}
+                  activeOpacity={0.7}
+                  accessibilityLabel="Calculadora de discos"
+                >
+                  <Calculator size={20} color={colors.text} />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => {
+                    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+                    setShowHeatmap(true);
+                  }}
+                  style={styles.floatingDockIconBtn}
+                  activeOpacity={0.7}
+                  accessibilityLabel="Mapa muscular"
+                >
+                  <Activity size={20} color={colors.text} />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={handleFinishClick}
+                  style={styles.floatingDockIconBtn}
+                  activeOpacity={0.7}
+                  accessibilityLabel="Finalizar entrenamiento"
+                >
+                  <CheckCheck size={20} color="#22c55e" />
+                </TouchableOpacity>
+
+                <View
+                  style={[
+                    styles.floatingDockDivider,
+                    { backgroundColor: isDark ? 'rgba(255,255,255,0.16)' : 'rgba(15,23,42,0.10)' },
+                  ]}
+                />
+
+                <TouchableOpacity
+                  onPress={() => {
+                    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); } catch {}
+                    togglePauseWorkout();
+                  }}
+                  style={[styles.floatingDockFabBtn, { backgroundColor: colors.tint }]}
+                  activeOpacity={0.85}
+                  accessibilityLabel={isTimerRunning ? 'Pausar entrenamiento' : 'Iniciar o reanudar entrenamiento'}
+                >
+                  {isTimerRunning ? (
+                    <Pause
+                      size={20}
+                      color={getContrastTextColor(colors.tint)}
+                      fill={getContrastTextColor(colors.tint)}
+                    />
+                  ) : (
+                    <Play
+                      size={20}
+                      color={getContrastTextColor(colors.tint)}
+                      fill={getContrastTextColor(colors.tint)}
+                      style={{ marginLeft: 2 }}
+                    />
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          }
         />
       </Animated.View>
     </View>
@@ -831,5 +961,44 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     fontWeight: '500',
+  },
+  floatingDockOuter: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  floatingDockCapsule: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 32,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.25,
+    shadowRadius: 18,
+  },
+  floatingDockIconBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  floatingDockDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: 24,
+    marginHorizontal: 2,
+  },
+  floatingDockFabBtn: {
+    height: 44,
+    minWidth: 54,
+    paddingHorizontal: 14,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

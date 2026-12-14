@@ -1,7 +1,7 @@
 /* frontend/src/components/Workout/WorkoutNotes.jsx */
 import React from 'react';
 import { FileText } from 'lucide-react';
-import GlassCard from '../GlassCard';
+import { Glass } from 'glisse';
 
 /**
  * Componente para la sección de "Notas de la Sesión" en la página de Workout.
@@ -9,7 +9,11 @@ import GlassCard from '../GlassCard';
  */
 const WorkoutNotes = ({ notes, setNotes, hasWorkoutStarted, previousNote }) => {
   return (
-    <GlassCard className="glass p-6 sm:p-8 mt-6 rounded-[32px] border-none ring-1 ring-black/5 dark:ring-white/10 transition-all shadow-md">
+    <Glass
+      variant="regular"
+      data-glisse-refraction="off"
+      className="app-glisse-workout-card p-6 sm:p-8 mt-6 rounded-[32px] transition-all"
+    >
       <div className="flex items-center justify-between mb-5 flex-wrap gap-2">
         <h2 className="flex items-center gap-3 text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight">
           <div className="p-2.5 bg-accent/10 rounded-[16px] ring-1 ring-accent/30 text-accent shadow-sm shrink-0">
@@ -47,7 +51,7 @@ const WorkoutNotes = ({ notes, setNotes, hasWorkoutStarted, previousNote }) => {
         disabled={!hasWorkoutStarted}
         readOnly={!hasWorkoutStarted}
       />
-    </GlassCard>
+    </Glass>
   );
 };
 

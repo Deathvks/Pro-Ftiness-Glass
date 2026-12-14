@@ -8,7 +8,9 @@ import {
   Modal,
   TextInput,
   Pressable,
+  Platform,
 } from 'react-native';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import {
   History,
   Target,
@@ -45,6 +47,7 @@ import {
 } from '@/utils/coachAppliedHistory';
 import { WorkoutSetGrid } from './WorkoutSetGrid';
 import { ExerciseMediaPreview } from '@/components/routines/ExerciseMediaPreview';
+import { LiquidGlassSlidingTabs, type SlidingTabItem } from '@/components/ui/LiquidGlassSlidingTabs';
 import { BACKEND_BASE_URL, API_BASE_URL } from '@/services/apiClient';
 
 interface WorkoutExerciseCardProps {
@@ -80,6 +83,14 @@ export const WorkoutExerciseCard: React.FC<WorkoutExerciseCardProps> = ({
   const theme = useAppStore(state => state.theme) || 'oled';
   const isDark = !['light', 'ocean', 'desert'].includes(theme);
   const [mediaAspectRatio, setMediaAspectRatio] = useState<number>(4 / 3);
+  const nativeGlassAvailable = useMemo(() => {
+    if (Platform.OS !== 'ios') return false;
+    try {
+      return isLiquidGlassAvailable();
+    } catch {
+      return false;
+    }
+  }, []);
 
   const addWarmupSets = useAppStore(state => state.addWarmupSets);
   const setExerciseReminder = useAppStore(state => state.setExerciseReminder);
@@ -158,6 +169,101 @@ export const WorkoutExerciseCard: React.FC<WorkoutExerciseCardProps> = ({
   const [showReminderModal, setShowReminderModal] = useState(false);
   const [reminderInput, setReminderInput] = useState(exercise.reminder || '');
 
+  type ToolKey = 'history' | 'coach' | 'goal' | 'warmup' | 'replace';
+  const defaultToolKey: ToolKey = !isInAsesoria && onShowSmartCoach ? 'coach' : 'history';
+  const [selectedTool, setSelectedTool] = useState<ToolKey>(defaultToolKey);
+
+  const slidingToolItems = useMemo<SlidingTabItem<ToolKey>[]>(() => {
+    const list: SlidingTabItem<ToolKey>[] = [
+      {
+        key: 'history',
+        label: 'Historial',
+        renderIcon: (_sel, color) => <History size={17} color={color} />,
+      },
+    ];
+
+    if (!isInAsesoria && onShowSmartCoach) {
+      const coachTone = trend?.isWarning
+        ? '#f59e0b'
+        : trend?.isProgressing
+        ? '#10b981'
+        : colors.tint;
+      list.push({
+        key: 'coach',
+        label: trend?.isWarning ? 'Objetivo !' : trend?.isProgressing ? 'Objetivo ✓' : 'Objetivo',
+        activeColor: coachTone,
+        inactiveColor: coachTone,
+        renderIcon: () =>
+          trend?.isWarning ? (
+            <AlertTriangle size={17} color="#f59e0b" strokeWidth={2.5} />
+          ) : trend?.isProgressing ? (
+            <CheckCircle2 size={17} color="#10b981" strokeWidth={2.5} />
+          ) : (
+            <Target size={17} color={colors.tint} />
+          ),
+      });
+    }
+
+    list.push(
+      {
+        key: 'goal',
+        label: 'Meta',
+        disabled: !hasWorkoutStarted,
+        activeColor: exercise.reminder ? '#f59e0b' : colors.tint,
+        inactiveColor: exercise.reminder ? '#f59e0b' : colors.textSecondary,
+        renderIcon: (_sel, color) => (
+          <Target size={17} color={exercise.reminder ? '#f59e0b' : color} />
+        ),
+      },
+      {
+        key: 'warmup',
+        label: 'Calentar',
+        disabled: !hasWorkoutStarted,
+        activeColor: '#f97316',
+        inactiveColor: '#f97316',
+        renderIcon: () => <Flame size={17} color="#f97316" />,
+      },
+      {
+        key: 'replace',
+        label: 'Sustituir',
+        disabled: !hasWorkoutStarted,
+        renderIcon: (_sel, color) => <Repeat size={17} color={color} />,
+      }
+    );
+
+    return list;
+  }, [
+    colors.textSecondary,
+    colors.tint,
+    exercise.reminder,
+    hasWorkoutStarted,
+    isInAsesoria,
+    onShowSmartCoach,
+    trend?.isProgressing,
+    trend?.isWarning,
+  ]);
+
+  const handleSelectSlidingTool = (toolKey: ToolKey) => {
+    setSelectedTool(toolKey);
+    if (toolKey === 'history') {
+      if (onShowHistory) onShowHistory(exercise);
+      return;
+    }
+    if (toolKey === 'coach') {
+      if (onShowSmartCoach) onShowSmartCoach(exercise);
+      return;
+    }
+    if (!hasWorkoutStarted) {
+      try {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      } catch {}
+      return;
+    }
+    if (toolKey === 'goal') setShowReminderModal(true);
+    else if (toolKey === 'warmup') setShowWarmupModal(true);
+    else if (toolKey === 'replace') onSetExerciseToReplace(actualExIndex);
+  };
+
   useEffect(() => {
     setReminderInput(exercise.reminder || '');
   }, [exercise.reminder, exercise.id]);
@@ -221,12 +327,24 @@ export const WorkoutExerciseCard: React.FC<WorkoutExerciseCardProps> = ({
         styles.cardContainer,
         getAppleCardSurfaceStyle(theme, 28),
         {
-          backgroundColor: theme === 'light' ? '#FFFFFF' : getThemedModalCardColor(theme),
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
-          borderWidth: 1,
+          backgroundColor: nativeGlassAvailable
+            ? 'transparent'
+            : theme === 'light'
+            ? '#FFFFFF'
+            : getThemedModalCardColor(theme),
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.08)',
+          borderWidth: nativeGlassAvailable ? StyleSheet.hairlineWidth : 1,
         },
       ]}
     >
+      {nativeGlassAvailable && (
+        <GlassView
+          pointerEvents="none"
+          glassEffectStyle="regular"
+          colorScheme={isDark ? 'dark' : 'light'}
+          style={[StyleSheet.absoluteFill, { borderRadius: 28 }]}
+        />
+      )}
       <View style={styles.cardInner}>
         {/* 1. GIFs / imágenes limpias sin fondos laterales ni bordes extra */}
         <View
@@ -272,11 +390,21 @@ export const WorkoutExerciseCard: React.FC<WorkoutExerciseCardProps> = ({
             style={[
               styles.reminderBanner,
               {
-                backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                overflow: 'hidden',
+                backgroundColor: nativeGlassAvailable ? 'rgba(245, 158, 11, 0.08)' : 'rgba(245, 158, 11, 0.12)',
                 borderColor: 'rgba(245, 158, 11, 0.3)',
               },
             ]}
           >
+            {nativeGlassAvailable && (
+              <GlassView
+                pointerEvents="none"
+                glassEffectStyle="regular"
+                tintColor="rgba(245, 158, 11, 0.16)"
+                colorScheme={isDark ? 'dark' : 'light'}
+                style={[StyleSheet.absoluteFill, { borderRadius: 20 }]}
+              />
+            )}
             <View style={styles.reminderIconBadge}>
               <Bell size={18} color="#d97706" />
             </View>
@@ -413,6 +541,7 @@ export const WorkoutExerciseCard: React.FC<WorkoutExerciseCardProps> = ({
             }}
             style={[
               styles.followUpCard,
+              { overflow: 'hidden' },
               followUp.type === 'ok_green'
                 ? {
                     backgroundColor: 'rgba(16, 185, 129, 0.12)',
@@ -439,6 +568,15 @@ export const WorkoutExerciseCard: React.FC<WorkoutExerciseCardProps> = ({
                   },
             ]}
           >
+            {nativeGlassAvailable && (
+              <GlassView
+                pointerEvents="none"
+                glassEffectStyle="regular"
+                isInteractive
+                colorScheme={isDark ? 'dark' : 'light'}
+                style={[StyleSheet.absoluteFill, { borderRadius: 22 }]}
+              />
+            )}
             <View style={styles.followUpContentRow}>
               <View
                 style={[
@@ -556,121 +694,14 @@ export const WorkoutExerciseCard: React.FC<WorkoutExerciseCardProps> = ({
           ]}
         />
 
-        {/* 5. Botonera Segmentada de 5 Opciones (idéntica al Frontend) */}
-        <View
-          style={[
-            styles.segmentedToolbar,
-            {
-              backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.04)',
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
-            },
-          ]}
-        >
-          {/* Historial */}
-          <TouchableOpacity
-            onPress={() => {
-              try {
-                Haptics.selectionAsync();
-              } catch {}
-              if (onShowHistory) onShowHistory(exercise);
-            }}
-            style={styles.toolBtn}
-            activeOpacity={0.7}
-          >
-            <History size={17} color={colors.textSecondary} />
-            <Text style={[styles.toolBtnText, { color: colors.textSecondary }]}>Historial</Text>
-          </TouchableOpacity>
-
-          {/* Objetivo */}
-          {!isInAsesoria && onShowSmartCoach ? (
-            <TouchableOpacity
-              onPress={() => {
-                try {
-                  Haptics.selectionAsync();
-                } catch {}
-                onShowSmartCoach(exercise);
-              }}
-              style={styles.toolBtn}
-              activeOpacity={0.7}
-            >
-              {trend?.isWarning ? (
-                <AlertTriangle size={17} color="#f59e0b" strokeWidth={2.5} />
-              ) : trend?.isProgressing ? (
-                <CheckCircle2 size={17} color="#10b981" strokeWidth={2.5} />
-              ) : (
-                <Target size={17} color={colors.tint} />
-              )}
-              <Text
-                style={[
-                  styles.toolBtnText,
-                  {
-                    color: trend?.isWarning
-                      ? '#f59e0b'
-                      : trend?.isProgressing
-                      ? '#10b981'
-                      : colors.tint,
-                  },
-                ]}
-              >
-                {trend?.isWarning ? 'Objetivo !' : trend?.isProgressing ? 'Objetivo ✓' : 'Objetivo'}
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-
-          {/* Meta */}
-          <TouchableOpacity
-            disabled={!hasWorkoutStarted}
-            onPress={() => {
-              try {
-                Haptics.selectionAsync();
-              } catch {}
-              setShowReminderModal(true);
-            }}
-            style={[styles.toolBtn, !hasWorkoutStarted && { opacity: 0.4 }]}
-            activeOpacity={0.7}
-          >
-            <Target size={17} color={exercise.reminder ? '#f59e0b' : colors.textSecondary} />
-            <Text
-              style={[
-                styles.toolBtnText,
-                { color: exercise.reminder ? '#f59e0b' : colors.textSecondary },
-              ]}
-            >
-              Meta
-            </Text>
-          </TouchableOpacity>
-
-          {/* Calentar */}
-          <TouchableOpacity
-            disabled={!hasWorkoutStarted}
-            onPress={() => {
-              try {
-                Haptics.selectionAsync();
-              } catch {}
-              setShowWarmupModal(true);
-            }}
-            style={[styles.toolBtn, !hasWorkoutStarted && { opacity: 0.4 }]}
-            activeOpacity={0.7}
-          >
-            <Flame size={17} color="#f97316" />
-            <Text style={[styles.toolBtnText, { color: '#f97316' }]}>Calentar</Text>
-          </TouchableOpacity>
-
-          {/* Sustituir */}
-          <TouchableOpacity
-            disabled={!hasWorkoutStarted}
-            onPress={() => {
-              try {
-                Haptics.selectionAsync();
-              } catch {}
-              onSetExerciseToReplace(actualExIndex);
-            }}
-            style={[styles.toolBtn, !hasWorkoutStarted && { opacity: 0.4 }]}
-            activeOpacity={0.7}
-          >
-            <Repeat size={17} color={colors.textSecondary} />
-            <Text style={[styles.toolBtnText, { color: colors.textSecondary }]}>Sustituir</Text>
-          </TouchableOpacity>
+        {/* 5. Deslizante Liquid Glass (Historial, Objetivo/Recomendaciones, Meta, Calentar, Sustituir) */}
+        <View style={{ marginBottom: 16 }}>
+          <LiquidGlassSlidingTabs
+            items={slidingToolItems}
+            selectedKey={selectedTool}
+            onSelect={handleSelectSlidingTool}
+            height={56}
+          />
         </View>
 
         {/* 6. Tabla de Series Grid */}

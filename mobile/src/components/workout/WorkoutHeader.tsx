@@ -1,5 +1,5 @@
 /* mobile/src/components/workout/WorkoutHeader.tsx */
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Image,
   Dimensions,
+  Platform,
 } from 'react-native';
 import {
   ChevronLeft,
@@ -19,7 +20,7 @@ import {
   Minimize2,
   Sliders,
 } from 'lucide-react-native';
-import { GlassView } from 'expo-glass-effect';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { ContentCardBackdrop } from '@/components/ui/ContentCardBackdrop';
 import { getThemeBaseBackground, usesFrontendCardSurface } from '@/constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -64,6 +65,14 @@ export const WorkoutHeader: React.FC<WorkoutHeaderProps> = ({
   const theme = useAppStore(state => state.theme) || 'oled';
   const isDark = !['light', 'ocean', 'desert'].includes(theme);
   const useFrontendSurface = usesFrontendCardSurface(theme);
+  const nativeGlassAvailable = useMemo(() => {
+    if (Platform.OS !== 'ios') return false;
+    try {
+      return isLiquidGlassAvailable();
+    } catch {
+      return false;
+    }
+  }, []);
   const baseBackground = getThemeBaseBackground(theme);
   const coverGradient: [string, string, string, string] = useFrontendSurface
     ? [baseBackground + '80', baseBackground + '33', baseBackground + '33', baseBackground + 'e6']
@@ -106,14 +115,27 @@ export const WorkoutHeader: React.FC<WorkoutHeaderProps> = ({
       style={[
         styles.container,
         {
-          backgroundColor: useFrontendSurface ? baseBackground : isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(255, 255, 255, 0.75)',
+          backgroundColor: nativeGlassAvailable
+            ? 'transparent'
+            : useFrontendSurface
+            ? baseBackground
+            : isDark
+            ? 'rgba(255, 255, 255, 0.04)'
+            : 'rgba(255, 255, 255, 0.75)',
           borderColor: useFrontendSurface ? colors.border : isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
         },
       ]}
     >
-      {!useFrontendSurface && (
+      {nativeGlassAvailable ? (
+        <GlassView
+          pointerEvents="none"
+          glassEffectStyle="regular"
+          colorScheme={isDark ? 'dark' : 'light'}
+          style={[StyleSheet.absoluteFill, { borderRadius: 32 }]}
+        />
+      ) : !useFrontendSurface ? (
         <ContentCardBackdrop colorScheme={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-      )}
+      ) : null}
 
       {/* Imagen o degradado de fondo si la rutina tiene portada */}
       {imgUri ? (
@@ -250,14 +272,28 @@ export const WorkoutHeader: React.FC<WorkoutHeaderProps> = ({
           style={[
             styles.floatingIsland,
             {
-              backgroundColor: useFrontendSurface ? colors.card + 'cc' : isDark ? 'rgba(24, 24, 27, 0.85)' : 'rgba(255, 255, 255, 0.85)',
+              backgroundColor: nativeGlassAvailable
+                ? 'transparent'
+                : useFrontendSurface
+                ? colors.card + 'cc'
+                : isDark
+                ? 'rgba(24, 24, 27, 0.85)'
+                : 'rgba(255, 255, 255, 0.85)',
               borderColor: useFrontendSurface ? colors.border : isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.1)',
             },
           ]}
         >
-          {!useFrontendSurface && (
-            <GlassView glassEffectStyle="regular" colorScheme={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-          )}
+          {nativeGlassAvailable ? (
+            <GlassView
+              pointerEvents="none"
+              glassEffectStyle="regular"
+              isInteractive
+              colorScheme={isDark ? 'dark' : 'light'}
+              style={[StyleSheet.absoluteFill, { borderRadius: 32 }]}
+            />
+          ) : !useFrontendSurface ? (
+            <GlassView pointerEvents="none" glassEffectStyle="regular" colorScheme={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+          ) : null}
 
           {/* Botón Mapa Muscular */}
           <TouchableOpacity

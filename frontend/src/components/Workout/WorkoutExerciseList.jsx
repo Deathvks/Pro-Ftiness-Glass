@@ -1,7 +1,7 @@
 /* frontend/src/components/Workout/WorkoutExerciseList.jsx */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import GlassCard from '../GlassCard';
+import { Glass } from 'glisse';
 import WorkoutExerciseCard from './WorkoutExerciseCard';
 import WorkoutSupersetCard from './WorkoutSupersetCard';
 
@@ -66,10 +66,12 @@ const WorkoutExerciseList = ({
         }
 
         return (
-          <GlassCard 
+          <Glass
+            variant="regular"
+            data-glisse-refraction="off"
             // CORRECCIÓN: Usar el ID en lugar del índice para forzar un re-render nativo instantáneo
-            key={exercise.id} 
-            className="glass p-0 sm:p-2 rounded-[32px] border-none ring-1 ring-black/5 dark:ring-white/10 shadow-lg transition-all"
+            key={exercise.id}
+            className="app-glisse-workout-card p-0 sm:p-2 rounded-[32px] transition-all"
           >
             <WorkoutExerciseCard
               t={t}
@@ -90,7 +92,7 @@ const WorkoutExerciseList = ({
               onDisabledButtonClick={onDisabledButtonClick}
               normalizeDecimalInput={normalizeDecimalInput}
             />
-          </GlassCard>
+          </Glass>
         );
       })}
     </div>

@@ -1684,7 +1684,7 @@ export default function MainAppLayout({
       {/* Capa de desenfoque y difuminado inferior estrictamente DEBAJO del navbar (sin solapar la cápsula flotante) */}
       <div
         className={`md:hidden fixed bottom-0 left-0 w-full pointer-events-none z-30 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
-          isGlobalModalOpen ? 'opacity-0 translate-y-8' : 'opacity-100 translate-y-0'
+          isGlobalModalOpen || (view === 'workout' && Boolean(activeWorkout)) ? 'opacity-0 translate-y-8' : 'opacity-100 translate-y-0'
         }`}
         style={{
           height: 'calc(var(--safe-bottom) + 16px)',
@@ -1702,12 +1702,13 @@ export default function MainAppLayout({
         aria-hidden="true"
       />
 
-      {/* Navbar Móvil Flotante Liquid Glass con Glisse */}
+      {/* Navbar Móvil Flotante Liquid Glass con Glisse (oculto dentro de un entrenamiento activo) */}
       <div
-        className={`md:hidden fixed left-0 w-full pointer-events-none z-50 flex justify-center px-4 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${isGlobalModalOpen ? 'translate-y-32 opacity-0' : 'opacity-100'}`}
+        className={`md:hidden fixed left-0 w-full pointer-events-none z-50 flex justify-center px-4 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${isGlobalModalOpen || (view === 'workout' && Boolean(activeWorkout)) ? 'translate-y-32 opacity-0' : 'opacity-100'}`}
         style={{ bottom: 'calc(var(--safe-bottom) + 12px)' }}
+        aria-hidden={isGlobalModalOpen || (view === 'workout' && Boolean(activeWorkout))}
       >
-        <div className="pointer-events-auto nav-touch-area">
+        <div className={`${isGlobalModalOpen || (view === 'workout' && Boolean(activeWorkout)) ? 'pointer-events-none' : 'pointer-events-auto'} nav-touch-area`}>
           <TabBar
             className="app-glisse-tabbar"
             items={glisseNavItems}

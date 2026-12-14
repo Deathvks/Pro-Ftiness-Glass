@@ -2,6 +2,7 @@
 import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Activity, Maximize2, CloudOff, RefreshCw } from 'lucide-react';
+import { Glass } from 'glisse';
 import useAppStore from '../store/useAppStore';
 import { useToast } from '../hooks/useToast';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -479,7 +480,7 @@ const Workout = ({ timer, setView, navParams }) => {
         exerciseToReplace !== null;
 
     return (
-        <div className="w-full max-w-4xl mx-auto p-4 sm:p-6 lg:p-10 pb-36 md:pb-24 animate-[fade-in_0.5s_ease-out]">
+        <div className="w-full max-w-4xl mx-auto p-4 sm:p-6 lg:p-10 pb-28 md:pb-24 animate-[fade-in_0.5s_ease-out]">
             {pendingWorkoutsCount > 0 && (
                 <div className="mb-5 p-3.5 sm:p-4 rounded-2xl glass border border-amber-500/30 bg-amber-500/10 flex items-center justify-between gap-3 text-xs animate-[fade-in_0.3s_ease-out]">
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -524,7 +525,11 @@ const Workout = ({ timer, setView, navParams }) => {
             </div>
 
             {!isSimpleWorkout && Object.keys(workoutMuscleData).length > 0 && (
-                <section className="mb-7 overflow-hidden rounded-[28px] border border-accent/20 bg-gradient-to-br from-accent/10 via-bg-secondary to-bg-primary shadow-lg shadow-black/5">
+                <Glass
+                    variant="regular"
+                    data-glisse-refraction="off"
+                    className="app-glisse-workout-card mb-7 overflow-hidden rounded-[28px]"
+                >
                     <div className="flex items-center justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
                         <div className="flex min-w-0 items-center gap-3">
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-accent/15 text-accent">
@@ -556,7 +561,7 @@ const Workout = ({ timer, setView, navParams }) => {
                             />
                         </div>
                     </div>
-                </section>
+                </Glass>
             )}
 
             {/* Banner recordatorio de la nota de la sesión anterior */}

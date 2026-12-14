@@ -1,6 +1,7 @@
 /* mobile/src/components/workout/WorkoutNotes.tsx */
-import React from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
+import React, { useMemo } from 'react';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, Platform } from 'react-native';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { FileText } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useAppColors } from '@/hooks/useAppColors';
@@ -24,6 +25,14 @@ export const WorkoutNotes: React.FC<WorkoutNotesProps> = ({
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme) || 'oled';
   const isDark = !['light', 'ocean', 'desert'].includes(theme);
+  const nativeGlassAvailable = useMemo(() => {
+    if (Platform.OS !== 'ios') return false;
+    try {
+      return isLiquidGlassAvailable();
+    } catch {
+      return false;
+    }
+  }, []);
 
   const handlePastePrevious = () => {
     if (!previousNote?.note) return;
@@ -39,12 +48,24 @@ export const WorkoutNotes: React.FC<WorkoutNotesProps> = ({
         styles.card,
         getAppleCardSurfaceStyle(theme, 28),
         {
-          backgroundColor: theme === 'light' ? '#FFFFFF' : getThemedModalCardColor(theme),
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
-          borderWidth: 1,
+          backgroundColor: nativeGlassAvailable
+            ? 'transparent'
+            : theme === 'light'
+            ? '#FFFFFF'
+            : getThemedModalCardColor(theme),
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.08)',
+          borderWidth: nativeGlassAvailable ? StyleSheet.hairlineWidth : 1,
         },
       ]}
     >
+      {nativeGlassAvailable && (
+        <GlassView
+          pointerEvents="none"
+          glassEffectStyle="regular"
+          colorScheme={isDark ? 'dark' : 'light'}
+          style={[StyleSheet.absoluteFill, { borderRadius: 28 }]}
+        />
+      )}
       <View style={styles.headerRow}>
         <View style={styles.titleWithIcon}>
           <View style={[styles.iconBadge, { backgroundColor: colors.tint + '18', borderColor: colors.tint + '35' }]}>

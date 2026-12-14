@@ -12,6 +12,7 @@ export default function GlassSegmentedTabs({
   items = [],
   value,
   onChange,
+  onReselect,
   size = 'lg',
   fullWidth = false,
   scrollable = false,
@@ -292,11 +293,39 @@ export default function GlassSegmentedTabs({
     [items, value]
   );
 
+  const pointerDownSelectedRef = useRef(false);
+
+  const handlePointerDownSelectCheck = useCallback((e) => {
+    const target = e.target;
+    pointerDownSelectedRef.current = Boolean(
+      target instanceof Element && target.closest('.lg-tab[data-selected]')
+    );
+  }, []);
+
+  const handleClickCapture = useCallback(
+    (e) => {
+      if (!onReselect || !pointerDownSelectedRef.current) return;
+      pointerDownSelectedRef.current = false;
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      const selectedTab = target.closest('.lg-tab[data-selected]');
+      if (!selectedTab) return;
+      const tabBar = selectedTab.closest('.lg-tab-bar');
+      if (tabBar?.hasAttribute('data-dragging')) return;
+      if (value !== undefined && value !== null) {
+        onReselect(value);
+      }
+    },
+    [onReselect, value]
+  );
+
   const tabBarNode = (
     <TabBar
       items={tabItems}
       value={value}
       onValueChange={handleValueChange}
+      onPointerDownCapture={handlePointerDownSelectCheck}
+      onClickCapture={handleClickCapture}
       data-size={size}
       aria-label={ariaLabel}
       style={{ '--lg-tabs': Math.max(1, items.length) }}

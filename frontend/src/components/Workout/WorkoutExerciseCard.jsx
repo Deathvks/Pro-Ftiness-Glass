@@ -2,7 +2,9 @@ import ModalPortal from '../ModalPortal';
 /* frontend/src/components/Workout/WorkoutExerciseCard.jsx */
 import React, { useState, useMemo } from 'react';
 import { Repeat, Flame, History, Target, Bell, Sparkles, AlertTriangle, CheckCircle2, Clock, ChevronRight, TrendingUp, Calendar, Zap } from 'lucide-react';
+import { Glass } from 'glisse';
 import ExerciseMedia from '../ExerciseMedia';
+import GlassSegmentedTabs from '../GlassSegmentedTabs';
 import WorkoutSetGrid from './WorkoutSetGrid';
 import useAppStore from '../../store/useAppStore';
 import { calculate1RM } from '../../utils/helpers';
@@ -128,6 +130,77 @@ const WorkoutExerciseCard = ({
   const [showReminderInput, setShowReminderInput] = useState(false);
   const [reminderText, setReminderText] = useState(exercise.reminder || '');
 
+  const defaultToolKey = !isInAsesoria && onShowSmartCoach ? 'coach' : 'history';
+  const [selectedTool, setSelectedTool] = useState(defaultToolKey);
+
+  const toolItems = useMemo(() => {
+    const items = [
+      { value: 'history', label: 'Historial', icon: History },
+    ];
+    if (!isInAsesoria && onShowSmartCoach) {
+      const coachIcon = followUp?.type === 'ok_green' ? (
+        <CheckCircle2 size={15} strokeWidth={2.5} className="text-emerald-600 dark:text-emerald-400" />
+      ) : followUp?.type === 'intra_session_fatigue' ? (
+        <Zap size={15} strokeWidth={2.5} className="text-amber-600 dark:text-amber-400" />
+      ) : followUp?.type === 'recovery_warning' ? (
+        <AlertTriangle size={15} strokeWidth={2.5} className="text-amber-600 dark:text-amber-400" />
+      ) : followUp?.type === 'recovery_notice' ? (
+        <Clock size={15} strokeWidth={2.5} className="text-blue-600 dark:text-blue-400" />
+      ) : (
+        <TrendingUp size={15} strokeWidth={2.5} className="text-accent" />
+      );
+
+      items.push({
+        value: 'coach',
+        label: followUp?.badgeShort || (trend?.isWarning ? 'Objetivo !' : trend?.isProgressing ? 'Objetivo ✓' : 'Objetivo'),
+        icon: coachIcon,
+        badge: followUp?.type === 'intra_session_fatigue' || followUp?.type === 'recovery_warning' ? true : undefined,
+      });
+    }
+    items.push(
+      {
+        value: 'goal',
+        label: 'Meta',
+        icon: <Target size={15} className={hasWorkoutStarted && exercise.reminder ? 'text-yellow-600 dark:text-yellow-400' : ''} />,
+      },
+      {
+        value: 'warmup',
+        label: 'Calentar',
+        icon: <Flame size={15} className={hasWorkoutStarted ? 'text-orange-500' : ''} />,
+      },
+      {
+        value: 'replace',
+        label: 'Sustituir',
+        icon: Repeat,
+      }
+    );
+    return items;
+  }, [isInAsesoria, onShowSmartCoach, followUp, trend, hasWorkoutStarted, exercise.reminder]);
+
+  const triggerToolAction = (toolKey) => {
+    if (toolKey === 'history') {
+      if (onShowHistory) onShowHistory(exercise);
+      return;
+    }
+    if (toolKey === 'coach') {
+      if (onShowSmartCoach) onShowSmartCoach(exercise);
+      return;
+    }
+    if (!hasWorkoutStarted) {
+      if (onDisabledButtonClick) onDisabledButtonClick();
+      return;
+    }
+    if (toolKey === 'goal') setShowReminderInput(true);
+    else if (toolKey === 'warmup') setShowWarmupInput(true);
+    else if (toolKey === 'replace') onSetExerciseToReplace(actualExIndex);
+  };
+
+  const handleSelectTool = (nextKey) => {
+    const key = String(nextKey);
+    setSelectedTool(key);
+    triggerToolAction(key);
+  };
+
   const handleWarmupSubmit = (e) => {
     e.preventDefault();
     if (!workingWeight) return;
@@ -202,8 +275,12 @@ const WorkoutExerciseCard = ({
       </button>
 
       {/* --- Recordatorio Activo (si existe) --- */}
-      {exercise.reminder &&
-      <div className="bg-yellow-500/10 ring-1 ring-yellow-500/30 rounded-[20px] p-4 flex items-start gap-4 animate-[fade-in_0.3s_ease-out] shadow-sm">
+      {exercise.reminder && (
+        <Glass
+          variant="regular"
+          data-glisse-refraction="off"
+          className="app-glisse-workout-subcard bg-yellow-500/10 ring-1 ring-yellow-500/30 rounded-[20px] p-4 flex items-start gap-4 animate-[fade-in_0.3s_ease-out]"
+        >
           <div className="p-2 bg-yellow-500/20 rounded-[14px] shrink-0">
             <Bell size={20} className="text-yellow-600 dark:text-yellow-400" />
           </div>
@@ -211,8 +288,8 @@ const WorkoutExerciseCard = ({
             <p className="text-[10px] sm:text-xs font-bold text-yellow-600 dark:text-yellow-400 uppercase tracking-widest mb-1">Recordatorio / Meta</p>
             <p className="text-sm font-medium text-text-primary leading-relaxed">{exercise.reminder}</p>
           </div>
-        </div>
-      }
+        </Glass>
+      )}
 
       {/* --- Contenedor de Textos --- */}
       <div className="flex flex-col gap-4">
@@ -291,14 +368,17 @@ const WorkoutExerciseCard = ({
 
       {/* --- AVISO INTELIGENTE DE SEGUIMIENTO Y RECUPERACIÓN (LIQUID GLASS) --- */}
       {!isInAsesoria && onShowSmartCoach && followUp && (
-        <div
+        <Glass
+          variant="regular"
+          interactive
+          data-glisse-refraction="off"
           onClick={(e) => {
             e.stopPropagation();
             onShowSmartCoach(exercise);
           }}
           role="button"
           tabIndex={0}
-          className={`group/alert relative overflow-hidden rounded-[22px] p-3.5 sm:p-4 transition-all duration-300 cursor-pointer active:scale-[0.99] shadow-sm backdrop-blur-md ${
+          className={`app-glisse-workout-subcard group/alert relative overflow-hidden rounded-[22px] p-3.5 sm:p-4 transition-all duration-300 cursor-pointer active:scale-[0.99] ${
             followUp.type === 'ok_green'
               ? 'bg-emerald-500/10 hover:bg-emerald-500/15 ring-1 ring-emerald-500/30'
               : followUp.type === 'intra_session_fatigue'
@@ -388,125 +468,27 @@ const WorkoutExerciseCard = ({
               </div>
             </div>
           </div>
-        </div>
+        </Glass>
       )}
 
       <div className="w-full h-px bg-black/5 dark:bg-white/10" />
 
-      {/* --- Botonera Segmentada sin bordes --- */}
-      <div className="flex flex-wrap sm:flex-nowrap bg-black/5 dark:bg-white/5 p-1.5 rounded-[24px] shadow-inner gap-1 ring-1 ring-black/5 dark:ring-white/10">
-        
-        {/* Historial */}
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            if (onShowHistory) onShowHistory(exercise);
-          }}
-          className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-[20px] text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/5 hover:shadow-sm transition-all duration-300 active:scale-95 outline-none">
-          <History size={20} />
-          <span className="text-sm font-bold hidden sm:block">Historial</span>
-        </button>
-
-        {/* Guía Inteligente según Objetivo (Solo si NO está en asesoría) */}
-        {!isInAsesoria && onShowSmartCoach && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onShowSmartCoach(exercise);
-            }}
-            className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-[20px] transition-all duration-300 active:scale-95 outline-none font-bold group relative ${
-              followUp?.type === 'ok_green'
-                ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20'
-                : followUp?.type === 'intra_session_fatigue'
-                ? 'text-amber-600 dark:text-amber-400 bg-amber-500/15 ring-1 ring-amber-500/30 hover:bg-amber-500/25'
-                : followUp?.type === 'recovery_warning'
-                ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20'
-                : followUp?.type === 'recovery_notice'
-                ? 'text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20'
-                : followUp?.type === 'next_session_target'
-                ? 'text-accent bg-accent/10 hover:bg-accent/20'
-                : trend?.isWarning
-                ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20'
-                : 'text-accent hover:bg-accent/10'
-            }`}
-            title="Guía inteligente según tu objetivo"
-          >
-            {followUp?.type === 'ok_green' ? (
-              <CheckCircle2 size={20} strokeWidth={2.5} className="text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform" />
-            ) : followUp?.type === 'intra_session_fatigue' ? (
-              <div className="relative">
-                <Zap size={20} strokeWidth={2.5} className="text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform animate-pulse" />
-                <span className="absolute -top-1 -right-1 w-2 h-2 bg-amber-500 dark:bg-amber-400 rounded-full animate-ping" />
-              </div>
-            ) : followUp?.type === 'recovery_warning' ? (
-              <div className="relative">
-                <AlertTriangle size={20} strokeWidth={2.5} className="text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform" />
-                <span className="absolute -top-1 -right-1 w-2 h-2 bg-amber-500 dark:bg-amber-400 rounded-full animate-ping" />
-              </div>
-            ) : followUp?.type === 'recovery_notice' ? (
-              <Clock size={20} strokeWidth={2.5} className="text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform" />
-            ) : followUp?.type === 'next_session_target' ? (
-              <TrendingUp size={20} strokeWidth={2.5} className="text-accent group-hover:scale-110 transition-transform" />
-            ) : (
-              <TrendingUp size={20} strokeWidth={2.5} className="text-accent group-hover:scale-110 transition-transform" />
-            )}
-            <span className="text-sm font-bold hidden sm:block">
-              {followUp?.badgeShort || (trend?.isWarning ? 'Objetivo !' : trend?.isProgressing ? 'Objetivo ✓' : 'Objetivo')}
-            </span>
-          </button>
-        )}
-
-        {/* Meta / Recordatorio */}
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            if (hasWorkoutStarted) setShowReminderInput(true);
-          }}
-          className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-[20px] transition-all duration-300 active:scale-95 outline-none ${
-          hasWorkoutStarted ?
-          'text-text-secondary hover:text-yellow-600 dark:hover:text-yellow-400 hover:bg-yellow-500/10 hover:shadow-sm' :
-          'text-text-muted opacity-50 cursor-not-allowed'}`
-          }
-          disabled={!hasWorkoutStarted}>
-          
-          <Target size={20} className={hasWorkoutStarted && exercise.reminder ? "text-yellow-600 dark:text-yellow-400" : ""} />
-          <span className="text-sm font-bold hidden sm:block">Meta</span>
-        </button>
-
-        {/* Calentar */}
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            if (hasWorkoutStarted) setShowWarmupInput(true);
-          }}
-          className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-[20px] transition-all duration-300 active:scale-95 outline-none ${
-          hasWorkoutStarted ?
-          'text-text-secondary hover:text-orange-500 hover:bg-orange-500/10 hover:shadow-sm' :
-          'text-text-muted opacity-50 cursor-not-allowed'}`
-          }
-          disabled={!hasWorkoutStarted}>
-          
-          <Flame size={20} className={hasWorkoutStarted ? "text-orange-500/80" : ""} />
-          <span className="text-sm font-bold hidden sm:block">Calentar</span>
-        </button>
-
-        {/* Sustituir */}
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onSetExerciseToReplace(actualExIndex);
-          }}
-          className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-[20px] transition-all duration-300 active:scale-95 outline-none ${
-          hasWorkoutStarted ?
-          'text-text-secondary hover:text-accent hover:bg-accent/10 hover:shadow-sm' :
-          'text-text-muted opacity-50 cursor-not-allowed'}`
-          }
-          disabled={!hasWorkoutStarted}>
-          
-          <Repeat size={20} />
-          <span className="text-sm font-bold hidden sm:block">Sustituir</span>
-        </button>
+      {/* --- Deslizante Liquid Glass (Glisse): Historial, Recomendaciones/Objetivo, Meta, Calentar, Sustituir --- */}
+      <div
+        className="app-glisse-workout-tools-wrap"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <GlassSegmentedTabs
+          id={`workout-tools-${exercise.id || actualExIndex}`}
+          items={toolItems}
+          value={selectedTool}
+          onChange={handleSelectTool}
+          onReselect={triggerToolAction}
+          scrollable
+          size="md"
+          className="app-glisse-workout-tools"
+          ariaLabel="Herramientas rápidas del ejercicio"
+        />
       </div>
 
       <WorkoutSetGrid

@@ -1,6 +1,7 @@
 /* mobile/src/components/workout/PreviousWorkoutNoteBanner.tsx */
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { StickyNote, X, Copy, Check } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useAppColors } from '@/hooks/useAppColors';
@@ -24,6 +25,14 @@ export const PreviousWorkoutNoteBanner: React.FC<PreviousWorkoutNoteBannerProps>
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme) || 'oled';
   const isDark = !['light', 'ocean', 'desert'].includes(theme);
+  const nativeGlassAvailable = useMemo(() => {
+    if (Platform.OS !== 'ios') return false;
+    try {
+      return isLiquidGlassAvailable();
+    } catch {
+      return false;
+    }
+  }, []);
 
   const [copied, setCopied] = useState(false);
 
@@ -50,11 +59,21 @@ export const PreviousWorkoutNoteBanner: React.FC<PreviousWorkoutNoteBannerProps>
       style={[
         styles.banner,
         {
-          backgroundColor: colors.tint + (isDark ? '1C' : '12'),
+          overflow: 'hidden',
+          backgroundColor: nativeGlassAvailable ? 'transparent' : colors.tint + (isDark ? '1C' : '12'),
           borderColor: colors.tint + (isDark ? '4D' : '38'),
         },
       ]}
     >
+      {nativeGlassAvailable && (
+        <GlassView
+          pointerEvents="none"
+          glassEffectStyle="regular"
+          tintColor={colors.tint + '18'}
+          colorScheme={isDark ? 'dark' : 'light'}
+          style={[StyleSheet.absoluteFill, { borderRadius: 24 }]}
+        />
+      )}
       <View style={styles.contentRow}>
         {/* Left StickyNote Badge */}
         <View style={[styles.iconBadge, { backgroundColor: colors.tint + '24', borderColor: colors.tint + '45' }]}>

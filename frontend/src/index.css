@@ -1545,7 +1545,7 @@ html.ocean-theme:not(.dark) .aurora-curtain {
     @apply text-red font-bold text-sm mt-1;
   }
 
-  input[type="checkbox"] {
+  input[type="checkbox"]:not(.lg-checkbox) {
     background-color: transparent !important;
     border: 1px solid var(--glass-border) !important;
     appearance: none;
@@ -1556,32 +1556,32 @@ html.ocean-theme:not(.dark) .aurora-curtain {
     transition: all 0.2s ease-in-out;
   }
 
-  input[type="checkbox"]:checked {
+  input[type="checkbox"]:not(.lg-checkbox):checked {
     background-color: var(--color-accent) !important;
     border-color: var(--color-accent) !important;
     outline: none !important;
   }
 
-  input[type="checkbox"]:focus,
-  input[type="checkbox"]:focus-visible {
+  input[type="checkbox"]:not(.lg-checkbox):focus,
+  input[type="checkbox"]:not(.lg-checkbox):focus-visible {
     outline: none !important;
     box-shadow: 0 0 0 2px var(--color-accent-transparent) !important;
   }
 
-  .light-theme input[type="checkbox"] {
+  .light-theme input[type="checkbox"]:not(.lg-checkbox) {
     background-color: rgba(0,0,0,0.05) !important;
     border-color: rgba(0,0,0,0.1) !important;
   }
 
-  .light-theme input[type="checkbox"]:checked {
+  .light-theme input[type="checkbox"]:not(.lg-checkbox):checked {
     background-color: var(--color-accent) !important;
     border-color: var(--color-accent) !important;
   }
-  .light-theme input[type="checkbox"]:checked::before {
+  .light-theme input[type="checkbox"]:not(.lg-checkbox):checked::before {
     color: var(--btn-accent-text, #ffffff);
   }
 
-  input[type="checkbox"]:checked::before {
+  input[type="checkbox"]:not(.lg-checkbox):checked::before {
     content: '✓';
     display: block;
     text-align: center;
@@ -3145,13 +3145,65 @@ html.ocean-theme .app-glisse-segmented > .lg-tab-bar-glass {
 }
 
 .lg-checkbox {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  cursor: pointer;
   --lg-foreground: var(--text-primary);
   --lg-muted: var(--text-secondary);
+  --lg-rail: rgba(255, 255, 255, 0.58);
+  --lg-edge: rgba(15, 23, 42, 0.16);
+  --lg-field-outline: rgba(15, 23, 42, 0.12);
+  background: var(--lg-rail);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.14),
+    0 1px 3px rgba(15, 23, 42, 0.08);
+  transition: background-color 140ms ease, box-shadow 140ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.lg-checkbox input:checked {
+html.dark .lg-checkbox {
+  --lg-rail: rgba(255, 255, 255, 0.09);
+  --lg-edge: rgba(255, 255, 255, 0.24);
+  --lg-field-outline: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.lg-checkbox:hover:not(:disabled):not(:checked) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, rgba(15, 23, 42, 0.18)),
+    0 2px 6px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.lg-checkbox:is(:checked, :indeterminate) {
   background-color: var(--color-accent);
-  border-color: var(--color-accent);
+  background-image: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 2px 8px color-mix(in srgb, var(--color-accent) 32%, transparent);
+}
+
+.lg-checkbox:checked::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--btn-accent-text, #ffffff);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.2 10.4 3.1 3.1 6.5-6.9'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.2 10.4 3.1 3.1 6.5-6.9'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+.lg-checkbox:indeterminate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--btn-accent-text, #ffffff);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5.5 10h9'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5.5 10h9'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
 .lg-progress {
@@ -4126,5 +4178,132 @@ html.dark .landing-glass-prism {
 html.dark .app-lg-specular-card::after {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
+
+/* ==========================================================================
+   WORKOUT CARDS, TOOLBAR & SEGMENTED TOOLS (GLISSE LIQUID GLASS)
+   ========================================================================== */
+.app-glisse-workout-toolbar.lg-glass {
+  --lg-glass: rgba(255, 255, 255, 0.24);
+  --lg-blur: 0.7px;
+  --lg-saturate: 2.2;
+  --lg-gain: 1.04;
+  --lg-glass-bend: 2.1;
+  --lg-glass-dispersion: 0.65;
+  --lg-edge: rgba(15, 23, 42, 0.11);
+  --lg-drop: rgba(15, 23, 42, 0.12);
+  border-radius: 9999px !important;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.64),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.24),
+    inset 0 5px 12px rgba(255, 255, 255, 0.16),
+    0 0 0 0.5px rgba(15, 23, 42, 0.10),
+    0 8px 26px rgba(15, 23, 42, 0.14);
+}
+
+html.ocean-theme:not(.dark) .app-glisse-workout-toolbar.lg-glass {
+  --lg-glass: rgba(255, 255, 255, 0.36);
+  --lg-saturate: 1.24;
+  --lg-gain: 1.02;
+  --lg-glass-bend: 1.7;
+  --lg-glass-dispersion: 0.35;
+}
+
+html.dark .app-glisse-workout-toolbar.lg-glass {
+  --lg-glass: rgba(18, 22, 34, 0.22);
+  --lg-saturate: 2.05;
+  --lg-gain: 1.14;
+  --lg-edge: rgba(255, 255, 255, 0.16);
+  --lg-drop: rgba(0, 0, 0, 0.32);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.08),
+    inset 0 6px 14px rgba(255, 255, 255, 0.06),
+    0 0 0 0.5px rgba(255, 255, 255, 0.11),
+    0 8px 28px rgba(0, 0, 0, 0.36);
+}
+
+html.dark.ocean-theme .app-glisse-workout-toolbar.lg-glass {
+  --lg-glass: rgba(14, 24, 38, 0.34);
+  --lg-saturate: 1.18;
+  --lg-gain: 1.05;
+  --lg-glass-bend: 1.7;
+  --lg-glass-dispersion: 0.35;
+}
+
+@supports (-webkit-touch-callout: none) or ((hanging-punctuation: first) and (font: -apple-system-body)) {
+  .app-glisse-workout-toolbar.lg-glass[data-drawn] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .app-glisse-workout-toolbar.lg-glass:not([data-drawn]) {
+    -webkit-backdrop-filter: blur(8px) saturate(195%) brightness(1.06);
+    backdrop-filter: blur(8px) saturate(195%) brightness(1.06);
+  }
+}
+
+.app-glisse-workout-card.lg-glass {
+  --lg-glass: rgba(255, 255, 255, 0.72);
+  --lg-blur: 14px;
+  --lg-saturate: 1.55;
+  --lg-gain: 1.02;
+  --lg-edge: rgba(15, 23, 42, 0.08);
+  --lg-drop: rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 10px 30px rgba(15, 23, 42, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+html.ocean-theme:not(.dark) .app-glisse-workout-card.lg-glass {
+  --lg-glass: rgba(240, 249, 255, 0.68);
+  --lg-saturate: 1.2;
+}
+
+html.desert-theme:not(.dark) .app-glisse-workout-card.lg-glass {
+  --lg-glass: rgba(255, 251, 246, 0.72);
+}
+
+html.dark .app-glisse-workout-card.lg-glass {
+  --lg-glass: rgba(18, 22, 34, 0.56);
+  --lg-blur: 16px;
+  --lg-saturate: 1.65;
+  --lg-gain: 1.05;
+  --lg-edge: rgba(255, 255, 255, 0.14);
+  --lg-drop: rgba(0, 0, 0, 0.34);
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+
+html.dark.oled-theme .app-glisse-workout-card.lg-glass {
+  --lg-glass: rgba(16, 16, 20, 0.76);
+}
+
+.app-glisse-workout-subcard.lg-glass {
+  --lg-blur: 10px;
+  --lg-saturate: 1.45;
+  box-shadow:
+    0 4px 16px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+html.dark .app-glisse-workout-subcard.lg-glass {
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.app-glisse-workout-tools .app-glisse-segmented.app-glisse-segmented--scroll {
+  --lg-tab-width: 112px;
+  --lg-tab-height: 36px;
+  --lg-control-size: 36px;
+}
+
+.app-glisse-workout-tools .lg-tab-label {
+  font-size: 12px;
+}
+
 
 
