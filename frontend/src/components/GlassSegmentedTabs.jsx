@@ -1,4 +1,4 @@
-import React, { startTransition, useCallback, useEffect, useRef } from 'react';
+import React, { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { TabBar } from 'glisse';
 
 /**
@@ -18,8 +18,10 @@ export default function GlassSegmentedTabs({
   className = '',
   ariaLabel = 'Pestañas',
 }) {
+  const outerWrapperRef = useRef(null);
   const scrollContainerRef = useRef(null);
   const centerRafRef = useRef(0);
+  const [isOverflowing, setIsOverflowing] = useState(false);
   const dragStateRef = useRef({
     active: false,
     pointerId: null,
@@ -47,10 +49,43 @@ export default function GlassSegmentedTabs({
     };
   }, [fullWidth]);
 
+  // Detectar si las pestañas realmente desbordan el ancho disponible.
+  // Si caben todas, Glisse usa su cápsula y bisel nativos sin recortes ni doble borde;
+  // si desbordan, activamos el encapsulado redondeado 360° con fondo único.
+  useEffect(() => {
+    if (!scrollable) {
+      setIsOverflowing(false);
+      return undefined;
+    }
+    const wrapper = outerWrapperRef.current;
+    const viewport = scrollContainerRef.current;
+    if (!wrapper || !viewport) return undefined;
+
+    const measure = () => {
+      const tabBar = viewport.querySelector('.lg-tab-bar');
+      if (!tabBar) return;
+      const styles = window.getComputedStyle(wrapper);
+      const padX = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
+      const available = Math.max(0, wrapper.clientWidth - padX);
+      const next = tabBar.offsetWidth > available + 1;
+      setIsOverflowing((prev) => (prev !== next ? next : prev));
+      if (!next && viewport.scrollLeft !== 0) {
+        viewport.scrollLeft = 0;
+      }
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(wrapper);
+    const tabBar = viewport.querySelector('.lg-tab-bar');
+    if (tabBar) ro.observe(tabBar);
+    return () => ro.disconnect();
+  }, [scrollable, items.length]);
+
   // Centrar automáticamente la pestaña activa cuando el deslizable supera el ancho de pantalla
   // (usa tween rAF directo sobre scrollLeft para funcionar de forma fiable con overflow-x-hidden en todos los navegadores)
   useEffect(() => {
-    if (!scrollable || !scrollContainerRef.current) return undefined;
+    if (!scrollable || !isOverflowing || !scrollContainerRef.current) return undefined;
     const cancelCenterTween = () => {
       if (centerRafRef.current) {
         cancelAnimationFrame(centerRafRef.current);
@@ -65,11 +100,13 @@ export default function GlassSegmentedTabs({
       const activeTab = container.querySelector('.lg-tab[data-selected]');
       if (!activeTab) return;
 
+      const tabBar = container.querySelector('.lg-tab-bar');
+      const contentWidth = tabBar ? tabBar.offsetWidth : container.scrollWidth;
       const cRect = container.getBoundingClientRect();
       const tRect = activeTab.getBoundingClientRect();
       const tabCenterInScroll = container.scrollLeft + (tRect.left - cRect.left) + tRect.width / 2;
       const targetLeft = tabCenterInScroll - container.clientWidth / 2;
-      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+      const maxScroll = Math.max(0, contentWidth - container.clientWidth);
       const clampedLeft = Math.max(0, Math.min(maxScroll, targetLeft));
       const startLeft = container.scrollLeft;
       const delta = clampedLeft - startLeft;
@@ -99,10 +136,10 @@ export default function GlassSegmentedTabs({
       clearTimeout(timer);
       cancelCenterTween();
     };
-  }, [value, scrollable, items.length]);
+  }, [value, scrollable, isOverflowing, items.length]);
 
   useEffect(() => {
-    if (!scrollable) return undefined;
+    if (!scrollable || !isOverflowing) return undefined;
 
     const stopAutoPan = () => {
       const state = dragStateRef.current;
@@ -143,8 +180,11 @@ export default function GlassSegmentedTabs({
         return;
       }
 
+      const tabBar = container.querySelector('.lg-tab-bar');
+      const maxScroll = Math.max(0, (tabBar ? tabBar.offsetWidth : container.scrollWidth) - container.clientWidth);
       const prev = container.scrollLeft;
-      container.scrollLeft += delta;
+      const next = Math.max(0, Math.min(maxScroll, prev + delta));
+      container.scrollLeft = next;
       if (container.scrollLeft !== prev) {
         window.dispatchEvent(
           new PointerEvent('pointermove', {
@@ -181,10 +221,10 @@ export default function GlassSegmentedTabs({
       window.removeEventListener('pointerup', stopAutoPan);
       window.removeEventListener('pointercancel', stopAutoPan);
     };
-  }, [scrollable]);
+  }, [scrollable, isOverflowing]);
 
   const handlePointerDownCapture = (e) => {
-    if (!scrollable) return;
+    if (!scrollable || !isOverflowing) return;
     if (!e.isPrimary || (e.button !== undefined && e.button !== 0)) return;
     const target = e.target;
     if (!(target instanceof Element) || !target.closest('.lg-tab[data-selected]')) return;
@@ -254,28 +294,58 @@ export default function GlassSegmentedTabs({
     [items, value]
   );
 
+  const tabBarNode = (
+    <TabBar
+      items={tabItems}
+      value={value}
+      onValueChange={handleValueChange}
+      data-size={size}
+      aria-label={ariaLabel}
+      style={{ '--lg-tabs': Math.max(1, items.length) }}
+      className={`app-glisse-segmented ${fullWidth ? 'app-glisse-segmented--full' : ''} ${
+        scrollable ? 'app-glisse-segmented--scroll' : ''
+      }`.trim()}
+    />
+  );
+
+  if (scrollable) {
+    return (
+      <div
+        id={id}
+        ref={outerWrapperRef}
+        className={`no-swipe w-full touch-pan-y flex items-center justify-center py-2.5 -my-1.5 px-1 ${className}`.trim()}
+      >
+        <div
+          data-scroll-overflow={isOverflowing ? 'true' : 'false'}
+          className={isOverflowing ? 'app-glisse-scroll-shell' : 'max-w-full flex items-center justify-center'}
+        >
+          <div className={isOverflowing ? 'app-glisse-scroll-clip' : 'contents'}>
+            {isOverflowing && <span aria-hidden="true" className="app-glisse-scroll-bg" />}
+            <div
+              ref={scrollContainerRef}
+              onPointerDownCapture={handlePointerDownCapture}
+              className={
+                isOverflowing
+                  ? 'app-glisse-scroll-viewport no-scrollbar touch-pan-y'
+                  : 'flex items-center justify-center'
+              }
+            >
+              {tabBarNode}
+            </div>
+          </div>
+          {isOverflowing && <span aria-hidden="true" className="app-glisse-scroll-rim" />}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       id={id}
       ref={scrollContainerRef}
-      onPointerDownCapture={handlePointerDownCapture}
-      className={`${
-        scrollable
-          ? 'no-swipe w-full overflow-x-hidden touch-pan-y no-scrollbar py-3.5 -my-2.5 px-3 flex items-center'
-          : 'no-swipe w-full touch-pan-y flex items-center justify-center py-2.5 -my-1.5'
-      } ${className}`.trim()}
+      className={`no-swipe w-full touch-pan-y flex items-center justify-center py-2.5 -my-1.5 ${className}`.trim()}
     >
-      <TabBar
-        items={tabItems}
-        value={value}
-        onValueChange={handleValueChange}
-        data-size={size}
-        aria-label={ariaLabel}
-        style={{ '--lg-tabs': Math.max(1, items.length) }}
-        className={`app-glisse-segmented ${fullWidth ? 'app-glisse-segmented--full' : ''} ${
-          scrollable ? 'app-glisse-segmented--scroll' : ''
-        }`.trim()}
-      />
+      {tabBarNode}
     </div>
   );
 }
