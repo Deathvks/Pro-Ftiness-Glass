@@ -93,15 +93,18 @@ type TabBarSnapshot = {
   getTargetIndex: () => number;
 };
 
-const tabBarSnapshots = new Map<symbol, TabBarSnapshot>();
+// react-native-worklets converts JS Symbols to String(symbol) when crossing the UI->RN bridge,
+// so use a plain string key that serializes identically across runtimes.
+let nextTabBarInstanceId = 1;
+const tabBarSnapshots = new Map<string, TabBarSnapshot>();
 
-const dispatchSnapToActive = (instanceKey: symbol) => {
+const dispatchSnapToActive = (instanceKey: string) => {
   const snap = tabBarSnapshots.get(instanceKey);
   if (!snap || !snap.cell) return;
   scheduleOnUI(snap.onMoveDrop, dropLeft(snap.activeIndex, snap.cell), false);
 };
 
-const dispatchDraggedTab = (instanceKey: symbol, index: number) => {
+const dispatchDraggedTab = (instanceKey: string, index: number) => {
   const snap = tabBarSnapshots.get(instanceKey);
   if (!snap) return;
   const route = snap.routes[index];
@@ -112,13 +115,14 @@ const dispatchDraggedTab = (instanceKey: symbol, index: number) => {
     if (snap.cell) scheduleOnUI(snap.onMoveDrop, dropLeft(snap.activeIndex, snap.cell), false);
     return;
   }
+  const prevTarget = snap.getTargetIndex();
   snap.setTargetIndex(index);
-  if (index !== snap.activeIndex) {
+  if (index !== snap.activeIndex || prevTarget !== index) {
     snap.navigateToTab(route.key);
   }
 };
 
-const dispatchTapTab = (instanceKey: symbol, index: number) => {
+const dispatchTapTab = (instanceKey: string, index: number) => {
   const snap = tabBarSnapshots.get(instanceKey);
   if (!snap) return;
   const route = snap.routes[index];
@@ -129,13 +133,14 @@ const dispatchTapTab = (instanceKey: symbol, index: number) => {
     if (snap.cell) scheduleOnUI(snap.onMoveDrop, dropLeft(snap.activeIndex, snap.cell), false);
     return;
   }
-  if (index === snap.getTargetIndex() && index === snap.activeIndex) return;
+  const prevTarget = snap.getTargetIndex();
+  if (index === prevTarget && index === snap.activeIndex) return;
   snap.setTargetIndex(index);
   if (snap.cell) {
     scheduleOnUI(snap.onMoveDrop, dropLeft(index, snap.cell), false);
     setTimeout(triggerSelectionHaptic, 0);
   }
-  if (index !== snap.activeIndex) {
+  if (index !== snap.activeIndex || prevTarget !== index) {
     // Navegar al instante (0 ms de espera) para que la pantalla cambie a la vez que la gota
     snap.navigateToTab(route.key);
   }
@@ -366,8 +371,9 @@ export function FloatingLiquidGlassTabBar({ state, descriptors, emitter, navigat
   const routesKey = visibleRoutes.map(r => r.name).join(',');
   const previousRoutesKey = useRef(routesKey);
 
-  const [instanceKey] = useState(() => Symbol('FloatingLiquidGlassTabBar'));
+  const [instanceKey] = useState(() => `tabbar-${nextTabBarInstanceId++}`);
   const targetIndexRef = useRef(activeIndex);
+  const previousActiveIndexRef = useRef(activeIndex);
 
   useEffect(() => {
     return () => {
@@ -414,14 +420,16 @@ export function FloatingLiquidGlassTabBar({ state, descriptors, emitter, navigat
     if (!cell) return;
     const resized = previousCell.current !== cell;
     const modeChanged = previousRoutesKey.current !== routesKey;
+    const activeChanged = previousActiveIndexRef.current !== activeIndex;
     previousCell.current = cell;
     previousRoutesKey.current = routesKey;
+    previousActiveIndexRef.current = activeIndex;
 
     // External navigation (deep-link/router push), mode change, or initial layout: sync immediately
-    if (resized || modeChanged || activeIndex !== targetIndexRef.current) {
+    if (resized || modeChanged || activeChanged) {
       targetIndexRef.current = activeIndex;
       scheduleOnUI(moveDrop, dropLeft(activeIndex, cell), resized || modeChanged);
-    } else {
+    } else if (activeIndex === targetIndexRef.current) {
       scheduleOnUI(moveDrop, dropLeft(activeIndex, cell), false);
     }
   }, [activeIndex, activeIndexSV, cell, cellSV, emitter, instanceKey, moveDrop, navigateToTab, routesKey, visibleRoutes]);
@@ -469,8 +477,9 @@ export function FloatingLiquidGlassTabBar({ state, descriptors, emitter, navigat
     const tap = Gesture.Tap()
       .enabled(cell > 0 && count > 0)
       .maxDistance(14)
-      .onEnd(event => {
+      .onEnd((event, success) => {
         'worklet';
+        if (!success) return;
         const rawX = rtl ? width - event.x : event.x;
         const index = Math.max(0, Math.min(count - 1, Math.floor(rawX / cell)));
         if (cell > 0) {
