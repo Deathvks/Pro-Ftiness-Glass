@@ -12,6 +12,8 @@ import {
   YAxis,
 } from 'recharts';
 import { Activity, Clock, Dumbbell, Globe, HelpCircle, Layers, Smartphone, TrendingUp, Users } from 'lucide-react';
+import { Button } from 'glisse';
+import GlassSegmentedTabs from '../GlassSegmentedTabs';
 import ModalPortal from '../ModalPortal';
 import useModalLock from '../../hooks/useModalLock';
 import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
@@ -23,6 +25,25 @@ const formatDurationShort = (minutes) => {
   const rem = mins % 60;
   if (hours >= 100) return `${hours}h`;
   return rem > 0 ? `${hours}h ${rem}m` : `${hours}h`;
+};
+
+const ChartLegend = ({ payload }) => {
+  if (!payload || !payload.length) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-2.5 px-2 w-full">
+      {payload.map((entry) => (
+        <div key={entry.dataKey || entry.value} className="inline-flex items-center gap-1.5 min-w-0">
+          <span
+            className="w-2.5 h-2.5 rounded-full shrink-0"
+            style={{ backgroundColor: entry.color }}
+          />
+          <span className="text-[11px] font-bold text-text-secondary leading-tight whitespace-nowrap">
+            {entry.value}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
 };
 
 const AnalyticsTooltip = ({ active, payload, label, suffix = '' }) => {
@@ -224,45 +245,41 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
 
       {/* Gráficas: Volumen semanal/diario y Tiempo en la app */}
       <div className="p-4 sm:p-5 bg-black/5 dark:bg-white/5 rounded-[24px] ring-1 ring-inset ring-black/5 dark:ring-white/10">
-        <div className="flex items-center justify-between gap-2 mb-4 flex-nowrap">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4">
           <div className="min-w-0">
-            <h3 className="text-sm sm:text-base font-black text-text-primary truncate">
+            <h3 className="text-sm sm:text-base font-black text-text-primary leading-tight">
               Volumen y Tiempo en la App
             </h3>
-            <p className="text-[11px] text-text-secondary truncate">
+            <p className="text-[11px] text-text-secondary">
               {timeframe === 'weekly' ? 'Últimas 8 semanas · En vivo' : 'Últimos 14 días · En vivo'}
             </p>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-            <div className="flex items-center gap-1 bg-bg-primary p-1 rounded-xl ring-1 ring-inset ring-black/5 dark:ring-white/10">
-              {[
-                { id: 'weekly', label: 'Semanal' },
-                { id: 'daily', label: 'Diario' },
-              ].map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTimeframe(item.id)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-                    timeframe === item.id
-                      ? 'bg-accent text-accent-contrast shadow-sm'
-                      : 'text-text-secondary hover:text-text-primary'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
+          <div className="flex items-center justify-end gap-2 shrink-0 whitespace-nowrap">
+            <div className="app-glisse-segmented--compact">
+              <GlassSegmentedTabs
+                id="admin-analytics-timeframe"
+                size="sm"
+                ariaLabel="Temporalidad de analítica"
+                value={timeframe}
+                onChange={setTimeframe}
+                items={[
+                  { value: 'weekly', label: 'Semanal' },
+                  { value: 'daily', label: 'Diario' },
+                ]}
+              />
             </div>
-            <button
+            <Button
               type="button"
+              variant="glass"
+              size="sm"
               onClick={() => setShowGuide(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-accent/15 text-accent hover:bg-accent/25 ring-1 ring-inset ring-accent/30 text-[11px] font-extrabold transition-all cursor-pointer"
+              className="app-lg-news-pill px-3 py-1.5 text-[11px] font-extrabold gap-1.5"
               title="Qué significa cada dato, color e icono"
               aria-label="Guía de métricas y colores"
             >
               <HelpCircle size={13} />
               <span className="hidden sm:inline">Leyenda</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -280,19 +297,19 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
                 </span>
                 <span className="text-[10px] font-bold text-text-muted shrink-0">Uso vs Altas</span>
               </div>
-              <div className="flex items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap text-[10px] text-text-secondary mb-2">
-                <span className="inline-flex items-center gap-1 shrink-0">
-                  <span className="w-2 h-2 rounded-full bg-[#0ea5e9]" />
-                  <strong>Activos:</strong> usuarios únicos (nuevos + veteranos)
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-text-secondary mb-2">
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#0ea5e9] shrink-0" />
+                  <span><strong>Activos:</strong> usuarios únicos (nuevos + veteranos)</span>
                 </span>
-                <span className="inline-flex items-center gap-1 shrink-0">
-                  <span className="w-2 h-2 rounded-full bg-[#22c55e]" />
-                  <strong>Registros:</strong> altas nuevas
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#22c55e] shrink-0" />
+                  <span><strong>Registros:</strong> altas nuevas</span>
                 </span>
               </div>
-              <div className="w-full h-[180px]">
+              <div className="w-full h-[205px] sm:h-[195px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={seriesData} margin={{ top: 6, right: 6, left: -24, bottom: 0 }}>
+                  <BarChart data={seriesData} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.16)" vertical={false} />
                     <XAxis
                       dataKey="label"
@@ -307,7 +324,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
                       tickLine={false}
                     />
                     <Tooltip content={<AnalyticsTooltip />} />
-                    <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 700 }} />
+                    <Legend content={<ChartLegend />} />
                     <Bar dataKey="activeUsers" name="Activos (quien la usó)" fill="#0ea5e9" radius={[5, 5, 0, 0]} maxBarSize={22} />
                     <Bar dataKey="newUsers" name="Registros (nuevos)" fill="#22c55e" radius={[5, 5, 0, 0]} maxBarSize={22} />
                   </BarChart>
@@ -325,19 +342,19 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
                   Total: {formatDurationShort(summary.totalAppMinutes)}
                 </span>
               </div>
-              <div className="flex items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap text-[10px] text-text-secondary mb-2">
-                <span className="inline-flex items-center gap-1 shrink-0">
-                  <span className="w-2 h-2 rounded-full bg-[#8b5cf6]" />
-                  <strong>Tiempo app:</strong> sesión + entreno
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-text-secondary mb-2">
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#8b5cf6] shrink-0" />
+                  <span><strong>Tiempo app:</strong> sesión + entreno</span>
                 </span>
-                <span className="inline-flex items-center gap-1 shrink-0">
-                  <span className="w-2 h-2 rounded-full bg-[#f59e0b]" />
-                  <strong>Entrenos:</strong> sesiones guardadas
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#f59e0b] shrink-0" />
+                  <span><strong>Entrenos:</strong> sesiones guardadas</span>
                 </span>
               </div>
-              <div className="w-full h-[180px]">
+              <div className="w-full h-[205px] sm:h-[195px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={seriesData} margin={{ top: 6, right: 6, left: -20, bottom: 0 }}>
+                  <AreaChart data={seriesData} margin={{ top: 6, right: 8, left: -16, bottom: 0 }}>
                     <defs>
                       <linearGradient id="appTimeGrad" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.4} />
@@ -358,7 +375,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
                       tickLine={false}
                     />
                     <Tooltip content={<AnalyticsTooltip suffix="min" />} />
-                    <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 700 }} />
+                    <Legend content={<ChartLegend />} />
                     <Area
                       type="monotone"
                       dataKey="appMinutes"

@@ -32,6 +32,7 @@ import { Share } from '@capacitor/share';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 
 import GlassCard from '../components/GlassCard';
+import { Button } from 'glisse';
 import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 const BodyWeightModal = lazy(() => import('../components/BodyWeightModal'));
 const SugarTargetModal = lazy(() => import('../components/SugarTargetModal'));
@@ -869,12 +870,15 @@ const Dashboard = ({ setView }) => {
               {new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}
             </p>
             <span className="text-text-muted hidden sm:inline">•</span>
-            <button
+            <Button
+              type="button"
+              variant="glass"
+              size="sm"
               onClick={() => setShowGymModal(true)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border transition-all duration-200 active:scale-95 group shadow-sm text-xs font-semibold ${
+              className={`app-lg-news-pill px-3 py-1 text-xs font-semibold gap-1.5 ${
                 currentGym
-                  ? 'bg-accent/10 border-accent/30 text-text-primary hover:bg-accent/20 hover:border-accent/50'
-                  : 'bg-black/5 dark:bg-white/5 border-black/5 dark:border-white/10 text-text-secondary hover:text-text-primary hover:bg-black/10 dark:hover:bg-white/10'
+                  ? 'ring-1 ring-accent/35'
+                  : ''
               }`}
               title={currentGym ? `${currentGym.name}${currentGym.address ? ` - ${currentGym.address}` : ''}` : t('Localizar gimnasio', { defaultValue: 'Localizar gimnasio' })}
             >
@@ -896,7 +900,7 @@ const Dashboard = ({ setView }) => {
                   </span>
                 </span>
               ) : (
-                <MapPin className="w-3.5 h-3.5 text-accent shrink-0 group-hover:scale-110 transition-transform" />
+                <MapPin className="w-3.5 h-3.5 text-accent shrink-0" />
               )}
               <span className="truncate max-w-[190px] sm:max-w-[280px]">
                 {currentGym?.name || t('Localizar gimnasio', { defaultValue: 'Localizar gimnasio' })}
@@ -906,15 +910,17 @@ const Dashboard = ({ setView }) => {
                   {currentGym.distanceFormatted}
                 </span>
               )}
-            </button>
+            </Button>
             {dashboardStoryTarget.userId != null && (
-              <button
+              <Button
                 type="button"
+                variant="glass"
+                size="sm"
                 onClick={() => openStory?.(dashboardStoryTarget.userId)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border transition-all duration-200 active:scale-95 shadow-sm text-xs font-bold ${
+                className={`app-lg-news-pill px-3 py-1 text-xs font-bold gap-1.5 ${
                   dashboardStoryTarget.hasUnseen
-                    ? 'bg-gradient-to-r from-accent/25 via-accent/15 to-accent/5 border-accent/60 text-text-primary hover:border-accent shadow-md shadow-accent/25'
-                    : 'bg-black/5 dark:bg-white/5 border-black/5 dark:border-white/10 text-text-secondary hover:text-text-primary'
+                    ? 'ring-1 ring-accent/55'
+                    : ''
                 }`}
                 title={dashboardStoryTarget.hasUnseen ? 'Ver historias nuevas' : 'Ver historias activas'}
               >
@@ -934,7 +940,7 @@ const Dashboard = ({ setView }) => {
                     : (dashboardStoryTarget.totalUsers || 1)
                   }
                 </span>
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -1029,14 +1035,16 @@ const Dashboard = ({ setView }) => {
                 </div>
               </div>
               <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
-                <button
+                <Button
                   type="button"
+                  variant="filled"
+                  size="md"
                   onClick={() => setView('workout')}
-                  className="flex-1 sm:flex-none px-5 py-2.5 rounded-2xl bg-accent text-accent-contrast font-bold text-sm shadow-md shadow-accent/25 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="app-lg-accent-cta flex-1 sm:flex-none justify-center text-sm"
                 >
                   <FaPlay size={14} />
                   <span>{t('Continuar entreno', { defaultValue: 'Continuar entreno' })}</span>
-                </button>
+                </Button>
                 <button
                   type="button"
                   onClick={() => setShowDiscardWorkoutModal(true)}

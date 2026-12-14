@@ -6,6 +6,8 @@ import {
   BellRing, Mail, Lock, Tag, Copy, AlertTriangle, ChevronDown, ChevronUp, WifiOff, Layers, Palette, MessageSquare, Clock, Ban, Send, Info
 } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
+import { Button } from 'glisse';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import LiquidGlassBackButton, { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import ModalPortal from '../components/ModalPortal';
 import useModalLock from '../hooks/useModalLock';
@@ -1683,15 +1685,18 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
               </span>
             </div>
           )}
-          <button 
-            onClick={handleFreeMemory} 
+          <Button
+            type="button"
+            variant="filled"
+            size="md"
+            onClick={handleFreeMemory}
             disabled={isUpdating}
-            className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-full bg-accent text-accent-contrast font-bold hover:bg-accent/90 transition-colors shadow-lg shadow-accent/20 active:scale-95 whitespace-nowrap disabled:opacity-50 text-xs sm:text-base w-fit"
+            className="app-lg-accent-cta text-xs sm:text-sm w-fit"
             title="Forzar al servidor a liberar memoria RAM no utilizada"
           >
-              <RefreshCw size={16} className={isUpdating ? "animate-spin" : ""} />
-              <span>Liberar RAM</span>
-          </button>
+            <RefreshCw size={16} className={isUpdating ? "animate-spin" : ""} />
+            <span>Liberar RAM</span>
+          </Button>
         </div>
       </div>}
 
@@ -1704,29 +1709,20 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         />
       )}
       {!isMobile && (
-        <nav id="tutorial-admin-tabs" aria-label="Apartados del panel Admin" className="hidden flex-wrap gap-3 mb-8 px-1 pt-2 pb-4 md:flex">
-          {visibleAdminSections.map(({ id, label, icon: Icon, danger }) => {
-            const reportCountVal = activeTab === 'reports' ? reports.length : adminReportsCount;
-            return (
-            <button
-              key={id}
-              type="button"
-              aria-current={activeTab === id ? 'page' : undefined}
-              onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-2 px-6 py-3.5 rounded-full font-bold transition-all whitespace-nowrap active:scale-95 ${activeTab === id
-                ? danger ? 'bg-red text-white shadow-lg shadow-red/20' : 'bg-accent text-accent-contrast shadow-lg shadow-accent/20'
-                : 'bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary hover:bg-black/10 dark:hover:bg-white/10'}`}
-            >
-              <Icon className="h-5 w-5" aria-hidden="true" />
-              {label}
-              {id === 'reports' && reportCountVal > 0 && (
-                <span className={`min-w-5 h-5 px-1.5 flex items-center justify-center text-[11px] font-black rounded-full ml-0.5 ${activeTab === id ? 'bg-black/20 dark:bg-white/20 text-inherit' : 'bg-red text-white shadow-sm'}`}>
-                  {reportCountVal > 99 ? '99+' : reportCountVal}
-                </span>
-              )}
-            </button>
-            );
-          })}
+        <nav id="tutorial-admin-tabs" aria-label="Apartados del panel Admin" className="hidden md:block mb-6 app-glisse-segmented--admin">
+          <GlassSegmentedTabs
+            id="admin-section-glisse-tabs"
+            scrollable
+            ariaLabel="Apartados del panel Admin"
+            value={activeTab}
+            onChange={setActiveTab}
+            items={visibleAdminSections.map(({ id, label, icon }) => ({
+              value: id,
+              label,
+              icon,
+              badge: id === 'reports' ? (activeTab === 'reports' ? reports.length : adminReportsCount) : undefined,
+            }))}
+          />
         </nav>
       )}
 
@@ -1789,7 +1785,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
 
             {/* EMBUDO DE RETENCIÓN Y ABANDONO (Plegable para orden en móvil) */}
             <div className="mb-4 p-4 sm:p-5 bg-black/5 dark:bg-white/5 rounded-[24px] ring-1 ring-black/5 dark:ring-white/10">
-              <div className={`flex items-center justify-between gap-2 flex-nowrap ${showUsersFunnel ? 'mb-4' : ''}`}>
+              <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${showUsersFunnel ? 'mb-4' : ''}`}>
                 <button
                   type="button"
                   onClick={() => setShowUsersFunnel(prev => !prev)}
@@ -1805,25 +1801,19 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                 </button>
 
                 {showUsersFunnel && (
-                  <div className="flex items-center gap-1 bg-bg-primary p-1 rounded-xl ring-1 ring-black/5 dark:ring-white/10 shrink-0 whitespace-nowrap">
-                    {[
-                      { id: '7d', label: '7d' },
-                      { id: '30d', label: '30d' },
-                      { id: 'all', label: 'Todos' }
-                    ].map((tab) => (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setFunnelRange(tab.id)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
-                          funnelRange === tab.id
-                            ? 'bg-accent text-accent-contrast shadow-sm'
-                            : 'text-text-secondary hover:text-text-primary'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
+                  <div className="app-glisse-segmented--compact self-end sm:self-auto shrink-0">
+                    <GlassSegmentedTabs
+                      id="admin-funnel-range-tabs"
+                      size="sm"
+                      ariaLabel="Rango del embudo de activación"
+                      value={funnelRange}
+                      onChange={setFunnelRange}
+                      items={[
+                        { value: '7d', label: '7d' },
+                        { value: '30d', label: '30d' },
+                        { value: 'all', label: 'Todos' },
+                      ]}
+                    />
                   </div>
                 )}
               </div>
@@ -2180,21 +2170,28 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                 </div>
 
                 <div className="flex items-center justify-between md:justify-end gap-2 w-full md:w-auto">
-                  <button
+                  <Button
+                    type="button"
+                    variant="glass"
+                    size="md"
                     onClick={() => fetchUsers(true)}
-                    className="p-3 bg-bg-primary text-text-secondary hover:text-accent rounded-full ring-1 ring-black/5 dark:ring-white/10 shadow-sm transition-all hover:scale-[1.02] active:scale-95 flex items-center justify-center shrink-0"
+                    className="app-lg-back-btn shrink-0"
                     title="Refrescar Lista"
+                    aria-label="Refrescar Lista"
                   >
                     <RefreshCw size={18} strokeWidth={2.5} className={isLoading ? 'animate-spin text-accent' : ''} />
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="filled"
+                    size="md"
                     onClick={() => setIsCreatingUser(true)}
-                    className="flex items-center justify-center gap-1.5 px-5 py-3 rounded-full bg-accent text-accent-contrast font-bold transition-all hover:scale-[1.02] active:scale-95 whitespace-nowrap shadow-lg shadow-accent/20"
+                    className="app-lg-accent-cta text-sm"
                   >
                     <Plus size={18} strokeWidth={2.5} />
                     <span className="hidden sm:inline">Nuevo Usuario</span>
                     <span className="sm:hidden">Nuevo</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -3053,34 +3050,23 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 mb-6">
-              {REPORT_STATUS_FILTERS.map((filterItem) => {
-                const active = reportStatusFilter === filterItem.id;
-                const count = reportStatusCounts[filterItem.id] ?? 0;
-                return (
-                  <button
-                    key={filterItem.id}
-                    type="button"
-                    onClick={() => {
-                      setReportStatusFilter(filterItem.id);
-                      setReportPage(1);
-                      try { localStorage.setItem('admin_report_status_filter', filterItem.id); } catch {}
-                    }}
-                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold ring-1 transition-all ${
-                      active
-                        ? 'bg-accent text-accent-contrast ring-accent shadow-sm'
-                        : 'bg-black/5 dark:bg-white/5 text-text-secondary ring-black/5 dark:ring-white/10 hover:text-text-primary'
-                    }`}
-                  >
-                    <span>{filterItem.label}</span>
-                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
-                      active ? 'bg-black/20 text-accent-contrast' : 'bg-black/10 dark:bg-white/10 text-text-primary'
-                    }`}>
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="mb-6 app-glisse-segmented--filters">
+              <GlassSegmentedTabs
+                id="admin-report-status-tabs"
+                scrollable
+                size="sm"
+                ariaLabel="Filtrar reportes por estado"
+                value={reportStatusFilter}
+                onChange={(next) => {
+                  setReportStatusFilter(next);
+                  setReportPage(1);
+                  try { localStorage.setItem('admin_report_status_filter', next); } catch {}
+                }}
+                items={REPORT_STATUS_FILTERS.map((filterItem) => ({
+                  value: filterItem.id,
+                  label: `${filterItem.label} (${reportStatusCounts[filterItem.id] ?? 0})`,
+                }))}
+              />
             </div>
 
             {isLoading ? (

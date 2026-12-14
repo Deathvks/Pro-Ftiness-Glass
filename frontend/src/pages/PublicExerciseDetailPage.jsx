@@ -12,6 +12,10 @@ import {
   FaLayerGroup,
   FaArrowRight,
   FaBolt,
+  FaBookOpen,
+  FaArrowTrendUp,
+  FaCodeBranch,
+  FaCircleQuestion,
 } from 'react-icons/fa6';
 import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import PublicPageFooter from '../components/PublicPageFooter';
@@ -59,6 +63,16 @@ export default function PublicExerciseDetailPage() {
     r.schedule.some((day) => day.exercises.some((item) => item.slug === exercise.slug))
   );
 
+  const faqItems =
+    exercise.faqs && exercise.faqs.length > 0
+      ? exercise.faqs
+      : [
+          {
+            q: `¿Cuántas repeticiones y series hacer en ${exercise.shortName}?`,
+            a: `Trabaja en un rango de ${exercise.idealReps}, dejando RIR 1-2 y descansando ${exercise.restTime} entre series.`,
+          },
+        ];
+
   const schemaGraph = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -68,7 +82,7 @@ export default function PublicExerciseDetailPage() {
         description: exercise.seoDescription,
         inLanguage: 'es-ES',
         mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
-        author: { '@type': 'Organization', name: 'Equipo Editorial Pro Fitness Glass', url: BASE_URL },
+        author: { '@type': 'Organization', name: 'Equipo Científico Pro Fitness Glass', url: BASE_URL },
         publisher: {
           '@type': 'Organization',
           name: 'Pro Fitness Glass',
@@ -84,6 +98,14 @@ export default function PublicExerciseDetailPage() {
           '@type': 'HowToStep',
           position: idx + 1,
           text,
+        })),
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: faqItems.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: { '@type': 'Answer', text: item.a },
         })),
       },
       {
@@ -143,7 +165,7 @@ export default function PublicExerciseDetailPage() {
           </Link>
         </nav>
 
-        <header className="mb-8">
+        <header className="mb-6">
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <span className="px-3 py-1 rounded-full bg-accent/15 text-accent text-xs font-black uppercase tracking-wider">
               {exercise.muscleGroup}
@@ -162,6 +184,17 @@ export default function PublicExerciseDetailPage() {
             {exercise.seoDescription}
           </p>
         </header>
+
+        {exercise.quickAnswer && (
+          <section className="p-5 sm:p-6 rounded-[24px] bg-accent/10 border border-accent/25 mb-6">
+            <h2 className="text-sm font-black uppercase tracking-wider text-accent mb-2">
+              Lo esencial en 10 segundos
+            </h2>
+            <p className="text-sm sm:text-base text-text-primary leading-relaxed font-medium">
+              {exercise.quickAnswer}
+            </p>
+          </section>
+        )}
 
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
           <div className="p-4 rounded-2xl bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10">
@@ -198,13 +231,114 @@ export default function PublicExerciseDetailPage() {
           </ol>
         </section>
 
-        <section className="p-5 rounded-2xl bg-red-500/10 border border-red-500/20 mb-8">
-          <h2 className="text-sm font-black uppercase tracking-wider text-red-400 mb-1.5 flex items-center gap-2">
+        {exercise.biomechanicsGuide && exercise.biomechanicsGuide.length > 0 && (
+          <section className="p-5 sm:p-7 rounded-[28px] bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 mb-6 space-y-3">
+            <h2 className="text-lg sm:text-xl font-black text-text-primary flex items-center gap-2">
+              <FaBookOpen className="text-sky-400 shrink-0" />
+              <span>Biomecánica práctica y por qué funciona</span>
+            </h2>
+            {exercise.biomechanicsGuide.map((para, idx) => (
+              <p key={idx} className="text-sm sm:text-base text-text-secondary leading-relaxed">
+                {para}
+              </p>
+            ))}
+          </section>
+        )}
+
+        <section className="p-5 sm:p-6 rounded-[24px] bg-red-500/10 border border-red-500/20 mb-6">
+          <h2 className="text-base sm:text-lg font-black text-red-400 mb-3 flex items-center gap-2">
             <FaTriangleExclamation className="shrink-0" />
-            <span>Error más frecuente a evitar</span>
+            <span>Errores más frecuentes y cómo corregirlos</span>
           </h2>
-          <p className="text-sm text-text-secondary leading-relaxed">{exercise.commonMistake}</p>
+          {exercise.mistakesList && exercise.mistakesList.length > 0 ? (
+            <div className="space-y-3">
+              {exercise.mistakesList.map((item, idx) => (
+                <div key={idx} className="p-3.5 rounded-2xl bg-black/10 dark:bg-black/25 border border-red-500/15">
+                  <p className="text-sm font-bold text-text-primary mb-1">
+                    {idx + 1}. {item.mistake}
+                  </p>
+                  <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
+                    <strong className="text-emerald-400">Cómo corregirlo:</strong> {item.fix}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-text-secondary leading-relaxed">{exercise.commonMistake}</p>
+          )}
         </section>
+
+        {exercise.progressionProtocol && (
+          <section className="p-5 sm:p-7 rounded-[28px] bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 mb-6 space-y-3">
+            <h2 className="text-lg sm:text-xl font-black text-text-primary flex items-center gap-2">
+              <FaArrowTrendUp className="text-emerald-400 shrink-0" />
+              <span>Cómo progresar y calentar en {exercise.shortName}</span>
+            </h2>
+            <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+              <strong className="text-text-primary">Aproximación recomendada:</strong> {exercise.progressionProtocol.warmup}
+            </p>
+            <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+              <strong className="text-text-primary">Regla de progresión:</strong> {exercise.progressionProtocol.rule}
+            </p>
+            <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+              <strong className="text-text-primary">Esfuerzo y descanso:</strong> {exercise.progressionProtocol.rirTarget}
+            </p>
+          </section>
+        )}
+
+        {exercise.variations && exercise.variations.length > 0 && (
+          <section className="p-5 sm:p-7 rounded-[28px] bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 mb-6">
+            <h2 className="text-lg sm:text-xl font-black text-text-primary mb-4 flex items-center gap-2">
+              <FaCodeBranch className="text-purple-400 shrink-0" />
+              <span>Variantes útiles si buscas alternativas</span>
+            </h2>
+            <div className="grid grid-cols-1 gap-3">
+              {exercise.variations.map((v, idx) => (
+                <div key={idx} className="p-4 rounded-2xl bg-black/5 dark:bg-white/[0.03] border border-black/10 dark:border-white/10">
+                  <p className="text-sm sm:text-base font-black text-text-primary mb-1">{v.name}</p>
+                  <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">{v.whenToUse}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="p-5 sm:p-7 rounded-[28px] bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 mb-8">
+          <h2 className="text-lg sm:text-xl font-black text-text-primary mb-4 flex items-center gap-2">
+            <FaCircleQuestion className="text-accent shrink-0" />
+            <span>Preguntas frecuentes sobre {exercise.shortName}</span>
+          </h2>
+          <div className="space-y-4">
+            {faqItems.map((item, idx) => (
+              <div key={idx} className="border-b last:border-b-0 border-black/10 dark:border-white/10 pb-3 last:pb-0">
+                <h3 className="text-sm sm:text-base font-black text-text-primary mb-1">{item.q}</h3>
+                <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">{item.a}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {exercise.references && exercise.references.length > 0 && (
+          <section className="p-5 rounded-2xl bg-black/5 dark:bg-white/[0.03] border border-black/10 dark:border-white/10 mb-8">
+            <h2 className="text-sm font-black uppercase tracking-wider text-text-tertiary mb-2.5">
+              Referencias científicas consultadas
+            </h2>
+            <ul className="space-y-2 text-xs sm:text-sm text-text-secondary">
+              {exercise.references.map((ref, idx) => (
+                <li key={idx}>
+                  <a
+                    href={ref.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-accent hover:underline font-medium"
+                  >
+                    {ref.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {matchingRoutines.length > 0 && (
           <section className="mb-8">

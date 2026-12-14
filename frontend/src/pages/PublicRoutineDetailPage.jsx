@@ -10,6 +10,10 @@ import {
   FaBolt,
   FaCalculator,
   FaUtensils,
+  FaCircleCheck,
+  FaTriangleExclamation,
+  FaArrowTrendUp,
+  FaCircleQuestion,
 } from 'react-icons/fa6';
 import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import PublicPageFooter from '../components/PublicPageFooter';
@@ -116,6 +120,7 @@ export default function PublicRoutineDetailPage() {
 
   const canonicalUrl = `${BASE_URL}/rutinas/${routine.slug}`;
   const fullTitle = `${routine.seoTitle} | Pro Fitness Glass`;
+  const routineFaqs = routine.faqs || [];
   const schemaGraph = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -125,13 +130,25 @@ export default function PublicRoutineDetailPage() {
         description: routine.seoDescription,
         inLanguage: 'es-ES',
         mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
-        author: { '@type': 'Organization', name: 'Equipo Editorial Pro Fitness Glass', url: BASE_URL },
+        author: { '@type': 'Organization', name: 'Equipo Científico Pro Fitness Glass', url: BASE_URL },
         publisher: {
           '@type': 'Organization',
           name: 'Pro Fitness Glass',
           logo: { '@type': 'ImageObject', url: `${BASE_URL}/logo.webp` },
         },
       },
+      ...(routineFaqs.length > 0
+        ? [
+            {
+              '@type': 'FAQPage',
+              mainEntity: routineFaqs.map((item) => ({
+                '@type': 'Question',
+                name: item.q,
+                acceptedAnswer: { '@type': 'Answer', text: item.a },
+              })),
+            },
+          ]
+        : []),
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
@@ -194,7 +211,18 @@ export default function PublicRoutineDetailPage() {
           </p>
         </header>
 
-        <section className="space-y-5 mb-10">
+        {routine.quickVerdict && (
+          <section className="p-5 sm:p-6 rounded-[24px] bg-accent/10 border border-accent/25 mb-8">
+            <h2 className="text-sm font-black uppercase tracking-wider text-accent mb-2">
+              ¿Vale la pena esta rutina? Resumen práctico
+            </h2>
+            <p className="text-sm sm:text-base text-text-primary leading-relaxed font-medium">
+              {routine.quickVerdict}
+            </p>
+          </section>
+        )}
+
+        <section className="space-y-5 mb-8">
           {routine.schedule.map((day) => (
             <div key={day.dayTitle} className="p-5 sm:p-6 rounded-[26px] bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10">
               <h2 className="text-base sm:text-xl font-black text-text-primary mb-4 flex items-center gap-2">
@@ -227,6 +255,131 @@ export default function PublicRoutineDetailPage() {
             </div>
           ))}
         </section>
+
+        {routine.weeklyDistribution && routine.weeklyDistribution.length > 0 && (
+          <section className="p-5 sm:p-7 rounded-[28px] bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 mb-6 space-y-3">
+            <h2 className="text-lg sm:text-xl font-black text-text-primary">
+              Cómo repartir los días y gestionar la fatiga
+            </h2>
+            {routine.weeklyDistribution.map((para, idx) => (
+              <p key={idx} className="text-sm sm:text-base text-text-secondary leading-relaxed">
+                {para}
+              </p>
+            ))}
+          </section>
+        )}
+
+        {routine.progressionAndRir && (
+          <section className="p-5 sm:p-7 rounded-[28px] bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 mb-6 space-y-3">
+            <h2 className="text-lg sm:text-xl font-black text-text-primary flex items-center gap-2">
+              <FaArrowTrendUp className="text-emerald-400 shrink-0" />
+              <span>Progresión semanal, RIR y descargas</span>
+            </h2>
+            <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+              {routine.progressionAndRir}
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Link
+                to="/calculadora-1rm"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent/15 border border-accent/30 text-xs font-black text-accent"
+              >
+                <FaCalculator className="text-[11px]" />
+                <span>Estimar pesos iniciales en Calculadora 1RM</span>
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {(routine.idealFor || routine.avoidOrAdaptIf) && (
+          <section className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            {routine.idealFor && (
+              <div className="p-5 rounded-[24px] bg-emerald-500/10 border border-emerald-500/20">
+                <h2 className="text-base font-black text-emerald-400 mb-3 flex items-center gap-2">
+                  <FaCircleCheck className="shrink-0" />
+                  <span>Ideal para ti si...</span>
+                </h2>
+                <ul className="space-y-2 text-xs sm:text-sm text-text-secondary">
+                  {routine.idealFor.map((item, idx) => (
+                    <li key={idx} className="leading-relaxed">• {item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {routine.avoidOrAdaptIf && (
+              <div className="p-5 rounded-[24px] bg-amber-500/10 border border-amber-500/20">
+                <h2 className="text-base font-black text-amber-400 mb-3 flex items-center gap-2">
+                  <FaTriangleExclamation className="shrink-0" />
+                  <span>Mejor adaptar o evitar si...</span>
+                </h2>
+                <ul className="space-y-2 text-xs sm:text-sm text-text-secondary">
+                  {routine.avoidOrAdaptIf.map((item, idx) => (
+                    <li key={idx} className="leading-relaxed">• {item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
+
+        {routine.nutritionAndRecovery && (
+          <section className="p-5 sm:p-7 rounded-[28px] bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 mb-6 space-y-3">
+            <h2 className="text-lg sm:text-xl font-black text-text-primary flex items-center gap-2">
+              <FaUtensils className="text-emerald-400 shrink-0" />
+              <span>Nutrición, proteínas y recuperación</span>
+            </h2>
+            <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+              {routine.nutritionAndRecovery}
+            </p>
+            <div className="pt-1">
+              <Link
+                to="/calculadora-calorias-macros"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-black text-emerald-400"
+              >
+                <FaUtensils className="text-[11px]" />
+                <span>Calcular calorías y proteína gratis</span>
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {routineFaqs.length > 0 && (
+          <section className="p-5 sm:p-7 rounded-[28px] bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 mb-8">
+            <h2 className="text-lg sm:text-xl font-black text-text-primary mb-4 flex items-center gap-2">
+              <FaCircleQuestion className="text-accent shrink-0" />
+              <span>Preguntas frecuentes sobre la {routine.shortName}</span>
+            </h2>
+            <div className="space-y-4">
+              {routineFaqs.map((item, idx) => (
+                <div key={idx} className="border-b last:border-b-0 border-black/10 dark:border-white/10 pb-3 last:pb-0">
+                  <h3 className="text-sm sm:text-base font-black text-text-primary mb-1">{item.q}</h3>
+                  <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">{item.a}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {routine.references && routine.references.length > 0 && (
+          <section className="p-5 rounded-2xl bg-black/5 dark:bg-white/[0.03] border border-black/10 dark:border-white/10 mb-8">
+            <h2 className="text-sm font-black uppercase tracking-wider text-text-tertiary mb-2.5">
+              Referencias científicas consultadas
+            </h2>
+            <ul className="space-y-2 text-xs sm:text-sm text-text-secondary">
+              {routine.references.map((ref, idx) => (
+                <li key={idx}>
+                  <a
+                    href={ref.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-accent hover:underline font-medium"
+                  >
+                    {ref.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <div className="p-6 rounded-[28px] bg-gradient-to-br from-accent/20 via-purple-500/15 to-blue-500/15 border border-accent/30 text-center mb-10">
           <h2 className="text-xl font-black text-text-primary mb-2">

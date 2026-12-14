@@ -28,6 +28,8 @@ import {
   Waves,
 } from 'lucide-react';
 import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
+import { Button } from 'glisse';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import CardioShareModal from '../components/CardioShareModal';
 import ConfirmationModal from '../components/ConfirmationModal';
 import GlassCard from '../components/GlassCard';
@@ -415,40 +417,36 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
           </p>
         </div>
 
-        <button
+        <Button
           id="tutorial-cardio-start"
           type="button"
+          variant="filled"
+          size="md"
           onClick={() => setView?.('quickCardio')}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-accent text-accent-contrast font-bold text-sm shadow-lg shadow-accent/20 hover:scale-[1.02] active:scale-95 transition-all shrink-0 whitespace-nowrap"
+          className="app-lg-accent-cta text-sm shrink-0"
         >
           <Play className="w-4 h-4 fill-current shrink-0" />
           <span>Iniciar Cardio / GPS</span>
-        </button>
+        </Button>
       </div>
 
       {/* Filtro de disciplina en una línea deslizable */}
-      <div id="tutorial-cardio-disciplines" className="flex items-center gap-2 overflow-x-auto overflow-y-hidden hide-scrollbar py-2 px-1 touch-pan-x">
-        {CARDIO_DISCIPLINES.map((disc) => {
-          const active = cardioDiscipline === disc.id;
-          return (
-            <button
-              key={disc.id}
-              type="button"
-              onClick={() => {
-                setCardioDiscipline(disc.id);
-                setEditingGoal(false);
-              }}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-colors shrink-0 ${
-                active
-                  ? 'bg-accent text-accent-contrast shadow-sm shadow-accent/20'
-                  : 'border border-transparent bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary'
-              }`}
-            >
-              <DisciplineIcon id={disc.id} className="w-4 h-4 shrink-0" />
-              <span className="whitespace-nowrap">{disc.label}</span>
-            </button>
-          );
-        })}
+      <div id="tutorial-cardio-disciplines" className="app-glisse-segmented--tools py-1">
+        <GlassSegmentedTabs
+          id="cardio-discipline-glisse-tabs"
+          scrollable
+          ariaLabel="Disciplinas de cardio"
+          value={cardioDiscipline}
+          onChange={(next) => {
+            setCardioDiscipline(next);
+            setEditingGoal(false);
+          }}
+          items={CARDIO_DISCIPLINES.map((disc) => ({
+            value: disc.id,
+            label: disc.label,
+            icon: <DisciplineIcon id={disc.id} className="w-3.5 h-3.5 shrink-0" />,
+          }))}
+        />
       </div>
 
       {mode === 'dashboard' ? (
@@ -784,25 +782,18 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                   <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-accent shrink-0" />
                   <span className="truncate">Volumen ({metricUnit})</span>
                 </h2>
-                <div className="flex bg-black/5 dark:bg-white/5 p-1 rounded-xl shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setChartMode('daily')}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
-                      chartMode === 'daily' ? 'bg-accent text-accent-contrast' : 'text-text-secondary'
-                    }`}
-                  >
-                    7 días
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setChartMode('weekly')}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
-                      chartMode === 'weekly' ? 'bg-accent text-accent-contrast' : 'text-text-secondary'
-                    }`}
-                  >
-                    6 sem
-                  </button>
+                <div className="app-glisse-segmented--compact shrink-0">
+                  <GlassSegmentedTabs
+                    id="cardio-chart-mode-tabs"
+                    size="sm"
+                    ariaLabel="Periodo del gráfico de volumen"
+                    value={chartMode}
+                    onChange={setChartMode}
+                    items={[
+                      { value: 'daily', label: '7 días' },
+                      { value: 'weekly', label: '6 sem' },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -920,26 +911,18 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
       ) : (
         /* Vista de Rutas e Historial Cardio */
         <div className="space-y-4">
-          <div id="tutorial-cardio-routes-filter" className="flex items-center justify-between gap-2 overflow-x-auto overflow-y-hidden hide-scrollbar py-2 px-1 touch-pan-x">
-            <div className="flex items-center gap-2 shrink-0">
-              {[
-                { id: 'all', label: `Todas (${analytics.sessions.length})` },
-                { id: 'gps', label: `Con distancia (${analytics.gpsSessions.length})` },
-              ].map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  onClick={() => setRoutesFilter(chip.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
-                    routesFilter === chip.id
-                      ? 'bg-accent text-accent-contrast'
-                      : 'border border-transparent bg-black/5 dark:bg-white/5 text-text-secondary'
-                  }`}
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
+          <div id="tutorial-cardio-routes-filter" className="app-glisse-segmented--filters py-1">
+            <GlassSegmentedTabs
+              id="cardio-routes-filter-tabs"
+              size="sm"
+              ariaLabel="Filtrar rutas cardio"
+              value={routesFilter}
+              onChange={setRoutesFilter}
+              items={[
+                { value: 'all', label: `Todas (${analytics.sessions.length})` },
+                { value: 'gps', label: `Con distancia (${analytics.gpsSessions.length})` },
+              ]}
+            />
           </div>
 
           <div id="tutorial-cardio-routes-list">
@@ -950,13 +933,16 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
               <p className="text-sm text-text-secondary mt-1 mb-5">
                 Inicia tu primera ruta GPS o registra una sesión rápida para ver tus kilómetros, largos o práctica aquí.
               </p>
-              <button
+              <Button
                 type="button"
+                variant="filled"
+                size="md"
                 onClick={() => setView?.('quickCardio')}
-                className="px-5 py-2.5 rounded-xl bg-accent text-accent-contrast font-bold text-sm"
+                className="app-lg-accent-cta text-sm mx-auto"
               >
-                Ir a Cardio Rápido
-              </button>
+                <Play className="w-4 h-4 fill-current shrink-0" />
+                <span>Ir a Cardio Rápido</span>
+              </Button>
             </GlassCard>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

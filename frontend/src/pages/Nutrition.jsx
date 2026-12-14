@@ -3,6 +3,8 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { ChevronLeft, ChevronRight, Plus, Droplet, Flame, Beef, Wheat, Salad, Edit, Trash2, Zap, Scale, Image as ImageIcon, IceCream, AlertTriangle, Check, CheckCircle2, Target, PieChart, LayoutGrid, Copy, Coffee, ArrowRight } from 'lucide-react';
 import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
+import { Button } from 'glisse';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import { useNavigate } from 'react-router-dom';
 import GlassCard from '../components/GlassCard';
 import StatCard from '../components/StatCard';
@@ -885,15 +887,17 @@ const Nutrition = ({ setView, navParams }) => {
                                 <div className="flex items-center gap-2.5 flex-wrap">
                                     <h2 className="text-xl font-bold text-text-primary">Resumen del Día</h2>
                                     {Boolean(nutritionLog && nutritionLog.length > 0 && nutritionPlan) && (
-                                        <button
+                                        <Button
                                             type="button"
+                                            variant="glass"
+                                            size="sm"
                                             onClick={() => setShowNutritionCoachModal(true)}
-                                            className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black transition-all active:scale-95 shadow-sm ring-1 ring-black/5 dark:ring-white/10 border-none ${
+                                            className={`app-lg-news-pill px-3 py-1 text-xs font-black gap-1.5 ${
                                                 nutritionPlan.isWarning
-                                                    ? 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 animate-pulse'
+                                                    ? 'text-amber-600 dark:text-amber-400 animate-pulse'
                                                     : nutritionPlan.isOptimal
-                                                    ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400'
-                                                    : 'bg-accent/15 hover:bg-accent/25 text-accent'
+                                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                                    : 'text-accent'
                                             }`}
                                             title="Toca para ver el diagnóstico nutricional y pautas"
                                         >
@@ -907,24 +911,21 @@ const Nutrition = ({ setView, navParams }) => {
                                             <span>
                                                 {nutritionPlan.isWarning ? 'Aviso !' : nutritionPlan.isOptimal ? 'Óptimo ✓' : 'Info Objetivo'}
                                             </span>
-                                        </button>
+                                        </Button>
                                     )}
                                 </div>
-                                <div className="flex bg-glass-bg p-1 rounded-[14px] ring-1 ring-black/5 dark:ring-white/10 border-none">
-                                    <button
-                                        onClick={() => setSummaryView('grid')}
-                                        className={`p-1.5 rounded-[10px] transition-all ${summaryView === 'grid' ? 'bg-bg-primary text-accent shadow-sm' : 'text-text-muted hover:text-text-primary'}`}
-                                        title="Vista de cuadrícula"
-                                    >
-                                        <LayoutGrid size={16} />
-                                    </button>
-                                    <button
-                                        onClick={() => setSummaryView('chart')}
-                                        className={`p-1.5 rounded-[10px] transition-all ${summaryView === 'chart' ? 'bg-bg-primary text-accent shadow-sm' : 'text-text-muted hover:text-text-primary'}`}
-                                        title="Vista de gráfico"
-                                    >
-                                        <PieChart size={16} />
-                                    </button>
+                                <div className="app-glisse-segmented--mini shrink-0">
+                                    <GlassSegmentedTabs
+                                        id="nutrition-summary-view-tabs"
+                                        size="sm"
+                                        ariaLabel="Vista de resumen nutricional"
+                                        value={summaryView}
+                                        onChange={setSummaryView}
+                                        items={[
+                                            { value: 'grid', label: '', icon: LayoutGrid },
+                                            { value: 'chart', label: '', icon: PieChart },
+                                        ]}
+                                    />
                                 </div>
                             </div>
 

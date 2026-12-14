@@ -958,33 +958,30 @@ async function main() {
     const relatedExercises = (ex.relatedSlugs || [])
       .map((relSlug) => findExerciseBySlug(relSlug))
       .filter(Boolean);
-    const faqItems = [
-      {
-        q: `¿Cuántas repeticiones y series hacer en ${ex.shortName}?`,
-        a: `Para estimular el grupo muscular principal (${ex.muscleGroup}) con sobrecarga progresiva, trabaja habitualmente en un rango de ${ex.idealReps}, dejando entre 1 y 2 repeticiones en recámara (RIR 1-2) y descansando ${ex.restTime} entre series.`,
-      },
-      {
-        q: `¿Qué músculos secundarios intervienen al hacer ${ex.shortName}?`,
-        a: `Además de solicitar ${ex.muscleGroup}, ${ex.shortName} activa como sinergistas ${ex.secondaryMuscles} utilizando ${ex.equipment}.`,
-      },
-      {
-        q: `¿Cómo evitar lesiones o pérdida de estímulo en ${ex.shortName}?`,
-        a: `${ex.commonMistake} Registra tus cargas y repeticiones en cada sesión para consolidar el progreso técnico antes de subir el peso.`,
-      },
-    ];
+    const faqItems =
+      ex.faqs && ex.faqs.length > 0
+        ? ex.faqs
+        : [
+            {
+              q: `¿Cuántas repeticiones y series hacer en ${ex.shortName}?`,
+              a: `Para estimular el grupo muscular principal (${ex.muscleGroup}) con sobrecarga progresiva, trabaja habitualmente en un rango de ${ex.idealReps}, dejando entre 1 y 2 repeticiones en recámara (RIR 1-2) y descansando ${ex.restTime} entre series.`,
+            },
+          ];
 
     const exBody = `
   <article style="padding: 3rem 1.5rem; max-width: 860px; margin: 0 auto; color: #f8fafc; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.75;">
     <nav style="margin-bottom: 1.5rem;">
       <a href="/ejercicios" style="color: #38bdf8; text-decoration: none; font-weight: 700;">← Todos los Ejercicios</a> |
       <a href="/rutinas" style="color: #a855f7; text-decoration: none; font-weight: 700;">Rutinas de Gimnasio</a> |
-      <a href="/calculadora-1rm" style="color: #34d399; text-decoration: none; font-weight: 700;">Calculadora 1RM</a>
+      <a href="/calculadora-1rm" style="color: #34d399; text-decoration: none; font-weight: 700;">Calculadora 1RM</a> |
+      <a href="/noticias" style="color: #38bdf8; text-decoration: none; font-weight: 700;">Artículos Científicos</a>
     </nav>
-    <header style="margin-bottom: 2rem;">
+    <header style="margin-bottom: 1.75rem;">
       <span style="display: inline-block; padding: 0.25rem 0.75rem; border-radius: 9999px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; font-weight: 800; font-size: 0.8rem; text-transform: uppercase;">${escapeHtml(ex.muscleGroup)} · ${escapeHtml(ex.difficulty)}</span>
       <h1 style="font-size: 2.35rem; font-weight: 900; margin: 0.75rem 0 1rem; letter-spacing: -0.02em;">${escapeHtml(ex.name)}: Técnica, Músculos y Errores</h1>
       <p style="font-size: 1.1rem; color: #94a3b8;">${escapeHtml(ex.seoDescription)}</p>
     </header>
+    ${ex.quickAnswer ? `<section style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 1.25rem; padding: 1.35rem; margin-bottom: 1.5rem;"><h2 style="font-size: 0.95rem; font-weight: 800; text-transform: uppercase; color: #38bdf8; margin: 0 0 0.45rem;">Lo esencial en 10 segundos</h2><p style="margin: 0; color: #f8fafc;">${escapeHtml(ex.quickAnswer)}</p></section>` : ''}
     <section style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 1.25rem; padding: 1.5rem; margin-bottom: 1.5rem;">
       <p><strong>Material:</strong> ${escapeHtml(ex.equipment)} | <strong>Sinergistas:</strong> ${escapeHtml(ex.secondaryMuscles)}</p>
       <p style="margin-bottom: 0;"><strong>Rango óptimo:</strong> ${escapeHtml(ex.idealReps)} | <strong>Descanso:</strong> ${escapeHtml(ex.restTime)}</p>
@@ -995,16 +992,24 @@ async function main() {
         ${ex.technique.map((step) => `<li style="margin-bottom: 0.5rem;">${escapeHtml(step)}</li>`).join('\n        ')}
       </ol>
     </section>
+    ${ex.biomechanicsGuide && ex.biomechanicsGuide.length > 0 ? `<section style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 1.25rem; padding: 1.35rem; margin-bottom: 1.5rem;"><h2 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 0.75rem;">Biomecánica práctica y por qué funciona</h2>${ex.biomechanicsGuide.map((p) => `<p style="color: #cbd5e1; margin: 0 0 0.75rem;">${escapeHtml(p)}</p>`).join('\n      ')}</section>` : ''}
     <section style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 1.25rem; padding: 1.25rem; margin-bottom: 1.5rem;">
-      <h2 style="font-size: 1.1rem; font-weight: 800; color: #f87171; margin: 0 0 0.5rem;">Error común a evitar</h2>
-      <p style="margin: 0; color: #cbd5e1;">${escapeHtml(ex.commonMistake)}</p>
+      <h2 style="font-size: 1.2rem; font-weight: 800; color: #f87171; margin: 0 0 0.65rem;">Errores más frecuentes y cómo corregirlos</h2>
+      ${ex.mistakesList && ex.mistakesList.length > 0 ? ex.mistakesList.map((m, idx) => `<div style="margin-bottom: 0.75rem;"><p style="margin: 0 0 0.2rem; color: #f8fafc; font-weight: 700;">${idx + 1}. ${escapeHtml(m.mistake)}</p><p style="margin: 0; color: #cbd5e1;"><strong>Cómo corregirlo:</strong> ${escapeHtml(m.fix)}</p></div>`).join('\n      ') : `<p style="margin: 0; color: #cbd5e1;">${escapeHtml(ex.commonMistake)}</p>`}
     </section>
+    ${ex.progressionProtocol ? `<section style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 1.25rem; padding: 1.35rem; margin-bottom: 1.5rem;"><h2 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 0.75rem;">Cómo progresar y calentar en ${escapeHtml(ex.shortName)}</h2><p style="color: #cbd5e1; margin: 0 0 0.6rem;"><strong>Aproximación recomendada:</strong> ${escapeHtml(ex.progressionProtocol.warmup)}</p><p style="color: #cbd5e1; margin: 0 0 0.6rem;"><strong>Regla de progresión:</strong> ${escapeHtml(ex.progressionProtocol.rule)}</p><p style="color: #cbd5e1; margin: 0;"><strong>Esfuerzo y descanso:</strong> ${escapeHtml(ex.progressionProtocol.rirTarget)}</p></section>` : ''}
+    ${ex.variations && ex.variations.length > 0 ? `<section style="margin-bottom: 1.5rem;"><h2 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 0.75rem;">Variantes útiles si buscas alternativas</h2><ul>${ex.variations.map((v) => `<li style="margin-bottom: 0.5rem; color: #cbd5e1;"><strong>${escapeHtml(v.name)}:</strong> ${escapeHtml(v.whenToUse)}</li>`).join('\n        ')}</ul></section>` : ''}
     <section style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 1.25rem; padding: 1.25rem; margin-bottom: 1.5rem;">
       <h2 style="font-size: 1.25rem; font-weight: 800; margin: 0 0 0.75rem;">Preguntas frecuentes sobre ${escapeHtml(ex.shortName)}</h2>
       ${faqItems.map((item) => `<h3 style="font-size: 1.05rem; font-weight: 800; color: #38bdf8; margin: 0.75rem 0 0.25rem;">${escapeHtml(item.q)}</h3><p style="margin: 0 0 0.5rem; color: #cbd5e1;">${escapeHtml(item.a)}</p>`).join('\n      ')}
     </section>
     ${relatedExercises.length > 0 ? `<section style="margin-bottom: 1.5rem;"><h2 style="font-size: 1.25rem; font-weight: 800;">Ejercicios relacionados para ${escapeHtml(ex.muscleGroup)} y sinergistas</h2><ul>${relatedExercises.map((rel) => `<li><a href="/ejercicios/${rel.slug}" style="color: #38bdf8; font-weight: 700;">${escapeHtml(rel.name)}</a> (${escapeHtml(rel.muscleGroup)})</li>`).join('')}</ul></section>` : ''}
-    ${matchingRoutines.length > 0 ? `<section><h2 style="font-size: 1.25rem; font-weight: 800;">Rutinas que incluyen ${escapeHtml(ex.shortName)}</h2><ul>${matchingRoutines.map((r) => `<li><a href="/rutinas/${r.slug}" style="color: #a855f7; font-weight: 700;">${escapeHtml(r.name)}</a></li>`).join('')}</ul></section>` : ''}
+    ${matchingRoutines.length > 0 ? `<section style="margin-bottom: 1.5rem;"><h2 style="font-size: 1.25rem; font-weight: 800;">Rutinas que incluyen ${escapeHtml(ex.shortName)}</h2><ul>${matchingRoutines.map((r) => `<li><a href="/rutinas/${r.slug}" style="color: #a855f7; font-weight: 700;">${escapeHtml(r.name)}</a></li>`).join('')}</ul></section>` : ''}
+    ${ex.references && ex.references.length > 0 ? `<section style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-bottom: 1.5rem;"><h2 style="font-size: 1rem; font-weight: 800; color: #94a3b8;">Referencias científicas consultadas</h2><ul>${ex.references.map((ref) => `<li><a href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer" style="color: #38bdf8;">${escapeHtml(ref.title)}</a></li>`).join('')}</ul></section>` : ''}
+    <section style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 1.25rem; padding: 1.25rem; text-align: center;">
+      <p style="margin: 0 0 0.65rem; font-weight: 800; color: #f8fafc;">Registra tus series de ${escapeHtml(ex.shortName)} y calcula tu 1RM gratis en Pro Fitness Glass</p>
+      <a href="/register" style="color: #34d399; font-weight: 800; text-decoration: none;">Empezar gratis en web y app →</a>
+    </section>
   </article>`;
     const exJsonLd = {
       '@context': 'https://schema.org',
@@ -1089,20 +1094,34 @@ async function main() {
     const rDir = path.join(rutinasDir, routine.slug);
     if (!fs.existsSync(rDir)) fs.mkdirSync(rDir, { recursive: true });
     const rUrl = `${BASE_URL}/rutinas/${routine.slug}`;
+    const routineFaqs = routine.faqs || [];
     const rBody = `
   <article style="padding: 3rem 1.5rem; max-width: 860px; margin: 0 auto; color: #f8fafc; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.75;">
     <nav style="margin-bottom: 1.5rem;">
       <a href="/rutinas" style="color: #38bdf8; text-decoration: none; font-weight: 700;">← Todas las Rutinas</a> |
       <a href="/ejercicios" style="color: #34d399; text-decoration: none; font-weight: 700;">Guía de Ejercicios</a> |
+      <a href="/calculadora-1rm" style="color: #38bdf8; text-decoration: none; font-weight: 700;">Calculadora 1RM</a> |
       <a href="/calculadora-calorias-macros" style="color: #34d399; text-decoration: none; font-weight: 700;">Calculadora Macros</a>
     </nav>
-    <header style="margin-bottom: 2rem;">
+    <header style="margin-bottom: 1.75rem;">
       <span style="display: inline-block; padding: 0.25rem 0.75rem; border-radius: 9999px; background: rgba(168, 85, 247, 0.15); color: #a855f7; font-weight: 800; font-size: 0.8rem; text-transform: uppercase;">${escapeHtml(routine.days)} · ${escapeHtml(routine.level)}</span>
       <h1 style="font-size: 2.35rem; font-weight: 900; margin: 0.75rem 0 1rem;">${escapeHtml(routine.name)}</h1>
       <p style="font-size: 1.1rem; color: #94a3b8;">${escapeHtml(routine.desc)}</p>
       <p style="color: #38bdf8; font-weight: 700;">Volumen semanal: ${escapeHtml(routine.weeklyVolume)}</p>
     </header>
+    ${routine.quickVerdict ? `<section style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 1.25rem; padding: 1.35rem; margin-bottom: 1.5rem;"><h2 style="font-size: 0.95rem; font-weight: 800; text-transform: uppercase; color: #38bdf8; margin: 0 0 0.45rem;">¿Vale la pena esta rutina? Resumen práctico</h2><p style="margin: 0; color: #f8fafc;">${escapeHtml(routine.quickVerdict)}</p></section>` : ''}
     ${routine.schedule.map((day) => `<section style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 1.25rem; padding: 1.5rem; margin-bottom: 1.25rem;"><h2 style="font-size:1.35rem;font-weight:800;margin:0 0 0.75rem;">${escapeHtml(day.dayTitle)}</h2><ul>${day.exercises.map((item) => { const ex = findExerciseBySlug(item.slug); return ex ? `<li style="margin-bottom:0.4rem;"><a href="/ejercicios/${ex.slug}" style="color:#38bdf8;font-weight:700;text-decoration:none;">${escapeHtml(ex.name)}</a> — ${escapeHtml(item.sets)}</li>` : ''; }).join('')}</ul></section>`).join('\n    ')}
+    ${routine.weeklyDistribution && routine.weeklyDistribution.length > 0 ? `<section style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 1.25rem; padding: 1.35rem; margin-bottom: 1.5rem;"><h2 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 0.75rem;">Cómo repartir los días y gestionar la fatiga</h2>${routine.weeklyDistribution.map((p) => `<p style="color: #cbd5e1; margin: 0 0 0.75rem;">${escapeHtml(p)}</p>`).join('\n      ')}</section>` : ''}
+    ${routine.progressionAndRir ? `<section style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 1.25rem; padding: 1.35rem; margin-bottom: 1.5rem;"><h2 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 0.75rem;">Progresión semanal, RIR y descargas</h2><p style="color: #cbd5e1; margin: 0;">${escapeHtml(routine.progressionAndRir)}</p></section>` : ''}
+    ${routine.idealFor ? `<section style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 1.25rem; padding: 1.25rem; margin-bottom: 1.25rem;"><h2 style="font-size: 1.15rem; font-weight: 800; color: #34d399; margin: 0 0 0.5rem;">Ideal para ti si...</h2><ul>${routine.idealFor.map((i) => `<li style="color: #cbd5e1; margin-bottom: 0.35rem;">${escapeHtml(i)}</li>`).join('')}</ul></section>` : ''}
+    ${routine.avoidOrAdaptIf ? `<section style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 1.25rem; padding: 1.25rem; margin-bottom: 1.5rem;"><h2 style="font-size: 1.15rem; font-weight: 800; color: #fbbf24; margin: 0 0 0.5rem;">Mejor adaptar o evitar si...</h2><ul>${routine.avoidOrAdaptIf.map((i) => `<li style="color: #cbd5e1; margin-bottom: 0.35rem;">${escapeHtml(i)}</li>`).join('')}</ul></section>` : ''}
+    ${routine.nutritionAndRecovery ? `<section style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 1.25rem; padding: 1.35rem; margin-bottom: 1.5rem;"><h2 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 0.75rem;">Nutrición, proteínas y recuperación</h2><p style="color: #cbd5e1; margin: 0;">${escapeHtml(routine.nutritionAndRecovery)}</p></section>` : ''}
+    ${routineFaqs.length > 0 ? `<section style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 1.25rem; padding: 1.25rem; margin-bottom: 1.5rem;"><h2 style="font-size: 1.25rem; font-weight: 800; margin: 0 0 0.75rem;">Preguntas frecuentes sobre la ${escapeHtml(routine.shortName)}</h2>${routineFaqs.map((item) => `<h3 style="font-size: 1.05rem; font-weight: 800; color: #38bdf8; margin: 0.75rem 0 0.25rem;">${escapeHtml(item.q)}</h3><p style="margin: 0 0 0.5rem; color: #cbd5e1;">${escapeHtml(item.a)}</p>`).join('\n      ')}</section>` : ''}
+    ${routine.references && routine.references.length > 0 ? `<section style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; margin-bottom: 1.5rem;"><h2 style="font-size: 1rem; font-weight: 800; color: #94a3b8;">Referencias científicas consultadas</h2><ul>${routine.references.map((ref) => `<li><a href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer" style="color: #38bdf8;">${escapeHtml(ref.title)}</a></li>`).join('')}</ul></section>` : ''}
+    <section style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 1.25rem; padding: 1.25rem; text-align: center;">
+      <p style="margin: 0 0 0.65rem; font-weight: 800; color: #f8fafc;">Configura y sigue la ${escapeHtml(routine.shortName)} gratis en Pro Fitness Glass</p>
+      <a href="/register" style="color: #34d399; font-weight: 800; text-decoration: none;">Crear rutina gratis ahora →</a>
+    </section>
   </article>`;
     const rJsonLd = {
       '@context': 'https://schema.org',
@@ -1113,9 +1132,21 @@ async function main() {
           description: routine.seoDescription,
           inLanguage: 'es-ES',
           mainEntityOfPage: { '@type': 'WebPage', '@id': rUrl },
-          author: { '@type': 'Organization', name: 'Equipo Editorial Pro Fitness Glass', url: BASE_URL },
+          author: { '@type': 'Organization', name: 'Equipo Científico Pro Fitness Glass', url: BASE_URL },
           publisher: { '@type': 'Organization', name: 'Pro Fitness Glass', logo: { '@type': 'ImageObject', url: `${BASE_URL}/logo.webp` } },
         },
+        ...(routineFaqs.length > 0
+          ? [
+              {
+                '@type': 'FAQPage',
+                mainEntity: routineFaqs.map((item) => ({
+                  '@type': 'Question',
+                  name: item.q,
+                  acceptedAnswer: { '@type': 'Answer', text: item.a },
+                })),
+              },
+            ]
+          : []),
         {
           '@type': 'BreadcrumbList',
           itemListElement: [

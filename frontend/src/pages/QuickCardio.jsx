@@ -18,6 +18,8 @@ import ModalPortal from '../components/ModalPortal';
 import IndoorLiveTimerModal from '../components/IndoorLiveTimerModal';
 import useModalLock from '../hooks/useModalLock';
 import LiquidGlassBackButton, { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
+import { Button } from 'glisse';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 
 const INTENSITY_OPTIONS = [
   { value: 'all', label: 'Todas' },
@@ -383,26 +385,20 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
                 <span className="text-[10px] font-bold text-text-secondary uppercase tracking-wider block mb-1.5 px-1">
                   ¿Cómo entrenas hoy?
                 </span>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {SESSION_CONTEXT_OPTIONS.map((opt) => {
-                    const OptIcon = opt.icon;
-                    const active = sessionContext === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setSessionContext(opt.id)}
-                        className={`px-2 py-2 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1 whitespace-nowrap truncate transition-colors ${
-                          active
-                            ? 'bg-accent text-accent-contrast shadow-sm'
-                            : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary'
-                        }`}
-                      >
-                        <OptIcon size={13} className="shrink-0" />
-                        <span className="truncate">{opt.label}</span>
-                      </button>
-                    );
-                  })}
+                <div className="app-glisse-segmented--compact">
+                  <GlassSegmentedTabs
+                    id="quick-cardio-context-tabs"
+                    fullWidth
+                    size="sm"
+                    ariaLabel="Contexto de la sesión"
+                    value={sessionContext}
+                    onChange={setSessionContext}
+                    items={SESSION_CONTEXT_OPTIONS.map((opt) => ({
+                      value: opt.id,
+                      label: opt.label,
+                      icon: opt.icon,
+                    }))}
+                  />
                 </div>
               </div>
 
@@ -427,13 +423,16 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
           {/* SECCIÓN GPS */}
           {activity.hasGPS && (
             <div className="space-y-4">
-              <button
+              <Button
+                type="button"
+                variant="filled"
+                size="lg"
                 onClick={() => onStartGPS(activity)}
-                className="w-full py-4 rounded-[20px] font-bold text-base sm:text-lg bg-accent text-accent-contrast hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-lg shadow-accent/20"
+                className="app-lg-accent-cta w-full justify-center py-4 text-base sm:text-lg"
               >
                 <MapPin size={22} strokeWidth={2.5} />
-                Iniciar Ruta GPS
-              </button>
+                <span>Iniciar Ruta GPS</span>
+              </Button>
               <div className="flex items-center justify-center">
                 <span className="text-[10px] font-bold text-text-tertiary uppercase tracking-widest">O registra manualmente</span>
               </div>
@@ -534,19 +533,18 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
                     <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider truncate">
                       Piscina & Distancia (obligatorio)
                     </span>
-                    <div className="flex bg-black/5 dark:bg-white/10 p-0.5 rounded-xl shrink-0">
-                      {[25, 50].map((len) => (
-                        <button
-                          key={len}
-                          type="button"
-                          onClick={() => handlePoolChange(len)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${
-                            poolLength === len ? 'bg-accent text-accent-contrast' : 'text-text-secondary'
-                          }`}
-                        >
-                          {len}m
-                        </button>
-                      ))}
+                    <div className="app-glisse-segmented--mini shrink-0">
+                      <GlassSegmentedTabs
+                        id="quick-cardio-pool-tabs"
+                        size="sm"
+                        ariaLabel="Longitud de piscina"
+                        value={poolLength}
+                        onChange={handlePoolChange}
+                        items={[25, 50].map((len) => ({
+                          value: len,
+                          label: `${len}m`,
+                        }))}
+                      />
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar py-0.5 touch-pan-x">
@@ -1345,15 +1343,17 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
                       · {session.distanceMeters > 0 ? `${session.distanceMeters}m` : `${session.durationMinutes}m`}
                     </span>
                   </button>
-                  <button
+                  <Button
                     type="button"
+                    variant="filled"
+                    size="sm"
                     disabled={Boolean(repeatingId)}
                     onClick={() => handleQuickRepeat(session)}
-                    className="px-2.5 py-1 rounded-xl bg-accent text-accent-contrast text-[11px] font-black flex items-center gap-1 whitespace-nowrap shrink-0 hover:opacity-90 disabled:opacity-50"
+                    className="app-lg-accent-cta app-lg-accent-cta--compact shrink-0"
                   >
                     {isBusy ? <Spinner size={12} color="white" /> : <Zap size={11} className="fill-current shrink-0" />}
                     <span>1 toque</span>
-                  </button>
+                  </Button>
                 </div>
               );
             })}
