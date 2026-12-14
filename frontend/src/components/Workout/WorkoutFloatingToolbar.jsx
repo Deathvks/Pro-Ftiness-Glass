@@ -72,7 +72,7 @@ const WorkoutFloatingToolbar = ({
       className={`fixed bottom-[calc(var(--safe-bottom)+14px)] md:bottom-6 z-40 flex justify-center px-4 pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
         visible
           ? 'opacity-100 translate-y-0 scale-100'
-          : 'opacity-0 translate-y-6 scale-95'
+          : 'opacity-0 translate-y-2 scale-95'
       }`}
       aria-hidden={!visible}
     >
