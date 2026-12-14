@@ -4301,86 +4301,34 @@ html.dark .app-lg-workout-subcard {
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-.app-glisse-workout-scroll-shell {
-  position: relative;
-  width: fit-content;
-  max-width: 100%;
-  border-radius: 9999px;
-}
-
-.app-glisse-workout-tools .app-glisse-segmented.app-glisse-segmented--scroll {
+.app-glisse-workout-tools .app-glisse-segmented.app-glisse-segmented--scroll:is(.lg-tab-bar, .lg-segmented) {
   --lg-tab-width: 112px;
   --lg-tab-height: 36px;
   --lg-control-size: 36px;
+  --lg-tab-inset: 4px;
+  --lg-thumb-inset: 0px;
 }
 
-.app-glisse-workout-tools .lg-tab-label {
-  font-size: 12px;
+.app-glisse-workout-tools .lg-tab,
+.app-glisse-workout-tools .lg-tab-copy {
+  font-size: 12.5px;
+  font-weight: 800;
+  padding-inline: 8px;
 }
 
-.app-glisse-workout-tools .app-glisse-scroll-clip {
-  clip-path: none;
-}
-
-.app-glisse-workout-tools .app-glisse-scroll-viewport {
-  padding-block: 10px;
-  margin-block: -10px;
-}
-
-.app-glisse-workout-tools .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented),
-.app-glisse-workout-tools .app-glisse-workout-scroll-glass.lg-glass {
+.app-glisse-workout-tools .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
   --lg-field-glass: rgba(255, 255, 255, 0.24);
-  --lg-glass: rgba(255, 255, 255, 0.24);
   --lg-blur: 0.7px;
   --lg-field-saturate: 2.2;
-  --lg-saturate: 2.2;
   --lg-field-gain: 1.04;
-  --lg-gain: 1.04;
   --lg-glass-bend: 2.1;
   --lg-glass-dispersion: 0.65;
 }
 
-html.dark .app-glisse-workout-tools .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented),
-html.dark .app-glisse-workout-tools .app-glisse-workout-scroll-glass.lg-glass {
+html.dark .app-glisse-workout-tools .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
   --lg-field-glass: rgba(18, 22, 34, 0.20);
-  --lg-glass: rgba(18, 22, 34, 0.20);
   --lg-field-saturate: 2.05;
-  --lg-saturate: 2.05;
   --lg-field-gain: 1.14;
-  --lg-gain: 1.14;
-}
-
-.app-glisse-workout-scroll-glass.lg-glass {
-  position: absolute !important;
-  inset: 0;
-  border-radius: 9999px !important;
-  pointer-events: none;
-  z-index: 0;
-  box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.64),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.24),
-    0 0 0 0.5px rgba(15, 23, 42, 0.10),
-    0 2px 10px rgba(15, 23, 42, 0.12);
-}
-
-html.dark .app-glisse-workout-scroll-glass.lg-glass {
-  box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.08),
-    0 0 0 0.5px rgba(255, 255, 255, 0.12),
-    0 4px 16px rgba(0, 0, 0, 0.32);
-}
-
-@supports (-webkit-touch-callout: none) or ((hanging-punctuation: first) and (font: -apple-system-body)) {
-  .app-glisse-workout-scroll-glass.lg-glass[data-drawn] {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .app-glisse-workout-scroll-glass.lg-glass:not([data-drawn]) {
-    -webkit-backdrop-filter: blur(5px) saturate(195%) brightness(1.06);
-    backdrop-filter: blur(5px) saturate(195%) brightness(1.06);
-  }
 }
 
 

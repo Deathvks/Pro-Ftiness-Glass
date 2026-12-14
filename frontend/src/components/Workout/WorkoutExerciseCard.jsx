@@ -151,7 +151,7 @@ const WorkoutExerciseCard = ({
 
       items.push({
         value: 'coach',
-        label: followUp?.badgeShort || (trend?.isWarning ? 'Objetivo !' : trend?.isProgressing ? 'Objetivo ✓' : 'Objetivo'),
+        label: trend?.isWarning ? 'Objetivo !' : trend?.isProgressing ? 'Objetivo ✓' : 'Objetivo',
         icon: coachIcon,
         badge: followUp?.type === 'intra_session_fatigue' || followUp?.type === 'recovery_warning' ? true : undefined,
       });
@@ -465,9 +465,9 @@ const WorkoutExerciseCard = ({
 
       <div className="w-full h-px bg-black/5 dark:bg-white/10" />
 
-      {/* --- Deslizante Liquid Glass (Glisse): Historial, Recomendaciones/Objetivo, Meta, Calentar, Sustituir --- */}
+      {/* --- Deslizante Liquid Glass (Glisse): Historial, Objetivo, Meta, Calentar, Sustituir --- */}
       <div
-        className="app-glisse-workout-tools-wrap"
+        className="app-glisse-workout-tools"
         onClick={(e) => e.stopPropagation()}
       >
         <GlassSegmentedTabs
@@ -477,9 +477,7 @@ const WorkoutExerciseCard = ({
           onChange={handleSelectTool}
           onReselect={triggerToolAction}
           scrollable
-          autoFitTabs
           size="md"
-          className="app-glisse-workout-tools"
           ariaLabel="Herramientas rápidas del ejercicio"
         />
       </div>

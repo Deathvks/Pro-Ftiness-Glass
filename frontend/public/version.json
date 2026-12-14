@@ -1,8 +1,8 @@
 {
-  "version": "7.20.28",
-  "releaseNotes": "Actualización v7.20.28: Deslizante Glisse de herramientas dentro del entrenamiento con un único contenedor cristalino y refracción óptica real al deslizar sin bloqueo por contenedor padre.",
+  "version": "7.20.29",
+  "releaseNotes": "Actualización v7.20.29: Proporciones compactas estándar en el deslizante de herramientas del entrenamiento para que iguale exactamente al resto de deslizantes de la app.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.20.28)",
+    "title": "Novedades Pro Fitness Glass (v7.20.29)",
     "subtitle": "Rediseño Liquid Glass ultrarrápido a 120 fps con gota óptica real y controles deslizantes en toda la app.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
