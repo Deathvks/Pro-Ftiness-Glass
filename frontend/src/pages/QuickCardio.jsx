@@ -320,9 +320,9 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
         className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-md p-0 !pt-[calc(1rem+var(--safe-top,env(safe-area-inset-top,0px)))] sm:p-4 animate-[fade-in_0.2s_ease-out]"
         onClick={onClose}
       >
-        <GlassCard
+        <div
           onClick={(e) => e.stopPropagation()}
-          className="glass mt-auto sm:mt-0 w-full sm:max-w-md p-0 flex flex-col max-h-[calc(100dvh-var(--safe-top,env(safe-area-inset-top,0px))-1rem)] sm:max-h-[90vh] overflow-hidden shadow-2xl animate-[slide-up_0.3s_ease-out] sm:animate-[scale-in_0.2s_ease-out] relative rounded-t-[32px] rounded-b-none sm:rounded-[32px] border-none ring-1 ring-black/5 dark:ring-white/10 z-10 bg-bg-primary"
+          className="mt-auto sm:mt-0 w-full sm:max-w-md p-0 flex flex-col max-h-[calc(100dvh-var(--safe-top,env(safe-area-inset-top,0px))-1rem)] sm:max-h-[90vh] overflow-hidden shadow-2xl animate-[slide-up_0.3s_ease-out] sm:animate-[scale-in_0.2s_ease-out] relative rounded-t-[32px] rounded-b-none sm:rounded-[32px] border-none ring-1 ring-black/5 dark:ring-white/10 z-10 bg-bg-primary"
         >
           <div className="relative h-44 sm:h-48 shrink-0 overflow-hidden rounded-t-[32px] bg-black/20">
             {activity.image && (
@@ -352,13 +352,13 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
                 <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-white/85 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-sm mb-1">
                   Intensidad: {activity.intensity}
                 </span>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight truncate">{activity.name}</h2>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-tight">{activity.name}</h2>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="p-5 sm:p-7 overflow-y-auto custom-scrollbar flex-1 space-y-6">
+        <div data-glisse-backdrop="modal" className="p-5 sm:p-7 overflow-y-auto custom-scrollbar flex-1 space-y-6">
           {/* MODALIDAD REAL + REPETIR ÚLTIMA (en 1 línea) */}
           {!activity.hasGPS && (
             <div className="space-y-3">
@@ -371,13 +371,15 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
                       {lastSession.summaryBadges?.[0] ? ` · ${lastSession.summaryBadges[0]}` : ''}
                     </span>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="filled"
+                    size="sm"
                     onClick={() => applySessionPrefill(lastSession)}
-                    className="px-2.5 py-1 rounded-xl bg-accent text-accent-contrast text-[11px] font-black whitespace-nowrap shrink-0 hover:opacity-90"
+                    className="app-lg-accent-cta app-lg-accent-cta--compact shrink-0"
                   >
                     Cargar
-                  </button>
+                  </Button>
                 </div>
               )}
 
@@ -503,24 +505,19 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
               <span>3 h</span>
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pt-2.5 pb-0.5 touch-pan-x">
-              {CLASS_DURATION_PRESETS.map((presetMin) => {
-                const active = duration === presetMin;
-                return (
-                  <button
-                    key={presetMin}
-                    type="button"
-                    onClick={() => setDuration(presetMin)}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold whitespace-nowrap shrink-0 transition-colors ${
-                      active
-                        ? 'bg-accent text-accent-contrast shadow-sm'
-                        : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary'
-                    }`}
-                  >
-                    {presetMin} min
-                  </button>
-                );
-              })}
+            <div className="pt-2.5 app-glisse-segmented--presets">
+              <GlassSegmentedTabs
+                id="quick-cardio-duration-tabs"
+                scrollable
+                size="sm"
+                ariaLabel="Duración rápida en minutos"
+                value={CLASS_DURATION_PRESETS.includes(duration) ? duration : undefined}
+                onChange={setDuration}
+                items={CLASS_DURATION_PRESETS.map((presetMin) => ({
+                  value: presetMin,
+                  label: `${presetMin} min`,
+                }))}
+              />
             </div>
           </div>
 
@@ -529,8 +526,8 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
             <div className="bg-black/5 dark:bg-white/5 rounded-[20px] p-4 ring-1 ring-black/5 dark:ring-white/10 space-y-3">
               {isSwim ? (
                 <>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider truncate">
+                  <div className="flex items-center justify-between gap-2.5">
+                    <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider leading-snug">
                       Piscina & Distancia (obligatorio)
                     </span>
                     <div className="app-glisse-segmented--mini shrink-0">
@@ -639,33 +636,26 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
 
           {/* ENFOQUE HOBBY VS PRO */}
           <div className="bg-black/5 dark:bg-white/5 rounded-2xl p-3.5 ring-1 ring-black/5 dark:ring-white/10 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider truncate">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider">
                 Enfoque
               </span>
-              <div className="inline-flex items-center p-0.5 rounded-xl bg-black/10 dark:bg-white/10 gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => { setLevelMode('hobby'); setSessionFocus(''); setSessionBlock(''); }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${
-                    levelMode === 'hobby'
-                      ? 'bg-accent text-accent-contrast shadow-sm'
-                      : 'text-text-secondary hover:text-text-primary'
-                  }`}
-                >
-                  Hobby
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setLevelMode('pro'); setSessionFocus(''); }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${
-                    levelMode === 'pro'
-                      ? 'bg-accent text-accent-contrast shadow-sm'
-                      : 'text-text-secondary hover:text-text-primary'
-                  }`}
-                >
-                  Avanzado / Pro
-                </button>
+              <div className="app-glisse-segmented--compact shrink-0">
+                <GlassSegmentedTabs
+                  id="quick-cardio-level-tabs"
+                  size="sm"
+                  ariaLabel="Nivel de enfoque"
+                  value={levelMode}
+                  onChange={(next) => {
+                    setLevelMode(next);
+                    setSessionFocus('');
+                    if (next === 'hobby') setSessionBlock('');
+                  }}
+                  items={[
+                    { value: 'hobby', label: 'Hobby' },
+                    { value: 'pro', label: 'Pro' },
+                  ]}
+                />
               </div>
             </div>
 
@@ -942,25 +932,24 @@ const ConfigModal = ({ activity, currentWeight, lastSession, initialPrefill, onC
 
         {/* BOTÓN GUARDAR (Footer) */}
         <div className="p-5 sm:p-6 pb-[calc(1.25rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] sm:pb-6 shrink-0 border-t border-black/5 dark:border-white/10 bg-black/5 dark:bg-white/5 sm:rounded-b-[32px]">
-            <button
-              onClick={handleSaveInternal}
-              disabled={isSubmitting}
-              className={`w-full py-4 rounded-[20px] font-bold text-base sm:text-lg flex items-center justify-center gap-2 transition-all shadow-lg hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:hover:scale-100 disabled:cursor-not-allowed
-                ${activity.hasGPS
-                  ? 'bg-black/5 dark:bg-white/5 text-text-primary ring-1 ring-black/5 dark:ring-white/10 hover:bg-black/10 dark:hover:bg-white/10 shadow-none'
-                  : 'bg-accent text-accent-contrast shadow-accent/20'
-                }`}
-            >
-              {isSubmitting ? <Spinner size={24} color={activity.hasGPS ? 'text-accent' : 'white'} /> : (
-                <>
-                  <Save size={20} strokeWidth={2.5} />
-                  {activity.hasGPS ? 'Registrar Manualmente' : 'Registrar Sesión'}
-                </>
-              )}
-            </button>
+          <Button
+            type="button"
+            variant={activity.hasGPS ? 'glass' : 'filled'}
+            size="lg"
+            onClick={handleSaveInternal}
+            disabled={isSubmitting}
+            className={`${activity.hasGPS ? 'app-lg-news-pill' : 'app-lg-accent-cta'} w-full py-4 justify-center text-base sm:text-lg disabled:opacity-50`}
+          >
+            {isSubmitting ? <Spinner size={24} color={activity.hasGPS ? 'text-accent' : 'white'} /> : (
+              <>
+                <Save size={20} strokeWidth={2.5} />
+                <span>{activity.hasGPS ? 'Registrar Manualmente' : 'Registrar Sesión'}</span>
+              </>
+            )}
+          </Button>
         </div>
 
-      </GlassCard>
+      </div>
       </div>
       {timerOpen && (
         <IndoorLiveTimerModal

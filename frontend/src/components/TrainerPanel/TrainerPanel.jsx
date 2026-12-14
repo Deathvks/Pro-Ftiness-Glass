@@ -27,7 +27,9 @@ import CustomSelect from '../CustomSelect';
 import UserAvatar from '../UserAvatar';
 import { useToast } from '../../hooks/useToast';
 import useAppStore from '../../store/useAppStore';
-import LiquidGlassBackButton from '../LiquidGlassBackButton';
+import { Button } from 'glisse';
+import GlassSegmentedTabs from '../GlassSegmentedTabs';
+import LiquidGlassBackButton, { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 
 let cachedTrainerClients = null;
 try {
@@ -305,46 +307,59 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
             </h1>
           </div>
           {userProfile?.role === 'admin' && (
-            <button
+            <Button
               type="button"
+              variant="glass"
+              size="md"
               onClick={() => {
                 sessionStorage.setItem('admin_active_tab', 'trainers');
                 setView('adminPanel', { section: 'trainers' });
               }}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-accent/15 text-accent border border-accent/25 text-xs sm:text-sm font-bold hover:bg-accent/25 active:scale-95 transition-all w-full md:w-auto whitespace-nowrap"
+              className="app-lg-news-pill text-accent text-xs sm:text-sm font-bold gap-2 w-full md:w-auto justify-center"
             >
               <UserCheck size={16} className="shrink-0" />
-              <span className="truncate">Otros entrenadores (Admin)</span>
-            </button>
+              <span>Otros entrenadores (Admin)</span>
+            </Button>
           )}
         </div>
 
         {(!embeddedSection || embeddedSection === 'clients') && (
         <div className="flex flex-row items-center justify-between gap-3 md:gap-4">
-          <button
+          <Button
+            type="button"
+            variant="filled"
+            size="lg"
             onClick={() => setShowAddFlow(true)}
-            className="flex-1 md:flex-none md:w-auto px-4 md:px-8 py-3.5 flex items-center justify-center gap-2 bg-accent text-bg-primary font-bold rounded-2xl active:scale-95 transition-transform shadow-lg shadow-accent/20">
+            className="app-lg-accent-cta flex-1 md:flex-none justify-center py-3.5"
+          >
             <UserPlusIcon className="w-5 h-5 md:w-6 md:h-6 shrink-0" />
             <span className="text-sm md:text-base whitespace-nowrap">Añadir Nuevo Cliente</span>
-          </button>
+          </Button>
           
           <div className="flex items-center gap-2 justify-end shrink-0">
-            <button
+            <Button
               type="button"
+              variant="glass"
+              size="md"
               onClick={() => setShowGuideModal(true)}
-              className="p-3 bg-bg-secondary text-text-primary rounded-xl ring-1 ring-black/5 dark:ring-white/10 border-none hover:bg-accent/15 hover:text-accent transition-colors active:scale-95"
+              className="app-lg-back-btn shrink-0"
               title="Guía y tutorial del Panel de Entrenador"
               aria-label="Abrir guía del Panel de Entrenador"
             >
-              <HelpCircle className="w-6 h-6" />
-            </button>
-            <button
+              <HelpCircle className="w-5 h-5" />
+            </Button>
+            <Button
+              type="button"
+              variant="glass"
+              size="md"
               onClick={fetchClients}
               disabled={loading}
-              className={`p-3 bg-bg-secondary text-text-primary rounded-xl ring-1 ring-black/5 dark:ring-white/10 border-none hover:bg-glass-border/30 transition-colors ${loading ? 'opacity-50 animate-pulse' : 'active:scale-95'}`}
-              title="Actualizar datos">
-              <ArrowPathIcon className={`w-6 h-6 ${loading ? 'animate-spin' : ''}`} />
-            </button>
+              className="app-lg-back-btn shrink-0 disabled:opacity-50"
+              title="Actualizar datos"
+              aria-label="Actualizar datos"
+            >
+              <ArrowPathIcon className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
           </div>
         </div>
         )}
@@ -379,45 +394,32 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
 
         {/* Tabs */}
         {(!embeddedSection || embeddedSection === 'clients') && (
-        <div className="flex flex-nowrap gap-2 overflow-x-auto hide-scrollbar bg-bg-secondary p-2 rounded-2xl ring-1 ring-black/5 dark:ring-white/10 border-none w-fit max-w-full mx-auto md:mx-0">
-          <button
-            onClick={() => setActiveTab('activos')}
-            className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all ${effectiveTab === 'activos' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
-            Activos
-          </button>
-          {!embeddedSection && (
-            <button
-              onClick={() => setActiveTab('chats')}
-              className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all flex items-center justify-center gap-2 relative ${effectiveTab === 'chats' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
-              <ChatBubbleLeftRightIcon className="w-5 h-5 shrink-0" />
-              Asesorías
-              {unreadChats > 0 && (
-                <span className="absolute top-1 right-1 flex h-3 w-3">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-accent shadow-[0_0_8px_rgba(0,0,0,0.5)]"></span>
-                </span>
-              )}
-            </button>
-          )}
-          <button
-            onClick={() => setActiveTab('antiguos')}
-            className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all ${effectiveTab === 'antiguos' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
-            Antiguos Clientes
-          </button>
-          {!embeddedSection && (
-            <>
-              <button
-                onClick={() => setActiveTab('ejercicios')}
-                className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all ${effectiveTab === 'ejercicios' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
-                Librería Ejercicios
-              </button>
-              <button
-                onClick={() => setActiveTab('rutinas')}
-                className={`shrink-0 whitespace-nowrap py-3 px-5 font-bold rounded-xl transition-all ${effectiveTab === 'rutinas' ? 'bg-accent text-bg-primary shadow-sm' : 'text-text-secondary hover:text-text-primary hover:bg-glass-border/30'}`}>
-                Mis Rutinas
-              </button>
-            </>
-          )}
+        <div className="app-glisse-segmented--admin">
+          <GlassSegmentedTabs
+            id="trainer-main-glisse-tabs"
+            scrollable
+            ariaLabel="Secciones del panel de entrenador"
+            value={effectiveTab}
+            onChange={setActiveTab}
+            items={[
+              { value: 'activos', label: 'Activos' },
+              ...(!embeddedSection
+                ? [{
+                    value: 'chats',
+                    label: 'Asesorías',
+                    icon: <ChatBubbleLeftRightIcon className="w-4 h-4 shrink-0" />,
+                    badge: unreadChats > 0,
+                  }]
+                : []),
+              { value: 'antiguos', label: 'Antiguos' },
+              ...(!embeddedSection
+                ? [
+                    { value: 'ejercicios', label: 'Ejercicios' },
+                    { value: 'rutinas', label: 'Mis Rutinas' },
+                  ]
+                : []),
+            ]}
+          />
         </div>
         )}
 
@@ -493,28 +495,23 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
             )}
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden hide-scrollbar py-1.5 px-1">
-                {[
-                  { id: 'all', label: `Todos (${alertStats.total})` },
-                  { id: 'alerts', label: `Con alertas (${alertStats.anyAlert})` },
-                  { id: 'critical', label: `+7d sin entrenar (${alertStats.critical})` },
-                  { id: 'warning', label: `Aviso (${alertStats.warning})` },
-                  { id: 'on_track', label: `Al día (${alertStats.onTrack})` },
-                  { id: 'trained_today', label: `Hoy (${alertStats.trainedToday})` },
-                ].map((chip) => (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    onClick={() => setAdherenceFilter(chip.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all border ${
-                      adherenceFilter === chip.id
-                        ? 'bg-accent text-accent-contrast border-accent shadow-sm'
-                        : 'bg-bg-secondary text-text-secondary border-glass-border hover:text-text-primary'
-                    }`}
-                  >
-                    {chip.label}
-                  </button>
-                ))}
+              <div className="flex-1 min-w-0 app-glisse-segmented--filters">
+                <GlassSegmentedTabs
+                  id="trainer-adherence-glisse-tabs"
+                  scrollable
+                  size="sm"
+                  ariaLabel="Filtrar adherencia de clientes"
+                  value={adherenceFilter}
+                  onChange={setAdherenceFilter}
+                  items={[
+                    { value: 'all', label: `Todos (${alertStats.total})` },
+                    { value: 'alerts', label: `Con alertas (${alertStats.anyAlert})` },
+                    { value: 'critical', label: `+7d sin entreno (${alertStats.critical})` },
+                    { value: 'warning', label: `Aviso (${alertStats.warning})` },
+                    { value: 'on_track', label: `Al día (${alertStats.onTrack})` },
+                    { value: 'trained_today', label: `Hoy (${alertStats.trainedToday})` },
+                  ]}
+                />
               </div>
 
               <div className="w-full sm:w-52 shrink-0">
@@ -671,12 +668,15 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
 
                 <div className="flex items-center justify-between w-full">
                         <span className="text-xs text-text-secondary font-medium mr-2">Dado de baja</span>
-                        <button
-                    onClick={() => setClientToRelink(client)}
-                    className="px-4 py-1.5 text-xs bg-accent/10 text-accent border border-accent/30 font-bold rounded-lg hover:bg-accent/20 transition-colors">
-                    
+                        <Button
+                          type="button"
+                          variant="glass"
+                          size="sm"
+                          onClick={() => setClientToRelink(client)}
+                          className="app-lg-news-pill text-accent text-xs font-bold px-4 py-1.5"
+                        >
                           Revincular
-                        </button>
+                        </Button>
                       </div>
                 }
                   </div>
@@ -692,12 +692,11 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
       {clientToUnlink && <ModalPortal>
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-bg-primary max-w-sm w-full rounded-3xl ring-1 ring-black/5 dark:ring-white/10 border-none p-6 shadow-2xl relative">
-            <button
+            <LiquidGlassCloseButton
               onClick={() => setClientToUnlink(null)}
-              className="absolute top-4 right-4 p-2 text-text-secondary hover:text-red-500 bg-bg-secondary rounded-full transition-colors">
-              
-              <XMarkIcon className="w-5 h-5" />
-            </button>
+              ariaLabel="Cerrar"
+              className="absolute top-4 right-4"
+            />
             <div className="flex flex-col items-center text-center space-y-4">
               <div className="w-16 h-16 bg-orange-500/10 text-orange-500 rounded-full flex items-center justify-center mb-2 border border-orange-500/20">
                 <XMarkIcon className="w-10 h-10" />
@@ -728,12 +727,11 @@ export default function TrainerPanel({ setView, embeddedSection = null }) {
       {clientToRelink && <ModalPortal>
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-bg-primary max-w-sm w-full rounded-3xl ring-1 ring-black/5 dark:ring-white/10 border-none p-6 shadow-2xl relative">
-            <button
+            <LiquidGlassCloseButton
               onClick={() => setClientToRelink(null)}
-              className="absolute top-4 right-4 p-2 text-text-secondary hover:text-red-500 bg-bg-secondary rounded-full transition-colors">
-              
-              <XMarkIcon className="w-5 h-5" />
-            </button>
+              ariaLabel="Cerrar"
+              className="absolute top-4 right-4"
+            />
             <div className="flex flex-col items-center text-center space-y-4">
               <div className="w-16 h-16 bg-accent/10 text-accent rounded-full flex items-center justify-center mb-2 border border-accent/20">
                 <LinkIcon className="w-10 h-10" />

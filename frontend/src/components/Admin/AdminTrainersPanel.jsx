@@ -16,6 +16,9 @@ import {
 import apiClient from '../../services/apiClient';
 import { useToast } from '../../hooks/useToast';
 import UserAvatar from '../UserAvatar';
+import { Button } from 'glisse';
+import GlassSegmentedTabs from '../GlassSegmentedTabs';
+import LiquidGlassBackButton from '../LiquidGlassBackButton';
 import ModalPortal from '../ModalPortal';
 import Spinner from '../Spinner';
 import CustomSelect from '../CustomSelect';
@@ -253,14 +256,16 @@ export default function AdminTrainersPanel() {
               >
                 Cancelar
               </button>
-              <button
+              <Button
                 type="button"
+                variant="filled"
+                size="md"
                 disabled={reassigning}
                 onClick={handleReassign}
-                className="flex-1 py-2.5 rounded-xl bg-accent text-accent-contrast text-sm font-bold disabled:opacity-60"
+                className="app-lg-accent-cta flex-1 justify-center text-sm disabled:opacity-60"
               >
                 {reassigning ? 'Guardando...' : 'Confirmar'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -275,58 +280,52 @@ export default function AdminTrainersPanel() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
+            <LiquidGlassBackButton
               onClick={() => {
                 setSelectedTrainerId(null);
                 setTrainerPanel(null);
               }}
-              className="p-2 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-primary transition-colors"
-            >
-              <ChevronLeft size={20} />
-            </button>
+              ariaLabel="Volver a entrenadores"
+              title="Volver a entrenadores"
+            />
             {trainer && <UserAvatar user={trainer} size={11} className="shrink-0" />}
             <div className="min-w-0">
-              <h2 className="text-lg sm:text-xl font-black text-text-primary truncate">
+              <h2 className="text-lg sm:text-xl font-black text-text-primary leading-tight">
                 Panel de {trainer?.name || 'Entrenador'}
               </h2>
-              <p className="text-xs text-text-secondary truncate">
+              <p className="text-xs text-text-secondary leading-snug">
                 @{trainer?.username} · {trainer?.role === 'admin' ? 'Admin / Coach' : 'Entrenador'}
               </p>
             </div>
           </div>
 
-          <button
+          <Button
             type="button"
+            variant="glass"
+            size="md"
             onClick={() => loadTrainerPanel(selectedTrainerId)}
             disabled={loadingPanel}
-            className="p-2.5 rounded-xl bg-bg-secondary border border-glass-border text-text-primary hover:border-accent/40 transition-colors"
+            className="app-lg-back-btn shrink-0"
             title="Actualizar panel del entrenador"
+            aria-label="Actualizar panel del entrenador"
           >
             <RefreshCw size={17} className={loadingPanel ? 'animate-spin' : ''} />
-          </button>
+          </Button>
         </div>
 
         {/* Sub-tabs del entrenador */}
-        <div className="flex gap-2 p-1.5 rounded-2xl bg-bg-secondary border border-glass-border w-fit max-w-full overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => setPanelTab('clients')}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
-              panelTab === 'clients' ? 'bg-accent text-accent-contrast shadow-sm' : 'text-text-secondary hover:text-text-primary'
-            }`}
-          >
-            Alumnos ({trainerPanel?.clients?.length || 0})
-          </button>
-          <button
-            type="button"
-            onClick={() => setPanelTab('routines')}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
-              panelTab === 'routines' ? 'bg-accent text-accent-contrast shadow-sm' : 'text-text-secondary hover:text-text-primary'
-            }`}
-          >
-            Rutinas ({routines.length})
-          </button>
+        <div className="app-glisse-segmented--filters">
+          <GlassSegmentedTabs
+            id="admin-trainer-sub-tabs"
+            scrollable
+            ariaLabel="Secciones del entrenador"
+            value={panelTab}
+            onChange={setPanelTab}
+            items={[
+              { value: 'clients', label: `Alumnos (${trainerPanel?.clients?.length || 0})` },
+              { value: 'routines', label: `Rutinas (${routines.length})` },
+            ]}
+          />
         </div>
 
         {loadingPanel && !trainerPanel ? (
@@ -346,25 +345,19 @@ export default function AdminTrainersPanel() {
                   className="w-full rounded-xl bg-bg-secondary border border-glass-border pl-10 pr-4 py-2.5 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40"
                 />
               </div>
-              <div className="flex items-center gap-1.5 overflow-x-auto">
-                {[
-                  { id: 'active', label: 'Activos' },
-                  { id: 'alerts', label: 'Con alertas' },
-                  { id: 'past', label: 'Antiguos' },
-                ].map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setClientFilter(f.id)}
-                    className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-all ${
-                      clientFilter === f.id
-                        ? 'bg-accent text-accent-contrast border-accent'
-                        : 'bg-bg-secondary text-text-secondary border-glass-border'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
+              <div className="app-glisse-segmented--compact shrink-0">
+                <GlassSegmentedTabs
+                  id="admin-trainer-client-filter-tabs"
+                  size="sm"
+                  ariaLabel="Filtrar alumnos"
+                  value={clientFilter}
+                  onChange={setClientFilter}
+                  items={[
+                    { value: 'active', label: 'Activos' },
+                    { value: 'alerts', label: 'Con alertas' },
+                    { value: 'past', label: 'Antiguos' },
+                  ]}
+                />
               </div>
             </div>
 
@@ -482,47 +475,37 @@ export default function AdminTrainersPanel() {
             >
               <div className="max-w-4xl mx-auto px-4 pb-6 pt-2 sm:p-6 space-y-5">
                 <div className="flex items-center gap-3">
-                  <button
-                    type="button"
+                  <LiquidGlassBackButton
                     onClick={() => {
                       setInspectedClient(null);
                       setInspectedDetail(null);
                     }}
-                    className="p-2 rounded-full bg-bg-secondary border border-glass-border text-text-primary"
-                  >
-                    <ChevronLeft size={20} />
-                  </button>
+                    ariaLabel="Volver"
+                    title="Volver"
+                  />
                   <UserAvatar user={inspectedClient} size={11} />
                   <div className="min-w-0">
-                    <h3 className="text-lg font-black text-text-primary truncate">{inspectedClient.name}</h3>
+                    <h3 className="text-lg font-black text-text-primary leading-tight">{inspectedClient.name}</h3>
                     <p className="text-xs text-text-secondary">
                       Supervisión Admin · Entrenador: {trainer?.name}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex gap-1.5 p-1.5 rounded-2xl bg-bg-secondary border border-glass-border overflow-x-auto">
-                  {[
-                    { id: 'summary', label: 'Resumen', icon: LayoutGrid },
-                    { id: 'progress', label: 'Peso y Medidas', icon: Activity },
-                    { id: 'nutrition', label: 'Nutrición', icon: Utensils },
-                    { id: 'training', label: 'Entrenos y PRs', icon: Trophy },
-                  ].map((tab) => {
-                    const Icon = tab.icon;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setDetailTab(tab.id)}
-                        className={`flex-1 min-w-fit inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap ${
-                          detailTab === tab.id ? 'bg-accent text-accent-contrast' : 'text-text-secondary'
-                        }`}
-                      >
-                        <Icon size={14} />
-                        <span>{tab.label}</span>
-                      </button>
-                    );
-                  })}
+                <div className="app-glisse-segmented--admin">
+                  <GlassSegmentedTabs
+                    id="admin-trainer-detail-tabs"
+                    scrollable
+                    ariaLabel="Secciones de supervisión del alumno"
+                    value={detailTab}
+                    onChange={setDetailTab}
+                    items={[
+                      { value: 'summary', label: 'Resumen', icon: LayoutGrid },
+                      { value: 'progress', label: 'Peso y Medidas', icon: Activity },
+                      { value: 'nutrition', label: 'Nutrición', icon: Utensils },
+                      { value: 'training', label: 'Entrenos y PRs', icon: Trophy },
+                    ]}
+                  />
                 </div>
 
                 {loadingDetail || !inspectedDetail ? (
@@ -574,28 +557,21 @@ export default function AdminTrainersPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="flex gap-2 p-1.5 rounded-2xl bg-bg-secondary border border-glass-border w-full sm:w-fit overflow-x-auto">
-        <button
-          type="button"
-          onClick={() => setMainTab('trainers')}
-          className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
-            mainTab === 'trainers' ? 'bg-accent text-accent-contrast shadow-sm' : 'text-text-secondary hover:text-text-primary'
-          }`}
-        >
-          Entrenadores ({totals.trainers})
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMainTab('router');
-            fetchLeadRouter();
+      <div className="app-glisse-segmented--filters">
+        <GlassSegmentedTabs
+          id="admin-trainers-main-glisse-tabs"
+          fullWidth
+          ariaLabel="Vistas de gestión de entrenadores"
+          value={mainTab}
+          onChange={(next) => {
+            setMainTab(next);
+            if (next === 'router') fetchLeadRouter();
           }}
-          className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
-            mainTab === 'router' ? 'bg-accent text-accent-contrast shadow-sm' : 'text-text-secondary hover:text-text-primary'
-          }`}
-        >
-          Reparto automático ({leadRouterData.logs.length})
-        </button>
+          items={[
+            { value: 'trainers', label: `Entrenadores (${totals.trainers})` },
+            { value: 'router', label: `Reparto auto (${leadRouterData.logs.length})` },
+          ]}
+        />
       </div>
 
       {mainTab === 'router' ? (
@@ -607,15 +583,17 @@ export default function AdminTrainersPanel() {
                 Cada usuario nuevo que escribe sin entrenador se asigna al entrenador con menos leads/asesorados activos del reparto app. Si entra un coach nuevo con 0, recibe primero hasta igualar y luego rotan uno a uno. Los clientes traídos de fuera no quitan turnos.
               </p>
             </div>
-            <button
+            <Button
               type="button"
+              variant="glass"
+              size="md"
               onClick={fetchLeadRouter}
               disabled={loadingRouter}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-glass-border text-xs font-bold text-text-primary shrink-0"
+              className="app-lg-news-pill text-xs font-bold gap-2 shrink-0"
             >
               <RefreshCw size={14} className={loadingRouter ? 'animate-spin' : ''} />
               <span>Actualizar</span>
-            </button>
+            </Button>
           </div>
 
           {/* Estado actual por entrenador */}

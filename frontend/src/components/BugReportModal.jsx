@@ -266,14 +266,14 @@ const BugReportModal = ({ onClose }) => {
 
             <div className="relative w-full max-w-lg rounded-t-[32px] rounded-b-none sm:rounded-2xl bg-bg-primary border border-glass-border shadow-2xl flex flex-col max-h-[85vh] md:max-h-[85vh] animate-[slide-up_0.2s_ease-out] sm:animate-[scale-in_0.2s_ease-out] overflow-hidden shrink-0" onClick={(e) => e.stopPropagation()}>
                 
-                <div className="p-4 sm:p-6 border-b border-glass-border flex justify-between items-center bg-bg-primary z-10 shrink-0">
-                    <div className="flex items-center gap-3 text-text-primary min-w-0">
+                <div className="p-4 sm:p-6 border-b border-glass-border flex justify-between items-start gap-3 bg-bg-primary z-10 shrink-0">
+                    <div className="flex items-center gap-3 text-text-primary min-w-0 flex-1">
                         <div className="p-2 sm:p-3 bg-red/10 rounded-[12px] sm:rounded-[16px] border border-red/30 shadow-sm shrink-0">
                             <Bug className="text-red w-5 h-5 sm:w-6 sm:h-6" strokeWidth={2} />
                         </div>
-                        <h2 className="text-xl sm:text-2xl font-bold tracking-tight truncate">Reportar problema</h2>
+                        <h2 className="text-xl sm:text-2xl font-bold tracking-tight leading-snug">Reportar problema</h2>
                     </div>
-                    <LiquidGlassCloseButton onClick={handleClose} />
+                    <LiquidGlassCloseButton onClick={handleClose} className="shrink-0" />
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 custom-scrollbar bg-bg-primary">

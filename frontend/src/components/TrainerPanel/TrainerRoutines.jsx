@@ -10,6 +10,7 @@ import {
   UserIcon,
 } from '@heroicons/react/24/outline';
 import ModalPortal from '../ModalPortal';
+import { Button } from 'glisse';
 import RoutineEditor from '../../pages/RoutineEditor';
 import UserAvatar from '../UserAvatar'; // Reutilizamos el editor existente
 
@@ -187,12 +188,15 @@ export default function TrainerRoutines({ activeClients }) {
   if (isEditing) {
     return (
       <div className="animate-fade-in relative">
-        <button 
+        <Button
+          type="button"
+          variant="glass"
+          size="sm"
           onClick={() => { setIsEditing(false); fetchRoutines(); }}
-          className="absolute top-4 left-4 z-10 px-4 py-2 bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 rounded-xl font-bold hover:bg-black/10 transition-colors"
+          className="app-lg-news-pill absolute top-4 left-4 z-10 px-4 py-2 font-bold"
         >
           Volver a Mis Rutinas
-        </button>
+        </Button>
         <div className="pt-16">
           <RoutineEditor 
             routine={{ id: editingRoutineId }}
@@ -209,13 +213,16 @@ export default function TrainerRoutines({ activeClients }) {
     <div className="animate-fade-in space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <h2 className="text-2xl font-black text-text-primary">Mis Rutinas para Clientes</h2>
-        <button
+        <Button
+          type="button"
+          variant="filled"
+          size="md"
           onClick={handleCreateNew}
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-accent text-bg-primary rounded-xl font-bold shadow-lg hover:bg-accent/90 transition-all hover:scale-105 w-full sm:w-auto"
+          className="app-lg-accent-cta w-full sm:w-auto justify-center"
         >
           <PlusIcon className="w-5 h-5" />
           <span>Crear Rutina</span>
-        </button>
+        </Button>
       </div>
 
       {loading && (!routines || routines.length === 0) ? (

@@ -492,26 +492,28 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
 
             {/* Meta Semanal Interactivo */}
             <div className="mt-5 pt-4 border-t border-black/10 dark:border-white/10">
-              <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Target className="w-4 h-4 text-accent shrink-0" />
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-text-primary truncate">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-text-primary whitespace-nowrap">
                     Meta semanal
                   </span>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 ml-auto">
                   <span className="text-xs font-bold text-text-secondary whitespace-nowrap">
                     {formatMetricByUnit(analytics.weekMetricValue, metricUnit)} /{' '}
                     {formatMetricByUnit(weeklyTarget, metricUnit)} ({goalPct}%)
                   </span>
-                  <button
+                  <Button
                     type="button"
+                    variant="glass"
+                    size="sm"
                     onClick={() => (editingGoal ? setEditingGoal(false) : openGoalEditor())}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10 text-[11px] font-bold text-accent hover:bg-accent/15 transition-colors whitespace-nowrap"
+                    className="app-lg-news-pill px-2.5 py-1 text-[11px] font-bold text-accent gap-1"
                   >
                     <Pencil className="w-3 h-3 shrink-0" />
                     <span>{editingGoal ? 'Cerrar' : 'Editar'}</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -590,9 +592,9 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
           {/* Arranque rápido GPS por deporte */}
           <GlassCard id="tutorial-cardio-quickgps" className="p-5 rounded-3xl">
             <div className="flex items-center justify-between gap-2 mb-3">
-              <h2 className="text-sm sm:text-lg font-extrabold text-text-primary flex items-center gap-2 min-w-0 truncate">
+              <h2 className="text-sm sm:text-lg font-extrabold text-text-primary flex items-center gap-2 min-w-0">
                 <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-accent shrink-0" />
-                <span className="truncate">Salida rápida con GPS</span>
+                <span className="leading-snug">Salida rápida con GPS</span>
               </h2>
               <button
                 type="button"
@@ -626,9 +628,9 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
           {/* Últimas rutas GPS con foto de mapa real */}
           <GlassCard id="tutorial-cardio-recent-routes" className="p-5 rounded-3xl">
             <div className="flex items-center justify-between gap-2 mb-3.5">
-              <h2 className="text-sm sm:text-lg font-extrabold text-text-primary flex items-center gap-2 min-w-0 truncate">
+              <h2 className="text-sm sm:text-lg font-extrabold text-text-primary flex items-center gap-2 min-w-0">
                 <Route className="w-4 h-4 sm:w-5 sm:h-5 text-accent shrink-0" />
-                <span className="truncate">Últimas rutas GPS</span>
+                <span className="leading-snug">Últimas rutas GPS</span>
               </h2>
               {recentGpsRoutes.length > 0 && (
                 <button
@@ -1101,10 +1103,10 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
               <div className="flex justify-center sm:hidden -mt-1">
                 <span className="h-1.5 w-12 rounded-full bg-black/15 dark:bg-white/25" />
               </div>
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-lg font-extrabold text-text-primary truncate">{selectedRoute.name}</h3>
-                  <p className="text-xs text-text-secondary truncate">
+                  <h3 className="text-lg font-extrabold text-text-primary leading-snug">{selectedRoute.name}</h3>
+                  <p className="text-xs text-text-secondary leading-snug mt-0.5">
                     {selectedRoute.distanceLabel} · {selectedRoute.paceLabel} ·{' '}
                     {formatSpeedKmh(selectedRoute.avgSpeedKmh)}
                   </p>

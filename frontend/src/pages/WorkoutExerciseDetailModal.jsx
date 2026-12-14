@@ -242,8 +242,8 @@ const WorkoutExerciseDetailModal = ({ exercise, onClose }) => {
         {/* Header */}
         <div className="flex flex-col p-6 pt-4 pb-4 sm:p-8 sm:py-5 border-b border-black/5 dark:border-white/10 bg-black/5 dark:bg-white/5 rounded-t-[32px] shrink-0">
           <div className="w-12 h-1.5 bg-black/10 dark:bg-white/20 rounded-full mx-auto mb-3 sm:hidden shrink-0" />
-          <div className="flex justify-between items-center">
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-text-primary truncate pr-4">
+          <div className="flex justify-between items-start gap-3">
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-text-primary leading-snug pr-2">
             {translatedName}
           </h2>
           <LiquidGlassCloseButton

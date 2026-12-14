@@ -1,6 +1,7 @@
 /* frontend/src/pages/NotificationsScreen.jsx */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Switch } from 'glisse';
+import { Switch, Button } from 'glisse';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import useAppStore from '../store/useAppStore';
 import { useToast } from '../hooks/useToast';
@@ -193,12 +194,15 @@ const NotificationSettingsModal = ({ onClose, userId }) => {
           </div>
         </div>
 
-        <button
+        <Button
+          type="button"
+          variant="glass"
+          size="md"
           onClick={onClose}
-          className="mt-8 w-full py-4 bg-black/5 dark:bg-white/5 text-text-primary font-bold rounded-[20px] hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
+          className="app-lg-news-pill mt-8 w-full py-4 justify-center font-bold"
         >
           Cerrar
-        </button>
+        </Button>
       </GlassCard>
     </div>
   );
@@ -301,9 +305,9 @@ const NotificationDetailsModal = ({ notification, onClose, timeZone }) => {
             <div className="p-2.5 bg-blue-500/10 rounded-[14px] text-blue-500 shrink-0">
               <Smartphone size={20} />
             </div>
-            <div className="overflow-hidden min-w-0">
+            <div className="min-w-0">
               <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">Dispositivo / Navegador</p>
-              <p className="text-sm font-semibold text-text-primary truncate mt-0.5">
+              <p className="text-xs sm:text-sm font-semibold text-text-primary break-words leading-snug mt-0.5">
                 {userAgent || 'Desconocido'}
               </p>
             </div>
@@ -336,12 +340,15 @@ const NotificationDetailsModal = ({ notification, onClose, timeZone }) => {
           </div>
         </div>}
 
-        <button
+        <Button
+          type="button"
+          variant="filled"
+          size="lg"
           onClick={onClose}
-          className="mt-8 w-full py-4 bg-accent text-bg-primary font-bold rounded-[20px] hover:scale-[1.02] active:scale-95 transition-all shadow-lg shadow-accent/20"
+          className="app-lg-accent-cta mt-8 w-full py-4 justify-center"
         >
           Entendido
-        </button>
+        </Button>
       </GlassCard>
     </div>
   );
@@ -556,12 +563,15 @@ const NotificationsScreen = ({ setView }) => {
         </div>
         <p className="text-sm font-semibold text-text-primary mb-1">No se pudieron cargar las notificaciones</p>
         <p className="text-xs text-text-muted mb-4">{notificationsError}</p>
-        <button
+        <Button
+          type="button"
+          variant="filled"
+          size="md"
           onClick={() => fetchNotifications(1)}
-          className="px-5 py-2.5 bg-accent text-accent-contrast font-bold text-xs rounded-full hover:brightness-110 active:scale-95 transition-all shadow-md shadow-accent/20"
+          className="app-lg-accent-cta text-xs"
         >
           Reintentar
-        </button>
+        </Button>
       </div>
     );
   }
@@ -626,34 +636,45 @@ const NotificationsScreen = ({ setView }) => {
         </div>
 
         {(isNative || hasNotifications) && (
-          <div className="flex items-center p-1.5 bg-black/5 dark:bg-white/5 rounded-full mb-1 md:mb-0 shrink-0">
+          <div className="flex items-center gap-2 mb-1 md:mb-0 shrink-0">
             {isNative && (
-              <button
+              <Button
+                type="button"
+                variant="glass"
+                size="md"
                 onClick={() => setShowSettings(true)}
-                className="p-2.5 text-text-secondary hover:text-accent hover:bg-black/10 dark:hover:bg-white/10 rounded-full transition-colors"
+                className="app-lg-back-btn shrink-0"
                 title="Configuración"
+                aria-label="Configuración de notificaciones"
               >
-                <Settings size={18} />
-              </button>
+                <Settings size={17} />
+              </Button>
             )}
-            
+
             {hasNotifications && (
               <>
-                {isNative && <div className="w-px h-6 bg-black/10 dark:bg-white/10 mx-1"></div>}
-                <button
+                <Button
+                  type="button"
+                  variant="glass"
+                  size="md"
                   onClick={markAllNotificationsAsRead}
-                  className="p-2.5 text-accent hover:bg-accent/10 rounded-full transition-colors"
+                  className="app-lg-back-btn text-accent shrink-0"
                   title="Marcar todas como leídas"
+                  aria-label="Marcar todas como leídas"
                 >
-                  <CheckCheck size={18} />
-                </button>
-                <button
+                  <CheckCheck size={17} />
+                </Button>
+                <Button
+                  type="button"
+                  variant="glass"
+                  size="md"
                   onClick={requestDeleteAll}
-                  className="p-2.5 text-red-500 hover:bg-red-500/10 rounded-full transition-colors ml-1"
+                  className="app-lg-back-btn text-red-500 shrink-0"
                   title="Borrar todas"
+                  aria-label="Borrar todas las notificaciones"
                 >
-                  <Trash2 size={18} />
-                </button>
+                  <Trash2 size={17} />
+                </Button>
               </>
             )}
           </div>
@@ -664,22 +685,20 @@ const NotificationsScreen = ({ setView }) => {
         Gestionar notificaciones push
       </button>
 
-      {/* Filtros Píldoras Flotantes sin bordes */}
+      {/* Deslizable Glisse para filtrar notificaciones */}
       {hasNotifications && (
-        <div className="flex overflow-x-auto pb-4 pt-1 px-1 -mx-1 gap-2.5 no-scrollbar mask-linear-fade items-center mb-6">
-          {filters.map(f => (
-            <button
-              key={f.id}
-              onClick={() => setActiveFilter(f.id)}
-              className={`px-5 py-2.5 text-sm font-bold rounded-full transition-all duration-300 whitespace-nowrap outline-none flex items-center gap-2 ${
-                  activeFilter === f.id
-                      ? 'bg-accent text-accent-contrast scale-105'
-                      : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:bg-black/10 dark:hover:bg-white/10 hover:text-text-primary'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+        <div className="mb-6 app-glisse-segmented--tools">
+          <GlassSegmentedTabs
+            id="notifications-filter-glisse-tabs"
+            scrollable
+            ariaLabel="Filtrar notificaciones"
+            value={activeFilter}
+            onChange={setActiveFilter}
+            items={filters.map((f) => ({
+              value: f.id,
+              label: f.label,
+            }))}
+          />
         </div>
       )}
 
@@ -770,10 +789,13 @@ const NotificationsScreen = ({ setView }) => {
 
           {canLoadMore && (
             <div className="flex justify-center pt-6 pb-4 animate-[fade-in_0.3s_ease-out]">
-              <button
+              <Button
+                type="button"
+                variant="glass"
+                size="md"
                 onClick={handleLoadMore}
                 disabled={isLoadingMore}
-                className="glass flex items-center gap-2 px-8 py-3.5 rounded-full font-bold text-sm border-none ring-1 ring-black/5 dark:ring-white/10 text-text-secondary hover:text-accent transition-all shadow-sm hover:shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="app-lg-news-pill px-8 py-3.5 text-sm font-bold gap-2 disabled:opacity-50"
               >
                 {isLoadingMore ? (
                   <>
@@ -786,7 +808,7 @@ const NotificationsScreen = ({ setView }) => {
                     <span>Cargar Anteriores</span>
                   </>
                 )}
-              </button>
+              </Button>
             </div>
           )}
         </div>

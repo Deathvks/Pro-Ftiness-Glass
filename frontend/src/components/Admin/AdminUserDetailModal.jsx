@@ -267,7 +267,7 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
                 <UserAvatar user={mergedUser} size={12} className="shrink-0 ring-2 ring-black/5 dark:ring-white/10" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-lg font-black text-text-primary truncate">
+                    <h3 className="text-lg font-black text-text-primary leading-snug break-words">
                       {mergedUser?.username || mergedUser?.name || 'Usuario'}
                     </h3>
                     <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-accent/15 text-accent">
@@ -277,7 +277,7 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
                       Lvl {mergedUser?.level || 1}
                     </span>
                   </div>
-                  <p className="text-xs text-text-secondary truncate mt-0.5">{mergedUser?.email}</p>
+                  <p className="text-xs text-text-secondary break-all leading-snug mt-0.5">{mergedUser?.email}</p>
                 </div>
               </div>
 

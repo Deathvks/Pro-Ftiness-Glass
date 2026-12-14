@@ -1494,11 +1494,11 @@ export default function Social({ setView }) {
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
                         <div className="flex items-center gap-4 min-w-0">
                             <LiquidGlassBackButton onClick={() => setSelectedSquad(null)} ariaLabel="Volver a Grupos" title="Volver a Grupos" />
-                            <div className="min-w-0">
-                                <h3 className="text-xl sm:text-2xl font-extrabold text-text-primary flex items-center gap-2 truncate">
-                                    <Shield className="text-accent shrink-0" size={20} /> <span className="truncate">{selectedSquad.name}</span>
+                            <div className="min-w-0 flex-1">
+                                <h3 className="text-xl sm:text-2xl font-extrabold text-text-primary flex items-start gap-2 leading-snug">
+                                    <Shield className="text-accent shrink-0 mt-1" size={20} /> <span>{selectedSquad.name}</span>
                                 </h3>
-                                {selectedSquad.description && <p className="text-xs sm:text-sm text-text-secondary mt-1 font-medium truncate">{selectedSquad.description}</p>}
+                                {selectedSquad.description && <p className="text-xs sm:text-sm text-text-secondary mt-1 font-medium leading-snug">{selectedSquad.description}</p>}
                             </div>
                         </div>
                         <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">

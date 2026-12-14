@@ -38,9 +38,9 @@ const ManualExerciseInfoModal = ({ exerciseName, onClose }) => {
         >
           <div className="w-12 h-1.5 bg-black/10 dark:bg-white/20 rounded-full mx-auto mb-4 sm:hidden shrink-0" />
           
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xl font-extrabold text-text-primary pr-4 truncate">{exerciseName}</h3>
-            <LiquidGlassCloseButton onClick={onClose} />
+          <div className="flex items-start justify-between gap-3 mb-6">
+            <h3 className="text-xl font-extrabold text-text-primary leading-snug pr-2">{exerciseName}</h3>
+            <LiquidGlassCloseButton onClick={onClose} className="shrink-0" />
           </div>
 
           {loading ? (

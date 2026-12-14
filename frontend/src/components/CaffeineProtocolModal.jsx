@@ -35,17 +35,17 @@ export default function CaffeineProtocolModal({ onClose, onOpenGuides, onOpenArt
           className="bg-bg-primary rounded-t-[28px] sm:rounded-[32px] ring-1 ring-black/10 dark:ring-white/15 max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-[slide-up_0.25s_ease-out]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6 sm:py-5 border-b border-black/5 dark:border-white/10 bg-black/5 dark:bg-white/5 shrink-0">
-            <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-start justify-between gap-3 px-5 py-4 sm:px-6 sm:py-5 border-b border-black/5 dark:border-white/10 bg-black/5 dark:bg-white/5 shrink-0">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
               <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
                 <Coffee size={22} />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-amber-400">
                   <Sparkles size={11} />
                   Guía Científica · 7 Días
                 </span>
-                <h2 className="text-lg sm:text-xl font-black text-text-primary tracking-tight truncate">
+                <h2 className="text-lg sm:text-xl font-black text-text-primary tracking-tight leading-snug">
                   Protocolo de Cafeína
                 </h2>
               </div>
@@ -54,6 +54,7 @@ export default function CaffeineProtocolModal({ onClose, onOpenGuides, onOpenArt
               onClick={onClose}
               ariaLabel="Cerrar guía de cafeína"
               title="Cerrar guía de cafeína"
+              className="shrink-0"
             />
           </div>
 

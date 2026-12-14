@@ -3459,4 +3459,36 @@ html.dark .app-lg-news-search.lg-input {
   padding-inline: 10px;
 }
 
+.app-glisse-segmented--presets .app-glisse-segmented.app-glisse-segmented--scroll:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 72px;
+  --lg-tab-height: 30px;
+  --lg-control-size: 30px;
+  --lg-tab-inset: 3px;
+  --lg-thumb-inset: 0px;
+  --lg-lens-grow-x: 12px;
+  --lg-lens-grow-y: 8px;
+}
+
+.app-glisse-segmented--presets .lg-tab,
+.app-glisse-segmented--presets .lg-tab-copy {
+  font-size: 11px;
+  font-weight: 800;
+  padding-inline: 6px;
+}
+
+.app-glisse-segmented--wide .app-glisse-segmented.app-glisse-segmented--scroll:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: 192px;
+  --lg-tab-height: 36px;
+  --lg-control-size: 36px;
+  --lg-tab-inset: 4px;
+  --lg-thumb-inset: 0px;
+}
+
+.app-glisse-segmented--wide .lg-tab,
+.app-glisse-segmented--wide .lg-tab-copy {
+  font-size: 12.5px;
+  font-weight: 800;
+  padding-inline: 10px;
+}
+
 

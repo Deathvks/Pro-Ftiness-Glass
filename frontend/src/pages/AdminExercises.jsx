@@ -884,11 +884,11 @@ const AdminExercises = ({ isTrainerMode = false }) => {
               {/* Encabezado (Adaptativo para iOS notch y Android) */}
               <div className="w-full flex flex-col p-4 pt-4 bg-bg-primary shrink-0 border-b border-black/5 dark:border-white/5">
                 <div className="w-12 h-1.5 bg-black/10 dark:bg-white/20 rounded-full mx-auto mb-4 sm:hidden shrink-0" />
-                <div className="w-full flex items-center justify-between">
-              <h3 className="font-bold text-text-primary text-lg truncate pr-4">
+                <div className="w-full flex items-start justify-between gap-3">
+              <h3 className="font-bold text-text-primary text-lg leading-snug pr-2">
                 {isEditingModal ? 'Editar Ejercicio' : selectedExercise.name}
               </h3>
-              <LiquidGlassCloseButton onClick={closeDetailModal} />
+              <LiquidGlassCloseButton onClick={closeDetailModal} className="shrink-0" />
             </div>
             </div>
 

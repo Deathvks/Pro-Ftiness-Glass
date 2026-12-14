@@ -255,10 +255,10 @@ export default function IndoorLiveTimerModal({ activity, profileKind, initialBox
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header en 1 línea */}
-          <div className="px-5 py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <Bell size={18} className="text-accent shrink-0" />
-              <h3 className="text-base font-black text-text-primary truncate">{activity.name}</h3>
+          <div className="px-5 py-4 border-b border-black/10 dark:border-white/10 flex items-start justify-between gap-2.5">
+            <div className="flex items-start gap-2 min-w-0 flex-1 pt-1">
+              <Bell size={18} className="text-accent shrink-0 mt-0.5" />
+              <h3 className="text-base font-black text-text-primary leading-snug">{activity.name}</h3>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <button

@@ -12,6 +12,7 @@ import { Activity, Copy, Dumbbell, LayoutGrid, Pencil, Plus, Trophy, Utensils } 
 import apiClient from '../../services/apiClient';
 import { useToast } from '../../hooks/useToast';
 import UserAvatar from '../UserAvatar';
+import GlassSegmentedTabs from '../GlassSegmentedTabs';
 import LiquidGlassBackButton from '../LiquidGlassBackButton';
 import {
   ClientBodyEvolutionSection,
@@ -320,7 +321,7 @@ export default function ClientDetailPanel({ client, onBack }) {
             <UserAvatar user={client} size={14} className="shrink-0 ring-2 ring-black/5 dark:ring-white/10 shadow-sm" />
 
             <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-black text-text-primary truncate">{client.name}</h1>
+              <h1 className="text-xl sm:text-2xl font-black text-text-primary leading-tight">{client.name}</h1>
               <div className="flex items-center gap-2 flex-wrap">
                 <p className="text-xs sm:text-sm text-text-secondary">@{client.username}</p>
                 {latestWeight ? (
@@ -334,26 +335,19 @@ export default function ClientDetailPanel({ client, onBack }) {
         </div>
 
         {/* Navegación por secciones */}
-        <div className="flex items-center gap-1.5 p-1.5 bg-bg-secondary border border-glass-border rounded-2xl overflow-x-auto no-scrollbar shadow-sm">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 min-w-fit inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
-                  isActive
-                    ? 'bg-accent text-accent-contrast shadow-sm'
-                    : 'text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/5'
-                }`}
-              >
-                <Icon size={15} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+        <div className="app-glisse-segmented--admin">
+          <GlassSegmentedTabs
+            id="trainer-client-detail-tabs"
+            scrollable
+            ariaLabel="Secciones de la ficha del alumno"
+            value={activeTab}
+            onChange={setActiveTab}
+            items={TABS.map((tab) => ({
+              value: tab.id,
+              label: tab.label,
+              icon: tab.icon,
+            }))}
+          />
         </div>
 
         {activeTab === 'summary' && (

@@ -438,16 +438,16 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
             onClick={(e) => e.stopPropagation()}
             className="bg-bg-primary rounded-t-[28px] sm:rounded-[28px] p-5 pb-[calc(1.25rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] sm:p-6 max-w-xl w-full shadow-2xl border border-glass-border max-h-[85vh] overflow-y-auto custom-scrollbar text-left"
           >
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-8 h-8 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                <span className="w-8 h-8 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0 mt-0.5">
                   <HelpCircle size={17} />
                 </span>
-                <div className="min-w-0">
-                  <h3 className="text-base sm:text-lg font-black text-text-primary truncate">
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base sm:text-lg font-black text-text-primary leading-snug">
                     Qué significa cada métrica y color
                   </h3>
-                  <p className="text-[11px] text-text-secondary truncate">
+                  <p className="text-[11px] sm:text-xs text-text-secondary leading-snug mt-0.5">
                     Referencia rápida de tarjetas, reloj y gráficas
                   </p>
                 </div>
@@ -455,6 +455,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
               <LiquidGlassCloseButton
                 onClick={() => setShowGuide(false)}
                 ariaLabel="Cerrar guía"
+                className="shrink-0"
               />
             </div>
 

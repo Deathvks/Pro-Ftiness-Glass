@@ -145,7 +145,7 @@ const SmartNutritionCoachModal = ({
                   )}
                 </div>
 
-                <h2 className="text-xl sm:text-2xl font-black text-text-primary tracking-tight truncate">
+                <h2 className="text-xl sm:text-2xl font-black text-text-primary tracking-tight leading-snug">
                   Diagnóstico Nutricional Inteligente
                 </h2>
               </div>
@@ -153,6 +153,7 @@ const SmartNutritionCoachModal = ({
               <LiquidGlassCloseButton
                 onClick={onClose}
                 ariaLabel="Cerrar modal"
+                className="shrink-0"
               />
             </div>
           </div>
@@ -191,7 +192,7 @@ const SmartNutritionCoachModal = ({
                     <h4 className="text-xs sm:text-sm font-black text-text-primary leading-tight">
                       {asesoriaRecommendation.headline}
                     </h4>
-                    <p className="text-[11px] text-text-secondary font-medium leading-snug truncate sm:whitespace-normal">
+                    <p className="text-[11px] text-text-secondary font-medium leading-snug">
                       {asesoriaRecommendation.description}
                     </p>
                   </div>

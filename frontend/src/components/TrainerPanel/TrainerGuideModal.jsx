@@ -18,6 +18,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
+import GlassSegmentedTabs from '../GlassSegmentedTabs';
 
 const GUIDE_SECTIONS = [
   {
@@ -180,51 +181,36 @@ export default function TrainerGuideModal({
           <div className="w-12 h-1.5 bg-black/15 dark:bg-white/20 rounded-full mx-auto mt-3 shrink-0 sm:hidden" />
 
           {/* Header */}
-          <div className="px-5 py-4 border-b border-glass-border flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-2xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
+          <div className="px-5 py-4 border-b border-glass-border flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5 min-w-0 flex-1">
+              <div className="w-9 h-9 rounded-2xl bg-accent/15 text-accent flex items-center justify-center shrink-0 mt-0.5">
                 <Compass size={18} />
               </div>
-              <div className="min-w-0">
-                <h2 className="text-base sm:text-lg font-black text-text-primary truncate">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base sm:text-lg font-black text-text-primary leading-snug">
                   Guía del Panel de Entrenador
                 </h2>
-                <p className="text-xs text-text-secondary truncate">
+                <p className="text-xs text-text-secondary leading-snug mt-0.5">
                   Todo lo que puedes hacer y cómo sacarle partido
                 </p>
               </div>
             </div>
-            <LiquidGlassCloseButton onClick={onClose} ariaLabel="Cerrar guía" />
+            <LiquidGlassCloseButton onClick={onClose} ariaLabel="Cerrar guía" className="shrink-0" />
           </div>
 
           {/* Mode switch */}
           <div className="px-5 pt-3">
-            <div className="flex gap-1.5 p-1 rounded-2xl bg-bg-secondary border border-glass-border">
-              <button
-                type="button"
-                onClick={() => setViewMode('tour')}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-                  viewMode === 'tour'
-                    ? 'bg-accent text-accent-contrast shadow-sm'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                <Compass size={15} />
-                <span>Recorrido guiado</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('manual')}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-                  viewMode === 'manual'
-                    ? 'bg-accent text-accent-contrast shadow-sm'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                <BookOpen size={15} />
-                <span>Manual completo</span>
-              </button>
-            </div>
+            <GlassSegmentedTabs
+              id="trainer-guide-mode-tabs"
+              fullWidth
+              ariaLabel="Modo de guía"
+              value={viewMode}
+              onChange={setViewMode}
+              items={[
+                { value: 'tour', label: 'Recorrido guiado', icon: Compass },
+                { value: 'manual', label: 'Manual completo', icon: BookOpen },
+              ]}
+            />
           </div>
 
           {/* Content */}
