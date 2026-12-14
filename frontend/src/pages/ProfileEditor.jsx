@@ -138,7 +138,7 @@ const ProfileEditor = ({ onDone }) => {
                 <div className="w-full max-w-sm text-center">
                     <h1 className="text-4xl font-extrabold mb-8">Editar Perfil</h1>
 
-                    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+                    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
                         {errors.api && <p className="text-center text-red">{errors.api}</p>}
 
                         <div className="relative w-32 h-32 mx-auto mb-4">

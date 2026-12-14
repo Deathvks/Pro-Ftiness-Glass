@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { 
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend
 } from 'recharts';
+import { Button } from 'glisse';
 import apiClient from '../services/apiClient';
 import ConfirmationModal from '../components/ConfirmationModal';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import { useToast } from '../hooks/useToast';
 import useAppStore from '../store/useAppStore';
 
@@ -74,6 +76,7 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
   
   const [newIpToBlock, setNewIpToBlock] = useState('');
   const [blockReason, setBlockReason] = useState('');
+  const [ipError, setIpError] = useState('');
   const [loading, setLoading] = useState(() => !cachedSecurityStats);
   const [ipToUnblock, setIpToUnblock] = useState(null);
   const [isUnblocking, setIsUnblocking] = useState(false);
@@ -159,10 +162,19 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
   const handleBlockIp = async (e) => {
     e.preventDefault();
     const ipAddress = newIpToBlock.trim();
-    if (!isValidIpAddress(ipAddress)) {
-      addToast('Introduce una dirección IPv4 o IPv6 válida.', 'error');
+    if (!ipAddress) {
+      const msg = 'Introduce una dirección IP para bloquear.';
+      setIpError(msg);
+      addToast(msg, 'error');
       return;
     }
+    if (!isValidIpAddress(ipAddress)) {
+      const msg = 'Introduce una dirección IPv4 o IPv6 válida.';
+      setIpError(msg);
+      addToast(msg, 'error');
+      return;
+    }
+    setIpError('');
     
     try {
       await apiClient('/admin/security/blacklist', {
@@ -171,11 +183,14 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
       });
       setNewIpToBlock('');
       setBlockReason('');
+      setIpError('');
       addToast(`IP ${ipAddress} bloqueada correctamente.`, 'success');
       await fetchData();
     } catch (error) {
       console.error('Error blocking IP', error);
-      addToast(error?.message || 'No se pudo bloquear la IP.', 'error');
+      const errMsg = error?.message || 'No se pudo bloquear la IP.';
+      setIpError(errMsg);
+      addToast(errMsg, 'error');
     }
   };
 
@@ -234,18 +249,22 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
           </div>
         )}
         
-        <div id="tutorial-security-filters" className="flex gap-2 w-full min-w-0 overflow-x-auto hide-scrollbar py-2 px-1">
-          {[1, 3, 7, 14, 30].map(days => (
-            <div
-              key={days}
-              role="button"
-              tabIndex={0}
-              onClick={() => { setLogsPage(1); setTimeRange(days); }}
-              className={"px-4 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ring-1 flex items-center justify-center cursor-pointer " + (timeRange === days ? 'bg-accent text-accent-contrast ring-accent' : 'bg-black/5 dark:bg-white/5 ring-black/5 dark:ring-white/10 text-text-secondary hover:bg-black/10 dark:hover:bg-white/10')}
-            >
-              {days === 1 ? '24h' : days + ' Días'}
-            </div>
-          ))}
+        <div id="tutorial-security-filters" className="app-glisse-segmented--ranges w-full lg:w-[468px] shrink-0">
+          <GlassSegmentedTabs
+            id="admin-security-range-tabs"
+            fullWidth
+            size="sm"
+            ariaLabel="Rango temporal de ciberseguridad"
+            value={String(timeRange)}
+            onChange={(val) => { setLogsPage(1); setTimeRange(Number(val)); }}
+            items={[
+              { value: '1', label: '24h' },
+              { value: '3', label: '3 Días' },
+              { value: '7', label: '7 Días' },
+              { value: '14', label: '14 Días' },
+              { value: '30', label: '30 Días' },
+            ]}
+          />
         </div>
       </div>
 
@@ -306,25 +325,26 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
         )}
       </div>
 
-      <div className="flex bg-black/5 dark:bg-white/5 p-1 rounded-full mb-2 ring-1 ring-black/5 dark:ring-white/10">
-        <button
-          onClick={() => { setLogsPage(1); setActiveTab('alerts'); }}
-          className={"flex-1 py-2 rounded-full text-sm font-bold transition-all " + (activeTab === 'alerts' ? 'bg-red text-white shadow-lg shadow-red/20' : 'text-text-secondary hover:text-text-primary')}
-        >
-          Alertas
-        </button>
-        <button
-          onClick={() => { setLogsPage(1); setActiveTab('success'); }}
-          className={"flex-1 py-2 rounded-full text-sm font-bold transition-all " + (activeTab === 'success' ? 'bg-accent text-accent-contrast shadow-lg shadow-accent/20' : 'text-text-secondary hover:text-text-primary')}
-        >
-          Auditoría
-        </button>
-        <button
-          onClick={() => { setBlacklistPage(1); setActiveTab('blacklist'); }}
-          className={"flex-1 py-2 rounded-full text-sm font-bold transition-all " + (activeTab === 'blacklist' ? 'bg-accent text-accent-contrast shadow-lg shadow-accent/20' : 'text-text-secondary hover:text-text-primary')}
-        >
-          Lista Negra {stats.totalBlockedIps ? `(${stats.totalBlockedIps})` : (blacklist.length ? `(${blacklist.length})` : '')}
-        </button>
+      <div className="mb-2 app-glisse-segmented--admin-fit w-full">
+        <GlassSegmentedTabs
+          id="admin-security-main-tabs"
+          fullWidth
+          ariaLabel="Secciones de ciberseguridad"
+          value={activeTab}
+          onChange={(next) => {
+            if (next === 'blacklist') setBlacklistPage(1);
+            else setLogsPage(1);
+            setActiveTab(next);
+          }}
+          items={[
+            { value: 'alerts', label: 'Alertas' },
+            { value: 'success', label: 'Auditoría' },
+            {
+              value: 'blacklist',
+              label: `Lista Negra${stats.totalBlockedIps ? ` (${stats.totalBlockedIps})` : (blacklist.length ? ` (${blacklist.length})` : '')}`,
+            },
+          ]}
+        />
       </div>
 
       <div className="text-xs text-text-secondary mb-6 px-2 text-center md:text-left font-medium">
@@ -378,25 +398,29 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
 
           {logsTotalPages > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-black/5 dark:border-white/10">
-              <button
+              <Button
                 type="button"
+                variant="glass"
+                size="sm"
                 onClick={() => setLogsPage((p) => Math.max(1, p - 1))}
                 disabled={logsPage <= 1}
-                className="px-4 py-2 rounded-xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-primary disabled:opacity-35 hover:bg-accent hover:text-accent-contrast transition-colors"
+                className="app-lg-news-pill px-4 py-2 text-xs font-bold disabled:opacity-35"
               >
                 Anterior
-              </button>
+              </Button>
               <span className="text-xs font-bold text-text-secondary uppercase tracking-wider">
                 Página <span className="text-accent">{logsPage}</span> de {logsTotalPages} · {logsTotal} registros
               </span>
-              <button
+              <Button
                 type="button"
+                variant="glass"
+                size="sm"
                 onClick={() => setLogsPage((p) => Math.min(logsTotalPages, p + 1))}
                 disabled={logsPage >= logsTotalPages}
-                className="px-4 py-2 rounded-xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-primary disabled:opacity-35 hover:bg-accent hover:text-accent-contrast transition-colors"
+                className="app-lg-news-pill px-4 py-2 text-xs font-bold disabled:opacity-35"
               >
                 Siguiente
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -404,19 +428,27 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
 
       {!loading && activeTab === 'blacklist' && (
         <div className="space-y-4">
-          <form onSubmit={handleBlockIp} className="bg-red/5 p-5 rounded-2xl ring-1 ring-red/20 mb-6">
+          <form noValidate onSubmit={handleBlockIp} className="bg-red/5 p-5 rounded-2xl ring-1 ring-red/20 mb-6">
             <h3 className="text-sm font-bold text-red mb-4 flex items-center gap-2">
               <i className="fa-solid fa-shield-halved text-sm"></i> Bloquear Nueva IP Manualmente
             </h3>
             <div className="space-y-4">
-              <input 
-                type="text" 
-                placeholder="Dirección IP (ej. 192.168.1.1)" 
-                value={newIpToBlock}
-                onChange={e => setNewIpToBlock(e.target.value)}
-                className="w-full bg-black/5 dark:bg-white/5 border-none ring-1 ring-black/10 dark:ring-white/10 rounded-xl px-4 py-3 text-sm text-text-primary font-mono outline-none"
-                required
-              />
+              <div>
+                <input 
+                  type="text" 
+                  placeholder="Dirección IP (ej. 192.168.1.1)" 
+                  value={newIpToBlock}
+                  onChange={e => {
+                    setNewIpToBlock(e.target.value);
+                    if (ipError) setIpError('');
+                  }}
+                  aria-invalid={Boolean(ipError)}
+                  className={`w-full bg-black/5 dark:bg-white/5 border-none ring-1 ${ipError ? 'ring-red' : 'ring-black/10 dark:ring-white/10'} rounded-xl px-4 py-3 text-sm text-text-primary font-mono outline-none transition-all`}
+                />
+                {ipError && (
+                  <p className="text-xs font-bold text-red mt-1.5 px-1">{ipError}</p>
+                )}
+              </div>
               <input 
                 type="text" 
                 placeholder="Motivo (opcional)" 
@@ -424,18 +456,20 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
                 onChange={e => setBlockReason(e.target.value)}
                 className="w-full bg-black/5 dark:bg-white/5 border-none ring-1 ring-black/10 dark:ring-white/10 rounded-xl px-4 py-3 text-sm text-text-primary outline-none"
               />
-              <button 
+              <Button
                 type="submit"
-                className="w-full bg-red hover:brightness-110 text-white font-bold py-3 rounded-xl transition-all text-sm active:scale-95 flex items-center justify-center gap-2"
+                variant="filled"
+                size="md"
+                className="app-lg-danger-cta w-full justify-center font-bold text-sm rounded-2xl"
               >
                 <i className="fa-solid fa-plus text-xs"></i> Añadir a Lista Negra
-              </button>
+              </Button>
             </div>
           </form>
 
           <div className="flex items-center justify-between mb-3">
             <h3 className="font-bold flex items-center gap-2 text-text-primary">
-              <i className="fa-solid fa-ban text-orange-500 text-sm"></i> IPs en Lista Negra Activa
+              <i className="fa-solid fa-ban text-red text-sm"></i> IPs en Lista Negra Activa
             </h3>
             <span className="text-xs bg-red/20 text-red px-2.5 py-0.5 rounded-full font-bold">
               {blacklist.length} en total
@@ -471,13 +505,17 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
                         )}
                       </div>
                     </div>
-                    <button 
+                    <Button
+                      type="button"
+                      variant="glass"
+                      size="sm"
                       onClick={() => handleUnblockIp(item.ipAddress)}
-                      className="p-2.5 bg-black/5 dark:bg-white/5 hover:bg-red/10 hover:text-red rounded-xl text-text-secondary transition-colors"
+                      className="app-lg-back-btn text-text-secondary hover:text-red shrink-0"
                       title="Desbloquear IP"
+                      aria-label={`Desbloquear IP ${item.ipAddress}`}
                     >
-                      <i className="fa-solid fa-lock-open text-base"></i>
-                    </button>
+                      <i className="fa-solid fa-lock-open text-sm"></i>
+                    </Button>
                   </div>
                 );
               })
@@ -488,25 +526,29 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
             const blTotalPages = Math.ceil(blacklist.length / BLACKLIST_PER_PAGE);
             return (
               <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-black/5 dark:border-white/10">
-                <button
+                <Button
                   type="button"
+                  variant="glass"
+                  size="sm"
                   onClick={() => setBlacklistPage((p) => Math.max(1, p - 1))}
                   disabled={blacklistPage <= 1}
-                  className="px-4 py-2 rounded-xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-primary disabled:opacity-35 hover:bg-accent hover:text-accent-contrast transition-colors"
+                  className="app-lg-news-pill px-4 py-2 text-xs font-bold disabled:opacity-35"
                 >
                   Anterior
-                </button>
+                </Button>
                 <span className="text-xs font-bold text-text-secondary uppercase tracking-wider">
                   Página <span className="text-accent">{blacklistPage}</span> de {blTotalPages}
                 </span>
-                <button
+                <Button
                   type="button"
+                  variant="glass"
+                  size="sm"
                   onClick={() => setBlacklistPage((p) => Math.min(blTotalPages, p + 1))}
                   disabled={blacklistPage >= blTotalPages}
-                  className="px-4 py-2 rounded-xl bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-primary disabled:opacity-35 hover:bg-accent hover:text-accent-contrast transition-colors"
+                  className="app-lg-news-pill px-4 py-2 text-xs font-bold disabled:opacity-35"
                 >
                   Siguiente
-                </button>
+                </Button>
               </div>
             );
           })()}

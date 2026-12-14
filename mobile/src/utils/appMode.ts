@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 export type AppModeId = 'normal' | 'cardio' | 'trainer' | 'admin';
 export type CardioDisciplineId = 'all' | 'running' | 'cycling' | 'swimming' | 'mind' | 'hiit' | 'walking';
@@ -68,6 +68,88 @@ export const CARDIO_DISCIPLINES: {
 const modeListeners = new Set<() => void>();
 const disciplineListeners = new Set<() => void>();
 const goalListeners = new Set<() => void>();
+let storeRevision = 0;
+
+const CACHED_USER_META_KEY = 'pfg_cached_user_meta';
+let pendingModeNavigation: { mode: AppModeId; tab: string } | null = null;
+
+function notifyListeners(set: Set<() => void>) {
+  storeRevision += 1;
+  set.forEach(listener => listener());
+}
+
+function subscribeAppModeStore(listener: () => void) {
+  modeListeners.add(listener);
+  disciplineListeners.add(listener);
+  goalListeners.add(listener);
+  return () => {
+    modeListeners.delete(listener);
+    disciplineListeners.delete(listener);
+    goalListeners.delete(listener);
+  };
+}
+
+function getAppModeSnapshot() {
+  return storeRevision;
+}
+
+export function cacheUserModeIdentity(userProfile: any) {
+  if (userProfile?.id == null) return;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(
+        CACHED_USER_META_KEY,
+        JSON.stringify({
+          id: userProfile.id,
+          role: userProfile.role || 'user',
+        })
+      );
+    }
+  } catch {}
+  notifyListeners(modeListeners);
+}
+
+export function clearCachedUserModeIdentity() {
+  pendingModeNavigation = null;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(CACHED_USER_META_KEY);
+    }
+  } catch {}
+  notifyListeners(modeListeners);
+}
+
+export function resolveEffectiveUserProfile(userProfile: any): any {
+  if (userProfile?.id != null) return userProfile;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const token = localStorage.getItem('pro_fitness_token');
+      if (!token) return userProfile;
+      const raw = localStorage.getItem(CACHED_USER_META_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.id != null) return parsed;
+      }
+    }
+  } catch {}
+  return userProfile;
+}
+
+export function setPendingModeNavigation(mode: AppModeId, tab: string) {
+  pendingModeNavigation = { mode, tab };
+  notifyListeners(modeListeners);
+}
+
+export function clearPendingModeNavigation(mode?: AppModeId) {
+  if (!pendingModeNavigation) return;
+  if (mode && pendingModeNavigation.mode !== mode) return;
+  pendingModeNavigation = null;
+  notifyListeners(modeListeners);
+}
+
+export function getPendingModeNavigation() {
+  return pendingModeNavigation;
+}
 
 const getModeStorageKey = (userId: string | number | null | undefined) =>
   userId != null ? `pfg_app_mode_u${userId}` : 'pfg_app_mode_guest';
@@ -121,12 +203,13 @@ export function setStoredCardioGoal(
       localStorage.setItem(getGoalsStorageKey(userProfile?.id), JSON.stringify(next));
     }
   } catch {}
-  goalListeners.forEach(listener => listener());
+  notifyListeners(goalListeners);
   return next;
 }
 
 export function getNormalizedUserRole(userProfile: any): string {
-  return String(userProfile?.role || 'user').toLowerCase().trim();
+  const effective = resolveEffectiveUserProfile(userProfile);
+  return String(effective?.role || 'user').toLowerCase().trim();
 }
 
 export function getAllowedAppModes(userProfile: any): AppModeId[] {
@@ -152,11 +235,12 @@ export function getDefaultAppMode(userProfile: any): AppModeId {
 }
 
 export function readStoredAppMode(userProfile: any): AppModeId {
-  const allowed = getAllowedAppModes(userProfile);
-  const fallback = getDefaultAppMode(userProfile);
+  const effective = resolveEffectiveUserProfile(userProfile);
+  const allowed = getAllowedAppModes(effective);
+  const fallback = getDefaultAppMode(effective);
   try {
     if (typeof localStorage !== 'undefined') {
-      const raw = localStorage.getItem(getModeStorageKey(userProfile?.id)) as AppModeId | null;
+      const raw = localStorage.getItem(getModeStorageKey(effective?.id)) as AppModeId | null;
       if (raw && allowed.includes(raw)) return raw;
     }
   } catch {}
@@ -164,21 +248,23 @@ export function readStoredAppMode(userProfile: any): AppModeId {
 }
 
 export function setStoredAppMode(nextMode: AppModeId, userProfile: any): AppModeId {
-  const allowed = getAllowedAppModes(userProfile);
-  const sanitized = allowed.includes(nextMode) ? nextMode : getDefaultAppMode(userProfile);
+  const effective = resolveEffectiveUserProfile(userProfile);
+  const allowed = getAllowedAppModes(effective);
+  const sanitized = allowed.includes(nextMode) ? nextMode : getDefaultAppMode(effective);
   try {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(getModeStorageKey(userProfile?.id), sanitized);
+      localStorage.setItem(getModeStorageKey(effective?.id), sanitized);
     }
   } catch {}
-  modeListeners.forEach(listener => listener());
+  notifyListeners(modeListeners);
   return sanitized;
 }
 
 export function readStoredCardioDiscipline(userProfile: any): CardioDisciplineId {
+  const effective = resolveEffectiveUserProfile(userProfile);
   try {
     if (typeof localStorage !== 'undefined') {
-      const raw = localStorage.getItem(getDisciplineStorageKey(userProfile?.id)) as CardioDisciplineId | null;
+      const raw = localStorage.getItem(getDisciplineStorageKey(effective?.id)) as CardioDisciplineId | null;
       if (raw && CARDIO_DISCIPLINES.some(d => d.id === raw)) return raw;
     }
   } catch {}
@@ -186,29 +272,39 @@ export function readStoredCardioDiscipline(userProfile: any): CardioDisciplineId
 }
 
 export function setStoredCardioDiscipline(discipline: CardioDisciplineId, userProfile: any): CardioDisciplineId {
+  const effective = resolveEffectiveUserProfile(userProfile);
   const valid = CARDIO_DISCIPLINES.some(d => d.id === discipline) ? discipline : 'all';
   try {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(getDisciplineStorageKey(userProfile?.id), valid);
+      localStorage.setItem(getDisciplineStorageKey(effective?.id), valid);
     }
   } catch {}
-  disciplineListeners.forEach(listener => listener());
+  notifyListeners(disciplineListeners);
   return valid;
 }
 
-export function getInitialTabRouteForMode(mode: AppModeId, userProfile: any): string {
+export function getInitialTabNameForMode(mode: AppModeId, userProfile: any): string {
   const safeMode = isModeAllowedForUser(mode, userProfile) ? mode : getDefaultAppMode(userProfile);
   switch (safeMode) {
     case 'trainer':
-      return '/(tabs)/trainer-clients';
+      return 'trainer-clients';
     case 'admin':
-      return '/(tabs)/admin-panel';
+      return 'admin-panel';
     case 'cardio':
-      return '/(tabs)/cardio-dashboard';
+      return 'cardio-dashboard';
     case 'normal':
     default:
-      return '/(tabs)';
+      return 'index';
   }
+}
+
+export function getTabRouteForName(tabName: string): string {
+  if (!tabName || tabName === 'index') return '/(tabs)';
+  return `/(tabs)/${tabName}`;
+}
+
+export function getInitialTabRouteForMode(mode: AppModeId, userProfile: any): string {
+  return getTabRouteForName(getInitialTabNameForMode(mode, userProfile));
 }
 
 export function getModeForTabRoute(
@@ -237,21 +333,14 @@ export function getModeForTabRoute(
 }
 
 export function useAppMode(userProfile: any) {
-  const userId = userProfile?.id ?? null;
-  const role = getNormalizedUserRole(userProfile);
-  const [, setRevision] = useState(0);
-
-  useEffect(() => {
-    const bump = () => setRevision(v => v + 1);
-    modeListeners.add(bump);
-    disciplineListeners.add(bump);
-    goalListeners.add(bump);
-    return () => {
-      modeListeners.delete(bump);
-      disciplineListeners.delete(bump);
-      goalListeners.delete(bump);
-    };
-  }, []);
+  const revision = useSyncExternalStore(
+    subscribeAppModeStore,
+    getAppModeSnapshot,
+    getAppModeSnapshot
+  );
+  const effectiveProfile = resolveEffectiveUserProfile(userProfile);
+  const userId = effectiveProfile?.id ?? null;
+  const role = getNormalizedUserRole(effectiveProfile);
 
   const setAppMode = useCallback(
     (nextMode: AppModeId) => {
@@ -276,10 +365,12 @@ export function useAppMode(userProfile: any) {
     [userId]
   );
 
-  const allowedModes = getAllowedAppModes({ id: userId, role });
-  const appMode = readStoredAppMode({ id: userId, role });
-  const cardioDiscipline = readStoredCardioDiscipline({ id: userId });
-  const cardioGoals = readStoredCardioGoals({ id: userId });
+  // `revision` participa explícitamente en el cálculo para que React Compiler recompute en cada cambio.
+  const allowedModes = revision >= 0 ? getAllowedAppModes({ id: userId, role }) : [];
+  const appMode = revision >= 0 ? readStoredAppMode({ id: userId, role }) : 'normal';
+  const cardioDiscipline = revision >= 0 ? readStoredCardioDiscipline({ id: userId }) : 'all';
+  const cardioGoals = revision >= 0 ? readStoredCardioGoals({ id: userId }) : getDefaultCardioGoals();
+  const pendingModeTarget = revision >= 0 ? getPendingModeNavigation() : null;
 
   return {
     appMode,
@@ -289,5 +380,8 @@ export function useAppMode(userProfile: any) {
     setCardioDiscipline,
     cardioGoals,
     setCardioGoal,
+    pendingModeTarget,
+    setPendingModeTarget: setPendingModeNavigation,
+    clearPendingModeTarget: clearPendingModeNavigation,
   };
 }

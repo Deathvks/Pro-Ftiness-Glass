@@ -129,6 +129,8 @@ export const getEmailStats = (params = {}) => {
     return apiClient('/admin/email-stats?' + qs);
 };
 
+export const getEmailPreviews = () => apiClient('/admin/email-previews');
+
 export const getEmailUnsubscribeTestStatus = () => apiClient('/admin/email-unsubscribe-test', { cache: 'no-store' });
 
 export const sendEmailUnsubscribeTest = (category, checkOnly) => apiClient('/admin/email-unsubscribe-test', {

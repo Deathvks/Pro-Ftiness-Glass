@@ -24,16 +24,12 @@ export const getFirstAvailableStoryTarget = (state) => {
   const others = getVisibleCommunityStories(state).filter(
     (g) => myId == null || String(g.userId) !== String(myId)
   );
-  const ownHasUnseen = myId != null && ownActive.some((s) => !s.viewed);
   const unseenOthersCount = others.filter(
     (g) => g.hasUnseen || g.items?.some((s) => isFresh(s) && !s.viewed)
   ).length;
   const totalUsers = (myId != null && ownActive.length > 0 ? 1 : 0) + others.length;
-  const unseenUsers = (ownHasUnseen ? 1 : 0) + unseenOthersCount;
+  const unseenUsers = unseenOthersCount;
 
-  if (ownHasUnseen) {
-    return { userId: myId, hasUnseen: true, hasOwn: true, totalUsers, unseenUsers };
-  }
   const unseenGroup = others.find((g) => g.hasUnseen || g.items?.some((s) => isFresh(s) && !s.viewed));
   if (unseenGroup?.userId != null) {
     return { userId: unseenGroup.userId, hasUnseen: true, hasOwn: ownActive.length > 0, totalUsers, unseenUsers };
@@ -225,8 +221,8 @@ export const createStorySlice = (set, get) => ({
 
       const newStory = response.story || response;
       if (!Array.isArray(newStory.likes)) newStory.likes = [];
-      // Aseguramos que viewed sea false al subirla
-      newStory.viewed = false;
+      // La historia recién subida por el propio usuario ya cuenta como vista por su autor
+      newStory.viewed = true;
 
       // Actualización segura evitando duplicados si el socket llegó primero
       set(state => {

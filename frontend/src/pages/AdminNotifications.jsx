@@ -4,9 +4,11 @@ import {
   Search, Users, MessageSquare, Link, ChevronLeft, ChevronRight, Activity, Globe, User, RefreshCw,
   Home, Dumbbell, TrendingUp, Utensils, Trophy, Play, X, Eye
 } from 'lucide-react';
+import { Button } from 'glisse';
 import { getAllUsers, getPushLogs, sendCustomPush, getCronJobs, testCronJob } from '../services/adminService';
 import { useToast } from '../hooks/useToast';
 import CustomSelect from '../components/CustomSelect';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import UserAvatar from '../components/UserAvatar';
 import ModalPortal from '../components/ModalPortal';
 import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
@@ -206,38 +208,20 @@ const AdminNotifications = () => {
   return (
     <div className="animate-[fade-in_0.3s_ease-out]">
       
-      {/* Contenedor de Pestañas (Scrollable en móviles) */}
-      <div className="flex overflow-x-auto no-scrollbar gap-2 mb-6 snap-x p-1">
-        <button
-          onClick={() => setActiveTab('history')}
-          className={`flex-1 min-w-[120px] py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all whitespace-nowrap snap-center ${
-            activeTab === 'history' 
-            ? 'bg-accent shadow-lg shadow-accent/20 text-accent-contrast' 
-            : 'bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary hover:bg-black/10 dark:hover:bg-white/10'
-          }`}
-        >
-          <History size={16} /> Historial
-        </button>
-        <button
-          onClick={() => setActiveTab('send')}
-          className={`flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all whitespace-nowrap snap-center ${
-            activeTab === 'send' 
-            ? 'bg-accent shadow-lg shadow-accent/20 text-accent-contrast' 
-            : 'bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary hover:bg-black/10 dark:hover:bg-white/10'
-          }`}
-        >
-          <Send size={16} /> Enviar Nueva
-        </button>
-        <button
-          onClick={() => setActiveTab('cron')}
-          className={`flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all whitespace-nowrap snap-center ${
-            activeTab === 'cron' 
-            ? 'bg-accent shadow-lg shadow-accent/20 text-accent-contrast' 
-            : 'bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary hover:bg-black/10 dark:hover:bg-white/10'
-          }`}
-        >
-          <Clock size={16} /> Programadas
-        </button>
+      {/* Selector principal Glisse */}
+      <div className="mb-6 app-glisse-segmented--admin-fit w-full">
+        <GlassSegmentedTabs
+          id="admin-push-main-tabs"
+          fullWidth
+          ariaLabel="Apartados de notificaciones push"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={[
+            { value: 'history', label: 'Historial', icon: History },
+            { value: 'send', label: 'Enviar Nueva', icon: Send },
+            { value: 'cron', label: 'Programadas', icon: Clock },
+          ]}
+        />
       </div>
 
       {/* HISTORIAL TAB */}
@@ -251,13 +235,17 @@ const AdminNotifications = () => {
                     <History size={24} className="text-accent shrink-0" />
                     Historial Push
                   </h2>
-                  <button 
+                  <Button
+                    type="button"
+                    variant="glass"
+                    size="sm"
                     onClick={() => fetchLogs(true)} 
-                    className="p-1.5 rounded-lg bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary hover:bg-black/10 dark:hover:bg-white/10 transition-colors shrink-0"
+                    className="app-lg-back-btn shrink-0"
                     title="Recargar datos"
+                    aria-label="Recargar historial push"
                   >
-                    <RefreshCw size={16} />
-                  </button>
+                    <RefreshCw size={15} className={loadingLogs ? 'animate-spin' : ''} />
+                  </Button>
                 </div>
                 {titleFilter && (
                   <div className="flex items-center gap-2 text-sm text-text-secondary bg-black/5 dark:bg-white/5 px-3 py-1 rounded-full w-fit mt-2">
@@ -281,6 +269,7 @@ const AdminNotifications = () => {
 
             {/* Buscador + Filtro plataforma + KPIs rápidos */}
             <form
+              noValidate
               onSubmit={(e) => {
                 e.preventDefault();
                 setSubmittedSearch(searchInput.trim());
@@ -311,79 +300,67 @@ const AdminNotifications = () => {
                   </button>
                 )}
               </div>
-              <button
+              <Button
                 type="submit"
-                className="px-4 py-2.5 rounded-xl bg-accent text-accent-contrast text-xs font-extrabold whitespace-nowrap shrink-0"
+                variant="filled"
+                size="md"
+                className="app-lg-accent-cta text-xs font-extrabold whitespace-nowrap shrink-0"
               >
-                Buscar logs
-              </button>
+                <Search size={14} />
+                <span>Buscar logs</span>
+              </Button>
             </form>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                {[
-                  { id: 'all', label: 'Todos canales' },
-                  { id: 'fcm', label: 'Android (FCM)' },
-                  { id: 'webpush', label: 'Web Push' },
-                ].map(opt => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => { setTypeFilter(opt.id); setPage(1); }}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors ${
-                      typeFilter === opt.id
-                        ? 'bg-accent text-accent-contrast'
-                        : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="app-glisse-segmented--admin-fit w-full sm:w-auto sm:min-w-[330px]">
+                <GlassSegmentedTabs
+                  id="admin-push-channel-tabs"
+                  fullWidth
+                  size="sm"
+                  ariaLabel="Filtrar por canal push"
+                  value={typeFilter}
+                  onChange={(val) => { setTypeFilter(val); setPage(1); }}
+                  items={[
+                    { value: 'all', label: 'Todos' },
+                    { value: 'fcm', label: 'Android (FCM)' },
+                    { value: 'webpush', label: 'Web Push' },
+                  ]}
+                />
               </div>
 
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => { setStatusFilter('all'); setPage(1); }}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
-                    statusFilter === 'all' ? 'bg-accent/20 text-accent' : 'bg-black/5 dark:bg-white/5 text-text-secondary'
-                  }`}
-                >
-                  Total: {totalSuccess + totalError}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setStatusFilter('success'); setPage(1); }}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
-                    statusFilter === 'success' ? 'bg-green-500/20 text-green-500' : 'bg-green-500/10 text-green-500/80'
-                  }`}
-                >
-                  Éxitos: {totalSuccess}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setStatusFilter('error'); setPage(1); }}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
-                    statusFilter === 'error' ? 'bg-red-500/20 text-red-500' : 'bg-red-500/10 text-red-500/80'
-                  }`}
-                >
-                  Errores: {totalError}
-                </button>
+              <div className="app-glisse-segmented--admin-fit w-full sm:w-auto sm:min-w-[290px]">
+                <GlassSegmentedTabs
+                  id="admin-push-status-tabs"
+                  fullWidth
+                  size="sm"
+                  ariaLabel="Filtrar por estado de entrega"
+                  value={statusFilter}
+                  onChange={(val) => { setStatusFilter(val); setPage(1); }}
+                  items={[
+                    { value: 'all', label: `Total: ${totalSuccess + totalError}` },
+                    { value: 'success', label: `Éxitos: ${totalSuccess}` },
+                    { value: 'error', label: `Errores: ${totalError}` },
+                  ]}
+                />
               </div>
             </div>
 
-            <div className="flex gap-2 w-full min-w-0 overflow-x-auto no-scrollbar py-1">
-              {[1, 3, 7, 14, 30].map(days => (
-                <div
-                  key={days}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => { setTimeRange(days); setPage(1); }}
-                  className={"px-4 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ring-1 flex items-center justify-center cursor-pointer " + (timeRange === days ? 'bg-accent text-accent-contrast ring-accent shadow-lg shadow-accent/20' : 'bg-black/5 dark:bg-white/5 ring-black/5 dark:ring-white/10 text-text-secondary hover:bg-black/10 dark:hover:bg-white/10')}
-                >
-                  {days === 1 ? 'Últimas 24h' : `Últimos ${days} Días`}
-                </div>
-              ))}
+            <div className="app-glisse-segmented--ranges w-full">
+              <GlassSegmentedTabs
+                id="admin-push-range-tabs"
+                fullWidth
+                size="sm"
+                ariaLabel="Rango de días de notificaciones push"
+                value={String(timeRange)}
+                onChange={(val) => { setTimeRange(Number(val)); setPage(1); }}
+                items={[
+                  { value: '1', label: '24h' },
+                  { value: '3', label: '3 Días' },
+                  { value: '7', label: '7 Días' },
+                  { value: '14', label: '14 Días' },
+                  { value: '30', label: '30 Días' },
+                ]}
+              />
             </div>
           </div>
 
@@ -458,23 +435,31 @@ const AdminNotifications = () => {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 mt-6 pt-4 border-t border-glass-border">
-            <button
+            <Button
+              type="button"
+              variant="glass"
+              size="sm"
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="p-2 rounded-lg bg-bg-secondary text-text-secondary disabled:opacity-50 hover:bg-black/10 transition-colors"
+              className="app-lg-back-btn disabled:opacity-40"
+              aria-label="Página anterior"
             >
-              <ChevronLeft size={20} />
-            </button>
-            <span className="text-xs sm:text-sm font-bold text-text-secondary">
+              <ChevronLeft size={18} />
+            </Button>
+            <span className="text-xs sm:text-sm font-bold text-text-secondary tabular-nums">
               Página {page} de {totalPages || 1} ({totalLogs} registros)
             </span>
-            <button
+            <Button
+              type="button"
+              variant="glass"
+              size="sm"
               onClick={() => setPage(p => Math.min(totalPages, p + 1))}
               disabled={page === totalPages || totalPages === 0}
-              className="p-2 rounded-lg bg-bg-secondary text-text-secondary disabled:opacity-50 hover:bg-black/10 transition-colors"
+              className="app-lg-back-btn disabled:opacity-40"
+              aria-label="Página siguiente"
             >
-              <ChevronRight size={20} />
-            </button>
+              <ChevronRight size={18} />
+            </Button>
           </div>
         </div>
       )}
@@ -487,7 +472,7 @@ const AdminNotifications = () => {
             Redactar Notificación Push
           </h2>
           
-          <form onSubmit={handleSendPush} className="flex flex-col gap-5 md:mt-6">
+          <form noValidate onSubmit={handleSendPush} className="flex flex-col gap-5 md:mt-6">
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold text-text-secondary flex items-center gap-2">
                 <Users size={16} /> Destinatario
@@ -555,20 +540,22 @@ const AdminNotifications = () => {
               />
             </div>
 
-            <button
+            <Button
               type="submit"
+              variant="filled"
+              size="lg"
               disabled={sending}
-              className="mt-4 flex items-center justify-center gap-2 bg-accent text-bg-secondary font-extrabold py-4 rounded-xl hover:scale-[1.02] active:scale-95 transition-all shadow-lg shadow-accent/20 disabled:opacity-50"
+              className="app-lg-accent-cta mt-4 w-full justify-center text-sm font-extrabold disabled:opacity-50"
             >
               {sending ? (
-                <div className="w-6 h-6 border-2 border-bg-secondary border-t-transparent rounded-full animate-spin" />
+                <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
-                  <Send size={20} strokeWidth={2.5} />
-                  Enviar Notificación {formData.target_user_id === 'ALL' ? 'a Todos' : ''}
+                  <Send size={18} strokeWidth={2.5} />
+                  <span>Enviar Notificación {formData.target_user_id === 'ALL' ? 'a Todos' : ''}</span>
                 </>
               )}
-            </button>
+            </Button>
           </form>
         </div>
       )}
@@ -602,16 +589,18 @@ const AdminNotifications = () => {
                     <span className="bg-bg-primary dark:bg-bg-secondary shadow-sm text-green-500 px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
                       <Activity size={14} /> Activo
                     </span>
-                    <button
+                    <Button
                       type="button"
+                      variant="filled"
+                      size="sm"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleTestCron(job.id);
                       }}
-                      className="bg-accent text-accent-contrast shadow-md shadow-accent/20 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 hover:scale-105 active:scale-95 transition-all"
+                      className="app-lg-accent-cta px-3 py-1.5 text-xs font-bold gap-1.5"
                     >
-                      <Play size={14} fill="currentColor" /> Probar Tarea
-                    </button>
+                      <Play size={13} fill="currentColor" /> Probar Tarea
+                    </Button>
                   </div>
                 </div>
                 
@@ -701,25 +690,29 @@ const AdminNotifications = () => {
 
               <div className="flex flex-wrap gap-2 pt-2">
                 {selectedLog.title && (
-                  <button
+                  <Button
                     type="button"
+                    variant="glass"
+                    size="md"
                     onClick={() => {
                       setTitleFilter(selectedLog.title);
                       setPage(1);
                       setSelectedLog(null);
                     }}
-                    className="flex-1 py-2.5 px-4 rounded-xl bg-accent/15 text-accent font-bold text-xs whitespace-nowrap"
+                    className="app-lg-news-pill flex-1 justify-center font-bold text-xs whitespace-nowrap"
                   >
                     Filtrar por este título
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   type="button"
+                  variant="filled"
+                  size="md"
                   onClick={() => setSelectedLog(null)}
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-accent text-accent-contrast font-bold text-xs whitespace-nowrap"
+                  className="app-lg-accent-cta flex-1 justify-center font-bold text-xs whitespace-nowrap"
                 >
                   Cerrar
-                </button>
+                </Button>
               </div>
             </div>
           </div>

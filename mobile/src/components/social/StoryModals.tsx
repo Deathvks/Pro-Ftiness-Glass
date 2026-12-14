@@ -495,8 +495,13 @@ export function StoryViewerModal({
 
   useEffect(() => {
     progressAnim.setValue(0);
-    if (storyId == null || !mediaReady) return;
+    if (storyId == null) return;
+    const rawMediaUrl = currentStory?.media_url || currentStory?.url || '';
+    const hasSettledMedia = mediaReady || mediaFailed || !rawMediaUrl;
+    if (!hasSettledMedia) return;
+
     void markStoryAsViewed(userId, storyId);
+    if (!mediaReady) return;
 
     const animation = Animated.timing(progressAnim, {
       toValue: 1,
@@ -512,7 +517,7 @@ export function StoryViewerModal({
     });
 
     return () => animation.stop();
-  }, [currentIndex, markStoryAsViewed, mediaReady, progressAnim, storyId, userId, handleNext]);
+  }, [currentIndex, currentStory, markStoryAsViewed, mediaFailed, mediaReady, progressAnim, storyId, userId, handleNext]);
 
   const handleLike = () => {
     if (userId && currentStory?.id) {

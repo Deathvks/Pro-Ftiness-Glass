@@ -6,25 +6,47 @@ import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import Spinner from '../components/Spinner';
 import CustomSelect from '../components/CustomSelect';
 import UserAvatar from '../components/UserAvatar';
+import { useToast } from '../hooks/useToast';
 
 const UserEditModal = ({ user, onSave, onCancel, isLoading, onEditPhoto, onRemovePhoto }) => {
+  const { addToast } = useToast();
   const [formData, setFormData] = useState({
     name: user.name || '',
     email: user.email || '',
     role: user.role || 'user',
     level: user.level || 1,
   });
+  const [errors, setErrors] = useState({});
 
   const isTrainer = user.role === 'trainer' || user.role === 'entrenador';
 
   const handleChange = (name, value) => {
     setFormData(prev => ({ ...prev, [name]: value }));
+    if (errors[name]) {
+      setErrors(prev => ({ ...prev, [name]: '' }));
+    }
   };
 
   const handleSaveClick = (e) => {
     e.preventDefault();
-    console.log("[DEBUG MODAL] handleSaveClick triggered in UserEditModal", { formData, userId: user?.id });
-    const dataToSave = { ...formData, level: parseInt(formData.level) || 1 };
+    const nextErrors = {};
+    if (!formData.name.trim()) {
+      nextErrors.name = 'El nombre es obligatorio.';
+    }
+    if (!formData.email.trim() || !/\S+@\S+\.\S+/.test(formData.email)) {
+      nextErrors.email = 'Introduce un correo electrónico válido.';
+    }
+    const parsedLevel = parseInt(formData.level, 10);
+    if (isNaN(parsedLevel) || parsedLevel < 1) {
+      nextErrors.level = 'El nivel debe ser al menos 1.';
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      addToast(Object.values(nextErrors)[0], 'error');
+      return;
+    }
+    setErrors({});
+    const dataToSave = { ...formData, name: formData.name.trim(), email: formData.email.trim(), level: parsedLevel };
     onSave(user.id, dataToSave);
   };
   
@@ -102,18 +124,21 @@ const UserEditModal = ({ user, onSave, onCancel, isLoading, onEditPhoto, onRemov
               </div>
             )}
 
-            <form id="editUserForm" onSubmit={handleSaveClick} className="flex flex-col gap-5">
+            <form id="editUserForm" noValidate onSubmit={handleSaveClick} className="flex flex-col gap-5">
               <div>
                 <label htmlFor="name" className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2 ml-1">Nombre Completo</label>
                 <input id="name" name="name" type="text" value={formData.name} onChange={(e) => handleChange('name', e.target.value)} className={baseInputClasses} />
+                {errors.name && <p className="text-xs font-bold text-red mt-1.5 ml-1">{errors.name}</p>}
               </div>
               <div>
                 <label htmlFor="email" className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2 ml-1">Correo Electrónico</label>
                 <input id="email" name="email" type="email" value={formData.email} onChange={(e) => handleChange('email', e.target.value)} className={baseInputClasses} />
+                {errors.email && <p className="text-xs font-bold text-red mt-1.5 ml-1">{errors.email}</p>}
               </div>
               <div>
                 <label htmlFor="level" className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2 ml-1">Nivel</label>
-                <input id="level" name="level" type="number" min="1" value={formData.level} onChange={(e) => handleChange('level', e.target.value)} className={baseInputClasses} />
+                <input id="level" name="level" type="text" inputMode="numeric" value={formData.level} onChange={(e) => handleChange('level', e.target.value.replace(/[^0-9]/g, ''))} className={baseInputClasses} />
+                {errors.level && <p className="text-xs font-bold text-red mt-1.5 ml-1">{errors.level}</p>}
                 <p className="text-[10px] text-text-muted mt-2 ml-1 font-medium">Si cambias el nivel, la experiencia se ajustará automáticamente.</p>
               </div>
               <div>

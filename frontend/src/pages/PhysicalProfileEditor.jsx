@@ -118,7 +118,7 @@ const PhysicalProfileEditor = ({ onDone }) => {
       </div>
 
       <GlassCard className="glass p-6 sm:p-10 rounded-[32px] border-none ring-1 ring-black/5 dark:ring-white/10 shadow-xl">
-        <form onSubmit={handleComplete} className="flex flex-col gap-8 sm:gap-10">
+        <form noValidate onSubmit={handleComplete} className="flex flex-col gap-8 sm:gap-10">
 
           {/* Género y Edad */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
@@ -146,10 +146,10 @@ const PhysicalProfileEditor = ({ onDone }) => {
               <input 
                 id="age" 
                 name="age" 
-                type="number" 
+                type="text"
+                inputMode="numeric"
                 value={formData.age} 
                 onChange={handleChange} 
-                required 
                 className={baseInputClasses} 
                 placeholder="Años" 
               />
@@ -164,10 +164,10 @@ const PhysicalProfileEditor = ({ onDone }) => {
               <input 
                 id="height" 
                 name="height" 
-                type="number" 
+                type="text"
+                inputMode="numeric"
                 value={formData.height} 
                 onChange={handleChange} 
-                required 
                 className={baseInputClasses} 
                 placeholder="Ej: 175" 
               />

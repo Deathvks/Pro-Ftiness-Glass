@@ -69,6 +69,7 @@ router.post('/push-send', adminController.sendCustomPush);
 // Rutas de Notificaciones Email
 router.get('/email-logs', adminController.getEmailLogs);
 router.get('/email-stats', adminController.getEmailStats);
+router.get('/email-previews', adminController.getEmailPreviews);
 router.get('/email-unsubscribe-test', adminController.getEmailUnsubscribeTestStatus);
 router.post('/email-unsubscribe-test', notificationTestLimiter, adminController.sendEmailUnsubscribeTest);
 router.post('/email-mailbox-test', notificationTestLimiter, adminController.sendEmailMailboxTest);

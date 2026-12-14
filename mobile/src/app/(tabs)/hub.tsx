@@ -342,7 +342,7 @@ export default function Hub() {
       }
     };
     if (modeChanged) {
-      setTimeout(navigate, 40);
+      setTimeout(navigate, 90);
     } else {
       navigate();
     }

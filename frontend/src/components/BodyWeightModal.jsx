@@ -2,14 +2,17 @@ import ModalPortal from './ModalPortal';
 /* frontend/src/components/BodyWeightModal.jsx */
 import React, { useState, useEffect } from 'react';
 import useModalLock from '../hooks/useModalLock';
+import { useToast } from '../hooks/useToast';
 import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
 const BodyWeightModal = ({ onSave, onClose, existingLog }) => {
 
   // --- Bloquear scroll del fondo y swipe entre páginas ---
   useModalLock();
+  const { addToast } = useToast();
 
   const [weight, setWeight] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (existingLog) {
@@ -22,10 +25,13 @@ const BodyWeightModal = ({ onSave, onClose, existingLog }) => {
     const newWeight = parseFloat(String(weight).replace(',', '.'));
 
     if (!isNaN(newWeight) && newWeight > 0) {
+      setError('');
       onSave({ weight: newWeight });
       onClose();
     } else {
-      alert('Por favor, introduce un peso válido.');
+      const msg = 'Por favor, introduce un peso válido.';
+      setError(msg);
+      addToast(msg, 'error');
     }
   };
 
@@ -52,7 +58,7 @@ const BodyWeightModal = ({ onSave, onClose, existingLog }) => {
           {existingLog ? 'Editar Peso de Hoy' : 'Registrar Peso Corporal'}
         </h3>
 
-        <form onSubmit={handleFormSubmit} className="flex flex-col gap-4">
+        <form noValidate onSubmit={handleFormSubmit} className="flex flex-col gap-4">
           <div>
             <label htmlFor="weight-input" className="block text-sm font-medium text-text-secondary mb-2 text-center">
               Peso (kg)
@@ -61,14 +67,15 @@ const BodyWeightModal = ({ onSave, onClose, existingLog }) => {
               id="weight-input"
               type="text"
               inputMode="decimal"
-              step="0.1"
               value={weight}
-              onChange={(e) => setWeight(e.target.value.replace(',', '.'))}
-              className="w-full text-center bg-bg-secondary border border-glass-border rounded-xl px-4 py-3 text-text-primary focus:border-accent focus:ring-accent/50 focus:ring-2 outline-none transition placeholder-text-tertiary"
+              onChange={(e) => {
+                setWeight(e.target.value.replace(',', '.'));
+                if (error) setError('');
+              }}
+              className={`w-full text-center bg-bg-secondary border ${error ? 'border-red-500' : 'border-glass-border'} rounded-xl px-4 py-3 text-text-primary focus:border-accent focus:ring-accent/50 focus:ring-2 outline-none transition placeholder-text-tertiary`}
               placeholder="Ej: 80.5"
-              required
               autoFocus />
-            
+            {error && <p className="text-red-500 text-sm text-center mt-2 font-medium">{error}</p>}
           </div>
           <button
             type="submit"

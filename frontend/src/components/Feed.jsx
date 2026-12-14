@@ -1490,7 +1490,7 @@ export default function Feed({ setView, visibleStories = [], myStories = [] }) {
                                                 </div>
                                             )}
 
-                                            <form onSubmit={(e) => handleAddComment(e, log.id)} className="flex items-center gap-2.5 sm:gap-3 mt-1">
+                                            <form noValidate onSubmit={(e) => handleAddComment(e, log.id)} className="flex items-center gap-2.5 sm:gap-3 mt-1">
                                                 <input
                                                     type="text"
                                                     placeholder="Añade un comentario o pregunta..."

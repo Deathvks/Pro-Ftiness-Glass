@@ -20,6 +20,7 @@ import {
   storeCardioSession, type CardioPoint, type CardioSession,
 } from '@/utils/cardio';
 import { getContrastTextColor } from '@/utils/routineHelpers';
+import { getInitialTabRouteForMode, readStoredAppMode } from '@/utils/appMode';
 
 const emptySession = (activityId: string): CardioSession => ({
   activityId, elapsedMs: 0, startedAt: null, path: [], distance: 0,
@@ -202,7 +203,9 @@ function Tracker({ activityId, userId, recovered }: { activityId?: string; userI
       }
       showToast(result.offline ? result.message : `¡Sesión de ${activity.name} guardada!`, result.offline ? 'info' : 'success');
       clearSession();
-      router.dismissTo('/(tabs)');
+      const currentUser = useAppStore.getState().userProfile;
+      const homeRoute = getInitialTabRouteForMode(readStoredAppMode(currentUser), currentUser);
+      router.dismissTo(homeRoute as any);
     } catch {
       showToast('Error al guardar la sesión. Puedes volver a intentarlo.', 'error');
     } finally {

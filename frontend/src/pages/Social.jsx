@@ -15,6 +15,7 @@ import { Camera as CapCamera } from '@capacitor/camera';
 import useAppStore from '../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useToast } from '../hooks/useToast';
+import { Button } from 'glisse';
 import GlassCard from '../components/GlassCard';
 import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import LiquidGlassBackButton, { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
@@ -1056,6 +1057,7 @@ export default function Social({ setView }) {
     useEffect(() => {
         fetchFriends();
         fetchFriendRequests();
+        fetchStories?.();
         subscribeToStories();
         subscribeToSocialEvents();
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1142,6 +1144,10 @@ export default function Social({ setView }) {
 
     const handleCreateSquad = async (e) => {
         e.preventDefault();
+        if (!squadForm.name.trim()) {
+            showToast('Introduce un nombre para el grupo', 'error');
+            return;
+        }
         try {
             await socialService.createSquad({ name: squadForm.name, description: squadForm.description });
             showToast('Grupo creado', 'success');
@@ -1155,6 +1161,10 @@ export default function Social({ setView }) {
 
     const handleJoinSquad = async (e) => {
         e.preventDefault();
+        if (!squadForm.invite_code.trim()) {
+            showToast('Introduce el código de invitación', 'error');
+            return;
+        }
         try {
             await socialService.joinSquad(squadForm.invite_code);
             showToast('Te has unido al grupo', 'success');
@@ -1252,17 +1262,15 @@ export default function Social({ setView }) {
     const visibleStories = useMemo(() => {
         if (!Array.isArray(stories)) return [];
         const friendsList = Array.isArray(socialFriends) ? socialFriends : [];
+        const myId = userProfile?.id;
         return stories.filter(storyUser => {
             if (!storyUser) return false;
-            const isFriend = friendsList.some(f => f && f.id === storyUser.userId);
+            if (myId != null && String(storyUser.userId) === String(myId)) return false;
+            const isFriend = friendsList.some(f => f && String(f.id) === String(storyUser.userId));
             const hasPublicStories = Array.isArray(storyUser.items) && storyUser.items.some(item => item && item.privacy === 'public');
             return isFriend || hasPublicStories;
         });
-    }, [stories, socialFriends]);
-
-    const myStoriesUnseen = useMemo(() => {
-        return Array.isArray(myStories) && myStories.some(s => s && !s.viewed);
-    }, [myStories]);
+    }, [stories, socialFriends, userProfile?.id]);
 
     // --- Acciones de Amigos ---
     const handleSendRequest = async (e, targetUserId) => {
@@ -1386,7 +1394,7 @@ export default function Social({ setView }) {
 
         return (
             <div className="space-y-6 mx-auto w-full">
-                <form onSubmit={handleSearch}>
+                <form noValidate onSubmit={handleSearch}>
                     <GlassCard className="glass p-3 rounded-full flex items-center gap-3 focus-within:ring-2 focus-within:ring-accent/50 transition-all border-none ring-1 ring-black/5 dark:ring-white/10 shadow-sm">
                         <Search size={22} className="text-text-muted ml-3 shrink-0" />
                         <input type="text" placeholder="Buscar por nombre de usuario..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="bg-transparent border-none outline-none text-text-primary flex-1 min-w-0 font-medium placeholder:text-text-muted py-2" />
@@ -1675,10 +1683,10 @@ export default function Social({ setView }) {
                             
                             <h3 className="text-2xl font-bold text-text-primary mb-6 text-center">Crear Grupo</h3>
                             
-                            <form onSubmit={handleCreateSquad} className="space-y-5">
+                            <form noValidate onSubmit={handleCreateSquad} className="space-y-5">
                                 <div>
                                     <label className="block text-sm font-bold text-text-secondary mb-2 px-1">Nombre del Grupo</label>
-                                    <input required type="text" maxLength={50} value={squadForm.name} onChange={e => setSquadForm({ ...squadForm, name: e.target.value })} className={baseInputClasses} placeholder="Escribe el nombre" />
+                                    <input type="text" maxLength={50} value={squadForm.name} onChange={e => setSquadForm({ ...squadForm, name: e.target.value })} className={baseInputClasses} placeholder="Escribe el nombre" />
                                 </div>
                                 <div>
                                     <label className="block text-sm font-bold text-text-secondary mb-2 px-1">Descripción (Opcional)</label>
@@ -1706,10 +1714,10 @@ export default function Social({ setView }) {
 
                             <h3 className="text-2xl font-bold text-text-primary mb-6 text-center">Unirse a un Grupo</h3>
                             
-                            <form onSubmit={handleJoinSquad} className="space-y-5">
+                            <form noValidate onSubmit={handleJoinSquad} className="space-y-5">
                                 <div>
                                     <label className="block text-sm font-bold text-text-secondary mb-2 px-1">Código de Invitación</label>
-                                    <input required type="text" placeholder="Ej: A1B2C3D4" value={squadForm.invite_code} onChange={e => setSquadForm({ ...squadForm, invite_code: e.target.value.toUpperCase() })} className={`${baseInputClasses} font-mono uppercase tracking-widest text-center text-lg`} />
+                                    <input type="text" placeholder="Ej: A1B2C3D4" value={squadForm.invite_code} onChange={e => setSquadForm({ ...squadForm, invite_code: e.target.value.toUpperCase() })} className={`${baseInputClasses} font-mono uppercase tracking-widest text-center text-lg`} />
                                 </div>
                                 <button type="submit" disabled={!squadForm.invite_code.trim()} className="w-full bg-accent text-accent-contrast font-bold py-4 rounded-[20px] hover:scale-[1.02] active:scale-95 disabled:opacity-50 transition-all mt-4 shadow-lg shadow-accent/20">Unirse</button>
                             </form>
@@ -1738,16 +1746,101 @@ export default function Social({ setView }) {
                 onNavigate={() => setView('settings', { highlight: 'social_privacy' })}
             />
 
+            {/* Aviso claro: qué mantiene marcada Comunidad y cómo quitarlo */}
+            {(() => {
+                const safeVisibleStories = Array.isArray(visibleStories) ? visibleStories : [];
+                const pendingRequestsCount = socialRequests?.received?.length || 0;
+                const unseenCount = safeVisibleStories.filter(s =>
+                    s && (s.hasUnseen !== undefined ? s.hasUnseen : s.items?.some(item => !item.viewed))
+                ).length;
+                const firstUnseenUserId = safeVisibleStories.find(s =>
+                    s && (s.hasUnseen !== undefined ? s.hasUnseen : s.items?.some(item => !item.viewed))
+                )?.userId ?? null;
+
+                if (pendingRequestsCount === 0 && unseenCount === 0) return null;
+
+                return (
+                    <GlassCard className="glass max-w-3xl mx-auto w-full rounded-[24px] p-4 sm:p-5 mb-6 border border-accent/35 shadow-sm">
+                        <div className="flex items-start gap-2.5 mb-3">
+                            <span className="mt-1.5 w-2.5 h-2.5 rounded-full bg-accent shrink-0 shadow-[0_0_8px_var(--color-accent)]" />
+                            <div>
+                                <h2 className="text-sm sm:text-base font-extrabold text-text-primary leading-tight">
+                                    Pendiente en Comunidad
+                                </h2>
+                                <p className="text-xs text-text-secondary font-medium mt-0.5">
+                                    Completa esto para quitar el aviso de la barra:
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            {pendingRequestsCount > 0 && (
+                                <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] px-3.5 py-2.5">
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-xs sm:text-sm font-bold text-text-primary">
+                                            {pendingRequestsCount}{' '}
+                                            {pendingRequestsCount === 1
+                                                ? 'solicitud de amistad pendiente'
+                                                : 'solicitudes de amistad pendientes'}
+                                        </p>
+                                        <p className="text-[11px] text-text-secondary">
+                                            Acéptala o recházala en Solicitudes.
+                                        </p>
+                                    </div>
+                                    {activeTab !== 'requests' ? (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            onClick={() => changeTab('requests')}
+                                            className="rounded-full text-xs font-extrabold px-3.5 py-1.5 shrink-0"
+                                        >
+                                            Ver solicitudes
+                                        </Button>
+                                    ) : (
+                                        <span className="px-3 py-1 rounded-full bg-accent/15 text-accent border border-accent/30 text-[11px] font-extrabold shrink-0">
+                                            Responde abajo
+                                        </span>
+                                    )}
+                                </div>
+                            )}
+
+                            {unseenCount > 0 && firstUnseenUserId != null && (
+                                <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] px-3.5 py-2.5">
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-xs sm:text-sm font-bold text-text-primary">
+                                            {unseenCount}{' '}
+                                            {unseenCount === 1
+                                                ? 'historia nueva sin ver'
+                                                : 'historias nuevas sin ver'}
+                                        </p>
+                                        <p className="text-[11px] text-text-secondary">
+                                            Ábrela para marcarla como vista.
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={() => setViewingStoryUserId(firstUnseenUserId)}
+                                        className="rounded-full text-xs font-extrabold px-3.5 py-1.5 shrink-0"
+                                    >
+                                        Ver historias
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+                    </GlassCard>
+                );
+            })()}
+
             {/* --- Carrusel de Historias --- */}
             {(() => {
                 const safeVisibleStories = Array.isArray(visibleStories) ? visibleStories : [];
-                const unseenCount = (myStoriesUnseen ? 1 : 0) + safeVisibleStories.filter(s =>
+                const unseenCount = safeVisibleStories.filter(s =>
                     s && (s.hasUnseen !== undefined ? s.hasUnseen : s.items?.some(item => !item.viewed))
                 ).length;
-                const firstTargetUserId = myStoriesUnseen
-                    ? userProfile?.id
-                    : (safeVisibleStories.find(s => s && (s.hasUnseen !== undefined ? s.hasUnseen : s.items?.some(item => !item.viewed)))?.userId
-                        ?? (Array.isArray(myStories) && myStories.length > 0 ? userProfile?.id : safeVisibleStories[0]?.userId));
+                const firstTargetUserId =
+                    safeVisibleStories.find(s => s && (s.hasUnseen !== undefined ? s.hasUnseen : s.items?.some(item => !item.viewed)))?.userId
+                    ?? (Array.isArray(myStories) && myStories.length > 0 ? userProfile?.id : safeVisibleStories[0]?.userId);
 
                 return (
                     <section
@@ -1785,7 +1878,7 @@ export default function Social({ setView }) {
                         }}
                         isMe={true}
                         hasStories={Array.isArray(myStories) && myStories.length > 0}
-                        hasUnseen={myStoriesUnseen}
+                        hasUnseen={false}
                         onClick={handleMyStoryClick}
                         onAdd={initiateStoryUpload}
                     />

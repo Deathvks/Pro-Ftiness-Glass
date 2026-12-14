@@ -1056,7 +1056,7 @@ export default function TrainerChats({ onClose }) {
                 </label>
               </div>
               
-              <form onSubmit={handleSendMessage} className="flex items-center gap-2 w-full">
+              <form noValidate onSubmit={handleSendMessage} className="flex items-center gap-2 w-full">
                 <div className="flex-1 bg-black/5 dark:bg-white/5 border border-glass-border rounded-2xl overflow-hidden focus-within:border-accent/50 focus-within:bg-black/10 dark:focus-within:bg-white/10 transition-colors shadow-inner flex items-center">
                   <input
                   type="text"

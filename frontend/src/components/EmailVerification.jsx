@@ -153,8 +153,7 @@ const EmailVerification = ({ email, onBack, onSuccess, backButtonText = 'Volver 
                   value={digit}
                   onChange={(e) => handleChange(index, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(index, e)}
-                  className="flex-1 min-w-0 max-w-[2.85rem] sm:max-w-[3rem] h-14 sm:h-16 min-h-[3.5rem] sm:min-h-[4rem] p-0 leading-none text-center text-2xl font-bold bg-bg-secondary border border-glass-border rounded-md text-text-primary focus:border-accent focus:ring-2 focus:ring-accent/50 outline-none transition-all"
-                  required />
+                  className="flex-1 min-w-0 max-w-[2.85rem] sm:max-w-[3rem] h-14 sm:h-16 min-h-[3.5rem] sm:min-h-[4rem] p-0 leading-none text-center text-2xl font-bold bg-bg-secondary border border-glass-border rounded-md text-text-primary focus:border-accent focus:ring-2 focus:ring-accent/50 outline-none transition-all" />
 
                 )}
                             </div>

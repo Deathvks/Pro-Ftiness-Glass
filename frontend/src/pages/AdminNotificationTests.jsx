@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Bell, ClipboardCheck, Mail, ShieldCheck } from 'lucide-react';
+import { Button, Switch } from 'glisse';
 import {
   getEmailUnsubscribeTestStatus, sendEmailMailboxTest, sendEmailUnsubscribeTest,
   getNotificationTestStatus, getNotificationReview, updateNotificationReview, sendPushDeviceTest
@@ -44,14 +45,16 @@ const EmailMailboxTest = () => {
       <p className="text-sm text-text-secondary">
         Envía un mensaje a cada buzón de profitnessglass.es: notificaciones, soporte y privacidad.
       </p>
-      <button
+      <Button
         type="button"
+        variant="filled"
+        size="md"
         onClick={sendTest}
         disabled={busy}
-        className="rounded-xl bg-accent px-4 py-2 text-sm font-bold text-accent-contrast disabled:opacity-50"
+        className="app-lg-accent-cta text-sm font-bold disabled:opacity-50"
       >
         {busy ? 'Enviando pruebas…' : 'Enviar prueba a los tres buzones'}
-      </button>
+      </Button>
       {results.length > 0 && (
         <div role="status" className="space-y-2 text-sm text-text-secondary">
           <ul className="space-y-1">
@@ -157,29 +160,35 @@ const EmailUnsubscribeTest = ({ onOpenSettings }) => {
         />
       </div>
       <div className="flex flex-wrap gap-2">
-        <button
+        <Button
           type="button"
+          variant="filled"
+          size="md"
           onClick={sendTest}
           disabled={busy || !status?.verified}
-          className="rounded-xl bg-accent px-4 py-2 text-sm font-bold text-accent-contrast disabled:opacity-50"
+          className="app-lg-accent-cta text-sm font-bold disabled:opacity-50"
         >
           {status?.[category] ? 'Enviar correo de prueba' : 'Ejecutar prueba de bloqueo'}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="glass"
+          size="md"
           onClick={() => refreshStatus(true)}
           disabled={busy}
-          className="rounded-xl border border-glass-border px-4 py-2 text-sm font-bold text-text-primary disabled:opacity-50"
+          className="app-lg-news-pill px-4 py-2 text-sm font-bold disabled:opacity-50"
         >
           Actualizar estado de preferencias
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="glass"
+          size="md"
           onClick={onOpenSettings}
-          className="rounded-xl border border-glass-border px-4 py-2 text-sm font-bold text-text-primary"
+          className="app-lg-news-pill px-4 py-2 text-sm font-bold"
         >
           Ir a Ajustes de notificaciones
-        </button>
+        </Button>
       </div>
       <p role="status" className="text-sm text-text-secondary empty:sr-only">{refreshMessage}</p>
       {sentTo && (
@@ -199,7 +208,7 @@ const actionClass = 'rounded-xl border border-glass-border px-4 py-2 text-sm fon
 
 const environmentChecks = [
   ['mx', 'MX de DonDominio'], ['spf', 'SPF de DonDominio'], ['dkim', 'Clave DKIM de DonDominio'], ['dmarc', 'Registro DMARC'],
-  ['smtp', 'SMTP DonDominio configurado en el backend'], ['frontendUrl', 'URL de Zeabur para los enlaces de correo'],
+  ['smtp', 'SMTP DonDominio configurado en el backend'], ['frontendUrl', 'URL principal (profitnessglass.es) para los enlaces de correo'],
   ['webPush', 'Variables VAPID presentes'], ['androidPush', 'Firebase Admin inicializado']
 ];
 
@@ -239,7 +248,9 @@ function EnvironmentTests() {
     <section className={sectionClass}>
       <h2 className="flex items-center gap-2 font-black text-text-primary"><ShieldCheck size={20} className="text-accent" /> DNS y configuración</h2>
       <p className="text-sm text-text-secondary">Consulta los registros de profitnessglass.es y la configuración del servidor. La entrega se comprueba con las pruebas de envío.</p>
-      <button type="button" onClick={check} disabled={busy} className={actionClass}>{busy ? 'Comprobando…' : 'Comprobar configuración'}</button>
+      <Button type="button" variant="glass" size="md" onClick={check} disabled={busy} className="app-lg-news-pill px-4 py-2 text-sm font-bold disabled:opacity-50">
+        {busy ? 'Comprobando…' : 'Comprobar configuración'}
+      </Button>
       {status && <dl className="grid gap-2 text-sm sm:grid-cols-2" aria-live="polite">
         {environmentChecks.map(([key, title]) => <div key={key} className="rounded-xl border border-glass-border p-3">
           <dt className="text-text-secondary">{title}</dt>
@@ -303,9 +314,9 @@ function PushDeviceTest({ onOpenSettings }) {
         />
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => run(false)} disabled={busy} className={actionClass}>Comprobar dispositivo</button>
-        <button type="button" onClick={() => run(true)} disabled={busy} className="rounded-xl bg-accent px-4 py-2 text-sm font-bold text-accent-contrast disabled:opacity-50">{busy ? 'Comprobando…' : 'Ejecutar prueba push'}</button>
-        <button type="button" onClick={onOpenSettings} className={actionClass}>Ir a Ajustes</button>
+        <Button type="button" variant="glass" size="md" onClick={() => run(false)} disabled={busy} className="app-lg-news-pill px-4 py-2 text-sm font-bold disabled:opacity-50">Comprobar dispositivo</Button>
+        <Button type="button" variant="filled" size="md" onClick={() => run(true)} disabled={busy} className="app-lg-accent-cta text-sm font-bold disabled:opacity-50">{busy ? 'Comprobando…' : 'Ejecutar prueba push'}</Button>
+        <Button type="button" variant="glass" size="md" onClick={onOpenSettings} className="app-lg-news-pill px-4 py-2 text-sm font-bold">Ir a Ajustes</Button>
       </div>
       {device !== null && <div role="status" className="space-y-1 text-sm text-text-secondary">
         <p>{device ? 'Este dispositivo está vinculado a tu cuenta.' : 'Este dispositivo no tiene push activo para tu cuenta.'}</p>
@@ -348,18 +359,23 @@ function NotificationReview() {
       <h2 className="flex items-center gap-2 font-black text-text-primary"><ClipboardCheck size={20} className="text-accent" /> Comprobaciones manuales y documentación</h2>
       <p className="text-sm text-text-secondary">Marca cada comprobación después de realizarla. El panel guarda la fecha de revisión. Conserva las pruebas y los acuerdos en tu archivo interno.</p>
       <ul className="grid gap-2 md:grid-cols-2">
-        {reviewChecks.map(({ id, title, description, url }) => <li key={id} className="rounded-xl border border-glass-border p-3 text-sm">
-          <label className="flex items-start gap-2 font-semibold text-text-primary">
-            <input type="checkbox" className="mt-1 shrink-0 accent-current" checked={!!review?.[id]} disabled={!review || !!saving} onChange={event => mark(id, event.target.checked)} />
-            {title}
-          </label>
+        {reviewChecks.map(({ id, title, description, url }) => <li key={id} className="rounded-xl border border-glass-border p-3 text-sm space-y-1">
+          <div className="flex items-start justify-between gap-3">
+            <span className="font-semibold text-text-primary">{title}</span>
+            <Switch
+              checked={!!review?.[id]}
+              disabled={!review || !!saving}
+              onCheckedChange={checked => mark(id, checked)}
+              aria-label={title}
+            />
+          </div>
           <p className="mt-1 text-text-secondary">{description}</p>
           {url && <a className="mt-1 inline-block text-xs font-semibold text-accent underline" href={url} target="_blank" rel="noreferrer">Consultar condiciones</a>}
           {review?.[id]?.reviewedAt && <p className="mt-1 text-xs text-text-secondary">Revisado el {new Date(review[id].reviewedAt).toLocaleString('es-ES')}</p>}
         </li>)}
       </ul>
       {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
-      {!review && error && <button type="button" onClick={load} className={actionClass}>Volver a cargar</button>}
+      {!review && error && <Button type="button" variant="glass" size="md" onClick={load} className="app-lg-news-pill px-4 py-2 text-sm font-bold">Volver a cargar</Button>}
     </section>
   );
 }

@@ -58,16 +58,12 @@ export function selectFirstAvailableStoryTarget(state) {
     }))
     .filter(group => group.activeItems.length > 0);
 
-  const ownHasUnseen = ownActive.some(item => !item.viewed);
   const unseenOthersCount = groups.filter(
     group => group.hasUnseen || group.activeItems.some(item => !item.viewed)
   ).length;
   const totalUsers = (ownActive.length > 0 ? 1 : 0) + groups.length;
-  const unseenUsers = (ownHasUnseen ? 1 : 0) + unseenOthersCount;
+  const unseenUsers = unseenOthersCount;
 
-  if (ownHasUnseen) {
-    return { userId: myId, hasUnseen: true, hasOwn: true, totalUsers, unseenUsers };
-  }
   const unseenGroup = groups.find(group => group.hasUnseen || group.activeItems.some(item => !item.viewed));
   if (unseenGroup?.userId != null) {
     return { userId: unseenGroup.userId, hasUnseen: true, hasOwn: ownActive.length > 0, totalUsers, unseenUsers };
@@ -237,8 +233,8 @@ export const createStorySlice = (set, get) => {
         const newStory = response?.story || response;
         if (newStory?.id == null) throw new Error('El servidor no confirmó la publicación.');
         if (!Array.isArray(newStory.likes)) newStory.likes = [];
-        // Aseguramos que viewed sea false al subirla
-        newStory.viewed = false;
+        // La historia recién subida por el propio usuario ya cuenta como vista por su autor
+        newStory.viewed = true;
 
         if (get().token !== token || !sameId(get().userProfile?.id, myId)) return { success: true };
 

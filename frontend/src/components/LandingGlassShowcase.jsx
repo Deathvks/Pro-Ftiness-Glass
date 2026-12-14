@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Button, Switch, TabBar } from 'glisse';
-import { Dumbbell, Flame, Sparkles, Utensils } from 'lucide-react';
-import { FaBell, FaBrain, FaCompass, FaDumbbell, FaHouse, FaPersonRunning, FaUsers, FaUtensils } from 'react-icons/fa6';
+import { Button, Progress, Switch, TabBar } from 'glisse';
+import { Sparkles } from 'lucide-react';
+import { FaBell, FaBrain, FaCompass, FaDumbbell, FaFireFlameCurved, FaHouse, FaPersonRunning, FaUsers, FaUtensils } from 'react-icons/fa6';
 import GlassSegmentedTabs from './GlassSegmentedTabs';
 import UserAvatar from './UserAvatar';
 
@@ -51,18 +51,24 @@ const DEMO_PANELS = {
   strength: {
     eyebrow: 'SESIÓN DE FUERZA · PUSH A',
     title: 'Press Banca Inclinado',
+    progressLabel: 'Sobrecarga semanal',
+    progressValue: 88,
     metricA: { label: 'Volumen', value: '12.480 kg' },
     metricB: { label: 'Récord 1RM', value: '108 kg' },
   },
   cardio: {
     eyebrow: 'SESIÓN GPS · RUNNING',
     title: 'Rodaje Progresivo',
+    progressLabel: 'Objetivo semanal',
+    progressValue: 94,
     metricA: { label: 'Distancia', value: '10,4 km' },
     metricB: { label: 'Ritmo medio', value: '4:18 /km' },
   },
   macros: {
     eyebrow: 'OBJETIVO DIARIO · IA',
     title: 'Balance Nutricional',
+    progressLabel: 'Adherencia diaria',
+    progressValue: 96,
     metricA: { label: 'Proteína', value: '178 / 180 g' },
     metricB: { label: 'Calorías', value: '2.420 kcal' },
   },
@@ -83,6 +89,10 @@ const DEMO_USERS = {
     profile_image_url: null,
   },
 };
+
+const ShowcaseStrengthIcon = ({ size = 13 }) => <FaDumbbell size={size} className="shrink-0" />;
+const ShowcaseCardioIcon = ({ size = 13 }) => <FaFireFlameCurved size={size} className="shrink-0" />;
+const ShowcaseMacrosIcon = ({ size = 13 }) => <FaUtensils size={size} className="shrink-0" />;
 
 export default function LandingGlassShowcase() {
   const [backdropKey, setBackdropKey] = useState('ocean');
@@ -291,14 +301,17 @@ export default function LandingGlassShowcase() {
             value={segmentTab}
             onChange={setSegmentTab}
             items={[
-              { value: 'strength', label: 'Fuerza', icon: Dumbbell },
-              { value: 'cardio', label: 'Cardio', icon: Flame },
-              { value: 'macros', label: 'Macros', icon: Utensils },
+              { value: 'strength', label: 'Fuerza', icon: ShowcaseStrengthIcon },
+              { value: 'cardio', label: 'Cardio', icon: ShowcaseCardioIcon },
+              { value: 'macros', label: 'Macros', icon: ShowcaseMacrosIcon },
             ]}
           />
 
-          <div className={`rounded-[26px] p-4 sm:p-5 shadow-xl transition-all duration-300 backdrop-blur-md ${theme.cardClass}`}>
-            <div className="flex items-center justify-between gap-3 mb-2.5">
+          <div
+            key={`${backdropKey}-${segmentTab}`}
+            className={`pfg-motion-panel-swap app-lg-specular-card rounded-[26px] p-4 sm:p-5 shadow-xl transition-colors duration-300 backdrop-blur-md relative overflow-hidden ${theme.cardClass}`}
+          >
+            <div className="flex items-center justify-between gap-3 mb-2.5 relative z-10">
               <span className={`text-[10px] font-black uppercase tracking-[0.18em] ${theme.subTextClass}`}>
                 {panel.eyebrow}
               </span>
@@ -309,10 +322,17 @@ export default function LandingGlassShowcase() {
                 En vivo
               </span>
             </div>
-            <h3 className="text-xl sm:text-2xl font-black tracking-tight mb-3.5" style={{ color: '#ffffff' }}>
+            <h3 className="text-xl sm:text-2xl font-black tracking-tight mb-3 relative z-10" style={{ color: '#ffffff' }}>
               {panel.title}
             </h3>
-            <div className="grid grid-cols-2 gap-3 mb-3.5">
+            <div className="mb-3.5 space-y-1.5 relative z-10">
+              <div className="flex items-center justify-between text-[11px] font-bold">
+                <span className={theme.subTextClass}>{panel.progressLabel}</span>
+                <span className="font-black" style={{ color: theme.accent }}>{panel.progressValue}%</span>
+              </div>
+              <Progress value={panel.progressValue} max={100} aria-label={panel.progressLabel} />
+            </div>
+            <div className="grid grid-cols-2 gap-3 mb-3.5 relative z-10">
               <div className="rounded-2xl bg-black/20 border border-white/15 px-3.5 py-2.5">
                 <span className={`block text-[10px] font-bold uppercase tracking-wider ${theme.subTextClass}`}>
                   {panel.metricA.label}

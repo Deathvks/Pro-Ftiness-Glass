@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useSegments } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import {
   Activity,
@@ -16,14 +16,16 @@ import {
   Waves,
 } from 'lucide-react-native';
 import { SwipeableBottomSheet } from '@/components/ui/SwipeableBottomSheet';
-import { LiquidCloseButton } from '@/components/ui/GlassButton';
+import { GlassButton, LiquidCloseButton } from '@/components/ui/GlassButton';
 import { getUnselectedControlColors } from '@/constants/theme';
 import { useAppColors } from '@/hooks/useAppColors';
 import useAppStore from '@/store/useAppStore';
 import {
   APP_MODES,
   CARDIO_DISCIPLINES,
+  getInitialTabNameForMode,
   getInitialTabRouteForMode,
+  setPendingModeNavigation,
   useAppMode,
   type AppModeId,
   type CardioDisciplineId,
@@ -66,6 +68,42 @@ export function AppModePill({
 
   const meta = APP_MODES[appMode] || APP_MODES.normal;
 
+  if (Platform.OS === 'ios') {
+    return (
+      <GlassButton
+        onPress={() => {
+          try {
+            void Haptics.selectionAsync();
+          } catch {}
+          onPress();
+        }}
+        accessibilityLabel={`Modo actual: ${meta.label}. Cambiar modo`}
+        theme={theme}
+        noShadow
+        hitSlop={4}
+        style={
+          iconOnly
+            ? { width: 40, height: 40, borderRadius: 20 }
+            : {
+                height: 36,
+                borderRadius: 18,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                paddingHorizontal: compact ? 10 : 12,
+              }
+        }
+      >
+        <ModeIcon modeId={appMode} color={colors.tint} size={iconOnly ? 17 : compact ? 13 : 14} />
+        {!iconOnly && (
+          <Text style={[styles.pillText, { color: colors.text }]} numberOfLines={1}>
+            {meta.shortLabel}
+          </Text>
+        )}
+      </GlassButton>
+    );
+  }
+
   return (
     <TouchableOpacity
       onPress={() => {
@@ -82,7 +120,7 @@ export function AppModePill({
         {
           backgroundColor: controlColors.backgroundColor,
           borderColor: colors.border,
-          borderWidth: Platform.OS === 'ios' ? 0 : 1,
+          borderWidth: 1,
           width: iconOnly ? 34 : undefined,
           height: iconOnly ? 34 : undefined,
           justifyContent: 'center',
@@ -109,6 +147,7 @@ export function AppModeSwitcherSheet({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const segments = useSegments();
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme);
   const userProfile = useAppStore(state => state.userProfile);
@@ -118,17 +157,42 @@ export function AppModeSwitcherSheet({
 
   const { appMode, allowedModes, setAppMode, cardioDiscipline, setCardioDiscipline } =
     useAppMode(userProfile);
+  const switchingRef = useRef(false);
+  const switchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const unlockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+      if (unlockTimerRef.current) clearTimeout(unlockTimerRef.current);
+    };
+  }, []);
 
   const handleSelectMode = (modeId: AppModeId) => {
+    if (switchingRef.current) return;
+    switchingRef.current = true;
     try {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch {}
-    const applied = setAppMode(modeId);
-    const targetRoute = getInitialTabRouteForMode(applied, userProfile);
+    const outsideTabs = segments[0] !== '(tabs)';
     onClose();
-    setTimeout(() => {
-      router.replace(targetRoute as any);
-    }, 40);
+    if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+    if (unlockTimerRef.current) clearTimeout(unlockTimerRef.current);
+    switchTimerRef.current = setTimeout(() => {
+      const applied = setAppMode(modeId);
+      const targetTab = getInitialTabNameForMode(applied, userProfile);
+      const targetRoute = getInitialTabRouteForMode(applied, userProfile);
+      setPendingModeNavigation(applied, targetTab);
+      if (outsideTabs) {
+        if (router.canDismiss()) {
+          router.dismissAll();
+        }
+        router.replace(targetRoute as any);
+      }
+      unlockTimerRef.current = setTimeout(() => {
+        switchingRef.current = false;
+      }, 250);
+    }, 180);
   };
 
   return (

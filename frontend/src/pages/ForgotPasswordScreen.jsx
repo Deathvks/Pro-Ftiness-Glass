@@ -64,7 +64,7 @@ const ForgotPasswordScreen = ({ showLogin }) => {
                             </p>
 
                             <GlassCard className="glass p-6 sm:p-10 rounded-[32px] border-none ring-1 ring-black/5 dark:ring-white/10 shadow-2xl bg-bg-primary/50">
-                                <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+                                <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
                                     <div>
                                         <input
                                             type="email"
@@ -72,7 +72,6 @@ const ForgotPasswordScreen = ({ showLogin }) => {
                                             className="w-full px-5 py-4 bg-black/5 dark:bg-white/5 border-none ring-1 ring-black/5 dark:ring-white/10 rounded-[20px] focus:outline-none focus:ring-2 focus:ring-accent/50 text-text-primary font-bold placeholder:text-text-muted transition-all shadow-inner"
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
-                                            required
                                         />
                                     </div>
                                     <button

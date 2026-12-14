@@ -8,7 +8,7 @@ import os from 'os';
 import fs from 'node:fs';
 import { processUploadedFile } from '../services/uploadService.js';
 import { deleteFile } from '../services/imageService.js';
-import { canSendOptionalEmail, getOptionalEmailEligibility, sendDomainMailboxTest, sendEmailPreferenceTest } from '../services/emailService.js';
+import { canSendOptionalEmail, getEmailTemplatePreviews, getOptionalEmailEligibility, sendDomainMailboxTest, sendEmailPreferenceTest } from '../services/emailService.js';
 import { isDomainSmtpConfigured } from '../config/mailContacts.js';
 import { hasPushConsent, PUSH_PURPOSES } from '../config/pushConsent.js';
 import { isSupportedPushEndpoint } from '../services/pushService.js';
@@ -873,6 +873,21 @@ export const getEmailStats = async (req, res, next) => {
       failed,
       successRate: total > 0 ? Math.round((success / total) * 100) : 0
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getEmailPreviews = async (req, res, next) => {
+  try {
+    const user = req.user?.userId
+      ? await User.findByPk(req.user.userId, { attributes: ['username', 'name', 'email'] })
+      : null;
+    const templates = getEmailTemplatePreviews({
+      userName: user?.name || user?.username || 'Atleta Pro',
+      email: user?.email || undefined
+    });
+    res.json({ templates });
   } catch (error) {
     next(error);
   }

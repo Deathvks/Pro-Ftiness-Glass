@@ -48,7 +48,7 @@ const resolveBaseUrl = () => {
       return envUrl;
     }
     // Fallback con la IP local de desarrollo
-    return 'http://192.168.1.18:3001/api';
+    return envUrl || 'http://192.168.1.27:3001/api';
   }
 
   // 2. En emulador o simulador local

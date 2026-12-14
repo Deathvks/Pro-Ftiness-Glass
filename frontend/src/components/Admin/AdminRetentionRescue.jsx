@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { Button } from 'glisse';
+import GlassSegmentedTabs from '../GlassSegmentedTabs';
 import UserAvatar from '../UserAvatar';
 import Spinner from '../Spinner';
 import {
@@ -386,15 +388,17 @@ export default function AdminRetentionRescue() {
             </button>
           )}
 
-          <button
+          <Button
             type="button"
+            variant="filled"
+            size="md"
             onClick={() => handleSendBatch(false)}
             disabled={isSendingBatch || isLoading || summary.pendingToRescueCount === 0}
-            className="inline-flex items-center gap-2 px-4 sm:px-5 py-3 rounded-2xl bg-accent text-accent-contrast font-extrabold text-xs sm:text-sm shadow-lg shadow-accent/20 hover:brightness-110 transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+            className="app-lg-accent-cta text-xs sm:text-sm font-extrabold gap-2 disabled:opacity-50"
           >
             {isSendingBatch ? <Spinner size={15} /> : <Send size={15} />}
             <span>Procesar Lote Pendiente ({Math.min(15, summary.pendingToRescueCount)})</span>
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -533,60 +537,23 @@ export default function AdminRetentionRescue() {
         </div>
       </div>
 
-      {/* Selector de Sub-pestañas Deslizable + Buscador */}
+      {/* Selector de Sub-pestañas Deslizable Glisse + Buscador */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-black/5 dark:bg-white/5 p-3 sm:p-4 rounded-[24px] ring-1 ring-black/5 dark:ring-white/10">
-        <div className="flex overflow-x-auto no-scrollbar items-center gap-2 py-0.5 -mx-1 px-1">
-          <button
-            type="button"
-            onClick={() => setSubTab('inactive')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold whitespace-nowrap flex-shrink-0 transition-all cursor-pointer ${
-              subTab === 'inactive'
-                ? 'bg-accent text-accent-contrast shadow-md shadow-accent/20'
-                : 'bg-bg-primary/70 text-text-secondary hover:text-text-primary'
-            }`}
-          >
-            <Clock size={15} />
-            <span>Inactivos +72h ({summary.totalInactive72h})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSubTab('history')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold whitespace-nowrap flex-shrink-0 transition-all cursor-pointer ${
-              subTab === 'history'
-                ? 'bg-accent text-accent-contrast shadow-md shadow-accent/20'
-                : 'bg-bg-primary/70 text-text-secondary hover:text-text-primary'
-            }`}
-          >
-            <Send size={15} />
-            <span>Historial de Envíos ({summary.totalSentCount})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSubTab('upcoming')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold whitespace-nowrap flex-shrink-0 transition-all cursor-pointer ${
-              subTab === 'upcoming'
-                ? 'bg-accent text-accent-contrast shadow-md shadow-accent/20'
-                : 'bg-bg-primary/70 text-text-secondary hover:text-text-primary'
-            }`}
-          >
-            <Calendar size={15} />
-            <span>Próximos en Cumplir Margen ({summary.upcomingCount})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSubTab('channels')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold whitespace-nowrap flex-shrink-0 transition-all cursor-pointer ${
-              subTab === 'channels'
-                ? 'bg-accent text-accent-contrast shadow-md shadow-accent/20'
-                : 'bg-bg-primary/70 text-text-secondary hover:text-text-primary'
-            }`}
-          >
-            <Layers size={15} />
-            <span>Canales de Recuperación ({recoveryChannels.length})</span>
-          </button>
+        <div className="flex-1 min-w-0 app-glisse-segmented--wide">
+          <GlassSegmentedTabs
+            id="admin-retention-subtabs"
+            scrollable
+            size="sm"
+            ariaLabel="Secciones de rescate por retención"
+            value={subTab}
+            onChange={setSubTab}
+            items={[
+              { value: 'inactive', label: `Inactivos +72h (${summary.totalInactive72h})`, icon: Clock },
+              { value: 'history', label: `Historial (${summary.totalSentCount})`, icon: Send },
+              { value: 'upcoming', label: `Próximos (${summary.upcomingCount})`, icon: Calendar },
+              { value: 'channels', label: `Canales (${recoveryChannels.length})`, icon: Layers },
+            ]}
+          />
         </div>
 
         {/* Buscador */}

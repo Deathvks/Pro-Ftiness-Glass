@@ -67,7 +67,7 @@ const BodyMeasurementModal = ({ onSave, onClose, existingLog }) => {
           {existingLog ? 'Editar Medida' : 'Registrar Medida'}
                 </h3>
 
-                <form onSubmit={handleFormSubmit} className="flex flex-col gap-4">
+                <form noValidate onSubmit={handleFormSubmit} className="flex flex-col gap-4">
                     <div>
                         <label className="block text-sm font-medium text-text-secondary mb-2 text-center">
                             Zona del Cuerpo
@@ -98,7 +98,6 @@ const BodyMeasurementModal = ({ onSave, onClose, existingLog }) => {
               // MODIFICADO: Eliminadas las clases focus:ring-accent/50 y focus:ring-2
               className={`w-full text-center bg-bg-secondary border ${error ? 'border-red-500' : 'border-glass-border'} rounded-xl px-4 py-3 text-text-primary focus:border-accent outline-none transition placeholder-text-tertiary`}
               placeholder="Ej: 80.5"
-              required
               autoFocus />
             
                         {error &&

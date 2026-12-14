@@ -11,6 +11,7 @@ import * as creatinaService from '../services/creatinaService';
 import * as exerciseService from '../services/exerciseService';
 import * as personalRecordService from '../services/personalRecordService';
 import { formatDateForQuery } from '../utils/dateUtils';
+import { cacheUserModeIdentity } from '../utils/appMode';
 
 const getTodayDateString = () => formatDateForQuery(new Date());
 let exerciseCatalogRequest;
@@ -95,6 +96,7 @@ export const createDataSlice = (set, get) => ({
         console.warn('Could not detect timezone', e);
       }
 
+      cacheUserModeIdentity(profileData);
       set({ userProfile: profileData, isAuthenticated: true });
 
       if (get().syncToursForUser) {

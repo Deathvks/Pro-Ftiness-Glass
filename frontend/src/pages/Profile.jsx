@@ -950,7 +950,7 @@ const ChangePasswordModal = ({ onClose, hasPassword, updateUserAccount, handleLo
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
             {error && <p className="form-error-text text-center text-sm font-bold bg-red/10 p-3 rounded-[12px] text-red">{error}</p>}
             
             {hasPassword && (

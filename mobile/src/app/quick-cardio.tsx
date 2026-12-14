@@ -891,7 +891,7 @@ function ActivitySheet({
             </Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 6 }}>
-            {[2, 4, 6, 7, 8, 9, 10].map(val => (
+            {[1, 2, 4, 6, 7, 8, 9, 10].map(val => (
               <TouchableOpacity
                 key={val}
                 onPress={() => setRpe(prev => (prev === val ? 0 : val))}

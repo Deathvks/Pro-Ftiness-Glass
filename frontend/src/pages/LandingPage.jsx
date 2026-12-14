@@ -3,10 +3,11 @@ import React, { useEffect, useState, useRef } from 'react';
 import {
     Dumbbell, Activity, Shield, ChevronRight, ChevronLeft, Utensils,
     LineChart, Users, Zap, Smartphone, Trophy, ArrowRight,
-    Instagram, Youtube, Github, Globe, Download, Sparkles, Bot, Apple, Check, ShieldCheck, Newspaper, Calculator, HelpCircle
+    Globe, Download, Sparkles, Bot, Apple, Check, ShieldCheck, Newspaper
 } from 'lucide-react';
+import { Button } from 'glisse';
 import { FaGooglePlay } from 'react-icons/fa';
-import { FaCalculator, FaDumbbell, FaListCheck, FaUtensils, FaNewspaper, FaCircleQuestion, FaTrophy, FaHeartPulse } from 'react-icons/fa6';
+import { FaCalculator, FaDumbbell, FaFireFlameCurved, FaHeartPulse, FaListCheck, FaUtensils, FaNewspaper, FaCircleQuestion, FaTrophy } from 'react-icons/fa6';
 import { Helmet } from 'react-helmet-async';
 
 import packageJson from '../../package.json';
@@ -37,104 +38,102 @@ const TikTokIcon = ({ size = 20, className }) => (
     </svg>
 );
 
-const useIntersectionObserver = (options = {}) => {
-    const { threshold = 0, rootMargin = '400px', triggerOnce = true } = options;
-    const [isIntersecting, setIsIntersecting] = useState(false);
-    const elementRef = useRef(null);
+const SUPPORTS_VIEW_TIMELINE =
+    typeof CSS !== 'undefined' &&
+    typeof CSS.supports === 'function' &&
+    CSS.supports('(animation-timeline: view()) and (animation-range: entry)');
 
-    useEffect(() => {
+let sharedRevealObserver = null;
+
+const observeRevealNode = (el) => {
+    if (!el || SUPPORTS_VIEW_TIMELINE) return () => {};
+    if (!sharedRevealObserver) {
         const rootElement = document.getElementById('landing-scroll-container');
-
-        const observer = new IntersectionObserver(([entry]) => {
-            if (entry.isIntersecting) {
-                setIsIntersecting(true);
-                if (triggerOnce && elementRef.current) {
-                    observer.unobserve(elementRef.current);
+        sharedRevealObserver = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    if (entry.isIntersecting) {
+                        const target = entry.target;
+                        target.setAttribute('data-revealed', 'true');
+                        sharedRevealObserver.unobserve(target);
+                    }
                 }
-            }
-        }, {
-            root: rootElement || null,
-            threshold,
-            rootMargin
-        });
-
-        const currentElement = elementRef.current;
-        if (currentElement) {
-            observer.observe(currentElement);
-        }
-
-        return () => {
-            if (currentElement) observer.unobserve(currentElement);
-        };
-    }, [threshold, rootMargin, triggerOnce]);
-
-    return [elementRef, isIntersecting];
+            },
+            { root: rootElement || null, threshold: 0, rootMargin: '240px' }
+        );
+    }
+    sharedRevealObserver.observe(el);
+    return () => {
+        if (sharedRevealObserver && el) sharedRevealObserver.unobserve(el);
+    };
 };
 
-// --- ANIMACIONES SVG FLOTANTES ---
+// --- ELEMENTOS FLOTANTES 3D LIQUID GLASS EN HERO ---
 const FloatingHeroElements = () => (
-    <div className="landing-floating-elements absolute inset-0 pointer-events-none overflow-hidden z-10 hidden sm:block transform-gpu" aria-hidden="true">
-        <style>{`
-            @keyframes float-1 {
-                0% { transform: translateY(0px) rotate(0deg) translateZ(0); }
-                50% { transform: translateY(-20px) rotate(10deg) translateZ(0); }
-                100% { transform: translateY(0px) rotate(0deg) translateZ(0); }
-            }
-            @keyframes float-2 {
-                0% { transform: translateY(0px) rotate(0deg) scale(1) translateZ(0); }
-                50% { transform: translateY(-15px) rotate(-8deg) scale(1.05) translateZ(0); }
-                100% { transform: translateY(0px) rotate(0deg) scale(1) translateZ(0); }
-            }
-            @keyframes float-3 {
-                0% { transform: translateY(0px) rotate(0deg) translateZ(0); }
-                50% { transform: translateY(15px) rotate(15deg) translateZ(0); }
-                100% { transform: translateY(0px) rotate(0deg) translateZ(0); }
-            }
-        `}</style>
+    <div className="landing-floating-elements absolute inset-0 pointer-events-none overflow-hidden z-10 hidden lg:block" aria-hidden="true">
+        {/* Halo orbital sutil estático para profundidad Liquid Glass */}
+        <div
+            className="absolute top-[210px] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[760px] h-[760px] rounded-full border border-white/10 opacity-40"
+            style={{
+                background: 'radial-gradient(circle, transparent 58%, rgba(255, 255, 255, 0.035) 68%, transparent 72%)',
+            }}
+        />
 
-        <div className="absolute top-[5%] right-[5%] lg:right-[8%] opacity-60 animate-[float-2_7s_ease-in-out_infinite]">
-            <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="url(#ai-grad)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="drop-shadow-[0_0_20px_rgba(139,92,246,0.6)]">
-                <defs>
-                    <linearGradient id="ai-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop stopColor="#8b5cf6" />
-                        <stop offset="1" stopColor="#ec4899" />
-                    </linearGradient>
-                </defs>
-                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
-                <circle cx="12" cy="12" r="4" className="animate-[spin_4s_linear_infinite]" />
-            </svg>
+        {/* Prisma flotante superior izquierdo: Sobrecarga Progresiva */}
+        <div className="absolute top-[148px] left-[3%] xl:left-[6%]">
+            <div className="pfg-float-depth-a landing-glass-prism app-lg-specular-card rounded-[24px] px-4 py-3 flex items-center gap-3 min-w-[215px]">
+                <div
+                    className="w-10 h-10 rounded-[14px] text-white flex items-center justify-center shrink-0 border border-white/30"
+                    style={{
+                        background: 'linear-gradient(145deg, #0ea5e9, #2563eb)',
+                        boxShadow: '0 8px 20px rgba(14, 165, 233, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5)',
+                    }}
+                >
+                    <FaDumbbell size={16} />
+                </div>
+                <div className="text-left leading-tight">
+                    <span className="block text-[10px] font-black uppercase tracking-wider text-text-tertiary">Récord 1RM</span>
+                    <span className="block text-sm font-black text-text-primary">Press Banca · 112 kg</span>
+                </div>
+            </div>
         </div>
 
-        <div className="absolute bottom-[10%] lg:bottom-[20%] left-[2%] lg:left-[5%] opacity-50 animate-[float-1_6s_ease-in-out_infinite]">
-            <svg width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="url(#workout-grad)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="drop-shadow-[0_0_20px_rgba(59,130,246,0.6)] transform -rotate-12">
-                <defs>
-                    <linearGradient id="workout-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop stopColor="#3b82f6" />
-                        <stop offset="1" stopColor="#8b5cf6" />
-                    </linearGradient>
-                </defs>
-                <path d="m6.5 6.5 11 11" />
-                <path d="m21 21-1-1" />
-                <path d="m3 3 1 1" />
-                <path d="m18 22 4-4" />
-                <path d="m2 6 4-4" />
-                <path d="m3 10 7-7" />
-                <path d="m14 21 7-7" />
-            </svg>
+        {/* Prisma flotante medio izquierdo: Macros IA */}
+        <div className="absolute top-[430px] left-[4%] xl:left-[8%]">
+            <div className="pfg-float-depth-b landing-glass-prism app-lg-specular-card rounded-[24px] px-4 py-3 flex items-center gap-3 min-w-[205px]">
+                <div
+                    className="w-10 h-10 rounded-[14px] text-white flex items-center justify-center shrink-0 border border-white/30"
+                    style={{
+                        background: 'linear-gradient(145deg, #f59e0b, #ea580c)',
+                        boxShadow: '0 8px 20px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5)',
+                    }}
+                >
+                    <FaFireFlameCurved size={16} />
+                </div>
+                <div className="text-left leading-tight">
+                    <span className="block text-[10px] font-black uppercase tracking-wider text-text-tertiary">Macros IA</span>
+                    <span className="block text-sm font-black text-text-primary">182 g Proteína · 98%</span>
+                </div>
+            </div>
         </div>
 
-        <div className="absolute top-[12%] left-[5%] lg:left-[10%] opacity-40 animate-[float-3_8s_ease-in-out_infinite]">
-            <svg width="70" height="70" viewBox="0 0 24 24" fill="none" stroke="url(#food-grad)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="drop-shadow-[0_0_15px_rgba(16,185,129,0.5)] transform rotate-12">
-                <defs>
-                    <linearGradient id="food-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop stopColor="#10b981" />
-                        <stop offset="1" stopColor="#3b82f6" />
-                    </linearGradient>
-                </defs>
-                <path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z" />
-                <path d="M12 4v-2c0-1.1.9-2 2-2" />
-                <path d="M12 12h.01" />
-            </svg>
+        {/* Prisma flotante inferior derecho: Recuperación SNC */}
+        <div className="absolute top-[445px] right-[3%] xl:right-[6%]">
+            <div className="pfg-float-depth-a landing-glass-prism app-lg-specular-card rounded-[24px] px-4 py-3 flex items-center gap-3 min-w-[205px]">
+                <div
+                    className="w-10 h-10 rounded-[14px] text-white flex items-center justify-center shrink-0 border border-white/30"
+                    style={{
+                        background: 'linear-gradient(145deg, #a855f7, #6366f1)',
+                        boxShadow: '0 8px 20px rgba(168, 85, 247, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5)',
+                    }}
+                >
+                    <FaHeartPulse size={16} />
+                </div>
+                <div className="text-left leading-tight">
+                    <span className="block text-[10px] font-black uppercase tracking-wider text-text-tertiary">Recuperación</span>
+                    <span className="block text-sm font-black text-text-primary">Mapa Térmico · 94%</span>
+                </div>
+            </div>
         </div>
     </div>
 );
@@ -142,72 +141,55 @@ const FloatingHeroElements = () => (
 const GymBot = ({ isDocked }) => (
     <div
         aria-hidden="true"
-        className={`landing-gym-bot fixed z-30 transition-all duration-1000 ease-[cubic-bezier(0.34,1.56,0.64,1)] pointer-events-none origin-top sm:origin-right transform-gpu will-change-transform
+        className={`landing-gym-bot fixed z-30 transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none origin-top sm:origin-right
             ${isDocked
                 ? 'top-1/2 -translate-y-1/2 right-4 sm:right-10 lg:right-10 scale-[0.22] sm:scale-[0.40] opacity-20 sm:opacity-40 translate-x-0' 
                 : 'top-[calc(var(--safe-top,0px)+116px)] sm:top-[22%] right-1/2 translate-x-1/2 sm:translate-x-0 sm:right-16 lg:right-24 scale-[0.40] sm:scale-100 opacity-100'
             }
         `}
     >
-        <style>{`
-            @keyframes gymbot-roam {
-                0% { transform: translate(0, 0) rotate(0deg) translateZ(0); }
-                25% { transform: translate(-8px, -5px) rotate(-3deg) translateZ(0); }
-                50% { transform: translate(0, 6px) rotate(0deg) translateZ(0); }
-                75% { transform: translate(8px, -5px) rotate(3deg) translateZ(0); }
-                100% { transform: translate(0, 0) rotate(0deg) translateZ(0); }
-            }
-        `}</style>
-
-        <div
-            className="w-40 h-40 relative group cursor-pointer perspective-1000 sm:pointer-events-auto transform-gpu"
-            style={{ animation: 'gymbot-roam 8s infinite ease-in-out' }}
-        >
-            <div className="w-full h-full relative animate-[bounce_4s_infinite_ease-in-out] group-hover:[animation-play-state:paused] transform-gpu">
-
+        <div className="w-40 h-40 relative group sm:pointer-events-auto">
+            <div className="w-full h-full relative">
                 <div
-                    className={`absolute inset-4 rounded-[2.5rem] flex flex-col items-center justify-center z-20 transition-all duration-500 group-hover:scale-105 group-hover:opacity-100
-                    bg-gradient-to-br from-white/90 to-white/60 
-                    border border-white/50 
-                    shadow-[0_10px_30px_-10px_rgba(0,0,0,0.1)]
-                    dark:bg-gradient-to-br dark:from-gray-800/90 dark:to-black/60
-                    dark:border-white/10
-                    dark:shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)] transform-gpu
-                    ${isDocked ? 'shadow-accent/40 dark:shadow-accent/20' : ''}
+                    className={`absolute inset-4 rounded-[2.5rem] flex flex-col items-center justify-center z-20 transition-transform duration-300 group-hover:scale-105
+                    bg-gradient-to-br from-white/95 to-white/75 
+                    border border-white/60 
+                    shadow-[0_10px_28px_-10px_rgba(0,0,0,0.14)]
+                    dark:bg-gradient-to-br dark:from-gray-800/95 dark:to-slate-950/90
+                    dark:border-white/15
+                    dark:shadow-[0_10px_28px_-10px_rgba(0,0,0,0.45)]
+                    ${isDocked ? 'shadow-accent/30' : ''}
                     `}
-                    style={{ backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}
                 >
                     <div className="absolute top-0 left-0 right-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent rounded-t-[2.5rem] pointer-events-none"></div>
-                    <div className="absolute -top-6 left-1/2 -translate-x-1/2 w-1.5 h-6 bg-gray-300 dark:bg-gray-600 rounded-full transition-all group-hover:h-8"></div>
-                    <div className="absolute -top-8 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-accent animate-pulse shadow-[0_0_15px_var(--accent)] group-hover:scale-125 transition-transform z-10 transform-gpu"></div>
+                    <div className="absolute -top-6 left-1/2 -translate-x-1/2 w-1.5 h-6 bg-gray-300 dark:bg-gray-600 rounded-full"></div>
+                    <div className="absolute -top-8 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-accent shadow-[0_0_12px_var(--accent)] z-10"></div>
 
                     <div className="relative w-full px-6 py-2 flex flex-col items-center gap-3 z-10">
                         <div className="flex gap-6 w-full justify-center">
-                            <div className="w-3.5 h-5 bg-accent rounded-full animate-[pulse_3s_infinite] shadow-[0_0_12px_var(--accent)] transform-gpu"></div>
-                            <div className="w-3.5 h-5 bg-accent rounded-full animate-[pulse_3s_infinite] delay-100 shadow-[0_0_12px_var(--accent)] transform-gpu"></div>
+                            <div className="w-3.5 h-5 bg-accent rounded-full shadow-[0_0_10px_var(--accent)]"></div>
+                            <div className="w-3.5 h-5 bg-accent rounded-full shadow-[0_0_10px_var(--accent)]"></div>
                         </div>
-                        <div className="w-6 h-3 bg-gray-400/50 dark:bg-gray-500/50 rounded-b-full group-hover:bg-accent/80 transition-colors group-hover:scale-110 transform-gpu"></div>
+                        <div className="w-6 h-3 bg-gray-400/50 dark:bg-gray-500/50 rounded-b-full group-hover:bg-accent/80 transition-colors"></div>
                     </div>
                 </div>
 
-                <div className="absolute top-1/2 -left-7 w-12 h-12 flex items-center justify-center origin-right animate-[spin_4s_ease-in-out_infinite_alternate] transform-gpu">
+                <div className="absolute top-1/2 -left-7 w-12 h-12 flex items-center justify-center origin-right -rotate-12">
                     <div className="w-full h-2 bg-gray-300 dark:bg-gray-700 absolute right-0 rounded-full"></div>
                     <div className="absolute left-0 p-1.5 bg-accent rounded-lg shadow-lg text-accent-contrast transform -rotate-90 border border-white/20">
                         <Dumbbell size={18} fill="currentColor" />
                     </div>
                 </div>
 
-                <div className="absolute top-1/2 -right-7 w-12 h-12 flex items-center justify-center origin-left animate-[spin_4s_ease-in-out_infinite_alternate-reverse] transform-gpu">
+                <div className="absolute top-1/2 -right-7 w-12 h-12 flex items-center justify-center origin-left rotate-12">
                     <div className="w-full h-2 bg-gray-300 dark:bg-gray-700 absolute left-0 rounded-full"></div>
                     <div className="absolute right-0 p-1.5 bg-accent rounded-lg shadow-lg text-accent-contrast transform rotate-90 border border-white/20">
                         <Dumbbell size={18} fill="currentColor" />
                     </div>
                 </div>
 
-                <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 w-20 h-4 bg-accent/20 blur-xl rounded-[100%] transform-gpu"></div>
-
-                <div className={`absolute -top-24 -left-28 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 px-4 py-2 rounded-2xl rounded-br-none text-xs font-bold text-accent shadow-xl transition-all duration-500 transform-gpu origin-bottom-right z-30
-                    ${isDocked ? 'opacity-0 scale-50 group-hover:opacity-100 group-hover:scale-100 -translate-y-2 group-hover:translate-y-0' : 'opacity-0'}
+                <div className={`absolute -top-24 -left-28 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 px-4 py-2 rounded-2xl rounded-br-none text-xs font-bold text-accent shadow-xl transition-[transform,opacity] duration-300 origin-bottom-right z-30
+                    ${isDocked ? 'opacity-0 scale-50 group-hover:opacity-100 group-hover:scale-100' : 'opacity-0'}
                 `}>
                     ¡Dale caña! 🔥
                 </div>
@@ -217,21 +199,18 @@ const GymBot = ({ isDocked }) => (
 );
 
 const ScrollRevealCard = ({ children, delay = 0, className = "" }) => {
-    const [ref, isVisible] = useIntersectionObserver();
+    const ref = useRef(null);
+
+    useEffect(() => {
+        if (SUPPORTS_VIEW_TIMELINE || !ref.current) return undefined;
+        return observeRevealNode(ref.current);
+    }, []);
 
     return (
         <div
             ref={ref}
-            className={`transform-gpu transition-all duration-700 ease-out ${className}
-                ${isVisible
-                    ? 'opacity-100 translate-y-0 scale-100'
-                    : 'opacity-0 translate-y-12 scale-95'
-                }
-            `}
-            style={{
-                transitionDelay: `${delay}ms`,
-                WebkitTransform: isVisible ? 'translate3d(0, 0, 0) scale(1)' : 'translate3d(0, 3rem, 0) scale(0.95)'
-            }}
+            className={`pfg-reveal-card ${className}`}
+            style={delay ? { '--pfg-reveal-delay': `${delay}ms` } : undefined}
         >
             {children}
         </div>
@@ -240,9 +219,8 @@ const ScrollRevealCard = ({ children, delay = 0, className = "" }) => {
 
 const FeatureCard = ({ icon: Icon, title, desc, delay }) => (
     <ScrollRevealCard delay={delay} className="h-full">
-        <div className="landing-liquid-glass h-full p-6 sm:p-8 rounded-[32px] bg-black/5 dark:bg-white/5 border-none ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-xl flex flex-col items-center text-center hover:ring-accent/50 transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-accent/10 group relative overflow-hidden transform-gpu">
-            <div className="absolute inset-0 bg-gradient-to-br from-accent/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 transform-gpu" />
-            <div className="relative z-10 p-4 rounded-[20px] bg-accent/10 text-accent mb-6 group-hover:bg-accent group-hover:text-accent-contrast transition-all duration-500 group-hover:scale-110 ring-1 ring-accent/30 shadow-sm transform-gpu">
+        <div className="landing-liquid-glass app-lg-specular-card h-full p-6 sm:p-8 rounded-[32px] flex flex-col items-center text-center hover:ring-1 hover:ring-accent/50 hover:-translate-y-1.5 group relative overflow-hidden">
+            <div className="relative z-10 p-4 rounded-[20px] bg-accent/10 text-accent mb-6 group-hover:bg-accent group-hover:text-accent-contrast transition-[transform,background-color] duration-300 group-hover:scale-110 ring-1 ring-accent/30 shadow-sm">
                 <Icon size={32} strokeWidth={1.5} />
             </div>
             <h3 className="relative z-10 font-bold text-text-primary text-xl mb-3">{title}</h3>
@@ -253,11 +231,9 @@ const FeatureCard = ({ icon: Icon, title, desc, delay }) => (
 
 const BentoCard = ({ children, className = "", delay = 0, bgIcon: BgIcon, bgIconColor = "text-text-primary" }) => (
     <ScrollRevealCard delay={delay} className={className}>
-        <div className="landing-liquid-glass h-full p-8 rounded-[32px] bg-black/5 dark:bg-white/5 border-none ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-xl hover:ring-accent/50 transition-all duration-500 hover:shadow-2xl hover:shadow-accent/10 group relative overflow-hidden transform-gpu">
-            <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none transform-gpu"></div>
-
+        <div className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-accent/50 group relative overflow-hidden">
             {BgIcon && (
-                <div className={`absolute -bottom-12 -right-12 opacity-[0.03] group-hover:opacity-[0.08] group-hover:scale-110 group-hover:-rotate-12 transition-all duration-700 pointer-events-none transform-gpu ${bgIconColor}`}>
+                <div className={`absolute -bottom-12 -right-12 opacity-[0.035] group-hover:opacity-[0.08] transition-opacity duration-500 pointer-events-none ${bgIconColor}`}>
                     <BgIcon size={240} />
                 </div>
             )}
@@ -270,14 +246,15 @@ const BentoCard = ({ children, className = "", delay = 0, bgIcon: BgIcon, bgIcon
 const MockupGallery = () => {
     const scrollRef = useRef(null);
     const images = [
-        { src: '/aver.jpg', alt: 'Panel de inicio y resumen diario de progreso en Pro Fitness Glass' },
-        { src: '/entrenamiento.png', alt: 'Registro de entrenamientos, series, repeticiones y pesos en el gimnasio' },
-        { src: '/graficas.png', alt: 'Gráficas de evolución de fuerza, volumen y peso corporal' },
-        { src: '/nutrición.png', alt: 'Seguimiento nutricional de calorías, proteínas, carbohidratos, grasas e hidratación con IA' },
-        { src: '/social.png', alt: 'Comunidad fitness, ranking de amigos, rachas y retos semanales' },
-        { src: '/perfil.png', alt: 'Perfil de atleta con nivel XP, insignias desbloqueadas y récords personales' },
-        { src: '/ajustes.png', alt: 'Personalización de temas visuales Liquid Glass, Galaxia, OLED y acentos dinámicos' },
-        { src: '/mapa.png', alt: 'Mapa térmico anatómico de fatiga y recuperación muscular' }
+        { src: '/mockups/01_dashboard.png', alt: 'Panel de inicio y resumen diario de progreso en Pro Fitness Glass' },
+        { src: '/mockups/02_entrenamiento.png', alt: 'Registro de entrenamientos, sobrecarga progresiva y avisos inteligentes en el gimnasio' },
+        { src: '/mockups/03_nutricion.png', alt: 'Seguimiento nutricional de calorías, proteínas, carbohidratos, grasas e hidratación con IA' },
+        { src: '/mockups/04_mapa_muscular.png', alt: 'Mapa térmico anatómico de fatiga y recuperación muscular' },
+        { src: '/mockups/05_rutinas.png', alt: 'Rutinas de gimnasio y volumen muscular semanal' },
+        { src: '/mockups/06_gps_cardio.png', alt: 'Ruta GPS y seguimiento de cardio en directo' },
+        { src: '/mockups/07_progreso.png', alt: 'Gráficas de evolución de fuerza, volumen y 1RM' },
+        { src: '/mockups/08_comunidad.png', alt: 'Comunidad fitness, ranking de amigos, rachas y retos semanales' },
+        { src: '/mockups/09_apariencia.png', alt: 'Personalización de temas visuales Liquid Glass, Galaxia, OLED y acentos dinámicos' }
     ];
 
     const scroll = (direction) => {
@@ -291,32 +268,46 @@ const MockupGallery = () => {
     };
 
     return (
-        <div className="w-full mt-16 mb-8 relative z-20 group">
+        <div className="w-full mt-14 mb-8 relative z-20 group">
             <ScrollRevealCard delay={200}>
-                <button
-                    onClick={() => scroll('left')}
-                    className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 z-30 w-12 h-12 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-primary hover:text-accent rounded-[16px] items-center justify-center backdrop-blur-xl ring-1 ring-black/5 dark:ring-white/10 hover:ring-accent/50 opacity-0 group-hover:opacity-100 transition-all duration-300 shadow-xl hover:scale-110 transform-gpu"
-                >
-                    <ChevronLeft size={24} strokeWidth={2.5} />
-                </button>
-                <button
-                    onClick={() => scroll('right')}
-                    className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 z-30 w-12 h-12 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-primary hover:text-accent rounded-[16px] items-center justify-center backdrop-blur-xl ring-1 ring-black/5 dark:ring-white/10 hover:ring-accent/50 opacity-0 group-hover:opacity-100 transition-all duration-300 shadow-xl hover:scale-110 transform-gpu"
-                >
-                    <ChevronRight size={24} strokeWidth={2.5} />
-                </button>
+                        <Button
+                            type="button"
+                            variant="glass"
+                            size="lg"
+                            data-glisse-refraction="off"
+                            onClick={() => scroll('left')}
+                            aria-label="Desplazar galería a la izquierda"
+                            icon={<ChevronLeft size={22} strokeWidth={2.5} />}
+                            className="app-lg-back-btn hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 z-30 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                        />
+                        <Button
+                            type="button"
+                            variant="glass"
+                            size="lg"
+                            data-glisse-refraction="off"
+                            onClick={() => scroll('right')}
+                            aria-label="Desplazar galería a la derecha"
+                            icon={<ChevronRight size={22} strokeWidth={2.5} />}
+                            className="app-lg-back-btn hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 z-30 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                        />
 
-                <div
-                    ref={scrollRef}
-                    className="flex gap-6 overflow-x-auto py-10 px-4 sm:px-12 snap-x snap-mandatory hide-scrollbar relative"
-                    style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
-                >
-                    {images.map((img, i) => (
-                        <div key={i} className="snap-center shrink-0 w-[240px] sm:w-[280px] relative transition-all duration-500 hover:-translate-y-4 hover:shadow-2xl hover:shadow-accent/20 rounded-[3rem] transform-gpu">
+                        <div
+                            ref={scrollRef}
+                            tabIndex={0}
+                            role="region"
+                            aria-label="Capturas interactivas de Pro Fitness Glass"
+                            className="landing-mockup-scroller flex gap-5 sm:gap-7 overflow-x-auto py-10 px-4 sm:px-12 snap-x snap-mandatory hide-scrollbar relative focus:outline-none"
+                            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
+                        >
+                            {images.map((img, i) => (
+                                <div
+                                    key={i}
+                                    className="pfg-carousel-slide landing-liquid-glass app-lg-specular-card snap-center shrink-0 w-[235px] sm:w-[276px] p-1.5 relative hover:-translate-y-2 rounded-[2rem] sm:rounded-[2.3rem]"
+                                >
                             <img
                                 src={img.src}
                                 alt={img.alt}
-                                className="w-full h-auto object-contain rounded-[3rem]"
+                                className="w-full h-auto object-contain rounded-[1.65rem] sm:rounded-[1.95rem]"
                                 loading="lazy"
                                 decoding="async"
                             />
@@ -348,6 +339,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
     const accumulatedUpRef = useRef(0);
     const [communityUsers, setCommunityUsers] = useState([]);
     const [apkDownloadUrl, setApkDownloadUrl] = useState(null);
+    const pageRef = useRef(null);
     const containerRef = useRef(null);
 
     useEffect(() => {
@@ -412,6 +404,10 @@ const LandingPage = ({ onLogin, onRegister }) => {
         scrollRafRef.current = requestAnimationFrame(() => {
             scrollRafRef.current = null;
             const scrollTop = Math.max(0, target.scrollTop);
+            const maxScroll = Math.max(1, target.scrollHeight - target.clientHeight);
+            if (pageRef.current) {
+                pageRef.current.style.setProperty('--pfg-scroll-p', Math.min(1, scrollTop / maxScroll).toFixed(4));
+            }
             const shouldBeDocked = scrollTop > 50;
 
             if (isDockedRef.current !== shouldBeDocked) {
@@ -447,7 +443,11 @@ const LandingPage = ({ onLogin, onRegister }) => {
     };
 
     return (
-        <div className="landing-page absolute inset-0 z-[100] bg-bg-primary overflow-hidden">
+        <div ref={pageRef} className="landing-page absolute inset-0 z-[100] bg-bg-primary overflow-hidden">
+            {/* Barra superior de progreso Liquid Glass al desplazarse */}
+            <div className="pfg-scroll-progress-track" aria-hidden="true">
+                <div className="pfg-scroll-progress-bar" />
+            </div>
             <Helmet>
                 <title>Pro Fitness Glass | App de Gimnasio Gratis, Rutinas y Nutrición IA</title>
                 <meta
@@ -500,37 +500,37 @@ const LandingPage = ({ onLogin, onRegister }) => {
                     >
                     </div>
 
-                    {/* --- NAVBAR --- */}
+                    {/* --- NAVBAR FLOTANTE LIQUID GLASS --- */}
                     <nav 
                         ref={landingNavRef}
-                        className="fixed top-0 left-0 w-full z-50 border-b bg-transparent border-transparent"
+                        data-glisse-refraction="off"
+                        className="fixed top-0 left-0 w-full z-50 px-2.5 sm:px-4 pointer-events-none"
                         aria-label="Navegación principal"
                         style={{
-                            paddingTop: 'var(--safe-top, env(safe-area-inset-top, 0px))',
+                            paddingTop: 'calc(0.5rem + var(--safe-top, env(safe-area-inset-top, 0px)))',
                             transform: 'translate3d(0, 0, 0)',
                             opacity: 1,
                             willChange: 'transform, opacity',
-                            contain: 'layout style paint',
                             backfaceVisibility: 'hidden',
                             WebkitBackfaceVisibility: 'hidden',
                             transition: 'transform 0.52s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.42s cubic-bezier(0.32, 0.72, 0, 1)',
                         }}
                     >
-                        <div className="flex justify-between items-center p-3 sm:p-4 md:px-8 max-w-7xl mx-auto w-full relative z-10 flex-nowrap">
+                        <div className="app-lg-landing-nav-shell pointer-events-auto flex justify-between items-center px-3 py-2 sm:px-5 sm:py-2.5 rounded-[22px] sm:rounded-full max-w-7xl mx-auto w-full relative z-10 flex-nowrap">
                             <div
-                                className="flex items-center gap-2.5 sm:gap-4 cursor-pointer group shrink-0"
+                                className="flex items-center gap-2.5 sm:gap-3.5 cursor-pointer group shrink-0"
                                 onClick={() => containerRef.current.scrollTo({ top: 0, behavior: 'smooth' })}
                             >
-                                <img src="/logo.webp" alt="Pro Fitness Glass Logo" className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg group-hover:scale-110 transition-transform duration-300 shrink-0" />
-                                <span className="font-black text-lg sm:text-xl tracking-tighter hidden md:block bg-clip-text text-transparent bg-gradient-to-r from-text-primary to-text-secondary group-hover:to-accent transition-all duration-500">
+                                <img src="/logo.webp" alt="Pro Fitness Glass Logo" className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg group-hover:scale-110 transition-transform duration-300 shrink-0" />
+                                <span className="font-black text-base sm:text-lg tracking-tighter hidden md:block bg-clip-text text-transparent bg-gradient-to-r from-text-primary to-text-secondary group-hover:to-accent transition-all duration-500">
                                     PRO FITNESS GLASS
                                 </span>
                             </div>
 
-                            <div className="flex items-center gap-1.5 sm:gap-2.5 flex-nowrap shrink-0">
+                            <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
                                 <a
                                     href="/rutinas"
-                                    className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-accent transition-colors text-xs font-bold shrink-0 border border-black/5 dark:border-white/10"
+                                    className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-accent transition-colors text-xs font-bold shrink-0 border border-black/5 dark:border-white/10"
                                     title="Rutinas de Gimnasio Gratis"
                                 >
                                     <FaListCheck className="text-amber-400 shrink-0 text-sm" />
@@ -539,7 +539,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
 
                                 <a
                                     href="/ejercicios"
-                                    className="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-accent transition-colors text-xs font-bold shrink-0 border border-black/5 dark:border-white/10"
+                                    className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-accent transition-colors text-xs font-bold shrink-0 border border-black/5 dark:border-white/10"
                                     title="Guía y Enciclopedia de Ejercicios"
                                 >
                                     <FaDumbbell className="text-sky-400 shrink-0 text-sm" />
@@ -548,7 +548,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
 
                                 <a
                                     href="/calculadora-1rm"
-                                    className="hidden xl:flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-accent transition-colors text-xs font-bold shrink-0 border border-black/5 dark:border-white/10"
+                                    className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-accent transition-colors text-xs font-bold shrink-0 border border-black/5 dark:border-white/10"
                                     title="Calculadora de 1RM y Fuerza"
                                 >
                                     <FaCalculator className="text-accent shrink-0 text-sm" />
@@ -557,7 +557,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
 
                                 <a
                                     href="/calculadora-calorias-macros"
-                                    className="hidden 2xl:flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-accent transition-colors text-xs font-bold shrink-0 border border-black/5 dark:border-white/10"
+                                    className="hidden 2xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-accent transition-colors text-xs font-bold shrink-0 border border-black/5 dark:border-white/10"
                                     title="Calculadora de Calorías y Macros"
                                 >
                                     <FaUtensils className="text-emerald-400 shrink-0 text-sm" />
@@ -566,41 +566,41 @@ const LandingPage = ({ onLogin, onRegister }) => {
 
                                 <a
                                     href="/noticias"
-                                    className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-accent transition-colors text-xs font-bold shrink-0 border border-black/5 dark:border-white/10"
+                                    className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-accent transition-colors text-xs font-bold shrink-0 border border-black/5 dark:border-white/10"
                                     title="Noticias y Artículos de Fitness"
                                 >
-                                    <Newspaper size={15} className="text-accent shrink-0" />
+                                    <Newspaper size={14} className="text-accent shrink-0" />
                                     <span className="hidden sm:inline uppercase tracking-wider text-[11px] sm:text-xs">Noticias</span>
                                 </a>
 
-                                <a
-                                    href="/login"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        onLogin?.();
-                                    }}
-                                    className="text-xs sm:text-sm font-bold text-text-primary hover:text-accent transition-colors px-3 sm:px-4 py-1.5 sm:py-2.5 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 ring-1 ring-black/5 dark:ring-white/10 rounded-xl sm:rounded-2xl active:scale-95 shrink-0 whitespace-nowrap"
+                                <Button
+                                    type="button"
+                                    variant="glass"
+                                    size="md"
+                                    onClick={onLogin}
+                                    className="app-lg-news-pill px-3 sm:px-4 text-xs sm:text-sm font-bold shrink-0 whitespace-nowrap"
                                     title="Iniciar Sesión en Pro Fitness Glass"
                                 >
                                     <span className="inline sm:hidden">Entrar</span>
                                     <span className="hidden sm:inline">Iniciar Sesión</span>
-                                </a>
+                                </Button>
 
-                                <a
-                                    href="/register"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        onRegister?.();
-                                    }}
-                                    className="text-xs sm:text-sm font-bold bg-accent hover:bg-accent/90 text-accent-contrast px-3.5 sm:px-6 py-1.5 sm:py-2.5 rounded-xl sm:rounded-2xl transition-all shadow-md sm:shadow-lg shadow-accent/20 hover:shadow-accent/40 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 flex items-center gap-1 sm:gap-2 shrink-0 whitespace-nowrap"
+                                <Button
+                                    type="button"
+                                    variant="filled"
+                                    size="md"
+                                    onClick={onRegister}
+                                    className="app-lg-accent-cta app-lg-accent-cta--compact sm:px-5 text-xs sm:text-sm font-extrabold gap-1 shrink-0 whitespace-nowrap"
                                     title="Crear Cuenta Gratis en Pro Fitness Glass"
                                 >
                                     <span>Empezar</span>
                                     <ChevronRight size={15} strokeWidth={3} className="shrink-0" />
-                                </a>
+                                </Button>
                             </div>
                         </div>
-                        <MaintenanceNoticeBanner />
+                        <div className="pointer-events-auto">
+                            <MaintenanceNoticeBanner />
+                        </div>
                     </nav>
 
                     {/* --- HERO SECTION --- */}
@@ -608,22 +608,32 @@ const LandingPage = ({ onLogin, onRegister }) => {
                         className="flex-grow flex flex-col items-center px-4 pb-24 text-center w-full max-w-7xl mx-auto overflow-x-hidden relative z-10"
                         style={{ paddingTop: 'calc(var(--safe-top, 0px) + 7.75rem)' }}
                     >
+                        {/* Resplandores radiales ligeros (sin filter:blur) detrás del Hero */}
+                        <div
+                            className="pointer-events-none absolute top-4 left-[4%] w-[420px] h-[420px] rounded-full opacity-25 -z-10"
+                            style={{ background: 'radial-gradient(circle, var(--color-accent) 0%, transparent 70%)' }}
+                            aria-hidden="true"
+                        />
+                        <div
+                            className="pointer-events-none absolute top-28 right-[4%] w-[460px] h-[460px] rounded-full opacity-20 -z-10"
+                            style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--color-accent) 60%, #a855f7) 0%, transparent 70%)' }}
+                            aria-hidden="true"
+                        />
 
                         {/* Espaciador reservado para la mascota GymBot entre el Header y la Versión */}
                         <div className="h-24 sm:h-24 md:h-12 lg:h-8 w-full mb-4 sm:mb-6 pointer-events-none" aria-hidden="true"></div>
 
-                        <div className={`inline-flex items-center gap-3 px-5 py-2 rounded-full bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 mb-8 backdrop-blur-xl shadow-sm transition-all duration-1000 delay-100 transform-gpu ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-                            <span className="relative flex h-2.5 w-2.5">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-accent"></span>
-                            </span>
-                            <span className="text-[10px] sm:text-xs font-black text-text-primary tracking-widest uppercase">Versión {appVersion}</span>
+                        <div className="pfg-motion-rise inline-flex items-center gap-2 mb-8 flex-wrap justify-center" style={{ '--pfg-delay': '40ms' }}>
+                            <div className="landing-liquid-glass app-lg-specular-card inline-flex items-center gap-3 px-5 py-2 rounded-full">
+                                <span className="inline-flex rounded-full h-2.5 w-2.5 bg-accent shadow-[0_0_8px_var(--color-accent)]"></span>
+                                <span className="text-[10px] sm:text-xs font-black text-text-primary tracking-widest uppercase">Versión {appVersion}</span>
+                            </div>
                         </div>
 
-                        <div className={`space-y-6 max-w-5xl mx-auto transition-all duration-1000 delay-200 transform-gpu ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'}`}>
+                        <div className="pfg-motion-rise space-y-6 max-w-5xl mx-auto" style={{ '--pfg-delay': '110ms' }}>
                             <h1 className="text-5xl sm:text-7xl md:text-8xl font-black tracking-tighter leading-[1] mb-8 drop-shadow-sm z-20 relative">
                                 Tu Cuerpo, <br className="md:hidden" />
-                                <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent via-purple-400 to-accent animate-gradient-x bg-[length:200%_auto]">
+                                <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent via-purple-400 to-accent">
                                     Bajo Control.
                                 </span>
                             </h1>
@@ -632,53 +642,67 @@ const LandingPage = ({ onLogin, onRegister }) => {
                             </p>
                         </div>
 
-                        {/* CTAs Y AVISO DE PRECIO */}
-                        <div className={`flex flex-col items-center mt-12 md:mt-8 mb-8 transition-all duration-1000 delay-300 transform-gpu ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'}`}>
+                        {/* CTAs Y AVISO DE PRECIO CON GLISSE */}
+                        <div className="pfg-motion-rise flex flex-col items-center mt-10 md:mt-8 mb-8" data-glisse-refraction="off" style={{ '--pfg-delay': '190ms' }}>
 
-                            <div className="flex flex-col sm:flex-row gap-5 w-full sm:w-auto justify-center mb-8">
-                                <button
+                            <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto justify-center mb-7">
+                                <Button
+                                    type="button"
+                                    variant="filled"
+                                    size="lg"
                                     onClick={onRegister}
-                                    className="group relative inline-flex items-center justify-center gap-3 px-10 py-4 bg-accent hover:bg-accent/90 text-accent-contrast rounded-[24px] font-bold text-lg transition-all transform hover:-translate-y-1 active:scale-95 shadow-xl shadow-accent/25 ring-1 ring-white/20 overflow-hidden z-20 transform-gpu"
+                                    className="app-lg-accent-cta group relative px-10 !min-h-[54px] !rounded-[24px] text-base sm:text-lg font-black z-20 overflow-hidden"
                                 >
-                                    <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"></span>
-                                    Empezar Gratis
-                                    <ArrowRight size={22} strokeWidth={2.5} className="group-hover:translate-x-1 transition-transform" />
-                                </button>
-                                <button
+                                    <span>Empezar Gratis</span>
+                                    <ArrowRight size={20} strokeWidth={2.5} className="group-hover:translate-x-1 transition-transform" />
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="glass"
+                                    size="lg"
                                     onClick={onLogin}
-                                    className="inline-flex items-center justify-center gap-4 px-10 py-4 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-primary rounded-[24px] font-bold text-lg transition-all ring-1 ring-black/5 dark:ring-white/10 hover:ring-accent/30 hover:-translate-y-1 z-20 transform-gpu active:scale-95"
+                                    className="app-lg-news-pill px-10 !min-h-[54px] !rounded-[24px] text-base sm:text-lg font-extrabold z-20"
                                 >
                                     Ya tengo cuenta
-                                </button>
+                                </Button>
+                            </div>
+
+                            {/* Píldoras cinéticas Liquid Glass debajo de los CTAs */}
+                            <div className="pfg-motion-rise flex flex-wrap justify-center gap-2.5 mb-7 max-w-2xl" style={{ '--pfg-delay': '260ms' }}>
+                                {[
+                                    { text: 'Apple Liquid Glass 120 FPS', dot: '#38bdf8' },
+                                    { text: 'Sobrecarga Progresiva Real', dot: '#a855f7' },
+                                    { text: 'Macros y Escáner con IA', dot: '#10b981' },
+                                ].map((pill) => (
+                                    <span
+                                        key={pill.text}
+                                        className="landing-liquid-glass app-lg-specular-card inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold text-text-primary tracking-wide"
+                                    >
+                                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: pill.dot, boxShadow: `0 0 8px ${pill.dot}` }} aria-hidden="true" />
+                                        {pill.text}
+                                    </span>
+                                ))}
                             </div>
 
                             {/* GOOGLE PLAY BADGE PROMO */}
-                            <div className="relative group inline-block z-20 mt-2 transform-gpu">
-                                <div className="absolute -inset-1 bg-gradient-to-r from-blue-500 via-green-500 to-yellow-500 rounded-[28px] blur-lg opacity-40 group-hover:opacity-80 transition duration-500 animate-gradient-x transform-gpu"></div>
+                            <div className="relative group inline-block z-20 mt-1">
                                 <a
                                     href="https://play.google.com/store/apps/details?id=com.profitnessglass.app&hl=es_419"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="relative flex items-center justify-center gap-5 px-8 py-3.5 bg-black/90 backdrop-blur-md border border-white/10 text-white rounded-[24px] font-bold transition-all transform-gpu hover:scale-105 active:scale-95 shadow-2xl"
-                                    style={{ WebkitTransform: 'translateZ(0)' }}
+                                    className="app-lg-specular-card relative flex items-center justify-center gap-5 px-8 py-3.5 bg-black/95 border border-white/15 text-white rounded-[24px] font-bold transition-transform duration-200 hover:scale-[1.03] active:scale-95 shadow-xl"
                                 >
-                                    <FaGooglePlay style={{ fill: 'url(#play-grad-vibrant)' }} className="text-3xl drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]" />
+                                    <FaGooglePlay style={{ fill: 'url(#play-grad-vibrant)' }} className="text-3xl" />
                                     <div className="flex flex-col text-left leading-none">
                                         <span className="text-[10px] text-gray-400 font-bold tracking-widest mb-1">CONSIGUELA EN</span>
                                         <span className="text-xl font-black tracking-tight text-white">Google Play</span>
                                     </div>
 
                                     <span
-                                        className="absolute -top-3 -right-3 flex items-center gap-1.5 px-3 py-1 rounded-full z-30 shadow-xl overflow-hidden transform-gpu"
-                                        style={{
-                                            background: 'rgba(255, 255, 255, 0.1)',
-                                            backdropFilter: 'blur(12px)',
-                                            WebkitBackdropFilter: 'blur(12px)',
-                                            border: '1px solid rgba(255, 255, 255, 0.3)'
-                                        }}
+                                        className="absolute -top-3 -right-3 flex items-center gap-1.5 px-3 py-1 rounded-full z-30 shadow-lg bg-slate-900/90 border border-white/25"
                                     >
-                                        <span className="w-1.5 h-1.5 bg-accent rounded-full animate-pulse shadow-[0_0_8px_var(--accent)]"></span>
-                                        <span className="text-[9px] font-black tracking-widest uppercase text-white drop-shadow-md">NUEVA</span>
+                                        <span className="w-1.5 h-1.5 bg-accent rounded-full"></span>
+                                        <span className="text-[9px] font-black tracking-widest uppercase text-white">NUEVA</span>
                                     </span>
                                 </a>
                             </div>
@@ -710,6 +734,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
 
                         {/* --- SECCIÓN 1: BENTO GRID --- */}
                         <div className="w-full mt-16 relative z-10">
+                            <div className="landing-deferred-section">
                             <ScrollRevealCard>
                                 <div className="flex items-center justify-center gap-5 mb-14">
                                     <div className="h-px w-16 bg-gradient-to-r from-transparent to-accent/50"></div>
@@ -807,23 +832,17 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 </BentoCard>
 
                             </div>
+                            </div>
                         </div>
 
                         {/* --- HIGHLIGHT ENTRENADOR PERSONAL --- */}
                         <div className="w-full mt-32 relative z-10">
+                            <div className="landing-deferred-section">
                             <ScrollRevealCard>
                                 <div className="relative group w-full">
-                                    {/* Resplandor Ambiental (Sustituye al box-shadow para asegurar bordes suaves en Safari) */}
-                                    <div className="absolute -inset-1 rounded-[32px] bg-accent/30 blur-[40px] opacity-40 group-hover:opacity-70 group-hover:bg-accent/40 group-hover:scale-[1.02] transition-all duration-700 pointer-events-none -z-10"></div>
-                                    
-                                    <div className="w-full rounded-[32px] border-none ring-1 ring-black/5 dark:ring-white/10 relative hover:ring-accent/50 transition-all duration-700 text-left isolate">
-                                        
-                                        {/* Capa de cristal y recorte */}
-                                        <div className="landing-liquid-glass absolute inset-0 rounded-[32px] bg-black/5 dark:bg-white/5 backdrop-blur-xl overflow-hidden pointer-events-none -z-10">
-                                            <div className="absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-purple-500/10 opacity-50 group-hover:opacity-100 transition-opacity duration-700"></div>
-                                            <div className="absolute -top-24 -right-24 opacity-[0.04] group-hover:opacity-[0.08] group-hover:scale-110 group-hover:rotate-12 transition-all duration-700 text-accent">
-                                                <ShieldCheck size={400} />
-                                            </div>
+                                    <div className="landing-liquid-glass app-lg-specular-card w-full rounded-[32px] relative hover:ring-1 hover:ring-accent/50 text-left overflow-hidden">
+                                        <div className="absolute -top-24 -right-24 opacity-[0.04] pointer-events-none text-accent">
+                                            <ShieldCheck size={360} />
                                         </div>
 
                                     {/* Contenido */}
@@ -889,13 +908,15 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 </div>
                                 </div>
                             </ScrollRevealCard>
+                            </div>
                         </div>
 
                         {/* --- ENTRENADOR SECTION --- */}
                     <div className="relative z-20 px-4 sm:px-6 mb-32 mt-12 max-w-6xl mx-auto w-full">
+                        <div className="landing-deferred-section">
                         <ScrollRevealCard>
-                            <div className="flex flex-col md:flex-row items-center gap-10 bg-black/5 dark:bg-white/5 p-8 md:p-12 rounded-[40px] ring-1 ring-black/5 dark:ring-white/10 shadow-xl overflow-hidden relative">
-                                <div className="absolute top-0 right-0 w-64 h-64 bg-accent/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
+                            <div className="landing-liquid-glass app-lg-specular-card flex flex-col md:flex-row items-center gap-10 p-8 md:p-12 rounded-[40px] relative">
+                                <div className="absolute top-0 right-0 w-80 h-80 rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none opacity-40" style={{ background: 'radial-gradient(circle, var(--color-accent) 0%, transparent 70%)' }}></div>
                                 
                                 <div className="shrink-0 relative group">
                                     <div className="w-48 h-48 md:w-64 md:h-64 rounded-full overflow-hidden ring-4 ring-accent/20 bg-accent/5 shadow-2xl relative z-10 transition-transform duration-700 group-hover:scale-[1.03]">
@@ -919,10 +940,12 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 </div>
                             </div>
                         </ScrollRevealCard>
+                        </div>
                     </div>
 
                         {/* --- SECCIÓN 2: CARACTERÍSTICAS TÉCNICAS --- */}
                         <div className="w-full mt-32 relative z-10">
+                            <div className="landing-deferred-section">
                             <ScrollRevealCard>
                                 <h2 className="text-4xl md:text-5xl font-black tracking-tight text-center mb-16">
                                     Diseñado para <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent to-purple-500">Rendir</span>
@@ -955,10 +978,12 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     delay={400}
                                 />
                             </div>
+                            </div>
                         </div>
 
                         {/* --- SECCIÓN: HERRAMIENTAS GRATUITAS DE GIMNASIO (SEO HUB) --- */}
                         <div className="w-full mt-32 relative z-10 text-left">
+                            <div className="landing-deferred-section">
                             <ScrollRevealCard>
                                 <div className="text-center max-w-3xl mx-auto mb-14">
                                     <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/10 ring-1 ring-accent/30 mb-4">
@@ -978,7 +1003,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 <ScrollRevealCard delay={50} className="h-full">
                                     <a
                                         href="/rutinas"
-                                        className="landing-liquid-glass h-full p-8 rounded-[32px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 hover:ring-amber-500/60 backdrop-blur-xl flex flex-col justify-between transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-amber-500/15 group relative overflow-hidden"
+                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-amber-500/60 flex flex-col justify-between hover:-translate-y-1.5 group relative overflow-hidden"
                                     >
                                         <div>
                                             <div className="w-14 h-14 rounded-[20px] bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-amber-500 group-hover:text-slate-950 transition-all duration-300">
@@ -1001,7 +1026,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 <ScrollRevealCard delay={100} className="h-full">
                                     <a
                                         href="/ejercicios"
-                                        className="landing-liquid-glass h-full p-8 rounded-[32px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 hover:ring-blue-500/60 backdrop-blur-xl flex flex-col justify-between transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-blue-500/15 group relative overflow-hidden"
+                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-blue-500/60 flex flex-col justify-between hover:-translate-y-1.5 group relative overflow-hidden"
                                     >
                                         <div>
                                             <div className="w-14 h-14 rounded-[20px] bg-blue-500/15 text-blue-400 ring-1 ring-blue-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-blue-500 group-hover:text-white transition-all duration-300">
@@ -1024,7 +1049,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 <ScrollRevealCard delay={150} className="h-full">
                                     <a
                                         href="/calculadora-1rm"
-                                        className="landing-liquid-glass h-full p-8 rounded-[32px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 hover:ring-accent/60 backdrop-blur-xl flex flex-col justify-between transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-accent/15 group relative overflow-hidden"
+                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-accent/60 flex flex-col justify-between hover:-translate-y-1.5 group relative overflow-hidden"
                                     >
                                         <div>
                                             <div className="w-14 h-14 rounded-[20px] bg-accent/15 text-accent ring-1 ring-accent/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-accent group-hover:text-accent-contrast transition-all duration-300">
@@ -1047,7 +1072,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 <ScrollRevealCard delay={200} className="h-full">
                                     <a
                                         href="/calculadora-calorias-macros"
-                                        className="landing-liquid-glass h-full p-8 rounded-[32px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 hover:ring-emerald-500/60 backdrop-blur-xl flex flex-col justify-between transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-emerald-500/15 group relative overflow-hidden"
+                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-emerald-500/60 flex flex-col justify-between hover:-translate-y-1.5 group relative overflow-hidden"
                                     >
                                         <div>
                                             <div className="w-14 h-14 rounded-[20px] bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-emerald-500 group-hover:text-slate-950 transition-all duration-300">
@@ -1070,7 +1095,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 <ScrollRevealCard delay={250} className="h-full">
                                     <a
                                         href="/noticias"
-                                        className="landing-liquid-glass h-full p-8 rounded-[32px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 hover:ring-purple-500/60 backdrop-blur-xl flex flex-col justify-between transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-purple-500/15 group relative overflow-hidden"
+                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-purple-500/60 flex flex-col justify-between hover:-translate-y-1.5 group relative overflow-hidden"
                                     >
                                         <div>
                                             <div className="w-14 h-14 rounded-[20px] bg-purple-500/15 text-purple-400 ring-1 ring-purple-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-purple-500 group-hover:text-white transition-all duration-300">
@@ -1093,7 +1118,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 <ScrollRevealCard delay={300} className="h-full">
                                     <a
                                         href="/faq"
-                                        className="landing-liquid-glass h-full p-8 rounded-[32px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 hover:ring-cyan-500/60 backdrop-blur-xl flex flex-col justify-between transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-cyan-500/15 group relative overflow-hidden"
+                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-cyan-500/60 flex flex-col justify-between hover:-translate-y-1.5 group relative overflow-hidden"
                                     >
                                         <div>
                                             <div className="w-14 h-14 rounded-[20px] bg-cyan-500/15 text-cyan-400 ring-1 ring-cyan-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-cyan-500 group-hover:text-slate-950 transition-all duration-300">
@@ -1113,10 +1138,12 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     </a>
                                 </ScrollRevealCard>
                             </div>
+                            </div>
                         </div>
 
                         {/* --- SECCIÓN: COMPARATIVA FRENTE A OTRAS APPS DE GIMNASIO (SEO) --- */}
                         <div className="w-full mt-32 max-w-5xl mx-auto px-4 text-left relative z-10">
+                            <div className="landing-deferred-section">
                             <ScrollRevealCard>
                                 <div className="text-center mb-12">
                                     <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/10 ring-1 ring-accent/30 mb-4">
@@ -1131,7 +1158,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     </p>
                                 </div>
 
-                                <div className="landing-liquid-glass rounded-[32px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 overflow-hidden">
+                                <div className="landing-liquid-glass app-lg-specular-card rounded-[32px] overflow-hidden">
                                     <div className="overflow-x-auto">
                                         <table className="w-full text-left border-collapse">
                                             <thead>
@@ -1167,10 +1194,12 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     </div>
                                 </div>
                             </ScrollRevealCard>
+                            </div>
                         </div>
 
                         {/* --- SECCIÓN: PREGUNTAS FRECUENTES DE GIMNASIO (SEO FAQ) --- */}
                         <div className="w-full mt-32 max-w-5xl mx-auto px-4 text-left relative z-10">
+                            <div className="landing-deferred-section">
                             <ScrollRevealCard>
                                 <div className="text-center mb-12">
                                     <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-500/10 ring-1 ring-purple-500/30 mb-4">
@@ -1183,7 +1212,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                    <div className="landing-liquid-glass p-6 sm:p-7 rounded-[28px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10">
+                                    <div className="landing-liquid-glass app-lg-specular-card p-6 sm:p-7 rounded-[28px]">
                                         <h3 className="text-lg font-black text-text-primary mb-2">
                                             ¿Cuál es la mejor app gratis para apuntar pesos y rutinas en el gimnasio?
                                         </h3>
@@ -1192,7 +1221,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                         </p>
                                     </div>
 
-                                    <div className="landing-liquid-glass p-6 sm:p-7 rounded-[28px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10">
+                                    <div className="landing-liquid-glass app-lg-specular-card p-6 sm:p-7 rounded-[28px]">
                                         <h3 className="text-lg font-black text-text-primary mb-2">
                                             ¿Cómo aplicar la sobrecarga progresiva para ganar masa muscular?
                                         </h3>
@@ -1201,7 +1230,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                         </p>
                                     </div>
 
-                                    <div className="landing-liquid-glass p-6 sm:p-7 rounded-[28px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10">
+                                    <div className="landing-liquid-glass app-lg-specular-card p-6 sm:p-7 rounded-[28px]">
                                         <h3 className="text-lg font-black text-text-primary mb-2">
                                             ¿Cómo saber cuántas calorías y proteínas tomar para hipertrofia o definición?
                                         </h3>
@@ -1210,7 +1239,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                         </p>
                                     </div>
 
-                                    <div className="landing-liquid-glass p-6 sm:p-7 rounded-[28px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10">
+                                    <div className="landing-liquid-glass app-lg-specular-card p-6 sm:p-7 rounded-[28px]">
                                         <h3 className="text-lg font-black text-text-primary mb-2">
                                             ¿Cómo calcular mi 1RM (repetición máxima) sin riesgo de lesión?
                                         </h3>
@@ -1220,12 +1249,14 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     </div>
                                 </div>
                             </ScrollRevealCard>
+                            </div>
                         </div>
 
                         {/* --- SECCIÓN: TRANSPARENCIA Y USO DE DATOS --- */}
                         <div className="w-full mt-32 max-w-5xl mx-auto px-4 text-left relative z-10">
+                            <div className="landing-deferred-section">
                             <ScrollRevealCard>
-                                <div className="landing-liquid-glass p-8 md:p-12 rounded-[32px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-xl relative overflow-hidden transform-gpu">
+                                <div className="landing-liquid-glass app-lg-specular-card p-8 md:p-12 rounded-[32px] relative overflow-hidden">
                                     <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
                                         <Shield size={200} />
                                     </div>
@@ -1263,14 +1294,15 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     </div>
                                 </div>
                             </ScrollRevealCard>
+                            </div>
                         </div>
 
                         {/* --- CTA FINAL --- */}
-                        <div className="mt-32 w-full max-w-4xl relative z-20">
+                        <div className="mt-32 w-full max-w-4xl relative z-20" data-glisse-refraction="off">
+                            <div className="landing-deferred-section">
                             <ScrollRevealCard delay={200}>
-                                <div className="p-1 rounded-[40px] bg-gradient-to-r from-accent/50 via-purple-500/30 to-accent/50 animate-gradient-x shadow-2xl shadow-accent/20 transform-gpu">
-                                    <div className="bg-bg-primary rounded-[36px] p-12 md:p-20 text-center relative overflow-hidden group">
-                                        <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-accent/10 via-transparent to-transparent opacity-50 group-hover:opacity-80 transition-opacity duration-700"></div>
+                                <div className="p-[1.5px] rounded-[40px] bg-gradient-to-r from-accent/60 via-purple-500/40 to-accent/60 shadow-xl">
+                                    <div className="landing-liquid-glass app-lg-specular-card rounded-[38px] p-12 md:p-20 text-center relative overflow-hidden group">
                                         <div className="relative z-10">
                                             <h2 className="text-4xl md:text-6xl font-black mb-8 tracking-tight">¿Listo para el cambio?</h2>
                                             <p className="text-text-secondary font-medium text-xl mb-12 max-w-2xl mx-auto leading-relaxed">
@@ -1278,36 +1310,30 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                             </p>
 
                                             <div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
-                                                <button
+                                                <Button
+                                                    type="button"
+                                                    variant="filled"
+                                                    size="lg"
                                                     onClick={onRegister}
-                                                    className="w-full sm:w-auto px-12 py-4 bg-accent text-accent-contrast rounded-[24px] font-black text-xl shadow-xl shadow-accent/30 hover:scale-[1.02] active:scale-95 transition-all duration-300 transform-gpu"
+                                                    className="app-lg-accent-cta w-full sm:w-auto px-12 !min-h-[56px] !rounded-[24px] font-black text-lg justify-center"
                                                 >
                                                     Comenzar Gratis
-                                                </button>
+                                                </Button>
                                                 <a
                                                     href="https://play.google.com/store/apps/details?id=com.profitnessglass.app&hl=es_419"
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="w-full sm:w-auto relative flex items-center justify-center gap-4 px-8 py-3 bg-black border border-white/10 text-white rounded-[24px] transition-all transform-gpu hover:scale-[1.02] active:scale-95 shadow-xl hover:shadow-blue-500/20 group"
-                                                    style={{ WebkitTransform: 'translateZ(0)' }}
+                                                    className="w-full sm:w-auto relative flex items-center justify-center gap-4 px-8 py-3 bg-black border border-white/10 text-white rounded-[24px] transition-transform duration-200 hover:scale-[1.02] active:scale-95 shadow-xl group"
                                                 >
-                                                    <FaGooglePlay style={{ fill: 'url(#play-grad-vibrant)' }} className="text-2xl group-hover:animate-pulse" />
+                                                    <FaGooglePlay style={{ fill: 'url(#play-grad-vibrant)' }} className="text-2xl" />
                                                     <div className="flex flex-col text-left leading-none">
                                                         <span className="text-[9px] text-gray-400 font-bold tracking-widest uppercase mb-0.5">Disponible en</span>
                                                         <span className="text-lg font-black tracking-tight text-white">Google Play</span>
                                                     </div>
 
-                                                    <span
-                                                        className="absolute -top-3 -right-3 flex items-center gap-1.5 px-3 py-1 rounded-full z-30 shadow-xl overflow-hidden transform-gpu"
-                                                        style={{
-                                                            background: 'rgba(255, 255, 255, 0.1)',
-                                                            backdropFilter: 'blur(12px)',
-                                                            WebkitBackdropFilter: 'blur(12px)',
-                                                            border: '1px solid rgba(255, 255, 255, 0.3)'
-                                                        }}
-                                                    >
-                                                        <span className="w-1.5 h-1.5 bg-accent rounded-full animate-pulse shadow-[0_0_8px_var(--accent)]"></span>
-                                                        <span className="text-[9px] font-black tracking-widest uppercase text-white drop-shadow-md">NUEVA</span>
+                                                    <span className="absolute -top-3 -right-3 flex items-center gap-1.5 px-3 py-1 rounded-full z-30 shadow-lg bg-slate-900/90 border border-white/25">
+                                                        <span className="w-1.5 h-1.5 bg-accent rounded-full"></span>
+                                                        <span className="text-[9px] font-black tracking-widest uppercase text-white">NUEVA</span>
                                                     </span>
                                                 </a>
                                             </div>
@@ -1315,6 +1341,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     </div>
                                 </div>
                             </ScrollRevealCard>
+                            </div>
                         </div>
 
                     </main>
@@ -1322,7 +1349,11 @@ const LandingPage = ({ onLogin, onRegister }) => {
                     
 
                     {/* --- FOOTER UNIFICADO (PublicPageFooter) --- */}
-                    <PublicPageFooter className="relative z-20" />
+                    <div className="relative z-20">
+                        <div className="landing-deferred-section">
+                            <PublicPageFooter />
+                        </div>
+                    </div>
 
                 </div>
             </div>

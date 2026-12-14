@@ -131,7 +131,6 @@ const EmailVerificationModal = ({ currentEmail, onEmailUpdated, onCodeSent }) =>
                 onChange={(e) => setNewEmail(e.target.value)}
                 className="w-full bg-bg-secondary border border-glass-border rounded-md px-4 py-3 text-text-primary text-center text-lg focus:border-accent focus:ring-accent/50 focus:ring-2 outline-none transition placeholder:text-text-muted"
                 placeholder="ejemplo@correo.com"
-                required
                 autoFocus />
               
               </div>

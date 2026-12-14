@@ -21,11 +21,14 @@ export function StoryHost() {
     const unsubscribe = state.subscribeToStories();
     state.subscribeToSocialEvents();
     void state.fetchStories();
+    void state.fetchFriendRequests?.();
 
     const foreground = AppState.addEventListener('change', nextState => {
       if (nextState !== 'active') return;
-      useAppStore.getState().pruneExpiredStories();
-      void useAppStore.getState().fetchStories();
+      const liveState = useAppStore.getState();
+      liveState.pruneExpiredStories();
+      void liveState.fetchStories();
+      void liveState.fetchFriendRequests?.();
     });
 
     return () => {

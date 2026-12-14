@@ -23,6 +23,7 @@ import {
   FlaskConical,
   X
 } from 'lucide-react';
+import { Button, SearchField } from 'glisse';
 import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import {
   FaGoogle,
@@ -39,6 +40,7 @@ import { es } from 'date-fns/locale';
 
 import Spinner from '../Spinner';
 import ModalPortal from '../ModalPortal';
+import ConfirmationModal from '../ConfirmationModal';
 import useModalLock from '../../hooks/useModalLock';
 import CustomSelect from '../CustomSelect';
 import UserAvatar from '../UserAvatar';
@@ -48,16 +50,16 @@ import { useToast } from '../../hooks/useToast';
 // Icono correspondiente según la procedencia
 const getReferrerIcon = (type, host = '') => {
   const h = (host || '').toLowerCase();
-  if (h.includes('google')) return <FaGoogle className="text-red-500 shrink-0" size={13} />;
-  if (h.includes('instagram')) return <FaInstagram className="text-pink-500 shrink-0" size={13} />;
-  if (h.includes('whatsapp')) return <FaWhatsapp className="text-emerald-500 shrink-0" size={13} />;
+  if (h.includes('google')) return <FaGoogle className="text-text-secondary shrink-0" size={13} />;
+  if (h.includes('instagram')) return <FaInstagram className="text-text-secondary shrink-0" size={13} />;
+  if (h.includes('whatsapp')) return <FaWhatsapp className="text-text-secondary shrink-0" size={13} />;
   if (h.includes('twitter') || h.includes('x.com') || h.includes('t.co')) return <FaXTwitter className="text-text-primary shrink-0" size={13} />;
-  if (h.includes('facebook') || h.includes('fb.com')) return <FaFacebook className="text-blue-500 shrink-0" size={13} />;
-  if (h.includes('tiktok')) return <FaTiktok className="text-purple-500 shrink-0" size={13} />;
-  if (h.includes('telegram') || h.includes('t.me')) return <FaTelegram className="text-sky-500 shrink-0" size={13} />;
-  if (h.includes('reddit')) return <FaReddit className="text-orange-500 shrink-0" size={13} />;
-  if (type === 'search') return <Compass className="text-amber-500 shrink-0" size={13} />;
-  if (type === 'social') return <Globe className="text-purple-500 shrink-0" size={13} />;
+  if (h.includes('facebook') || h.includes('fb.com')) return <FaFacebook className="text-text-secondary shrink-0" size={13} />;
+  if (h.includes('tiktok')) return <FaTiktok className="text-text-secondary shrink-0" size={13} />;
+  if (h.includes('telegram') || h.includes('t.me')) return <FaTelegram className="text-text-secondary shrink-0" size={13} />;
+  if (h.includes('reddit')) return <FaReddit className="text-text-secondary shrink-0" size={13} />;
+  if (type === 'search') return <Compass className="text-accent shrink-0" size={13} />;
+  if (type === 'social') return <Globe className="text-accent shrink-0" size={13} />;
   if (type === 'internal') return <Activity className="text-accent shrink-0" size={13} />;
   return <Compass className="text-text-secondary shrink-0" size={13} />;
 };
@@ -68,9 +70,9 @@ const getDeviceIcon = (deviceType) => {
     case 'mobile':
       return <Smartphone size={13} className="text-accent shrink-0" />;
     case 'tablet':
-      return <Tablet size={13} className="text-amber-500 shrink-0" />;
+      return <Tablet size={13} className="text-accent shrink-0" />;
     default:
-      return <Monitor size={13} className="text-sky-500 shrink-0" />;
+      return <Monitor size={13} className="text-text-secondary shrink-0" />;
   }
 };
 
@@ -86,12 +88,12 @@ const getPageDetails = (v) => {
       badgeClass: 'bg-accent/15 text-accent border border-accent/25'
     };
   }
-  if (path.includes('calculadora-calorias-macros') || slug === 'calculadora-calorias-macros') {
+  if (path.includes('calculadora-calorias-macros') || path.includes('/macros') || slug === 'calculadora-calorias-macros' || slug === 'macros') {
     return {
       url: '/calculadora-calorias-macros',
       title: v?.article_title || v?.title || 'Calculadora de Calorías y Macronutrientes',
       badgeText: 'Macros',
-      badgeClass: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25'
+      badgeClass: 'bg-accent/15 text-accent border border-accent/25'
     };
   }
   if (path.includes('ejercicios') || slug === 'ejercicios') {
@@ -99,7 +101,7 @@ const getPageDetails = (v) => {
       url: '/ejercicios',
       title: v?.article_title || v?.title || 'Enciclopedia de Ejercicios y Rutinas',
       badgeText: 'Ejercicios',
-      badgeClass: 'bg-purple-500/15 text-purple-400 border border-purple-500/25'
+      badgeClass: 'bg-accent/15 text-accent border border-accent/25'
     };
   }
   if (slug) {
@@ -107,14 +109,14 @@ const getPageDetails = (v) => {
       url: `/noticias/${slug}`,
       title: v?.article_title || v?.title || slug,
       badgeText: 'Noticia',
-      badgeClass: 'bg-sky-500/15 text-sky-400 border border-sky-500/25'
+      badgeClass: 'bg-accent/15 text-accent border border-accent/25'
     };
   }
   return {
     url: '/noticias',
     title: 'Catálogo General /noticias',
     badgeText: 'Catálogo',
-    badgeClass: 'bg-amber-500/15 text-amber-400 border border-amber-500/25'
+    badgeClass: 'bg-black/5 dark:bg-white/10 text-text-secondary border border-black/10 dark:border-white/15'
   };
 };
 
@@ -138,6 +140,7 @@ export default function AdminNewsTracker() {
   const [isLoading, setIsLoading] = useState(true);
   const [isTestPinging, setIsTestPinging] = useState(false);
   const [isClearingTests, setIsClearingTests] = useState(false);
+  const [showClearTestsConfirm, setShowClearTestsConfirm] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
   const [stats, setStats] = useState({
@@ -245,7 +248,7 @@ export default function AdminNewsTracker() {
 
   // Acción: Limpiar visitas de prueba
   const handleClearTests = async () => {
-    if (!window.confirm('¿Deseas eliminar todas las visitas de prueba de diagnóstico?')) return;
+    setShowClearTestsConfirm(false);
     setIsClearingTests(true);
     try {
       const res = await newsService.clearTestVisits();
@@ -280,10 +283,10 @@ export default function AdminNewsTracker() {
               <Activity className="text-accent shrink-0" size={22} />
               <span>Visitas y analítica</span>
             </h2>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-accent/15 text-accent border border-accent/30">
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-accent"></span>
               </span>
               <span>Rastreo activo</span>
             </span>
@@ -296,55 +299,65 @@ export default function AdminNewsTracker() {
         {/* Botones de acción */}
         <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
           {/* Probar Tracker Ahora */}
-          <button
+          <Button
             type="button"
-            onClick={handleTestPing}
+            variant="filled"
+            size="sm"
+            onClick={() => handleTestPing()}
             disabled={isTestPinging}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-gradient-to-r from-accent to-emerald-500 text-white shadow-md shadow-accent/20 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+            className="app-lg-accent-cta w-full sm:w-auto justify-center gap-1.5 px-3.5 !py-2 !h-auto rounded-full text-xs font-bold whitespace-nowrap"
             title="Envía una visita de diagnóstico para comprobar que el rastreo funciona inmediatamente"
           >
             {isTestPinging ? <Spinner size="small" /> : <Zap size={14} className="shrink-0" />}
             <span>Registrar visita de prueba</span>
-          </button>
+          </Button>
 
           {/* Toggle Radar Automático */}
-          <button
+          <Button
             type="button"
+            variant="glass"
+            size="sm"
             onClick={() => setAutoRefresh(prev => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold transition-all border active:scale-95 cursor-pointer ${
+            className={`gap-1.5 px-3 py-2 rounded-full text-xs font-bold ${
               autoRefresh
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
-                : 'bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 text-text-secondary'
+                ? '!border-accent/40 !text-accent'
+                : 'text-text-secondary'
             }`}
             title="Activa el radar de actualización cada 5 segundos"
           >
-            <Radio size={13} className={autoRefresh ? 'animate-pulse text-emerald-500' : ''} />
+            <Radio size={13} className={autoRefresh ? 'animate-pulse text-accent' : ''} />
             <span className="hidden xs:inline">Radar en vivo</span>
             <span className="text-[10px] opacity-75">({autoRefresh ? '5s' : 'Off'})</span>
-          </button>
+          </Button>
 
           {/* Botón Refrescar Manual */}
-          <button
+          <Button
             type="button"
+            variant="glass"
+            size="sm"
             onClick={() => loadAnalytics(true)}
             disabled={isLoading}
-            className="p-2 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary active:scale-95 transition-all cursor-pointer flex items-center justify-center"
+            className="p-2 rounded-full text-text-secondary"
             title="Recargar datos ahora"
+            aria-label="Recargar datos ahora"
           >
             <RefreshCw size={14} className={isLoading ? 'animate-spin text-accent' : ''} />
-          </button>
+          </Button>
 
           {/* Limpiar visitas de prueba si existen */}
           {stats.testVisits > 0 && (
-            <button
+            <Button
               type="button"
-              onClick={handleClearTests}
+              variant="glass"
+              size="sm"
+              onClick={() => setShowClearTestsConfirm(true)}
               disabled={isClearingTests}
-              className="p-2 rounded-full bg-red-500/10 hover:bg-red-500/20 text-red-500 active:scale-95 transition-all cursor-pointer flex items-center justify-center"
+              className="p-2 rounded-full !text-red-500"
               title={`Limpiar ${stats.testVisits} visitas de prueba`}
+              aria-label={`Limpiar ${stats.testVisits} visitas de prueba`}
             >
               <Trash2 size={14} />
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -362,7 +375,7 @@ export default function AdminNewsTracker() {
               {stats.totalVisits.toLocaleString()}
             </span>
             {stats.todayVisits > 0 && (
-              <span className="text-[11px] font-bold text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded">
+              <span className="text-[11px] font-bold text-accent bg-accent/15 px-1.5 py-0.5 rounded">
                 +{stats.todayVisits} hoy
               </span>
             )}
@@ -376,7 +389,7 @@ export default function AdminNewsTracker() {
         <div className="p-4 rounded-[20px] bg-black/[0.03] dark:bg-white/[0.03] border border-black/10 dark:border-white/10 flex flex-col justify-between">
           <div className="flex items-center justify-between text-text-secondary text-xs font-semibold mb-2">
             <span>Visitantes Únicos</span>
-            <Users size={15} className="text-sky-500" />
+            <Users size={15} className="text-accent" />
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl sm:text-3xl font-black text-text-primary tracking-tight">
@@ -392,7 +405,7 @@ export default function AdminNewsTracker() {
         <div className="p-4 rounded-[20px] bg-black/[0.03] dark:bg-white/[0.03] border border-black/10 dark:border-white/10 flex flex-col justify-between">
           <div className="flex items-center justify-between text-text-secondary text-xs font-semibold mb-2">
             <span>Dispositivos</span>
-            <Smartphone size={15} className="text-purple-500" />
+            <Smartphone size={15} className="text-accent" />
           </div>
           <div className="flex items-baseline gap-1 text-sm font-black text-text-primary">
             <span>{mobilePercent}% Móvil</span>
@@ -402,7 +415,7 @@ export default function AdminNewsTracker() {
           {/* Barra de progreso visual */}
           <div className="w-full h-1.5 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden mt-2 flex">
             <div style={{ width: `${mobilePercent}%` }} className="bg-accent h-full transition-all"></div>
-            <div style={{ width: `${desktopPercent}%` }} className="bg-sky-500 h-full transition-all"></div>
+            <div style={{ width: `${desktopPercent}%` }} className="bg-black/20 dark:bg-white/25 h-full transition-all"></div>
           </div>
         </div>
 
@@ -410,7 +423,7 @@ export default function AdminNewsTracker() {
         <div className="p-4 rounded-[20px] bg-black/[0.03] dark:bg-white/[0.03] border border-black/10 dark:border-white/10 flex flex-col justify-between">
           <div className="flex items-center justify-between text-text-secondary text-xs font-semibold mb-2">
             <span>Canal Principal</span>
-            <Compass size={15} className="text-amber-500 shrink-0" />
+            <Compass size={15} className="text-accent shrink-0" />
           </div>
           <div className="flex items-center gap-1.5 min-w-0">
             {topReferrerItem ? (
@@ -431,19 +444,19 @@ export default function AdminNewsTracker() {
       </div>
 
       {/* MÉTRICAS ESPECÍFICAS DE HERRAMIENTAS Y PÁGINAS PÚBLICAS */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
         <button
           type="button"
           onClick={() => { setModeFilter(modeFilter === 'calculadora-1rm' ? 'all' : 'calculadora-1rm'); setPage(1); }}
-          className={`p-3.5 sm:p-4 rounded-[20px] border transition-all text-left active:scale-[0.98] cursor-pointer flex flex-col justify-between ${
+          className={`min-w-0 overflow-hidden p-3.5 sm:p-4 rounded-[20px] border transition-all text-left active:scale-[0.98] cursor-pointer flex flex-col justify-between ${
             modeFilter === 'calculadora-1rm'
               ? 'bg-accent/15 border-accent shadow-sm'
               : 'bg-black/[0.03] dark:bg-white/[0.03] border-black/10 dark:border-white/10 hover:border-accent/40'
           }`}
         >
-          <div className="flex items-center justify-between text-xs mb-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs mb-1.5">
             <span className="font-bold text-text-secondary">Calculadora 1RM</span>
-            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-accent/20 text-accent">
+            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-accent/20 text-accent whitespace-nowrap max-w-full truncate">
               /calculadora-1rm
             </span>
           </div>
@@ -461,16 +474,16 @@ export default function AdminNewsTracker() {
         <button
           type="button"
           onClick={() => { setModeFilter(modeFilter === 'calculadora-macros' ? 'all' : 'calculadora-macros'); setPage(1); }}
-          className={`p-3.5 sm:p-4 rounded-[20px] border transition-all text-left active:scale-[0.98] cursor-pointer flex flex-col justify-between ${
+          className={`min-w-0 overflow-hidden p-3.5 sm:p-4 rounded-[20px] border transition-all text-left active:scale-[0.98] cursor-pointer flex flex-col justify-between ${
             modeFilter === 'calculadora-macros'
-              ? 'bg-emerald-500/15 border-emerald-500 shadow-sm'
-              : 'bg-black/[0.03] dark:bg-white/[0.03] border-black/10 dark:border-white/10 hover:border-emerald-500/40'
+              ? 'bg-accent/15 border-accent shadow-sm'
+              : 'bg-black/[0.03] dark:bg-white/[0.03] border-black/10 dark:border-white/10 hover:border-accent/40'
           }`}
         >
-          <div className="flex items-center justify-between text-xs mb-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs mb-1.5">
             <span className="font-bold text-text-secondary">Calculadora Macros</span>
-            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">
-              /macros
+            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-accent/15 text-accent whitespace-nowrap max-w-full truncate">
+              /calculadora-calorias-macros
             </span>
           </div>
           <div className="flex items-baseline gap-2">
@@ -487,15 +500,15 @@ export default function AdminNewsTracker() {
         <button
           type="button"
           onClick={() => { setModeFilter(modeFilter === 'exercises' ? 'all' : 'exercises'); setPage(1); }}
-          className={`p-3.5 sm:p-4 rounded-[20px] border transition-all text-left active:scale-[0.98] cursor-pointer flex flex-col justify-between ${
+          className={`min-w-0 overflow-hidden p-3.5 sm:p-4 rounded-[20px] border transition-all text-left active:scale-[0.98] cursor-pointer flex flex-col justify-between ${
             modeFilter === 'exercises'
-              ? 'bg-purple-500/15 border-purple-500 shadow-sm'
-              : 'bg-black/[0.03] dark:bg-white/[0.03] border-black/10 dark:border-white/10 hover:border-purple-500/40'
+              ? 'bg-accent/15 border-accent shadow-sm'
+              : 'bg-black/[0.03] dark:bg-white/[0.03] border-black/10 dark:border-white/10 hover:border-accent/40'
           }`}
         >
-          <div className="flex items-center justify-between text-xs mb-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs mb-1.5">
             <span className="font-bold text-text-secondary">Biblioteca Ejercicios</span>
-            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400">
+            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-accent/15 text-accent whitespace-nowrap max-w-full truncate">
               /ejercicios
             </span>
           </div>
@@ -551,7 +564,7 @@ export default function AdminNewsTracker() {
         {/* Top Artículos Más Leídos */}
         <div className="p-4 sm:p-5 rounded-[22px] bg-black/[0.02] dark:bg-white/[0.02] border border-black/10 dark:border-white/10 space-y-3">
           <h3 className="text-xs font-black uppercase tracking-wider text-text-secondary flex items-center gap-2">
-            <Eye size={14} className="text-sky-500" />
+            <Eye size={14} className="text-accent" />
             <span>Páginas y artículos más visitados</span>
           </h3>
           {stats.topArticles.length === 0 ? (
@@ -590,27 +603,19 @@ export default function AdminNewsTracker() {
       {/* FILTROS, ORDEN Y PAGINACIÓN */}
       <div className="space-y-3 pt-2 p-3 sm:p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/10 dark:border-white/10">
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5">
-          <label className="col-span-2 lg:col-span-1 relative">
-            <span className="sr-only">Buscar visitas</span>
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary pointer-events-none" />
-            <input
-              type="text"
+          <div className="col-span-2 lg:col-span-1 space-y-1 min-w-0">
+            <span className="text-[10px] font-bold uppercase tracking-wide text-text-tertiary">Buscar</span>
+            <SearchField
+              size="lg"
               value={searchQuery}
-              onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+              onValueChange={(nextVal) => { setSearchQuery(nextVal); setPage(1); }}
               placeholder="Buscar artículo, visitante, IP..."
-              className="w-full h-10 pl-9 pr-8 rounded-xl text-xs bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-accent/40 text-text-primary placeholder:text-text-tertiary"
+              aria-label="Buscar visitas"
+              icon={<Search size={14} />}
+              style={{ '--lg-control-size': '40px', '--lg-control-font': '12px' }}
+              className="app-lg-news-search w-full"
             />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => { setSearchQuery(''); setPage(1); }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-tertiary hover:text-text-primary"
-                aria-label="Limpiar búsqueda"
-              >
-                <X size={13} />
-              </button>
-            )}
-          </label>
+          </div>
 
           <label className="space-y-1">
             <span className="text-[10px] font-bold uppercase tracking-wide text-text-tertiary">Periodo</span>
@@ -721,15 +726,17 @@ export default function AdminNewsTracker() {
             <p className="text-xs text-text-secondary max-w-md mx-auto">
               Actualmente no hay visitas que coincidan con los filtros. Puedes pulsar en el botón de abajo para lanzar un <strong>ping de prueba</strong> y comprobar que la telemetría, detección de dispositivo y geolocalización funcionan de inmediato.
             </p>
-            <button
+            <Button
               type="button"
-              onClick={handleTestPing}
+              variant="filled"
+              size="sm"
+              onClick={() => handleTestPing()}
               disabled={isTestPinging}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold bg-accent text-accent-contrast shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
+              className="app-lg-accent-cta inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold"
             >
               {isTestPinging ? <Spinner size="small" /> : <Zap size={14} />}
               <span>Lanzar Ping de Diagnóstico Ahora</span>
-            </button>
+            </Button>
           </div>
         ) : (
           <>
@@ -743,9 +750,9 @@ export default function AdminNewsTracker() {
                     key={v.id}
                     className={`p-3.5 rounded-2xl bg-black/[0.03] dark:bg-white/[0.03] border transition-all ${
                       v.is_test
-                        ? 'border-purple-500/30 bg-purple-500/[0.02]'
+                        ? 'border-black/15 dark:border-white/20 bg-black/[0.02] dark:bg-white/[0.04]'
                         : isRecent
-                          ? 'border-emerald-500/30 bg-emerald-500/[0.02]'
+                          ? 'border-accent/35 bg-accent/[0.03]'
                           : 'border-black/10 dark:border-white/10'
                     }`}
                   >
@@ -761,12 +768,12 @@ export default function AdminNewsTracker() {
                       </div>
                       <div className="flex items-center gap-1">
                         {isRecent && (
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-500/20 text-emerald-500 uppercase tracking-wider animate-pulse">
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-accent/15 text-accent uppercase tracking-wider animate-pulse">
                             En vivo
                           </span>
                         )}
                         {v.is_test && (
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-purple-500/20 text-purple-400 uppercase tracking-wider inline-flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-black/10 dark:bg-white/10 text-text-secondary uppercase tracking-wider inline-flex items-center gap-1">
                             <FlaskConical size={10} />
                             <span>Prueba</span>
                           </span>
@@ -837,14 +844,16 @@ export default function AdminNewsTracker() {
                       </div>
                     </div>
 
-                    <button
+                    <Button
                       type="button"
+                      variant="glass"
+                      size="sm"
                       onClick={() => setInspectedVisit(v)}
-                      className="mt-3 w-full py-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 text-[11px] font-bold text-text-secondary flex items-center justify-center gap-1.5 transition-colors"
+                      className="mt-3 w-full justify-center py-2 rounded-xl text-[11px] font-bold text-text-secondary gap-1.5"
                     >
                       <Eye size={13} />
                       <span>Ver detalles</span>
-                    </button>
+                    </Button>
                   </div>
                 );
               })}
@@ -872,17 +881,17 @@ export default function AdminNewsTracker() {
                       <tr
                         key={v.id}
                         className={`hover:bg-black/[0.03] dark:hover:bg-white/[0.03] transition-colors ${
-                          v.is_test ? 'bg-purple-500/[0.02]' : ''
+                          v.is_test ? 'bg-black/[0.02] dark:bg-white/[0.02]' : ''
                         }`}
                       >
                         {/* Momento */}
                         <td className="py-3 px-4 whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
                             {isRecent && (
-                              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                              <span className="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
                             )}
                             {v.is_test && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-purple-500/20 text-purple-400">
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-black/10 dark:bg-white/10 text-text-secondary">
                                 TEST
                               </span>
                             )}
@@ -987,15 +996,17 @@ export default function AdminNewsTracker() {
 
                         {/* Acción / Ver detalle */}
                         <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <button
+                          <Button
                             type="button"
+                            variant="glass"
+                            size="sm"
                             onClick={() => setInspectedVisit(v)}
-                            className="p-1.5 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-accent active:scale-95 transition-all cursor-pointer inline-flex items-center gap-1 text-[11px] font-bold"
+                            className="px-2.5 py-1.5 rounded-lg text-text-secondary hover:text-accent gap-1 text-[11px] font-bold"
                             title="Ver detalles de esta visita"
                           >
                             <Eye size={13} />
                             <span>Ver detalle</span>
-                          </button>
+                          </Button>
                         </td>
                       </tr>
                     );
@@ -1005,25 +1016,29 @@ export default function AdminNewsTracker() {
             </div>
 
             <div className="flex items-center justify-between gap-3 pt-1">
-              <button
+              <Button
                 type="button"
+                variant="glass"
+                size="sm"
                 onClick={() => setPage(current => Math.max(1, current - 1))}
                 disabled={page <= 1 || isLoading}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs font-bold text-text-secondary disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition"
+                className="gap-1 px-3 py-2 rounded-xl text-xs font-bold text-text-secondary"
               >
                 <ChevronLeft size={14} />
                 <span>Anterior</span>
-              </button>
+              </Button>
               <span className="text-xs font-semibold text-text-secondary">Página {page} de {totalPages}</span>
-              <button
+              <Button
                 type="button"
+                variant="glass"
+                size="sm"
                 onClick={() => setPage(current => Math.min(totalPages, current + 1))}
                 disabled={page >= totalPages || isLoading}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs font-bold text-text-secondary disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition"
+                className="gap-1 px-3 py-2 rounded-xl text-xs font-bold text-text-secondary"
               >
                 <span>Siguiente</span>
                 <ChevronRight size={14} />
-              </button>
+              </Button>
             </div>
           </>
         )}
@@ -1118,7 +1133,7 @@ export default function AdminNewsTracker() {
                     <span className="text-[10px] text-text-tertiary block mt-1">Se guarda en este navegador para contar visitas repetidas; no es una cuenta ni un nombre.</span>
                   </div>
                   {inspectedVisit.is_test && (
-                    <span className="px-2 py-0.5 rounded text-[10px] font-black bg-purple-500/20 text-purple-400 inline-flex items-center gap-1">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-black bg-black/10 dark:bg-white/10 text-text-secondary inline-flex items-center gap-1">
                       <FlaskConical size={10} />
                       VISITA DE PRUEBA
                     </span>
@@ -1127,17 +1142,29 @@ export default function AdminNewsTracker() {
               </div>
 
               <div className="pt-2 flex justify-end">
-                <button
+                <Button
                   type="button"
+                  variant="filled"
+                  size="md"
                   onClick={() => setInspectedVisit(null)}
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold bg-accent text-accent-contrast active:scale-95 transition-all shadow-md shadow-accent/20"
+                  className="app-lg-accent-cta w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold"
                 >
                   Cerrar Inspector
-                </button>
+                </Button>
               </div>
             </div>
           </div>
         </ModalPortal>
+      )}
+
+      {showClearTestsConfirm && (
+        <ConfirmationModal
+          message="¿Deseas eliminar todas las visitas de prueba de diagnóstico?"
+          onConfirm={handleClearTests}
+          onCancel={() => setShowClearTestsConfirm(false)}
+          confirmText="Eliminar pruebas"
+          isLoading={isClearingTests}
+        />
       )}
     </div>
   );

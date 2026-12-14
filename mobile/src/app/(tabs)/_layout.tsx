@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter, useSegments } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useAppColors } from '@/hooks/useAppColors';
 import useAppStore from '@/store/useAppStore';
@@ -9,10 +9,14 @@ import { selectFirstAvailableStoryTarget } from '@/store/storySlice';
 import { getInactiveTabColor, getThemeSurfaceMode } from '@/constants/theme';
 import { FloatingLiquidGlassTabBar } from '@/components/FloatingLiquidGlassTabBar';
 import { hasUnseenChristmasMission } from '@/utils/christmasTheme';
-import { useAppMode, MODE_VISIBLE_TABS, type AppModeId } from '@/utils/appMode';
+import {
+  getInitialTabNameForMode,
+  getTabRouteForName,
+  MODE_VISIBLE_TABS,
+  useAppMode,
+} from '@/utils/appMode';
 
 const renderFloatingTabBar = (props: BottomTabBarProps) => <FloatingLiquidGlassTabBar {...props} />;
-const TAB_PRELOAD_STEP_MS = 180;
 
 const ALL_TAB_DEFS: { name: string; title: string }[] = [
   { name: 'index', title: 'Dashboard' },
@@ -33,16 +37,37 @@ const ALL_TAB_DEFS: { name: string; title: string }[] = [
 ];
 
 export default function AppTabs() {
+  const router = useRouter();
+  const segments = useSegments();
   const userProfile = useAppStore(state => state.userProfile);
   const userId = userProfile?.id;
   const syncChristmasMissionSeen = useAppStore(state => (state as any).syncChristmasMissionSeen);
-  const { appMode } = useAppMode(userProfile);
+  const { appMode, pendingModeTarget, clearPendingModeTarget } = useAppMode(userProfile);
   const visibleTabs = MODE_VISIBLE_TABS[appMode] || MODE_VISIBLE_TABS.normal;
-  const [preloadState, setPreloadState] = useState<{ mode: AppModeId; count: number }>({
-    mode: appMode,
-    count: 0,
-  });
-  const preloadedTabsCount = preloadState.mode === appMode ? preloadState.count : 0;
+  const visibleSet = useMemo(() => new Set(visibleTabs), [visibleTabs]);
+  const lastRedirectKeyRef = useRef<string | null>(null);
+  const [prewarmedModes, setPrewarmedModes] = useState<Record<string, boolean>>({});
+  const isAndroidPrewarmed = Boolean(prewarmedModes[appMode]);
+
+  // En Android, pre-montar en segundo plano las pestañas visibles del modo activo tras el primer renderizado
+  // para que al tocar un icono la vista ya esté montada y cambie en el mismo frame que la gota.
+  useEffect(() => {
+    if (Platform.OS !== 'android' || isAndroidPrewarmed) return undefined;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const rafId = requestAnimationFrame(() => {
+      timer = setTimeout(() => {
+        if (!cancelled) {
+          setPrewarmedModes(prev => (prev[appMode] ? prev : { ...prev, [appMode]: true }));
+        }
+      }, 220);
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+      if (timer !== null) clearTimeout(timer);
+    };
+  }, [appMode, isAndroidPrewarmed]);
 
   useEffect(() => {
     if (userId) {
@@ -50,55 +75,64 @@ export default function AppTabs() {
     }
   }, [userId, syncChristmasMissionSeen]);
 
-  // Pre-monta en segundo plano las pestañas secundarias del modo activo tras estabilizar la pantalla inicial
-  // para que al tocar un icono en Android la vista aparezca al instante sin montaje en frío.
+  // Si arrancamos en frío o cambia el modo mientras hay una pestaña de otro modo (o compartida) enfocada,
+  // sincronizar al instante a la pestaña destino tras montar el navegador del modo activo.
   useEffect(() => {
-    if (Platform.OS !== 'android') return undefined;
+    if (segments[0] !== '(tabs)') return undefined;
+    const currentTab = (segments[1] as string | undefined) || 'index';
+    const targetFromSwitch =
+      pendingModeTarget && pendingModeTarget.mode === appMode && visibleSet.has(pendingModeTarget.tab)
+        ? pendingModeTarget.tab
+        : null;
+    const fallbackTab = !visibleSet.has(currentTab)
+      ? getInitialTabNameForMode(appMode, userProfile)
+      : null;
+    const desiredTab = targetFromSwitch || fallbackTab;
+
+    if (!desiredTab || currentTab === desiredTab) {
+      lastRedirectKeyRef.current = null;
+      if (targetFromSwitch && currentTab === targetFromSwitch) {
+        clearPendingModeTarget(appMode);
+      }
+      return undefined;
+    }
+
+    const redirectKey = `${appMode}:${currentTab}->${desiredTab}`;
+    if (lastRedirectKeyRef.current === redirectKey) return undefined;
 
     let cancelled = false;
-    let stepTimer: ReturnType<typeof setTimeout> | null = null;
-    let frameId: number | null = null;
-    const secondaryCount = Math.max(0, visibleTabs.length - 1);
-
-    const scheduleNext = (nextCount: number, delayMs = TAB_PRELOAD_STEP_MS) => {
-      if (cancelled || nextCount > secondaryCount) return;
-      stepTimer = setTimeout(() => {
-        if (cancelled) return;
-        setPreloadState({ mode: appMode, count: nextCount });
-        scheduleNext(nextCount + 1);
-      }, delayMs);
-    };
-
-    frameId = requestAnimationFrame(() => {
-      scheduleNext(1, 320);
+    const frameId = requestAnimationFrame(() => {
+      if (cancelled) return;
+      lastRedirectKeyRef.current = redirectKey;
+      router.replace(getTabRouteForName(desiredTab) as any);
     });
 
     return () => {
       cancelled = true;
-      if (frameId !== null) cancelAnimationFrame(frameId);
-      if (stepTimer) clearTimeout(stepTimer);
+      cancelAnimationFrame(frameId);
     };
-  }, [appMode, visibleTabs.length]);
+  }, [appMode, clearPendingModeTarget, pendingModeTarget, router, segments, userProfile, visibleSet]);
+
+  const orderedAndroidTabs = useMemo(() => {
+    const byName = new Map(ALL_TAB_DEFS.map(tab => [tab.name, tab]));
+    const visible = visibleTabs
+      .map(name => byName.get(name))
+      .filter((tab): tab is { name: string; title: string } => Boolean(tab));
+    const hidden = ALL_TAB_DEFS.filter(tab => !visibleSet.has(tab.name));
+    return [...visible, ...hidden];
+  }, [visibleSet, visibleTabs]);
 
   if (Platform.OS === 'android') {
-    const visibleSet = new Set(visibleTabs);
-    const secondaryTabs = visibleTabs.slice(1);
-    const isTabLazy = (name: string) => {
-      if (!visibleSet.has(name)) return true;
-      if (name === visibleTabs[0]) return false;
-      const idx = secondaryTabs.indexOf(name);
-      return idx === -1 || idx >= preloadedTabsCount;
-    };
-
     return (
       <Tabs
+        key={appMode}
         tabBar={renderFloatingTabBar}
         detachInactiveScreens={false}
         screenOptions={{
           headerShown: false,
           tabBarShowLabel: false,
           lazy: true,
-          freezeOnBlur: true,
+          freezeOnBlur: false,
           animation: 'none',
           sceneStyle: {
             backgroundColor: 'transparent',
@@ -118,7 +152,7 @@ export default function AppTabs() {
           },
         }}
       >
-        {ALL_TAB_DEFS.map(tab => {
+        {orderedAndroidTabs.map(tab => {
           const isVisible = visibleSet.has(tab.name);
           return (
             <Tabs.Screen
@@ -127,7 +161,7 @@ export default function AppTabs() {
               options={{
                 title: tab.title,
                 href: isVisible ? undefined : null,
-                lazy: isTabLazy(tab.name),
+                lazy: !isVisible || (!isAndroidPrewarmed && tab.name !== visibleTabs[0]),
               }}
             />
           );
@@ -200,7 +234,9 @@ function NativeAppTabs() {
       <NativeTabs.Trigger key="social" name="social" hidden={!visibleSet.has('social')}>
         <NativeTabs.Trigger.Label>Comunidad</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "person.2", selected: "person.2" }} md="group" />
-        <NativeTabs.Trigger.Badge hidden={!showSocialBadge} selectedBackgroundColor={colors.tint}>•</NativeTabs.Trigger.Badge>
+        <NativeTabs.Trigger.Badge hidden={!showSocialBadge} selectedBackgroundColor={colors.tint}>
+          {showSocialBadge ? '•' : undefined}
+        </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
     ),
     'cardio-dashboard': (
@@ -243,7 +279,9 @@ function NativeAppTabs() {
       <NativeTabs.Trigger key="trainer-chats" name="trainer-chats" hidden={!visibleSet.has('trainer-chats')}>
         <NativeTabs.Trigger.Label>Asesorías</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "bubble.left.and.bubble.right", selected: "bubble.left.and.bubble.right" }} md="chat" />
-        <NativeTabs.Trigger.Badge hidden={!showTrainerChatsBadge} selectedBackgroundColor={colors.tint}>•</NativeTabs.Trigger.Badge>
+        <NativeTabs.Trigger.Badge hidden={!showTrainerChatsBadge} selectedBackgroundColor={colors.tint}>
+          {showTrainerChatsBadge ? '•' : undefined}
+        </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
     ),
     'trainer-routines': (
@@ -256,7 +294,9 @@ function NativeAppTabs() {
       <NativeTabs.Trigger key="admin-panel" name="admin-panel" hidden={!visibleSet.has('admin-panel')}>
         <NativeTabs.Trigger.Label>Admin</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "person.badge.key", selected: "person.badge.key" }} md="admin_panel_settings" />
-        <NativeTabs.Trigger.Badge hidden={!showAdminPanelBadge} selectedBackgroundColor={colors.tint}>•</NativeTabs.Trigger.Badge>
+        <NativeTabs.Trigger.Badge hidden={!showAdminPanelBadge} selectedBackgroundColor={colors.tint}>
+          {showAdminPanelBadge ? '•' : undefined}
+        </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
     ),
     'admin-notifications': (
@@ -269,7 +309,9 @@ function NativeAppTabs() {
       <NativeTabs.Trigger key="admin-security" name="admin-security" hidden={!visibleSet.has('admin-security')}>
         <NativeTabs.Trigger.Label>Seguridad</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "lock.shield", selected: "lock.shield" }} md="security" />
-        <NativeTabs.Trigger.Badge hidden={!showAdminSecurityBadge} selectedBackgroundColor={colors.tint}>•</NativeTabs.Trigger.Badge>
+        <NativeTabs.Trigger.Badge hidden={!showAdminSecurityBadge} selectedBackgroundColor={colors.tint}>
+          {showAdminSecurityBadge ? '•' : undefined}
+        </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
     ),
     'trainer-exercises': (
@@ -282,15 +324,17 @@ function NativeAppTabs() {
       <NativeTabs.Trigger key="hub" name="hub" hidden={!visibleSet.has('hub')}>
         <NativeTabs.Trigger.Label>Menú</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: "safari", selected: "safari" }} md="explore" />
-        <NativeTabs.Trigger.Badge hidden={!showHubBadge} selectedBackgroundColor={colors.tint}>•</NativeTabs.Trigger.Badge>
+        <NativeTabs.Trigger.Badge hidden={!showHubBadge} selectedBackgroundColor={colors.tint}>
+          {showHubBadge ? '•' : undefined}
+        </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
     ),
   };
 
-  const orderedTriggerNames = ALL_TAB_DEFS.map(t => t.name);
-
   return (
     <NativeTabs
+      key={appMode}
+      sidebarAdaptable={false}
       tintColor={colors.tint}
       indicatorColor="transparent"
       disableIndicator={true}
@@ -308,7 +352,7 @@ function NativeAppTabs() {
         selected: { color: colors.tint },
       }}
     >
-      {orderedTriggerNames.map(name => nativeTriggers[name]).filter(Boolean)}
+      {visibleTabs.map(name => nativeTriggers[name]).filter(Boolean)}
     </NativeTabs>
   );
 }

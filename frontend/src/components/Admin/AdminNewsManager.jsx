@@ -1,5 +1,6 @@
 /* frontend/src/components/Admin/AdminNewsManager.jsx */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Button } from 'glisse';
 import {
   Newspaper,
   Plus,
@@ -24,6 +25,7 @@ import { es } from 'date-fns/locale';
 import Spinner from '../Spinner';
 import CustomSelect from '../CustomSelect';
 import ConfirmationModal from '../ConfirmationModal';
+import GlassSegmentedTabs from '../GlassSegmentedTabs';
 import * as newsService from '../../services/newsService';
 import NewsCoverImage from '../News/NewsCoverImage';
 import { useToast } from '../../hooks/useToast';
@@ -120,6 +122,10 @@ export default function AdminNewsManager() {
     loadArticles();
   }, []);
 
+  const handleReadingTimeChange = useCallback((rt) => {
+    setFormData((prev) => (prev.reading_time === rt ? prev : { ...prev, reading_time: rt }));
+  }, []);
+
   const handleOpenCreate = () => {
     setEditingArticle(null);
     setIsCustomCategory(false);
@@ -214,8 +220,8 @@ export default function AdminNewsManager() {
 
   const handleSaveArticle = async (e) => {
     e.preventDefault();
-    if (!formData.title || !formData.summary || !formData.content) {
-      addToast('Completa título, resumen y contenido', 'error');
+    if (!formData.title?.trim() || !formData.summary?.trim() || !formData.content?.trim() || !formData.category?.trim()) {
+      addToast('Completa título, categoría, resumen y contenido', 'error');
       return;
     }
 
@@ -295,99 +301,84 @@ export default function AdminNewsManager() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => window.open('/noticias', '_blank')}
-            className="self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-accent/10 hover:bg-accent/20 text-xs font-bold text-accent transition-colors flex items-center gap-1.5 shrink-0"
-            title="Abrir sección pública de noticias"
-          >
-            <span>Ver web pública</span>
-            <ExternalLink size={13} />
-          </button>
+          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+            {viewMode === 'list' && (
+              <Button
+                type="button"
+                variant="glass"
+                size="sm"
+                onClick={() => loadArticles()}
+                disabled={isLoading}
+                className="p-2 rounded-full text-text-secondary shrink-0"
+                title="Refrescar lista de noticias"
+                aria-label="Refrescar lista de noticias"
+              >
+                <RefreshCw size={13} className={isLoading ? "animate-spin text-accent" : ""} />
+              </Button>
+            )}
+
+            <Button
+              type="button"
+              variant="glass"
+              size="sm"
+              onClick={() => window.open('/noticias', '_blank')}
+              className="px-3.5 py-1.5 rounded-full text-xs font-bold text-accent gap-1.5 shrink-0"
+              title="Abrir sección pública de noticias"
+            >
+              <span>Ver web pública</span>
+              <ExternalLink size={13} />
+            </Button>
+          </div>
         </div>
 
-        {/* Barra de pestañas táctil y scrollable en móvil */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 -mx-1 px-1">
-          <button
-            type="button"
-            onClick={() => { setViewMode('list'); loadArticles(); }}
-            className={`px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 active:scale-95 ${
-              viewMode === 'list'
-                ? 'bg-accent text-accent-contrast shadow-sm shadow-accent/20'
-                : 'bg-black/5 dark:bg-white/5 hover:bg-black/10 text-text-secondary'
-            }`}
-          >
-            <Newspaper size={14} />
-            <span>Artículos ({total})</span>
-          </button>
-
-          {viewMode === 'list' && (
-            <button
-              type="button"
-              onClick={() => loadArticles()}
-              disabled={isLoading}
-              className="p-2 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 text-text-secondary active:scale-95 transition-all flex items-center justify-center shrink-0"
-              title="Refrescar lista de noticias"
-            >
-              <RefreshCw size={13} className={isLoading ? "animate-spin text-accent" : ""} />
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setViewMode('tracker')}
-            className={`px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 border active:scale-95 ${
-              viewMode === 'tracker'
-                ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white border-transparent shadow-sm shadow-emerald-500/25'
-                : 'border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20'
-            }`}
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <Activity size={14} />
-            <span>Visitas y analítica</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setViewMode('automation')}
-            className={`px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 border active:scale-95 ${
-              viewMode === 'automation'
-                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white border-transparent shadow-sm shadow-orange-500/25'
-                : 'border-orange-500/30 text-orange-600 dark:text-orange-400 bg-orange-500/10 hover:bg-orange-500/20'
-            }`}
-          >
-            <Clock size={14} />
-            <span>Automatización Gemini</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setViewMode('ai')}
-            className={`px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 active:scale-95 ${
-              viewMode === 'ai'
-                ? 'bg-accent text-accent-contrast shadow-sm'
-                : 'bg-black/5 dark:bg-white/5 hover:bg-black/10 text-text-secondary'
-            }`}
-          >
-            <Sparkles size={14} />
-            <span>Generar Asistido</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleOpenCreate}
-            className={`px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 active:scale-95 ${
-              viewMode === 'editor' && !editingArticle
-                ? 'bg-accent text-accent-contrast shadow-sm'
-                : 'bg-black/5 dark:bg-white/5 hover:bg-black/10 text-text-secondary'
-            }`}
-          >
-            <Plus size={14} />
-            <span>Redactar</span>
-          </button>
+        {/* Barra de pestañas Glisse */}
+        <div className="min-w-0">
+          <GlassSegmentedTabs
+            id="admin-news-section-tabs"
+            scrollable
+            size="sm"
+            className="app-glisse-segmented--admin"
+            ariaLabel="Secciones de gestión de noticias"
+            value={viewMode}
+            onChange={(nextMode) => {
+              if (nextMode === 'list') {
+                setViewMode('list');
+                loadArticles();
+              } else if (nextMode === 'editor') {
+                handleOpenCreate();
+              } else {
+                setViewMode(nextMode);
+              }
+            }}
+            items={[
+              {
+                value: 'list',
+                label: `Artículos (${total})`,
+                icon: Newspaper,
+              },
+              {
+                value: 'tracker',
+                label: 'Analítica',
+                icon: Activity,
+                badge: true,
+              },
+              {
+                value: 'automation',
+                label: 'Automatización',
+                icon: Clock,
+              },
+              {
+                value: 'ai',
+                label: 'Generar IA',
+                icon: Sparkles,
+              },
+              {
+                value: 'editor',
+                label: 'Redactar',
+                icon: Plus,
+              },
+            ]}
+          />
         </div>
       </div>
 
@@ -461,28 +452,39 @@ export default function AdminNewsManager() {
                   </div>
 
                   <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-black/5 dark:border-white/5">
-                    <button
+                    <Button
+                      type="button"
+                      variant="glass"
+                      size="sm"
                       onClick={() => window.open(`/noticias/${art.slug}`, '_blank')}
-                      className="p-2 sm:p-2.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 text-text-secondary transition-colors"
+                      className="p-2 sm:p-2.5 rounded-xl text-text-secondary"
                       title="Ver en la web"
+                      aria-label="Ver en la web"
                     >
                       <ExternalLink size={15} />
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="glass"
+                      size="sm"
                       onClick={() => handleOpenEdit(art)}
-                      className="p-2 sm:p-2.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 text-text-primary transition-colors flex items-center gap-1 text-xs font-bold"
+                      className="p-2 sm:p-2.5 rounded-xl text-text-primary gap-1 text-xs font-bold"
                       title="Editar artículo"
                     >
                       <Edit size={15} />
                       <span className="sm:hidden text-xs">Editar</span>
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="glass"
+                      size="sm"
                       onClick={() => handleRequestDelete(art)}
-                      className="p-2 sm:p-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 transition-colors"
+                      className="p-2 sm:p-2.5 rounded-xl !text-red-500"
                       title="Eliminar artículo"
+                      aria-label="Eliminar artículo"
                     >
                       <Trash2 size={15} />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -493,7 +495,7 @@ export default function AdminNewsManager() {
 
       {/* VISTA: GENERADOR IA */}
       {viewMode === 'ai' && (
-        <form onSubmit={handleGenerateAI} className="space-y-4 max-w-xl mx-auto py-4 sm:py-8 px-1">
+        <form noValidate onSubmit={handleGenerateAI} className="space-y-4 max-w-xl mx-auto py-4 sm:py-8 px-1">
           <div className="text-center space-y-1 mb-6">
             <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-accent/20 text-accent flex items-center justify-center mx-auto mb-3 shadow-md shadow-accent/20">
               <Sparkles size={24} />
@@ -586,7 +588,7 @@ export default function AdminNewsManager() {
 
       {/* VISTA: EDITOR */}
       {viewMode === 'editor' && (
-        <form onSubmit={handleSaveArticle} className="space-y-4 w-full">
+        <form noValidate onSubmit={handleSaveArticle} className="space-y-4 w-full">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 w-full">
             <div className="min-w-0 sm:col-span-2">
               <label className="block text-xs font-bold text-text-secondary mb-1">Título del Artículo:</label>
@@ -596,7 +598,6 @@ export default function AdminNewsManager() {
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder="Título potente para SEO"
                 className="box-border w-full h-11 bg-black/5 dark:bg-white/5 border border-black/15 dark:border-white/15 rounded-xl sm:rounded-2xl px-3.5 text-xs sm:text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
-                required
               />
             </div>
 
@@ -629,7 +630,6 @@ export default function AdminNewsManager() {
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                   placeholder="Nombre de la nueva categoría (ej. Cardio, Biomecánica)"
                   className="box-border w-full h-11 bg-black/5 dark:bg-white/5 border border-accent/40 rounded-xl sm:rounded-2xl px-3.5 text-xs sm:text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
-                  required
                 />
               ) : (
                 <CustomSelect
@@ -671,7 +671,7 @@ export default function AdminNewsManager() {
                 </label>
                 <span className={`text-[11px] font-semibold ${
                   (formData.summary?.length >= 110 && formData.summary?.length <= 165)
-                    ? 'text-emerald-500 font-bold'
+                    ? 'text-accent font-bold'
                     : 'text-text-tertiary'
                 }`}>
                   {formData.summary?.length || 0}/160 caracteres (Recomendado SEO: 120-160)
@@ -683,7 +683,6 @@ export default function AdminNewsManager() {
                 onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
                 placeholder="Escribe un resumen atractivo de 2 frases. Este texto es el que leerán los usuarios en los resultados de Google y al compartir el enlace en WhatsApp o redes sociales..."
                 className="box-border w-full min-h-[92px] sm:min-h-[100px] bg-black/5 dark:bg-white/5 border border-black/15 dark:border-white/15 rounded-xl sm:rounded-2xl p-3.5 sm:p-4 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent leading-relaxed resize-y font-sans"
-                required
               />
             </div>
 
@@ -694,7 +693,7 @@ export default function AdminNewsManager() {
                 summary={formData.summary}
                 category={formData.category}
                 onChange={(newContent) => setFormData(prev => ({ ...prev, content: newContent }))}
-                onReadingTimeChange={(rt) => setFormData(prev => ({ ...prev, reading_time: rt }))}
+                onReadingTimeChange={handleReadingTimeChange}
                 onArticlePolished={(art) => {
                   if (art) {
                     setFormData(prev => ({

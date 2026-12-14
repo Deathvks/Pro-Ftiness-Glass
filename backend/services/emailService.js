@@ -105,17 +105,15 @@ export const canSendOptionalEmail = async (user, category) => {
   return eligibility.get(Number(user?.id))?.allowed === true;
 };
 
-const sendOptionalMailAndLog = async (mailOptions, purpose, userId) => {
-  const recipientEmail = Array.isArray(mailOptions.to) ? mailOptions.to[0]?.address : mailOptions.to;
-  const user = recipientEmail ? await findOptionalEmailRecipient(recipientEmail, userId) : null;
+const getFrontendBaseUrl = () => (process.env.FRONTEND_URL || 'https://profitnessglass.es').replace(/\/+$/, '');
 
-  const allowed = await canSendOptionalEmail(user, purpose ?? 'activity');
-  if (!allowed) return { success: true, skipped: true };
+const formatSenderHeader = (promotional = false) =>
+  promotional
+    ? `${promotionalSender} · Pro Fitness Glass <${domainMailboxes.notifications}>`
+    : domainMailboxes.notifications;
 
-  const token = createEmailUnsubscribeToken({ userId: user.id, email: user.email, category: purpose ?? 'activity' });
-  const baseUrl = (process.env.FRONTEND_URL || 'https://profitnessglass.es').replace(/\/+$/, '');
-  const unsubscribeUrl = new URL('/api/email-preferences/unsubscribe', publicApiOrigin);
-  unsubscribeUrl.searchParams.set('token', token);
+const applyOptionalEmailEnvelope = ({ subject, html, text }, purpose, unsubscribeUrl) => {
+  const baseUrl = getFrontendBaseUrl();
   const promotionalNotice = purpose ? `
     <div style="max-width:600px;margin:0 auto 16px;padding:12px 16px;box-sizing:border-box;background:#f3f4f6;border-radius:8px;font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#1f2937;">
       <strong>Comunicación promocional de Pro Fitness Glass</strong><br>
@@ -135,13 +133,32 @@ const sendOptionalMailAndLog = async (mailOptions, purpose, userId) => {
     </div>
   `;
 
+  return {
+    subject: purpose ? `[Promocional] ${subject}` : subject,
+    html: `${promotionalNotice}${html || ''}${footer}`,
+    text: text
+      ? `${text}\n\n---\n${footerMessage}\nDarse de baja: ${unsubscribeUrl}`
+      : undefined
+  };
+};
+
+const sendOptionalMailAndLog = async (mailOptions, purpose, userId) => {
+  const recipientEmail = Array.isArray(mailOptions.to) ? mailOptions.to[0]?.address : mailOptions.to;
+  const user = recipientEmail ? await findOptionalEmailRecipient(recipientEmail, userId) : null;
+
+  const allowed = await canSendOptionalEmail(user, purpose ?? 'activity');
+  if (!allowed) return { success: true, skipped: true };
+
+  const token = createEmailUnsubscribeToken({ userId: user.id, email: user.email, category: purpose ?? 'activity' });
+  const unsubscribeUrl = new URL('/api/email-preferences/unsubscribe', publicApiOrigin);
+  unsubscribeUrl.searchParams.set('token', token);
+  const enveloped = applyOptionalEmailEnvelope(mailOptions, purpose, unsubscribeUrl.toString());
+
   return sendMailAndLog({
     ...mailOptions,
-    subject: purpose ? `[Promocional] ${mailOptions.subject}` : mailOptions.subject,
-    html: `${promotionalNotice}${mailOptions.html || ''}${footer}`,
-    text: mailOptions.text
-      ? `${mailOptions.text}\n\n---\n${footerMessage}\nDarse de baja: ${unsubscribeUrl}`
-      : undefined,
+    subject: enveloped.subject,
+    html: enveloped.html,
+    text: enveloped.text,
     headers: {
       ...(mailOptions.headers || {}),
       'List-Unsubscribe': `<${unsubscribeUrl}>`,
@@ -150,10 +167,14 @@ const sendOptionalMailAndLog = async (mailOptions, purpose, userId) => {
   }, Boolean(purpose));
 };
 
+const buildEmailPreferenceTestContent = (label) => ({
+  subject: `Prueba de baja de correo · ${label}`,
+  html: `<p>Has pedido esta prueba desde el panel de administración. Usa el enlace al pie del correo para desactivar los avisos de ${escapeEmailHtml(label)} en tu cuenta.</p>`
+});
+
 export const sendEmailPreferenceTest = ({ userId, email, category, label }) => sendOptionalMailAndLog({
   to: email,
-  subject: `Prueba de baja de correo · ${label}`,
-  html: `<p>Has pedido esta prueba desde el panel de administración. Usa el enlace al pie del correo para desactivar los avisos de ${label} en tu cuenta.</p>`
+  ...buildEmailPreferenceTestContent(label)
 }, category === 'activity' ? null : category, userId);
 
 // Generar código de verificación
@@ -161,19 +182,16 @@ export const generateVerificationCode = () => {
   return crypto.randomInt(100000, 999999).toString();
 };
 
-// Enviar código de verificación
-export const sendVerificationEmail = async (email, code) => {
-  const resetUrl = `${process.env.FRONTEND_URL}/forgot-password`;
-
-  const mailOptions = {
-    to: email,
+const buildVerificationEmailContent = (code, baseUrl = getFrontendBaseUrl()) => {
+  const resetUrl = `${baseUrl}/forgot-password`;
+  return {
     subject: 'Código de verificación - Pro Fitness Glass',
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #4F46E5;">¡Bienvenido a Pro Fitness Glass!</h2>
         <p>Tu código de verificación es:</p>
         <div style="background: #F3F4F6; padding: 20px; text-align: center; margin: 20px 0;">
-          <h1 style="color: #1F2937; font-size: 32px; margin: 0;">${code}</h1>
+          <h1 style="color: #1F2937; font-size: 32px; margin: 0;">${escapeEmailHtml(code)}</h1>
         </div>
         <p>Este código expira en 10 minutos.</p>
         <p>Si no solicitaste este código, puedes ignorar este email.</p>
@@ -190,6 +208,14 @@ export const sendVerificationEmail = async (email, code) => {
       </div>
     `
   };
+};
+
+// Enviar código de verificación
+export const sendVerificationEmail = async (email, code) => {
+  const mailOptions = {
+    to: email,
+    ...buildVerificationEmailContent(code)
+  };
 
   try {
     await sendMailAndLog(mailOptions);
@@ -200,12 +226,9 @@ export const sendVerificationEmail = async (email, code) => {
   }
 };
 
-// Enviar email para resetear contraseña
-export const sendPasswordResetEmail = async (email, token) => {
-  const frontendBaseUrl = (process.env.FRONTEND_URL || 'https://profitnessglass.es').replace(/\/+$/, '');
-  const resetUrl = `${frontendBaseUrl}/reset-password?token=${encodeURIComponent(token)}`;
-  const mailOptions = {
-    to: email,
+const buildPasswordResetEmailContent = (token, baseUrl = getFrontendBaseUrl()) => {
+  const resetUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(token)}`;
+  return {
     subject: 'Restablecimiento de Contraseña - Pro Fitness Glass',
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -224,6 +247,14 @@ export const sendPasswordResetEmail = async (email, token) => {
       </div>
     `
   };
+};
+
+// Enviar email para resetear contraseña
+export const sendPasswordResetEmail = async (email, token) => {
+  const mailOptions = {
+    to: email,
+    ...buildPasswordResetEmailContent(token)
+  };
 
   try {
     await sendMailAndLog(mailOptions);
@@ -234,14 +265,9 @@ export const sendPasswordResetEmail = async (email, token) => {
   }
 };
 
-// --- NUEVA FUNCIÓN: Alerta de inicio de sesión ---
-export const sendLoginAlertEmail = async (email, { ip, userAgent, token }) => {
-  // Usamos el token generado para ir directo al reset
-  const frontendBaseUrl = (process.env.FRONTEND_URL || 'https://profitnessglass.es').replace(/\/+$/, '');
-  const changePasswordUrl = `${frontendBaseUrl}/reset-password?token=${encodeURIComponent(token)}`;
-  
-  const mailOptions = {
-    to: email,
+const buildLoginAlertEmailContent = ({ ip, userAgent, token, dateText = new Date().toLocaleString() }, baseUrl = getFrontendBaseUrl()) => {
+  const changePasswordUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(token)}`;
+  return {
     subject: 'Alerta de seguridad: Nuevo inicio de sesión - Pro Fitness Glass',
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -249,9 +275,9 @@ export const sendLoginAlertEmail = async (email, { ip, userAgent, token }) => {
         <p>Se ha iniciado sesión correctamente en tu cuenta con Autenticación en Dos Pasos.</p>
         
         <div style="background: #F9FAFB; padding: 15px; border-left: 4px solid #4F46E5; margin: 20px 0;">
-          <p style="margin: 5px 0;"><strong>Dispositivo/Navegador:</strong> ${userAgent}</p>
-          <p style="margin: 5px 0;"><strong>Dirección IP:</strong> ${ip}</p>
-          <p style="margin: 5px 0;"><strong>Fecha:</strong> ${new Date().toLocaleString()}</p>
+          <p style="margin: 5px 0;"><strong>Dispositivo/Navegador:</strong> ${escapeEmailHtml(userAgent)}</p>
+          <p style="margin: 5px 0;"><strong>Dirección IP:</strong> ${escapeEmailHtml(ip)}</p>
+          <p style="margin: 5px 0;"><strong>Fecha:</strong> ${escapeEmailHtml(dateText)}</p>
         </div>
 
         <p>Si has sido tú, puedes ignorar este mensaje.</p>
@@ -268,6 +294,14 @@ export const sendLoginAlertEmail = async (email, { ip, userAgent, token }) => {
       </div>
     `
   };
+};
+
+// --- NUEVA FUNCIÓN: Alerta de inicio de sesión ---
+export const sendLoginAlertEmail = async (email, { ip, userAgent, token }) => {
+  const mailOptions = {
+    to: email,
+    ...buildLoginAlertEmailContent({ ip, userAgent, token })
+  };
 
   try {
     await sendMailAndLog(mailOptions);
@@ -278,11 +312,10 @@ export const sendLoginAlertEmail = async (email, { ip, userAgent, token }) => {
     return { success: false, message: 'Error al enviar alerta.' };
   }
 };
-export const sendChatReplyEmail = async email => {
-  const loginUrl = `${process.env.FRONTEND_URL}/login`;
-  
-  const mailOptions = {
-    to: email,
+
+const buildChatReplyEmailContent = (baseUrl = getFrontendBaseUrl()) => {
+  const loginUrl = `${baseUrl}/login`;
+  return {
     subject: 'Tienes un nuevo mensaje en Pro Fitness Glass',
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
@@ -299,6 +332,13 @@ export const sendChatReplyEmail = async email => {
       </div>
     `
   };
+};
+
+export const sendChatReplyEmail = async email => {
+  const mailOptions = {
+    to: email,
+    ...buildChatReplyEmailContent()
+  };
 
   try {
     const result = await sendOptionalMailAndLog(mailOptions);
@@ -309,11 +349,9 @@ export const sendChatReplyEmail = async email => {
   }
 };
 
-export const sendNewClientMessageEmail = async email => {
-  const loginUrl = `${process.env.FRONTEND_URL}/login`;
-  
-  const mailOptions = {
-    to: email,
+const buildNewClientMessageEmailContent = (baseUrl = getFrontendBaseUrl()) => {
+  const loginUrl = `${baseUrl}/login`;
+  return {
     subject: 'Tienes un nuevo mensaje en Pro Fitness Glass',
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
@@ -330,6 +368,13 @@ export const sendNewClientMessageEmail = async email => {
       </div>
     `
   };
+};
+
+export const sendNewClientMessageEmail = async email => {
+  const mailOptions = {
+    to: email,
+    ...buildNewClientMessageEmailContent()
+  };
 
   try {
     const result = await sendOptionalMailAndLog(mailOptions);
@@ -339,11 +384,9 @@ export const sendNewClientMessageEmail = async email => {
   }
 };
 
-export const sendCoachingLinkedEmail = async email => {
-  const loginUrl = `${process.env.FRONTEND_URL}/login`;
-  
-  const mailOptions = {
-    to: email,
+const buildCoachingLinkedEmailContent = (baseUrl = getFrontendBaseUrl()) => {
+  const loginUrl = `${baseUrl}/login`;
+  return {
     subject: 'Tienes una actualización en Pro Fitness Glass',
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
@@ -360,6 +403,13 @@ export const sendCoachingLinkedEmail = async email => {
       </div>
     `
   };
+};
+
+export const sendCoachingLinkedEmail = async email => {
+  const mailOptions = {
+    to: email,
+    ...buildCoachingLinkedEmailContent()
+  };
 
   try {
     const result = await sendOptionalMailAndLog(mailOptions);
@@ -369,7 +419,7 @@ export const sendCoachingLinkedEmail = async email => {
   }
 };
 
-export const sendBotReminderEmail = async (email, userName, level) => {
+const buildBotReminderEmailContent = (userName, level, baseUrl = getFrontendBaseUrl()) => {
   const titles = {
     1: '¿Continuamos con tu cambio?',
     2: 'Aún estás a tiempo de empezar 💪',
@@ -380,24 +430,30 @@ export const sendBotReminderEmail = async (email, userName, level) => {
     2: 'Solo te escribo para recordarte que sigo por aquí si necesitas ayuda para dar el primer paso. ¡Anímate!',
     3: 'Si no hay actividad en 1 día, el chat se cerrará por inactividad. Puedes volver a pedir asesoría cuando quieras.'
   };
+  const safeTitle = titles[level] || titles[1];
+  const safeText = texts[level] || texts[1];
 
-  const html = `
+  return {
+    subject: 'Aviso de asesoría: ' + safeTitle,
+    html: `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: #6366f1;">${titles[level]}</h2>
-      <p>Hola ${userName},</p>
-      <p>${texts[level]}</p>
+      <h2 style="color: #6366f1;">${safeTitle}</h2>
+      <p>Hola ${escapeEmailHtml(userName)},</p>
+      <p>${safeText}</p>
       <p style="margin-top: 30px;">
-        <a href="https://profitnessglass.es/social" style="background-color: #6366f1; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+        <a href="${baseUrl}/social" style="background-color: #6366f1; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">
           Ir al chat
         </a>
       </p>
     </div>
-  `;
+  `
+  };
+};
 
-    const mailOptions = {
+export const sendBotReminderEmail = async (email, userName, level) => {
+  const mailOptions = {
     to: email,
-    subject: 'Aviso de asesoría: ' + titles[level],
-    html: html
+    ...buildBotReminderEmailContent(userName, level)
   };
   return sendOptionalMailAndLog(mailOptions, 'coaching');
 };
@@ -434,7 +490,7 @@ const BUG_REPORT_EMAIL_META = {
   }
 };
 
-export const sendBugReportResolvedEmail = async (email, userName, reportSubject, adminNote = '', status = 'resolved') => {
+const buildBugReportEmailContent = ({ userName, reportSubject, adminNote = '', status = 'resolved' }, baseUrl = getFrontendBaseUrl()) => {
   const meta = BUG_REPORT_EMAIL_META[status] || BUG_REPORT_EMAIL_META.resolved;
   const safeName = escapeEmailHtml(userName || 'Atleta');
   const safeReportSubject = escapeEmailHtml(reportSubject || 'Tu reporte');
@@ -452,8 +508,7 @@ export const sendBugReportResolvedEmail = async (email, userName, reportSubject,
     `
     : '';
 
-  const mailOptions = {
-    to: email,
+  return {
     subject: meta.subject,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
@@ -463,13 +518,20 @@ export const sendBugReportResolvedEmail = async (email, userName, reportSubject,
         ${noteBlock}
         <p>Muchas gracias por ayudarnos a mejorar la aplicación.</p>
         <div style="text-align: center; margin: 30px 0;">
-          <a href="${process.env.FRONTEND_URL || 'https://profitnessglass.es'}" style="background: #4F46E5; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+          <a href="${baseUrl}" style="background: #4F46E5; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
             Volver a la App
           </a>
         </div>
         <p style="font-size: 12px; color: #888; text-align: center;">${automaticEmailNotice}</p>
       </div>
     `
+  };
+};
+
+export const sendBugReportResolvedEmail = async (email, userName, reportSubject, adminNote = '', status = 'resolved') => {
+  const mailOptions = {
+    to: email,
+    ...buildBugReportEmailContent({ userName, reportSubject, adminNote, status })
   };
 
   try {
@@ -506,22 +568,14 @@ const wrapBrandEmailCard = ({
   </div>
 `;
 
-export const sendRetentionRescueEmail = async ({ userId, email, userName, loadPayload }) => {
-  const recipient = await findOptionalEmailRecipient(email, userId);
-  const eligibility = await getOptionalEmailEligibility([recipient], 'training');
-  const emailStatus = eligibility.get(Number(recipient?.id));
-  if (!emailStatus?.allowed) {
-    return { success: true, skipped: true, skipReason: emailStatus?.reason || 'consent_missing_or_invalid' };
-  }
-
-  const {
-    title,
-    message,
-    contextLabel,
-    ctaUrl = '/routines',
-    ctaText = 'Ir a mi entrenamiento'
-  } = await loadPayload(recipient.id);
-  const baseUrl = process.env.FRONTEND_URL || 'https://profitnessglass.es';
+const buildRetentionRescueEmailContent = ({
+  userName,
+  title = 'Tu progreso te espera',
+  message = '',
+  contextLabel = 'TU PROGRESO',
+  ctaUrl = '/routines',
+  ctaText = 'Ir a mi entrenamiento'
+}, baseUrl = getFrontendBaseUrl()) => {
   const targetUrl = ctaUrl.startsWith('http') ? ctaUrl : `${baseUrl}${ctaUrl}`;
   const safeName = escapeEmailHtml(userName || 'Atleta');
   const safeTitle = escapeEmailHtml(title || 'Tu progreso te espera');
@@ -554,17 +608,13 @@ export const sendRetentionRescueEmail = async ({ userId, email, userName, loadPa
     cardFooterText: 'Este recordatorio personalizado se envía para ayudarte a mantener la constancia en Pro Fitness Glass.'
   });
 
-  const mailOptions = {
-    to: email,
+  return {
     subject: `${title} - Pro Fitness Glass`,
     html
   };
-
-  // La autorización puede cambiar mientras se consulta la actividad.
-  return sendOptionalMailAndLog(mailOptions, 'training', recipient.id);
 };
 
-export const sendWeeklyRecapEmail = async ({ userId, email, userName, stats = {} }) => {
+export const sendRetentionRescueEmail = async ({ userId, email, userName, loadPayload }) => {
   const recipient = await findOptionalEmailRecipient(email, userId);
   const eligibility = await getOptionalEmailEligibility([recipient], 'training');
   const emailStatus = eligibility.get(Number(recipient?.id));
@@ -572,7 +622,17 @@ export const sendWeeklyRecapEmail = async ({ userId, email, userName, stats = {}
     return { success: true, skipped: true, skipReason: emailStatus?.reason || 'consent_missing_or_invalid' };
   }
 
-  const baseUrl = (process.env.FRONTEND_URL || 'https://profitnessglass.es').replace(/\/+$/, '');
+  const payload = await loadPayload(recipient.id);
+  const mailOptions = {
+    to: email,
+    ...buildRetentionRescueEmailContent({ ...payload, userName })
+  };
+
+  // La autorización puede cambiar mientras se consulta la actividad.
+  return sendOptionalMailAndLog(mailOptions, 'training', recipient.id);
+};
+
+const buildWeeklyRecapEmailContent = ({ userName, stats = {} }, baseUrl = getFrontendBaseUrl()) => {
   const safeName = escapeEmailHtml(userName || 'Atleta');
   const workouts = Number(stats.workoutsCount) || 0;
   const nutritionDays = Number(stats.nutritionDaysCount) || 0;
@@ -627,17 +687,13 @@ export const sendWeeklyRecapEmail = async ({ userId, email, userName, stats = {}
     `
   });
 
-  return sendOptionalMailAndLog({
-    to: email,
-    subject: `Tu resumen semanal en Pro Fitness Glass`,
+  return {
+    subject: 'Tu resumen semanal en Pro Fitness Glass',
     html
-  }, 'training', recipient.id);
+  };
 };
 
-/**
- * Envía la promoción del tema Edición Navidad 2026 estrictamente a usuarios con consentimiento opcional verificado.
- */
-export const sendChristmasThemePromoEmail = async ({ userId, email, userName }) => {
+export const sendWeeklyRecapEmail = async ({ userId, email, userName, stats = {} }) => {
   const recipient = await findOptionalEmailRecipient(email, userId);
   const eligibility = await getOptionalEmailEligibility([recipient], 'training');
   const emailStatus = eligibility.get(Number(recipient?.id));
@@ -645,7 +701,13 @@ export const sendChristmasThemePromoEmail = async ({ userId, email, userName }) 
     return { success: true, skipped: true, skipReason: emailStatus?.reason || 'consent_missing_or_invalid' };
   }
 
-  const baseUrl = (process.env.FRONTEND_URL || 'https://profitnessglass.es').replace(/\/+$/, '');
+  return sendOptionalMailAndLog({
+    to: email,
+    ...buildWeeklyRecapEmailContent({ userName, stats })
+  }, 'training', recipient.id);
+};
+
+const buildChristmasPromoEmailContent = ({ userName }, baseUrl = getFrontendBaseUrl()) => {
   const claimUrl = `${baseUrl}/appearance`;
   const safeName = escapeEmailHtml(userName || 'Atleta');
 
@@ -681,28 +743,43 @@ export const sendChristmasThemePromoEmail = async ({ userId, email, userName }) 
     `
   });
 
+  return {
+    subject: '🎄 Reclama gratis para siempre el tema Edición Navidad 2026',
+    html
+  };
+};
+
+/**
+ * Envía la promoción del tema Edición Navidad 2026 estrictamente a usuarios con consentimiento opcional verificado.
+ */
+export const sendChristmasThemePromoEmail = async ({ userId, email, userName }) => {
+  const recipient = await findOptionalEmailRecipient(email, userId);
+  const eligibility = await getOptionalEmailEligibility([recipient], 'training');
+  const emailStatus = eligibility.get(Number(recipient?.id));
+  if (!emailStatus?.allowed) {
+    return { success: true, skipped: true, skipReason: emailStatus?.reason || 'consent_missing_or_invalid' };
+  }
+
   return sendOptionalMailAndLog({
     to: recipient.email,
-    subject: '🎄 Reclama gratis para siempre el tema Edición Navidad 2026',
-    html,
+    ...buildChristmasPromoEmailContent({ userName })
   }, 'training', recipient.id);
 };
 
-export const sendTrainerTrainingDayEmail = async ({ userId, email, userName, trainerName, dayLabel, routineNames = [] }) => {
-  if (!email || email.endsWith('@profitnessglass.internal')) return { success: true, skipped: true };
-  const baseUrl = (process.env.FRONTEND_URL || 'https://profitnessglass.es').replace(/\/+$/, '');
+const buildTrainerTrainingDayEmailContent = ({ userName, trainerName, dayLabel, routineNames = [] }, baseUrl = getFrontendBaseUrl()) => {
   const routinesUrl = `${baseUrl}/routines`;
-  const safeName = userName || 'Atleta';
-  const safeTrainer = trainerName || 'tu entrenador';
+  const safeName = escapeEmailHtml(userName || 'Atleta');
+  const safeTrainer = escapeEmailHtml(trainerName || 'tu entrenador');
+  const safeDay = escapeEmailHtml(dayLabel);
   const routinesListHtml = routineNames.length
-    ? `<p style="margin: 12px 0 0; color: #374151; font-size: 14px;"><strong>Rutinas asignadas:</strong> ${routineNames.join(', ')}</p>`
+    ? `<p style="margin: 12px 0 0; color: #374151; font-size: 14px;"><strong>Rutinas asignadas:</strong> ${routineNames.map(escapeEmailHtml).join(', ')}</p>`
     : '';
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1f2937;">
-      <h2 style="color: #4F46E5; margin-bottom: 8px;">Hoy toca entrenar (${dayLabel})</h2>
+      <h2 style="color: #4F46E5; margin-bottom: 8px;">Hoy toca entrenar (${safeDay})</h2>
       <p>Hola <strong>${safeName}</strong>,</p>
-      <p>Según el plan semanal configurado por <strong>${safeTrainer}</strong>, hoy <strong>${dayLabel}</strong> es día de entrenamiento.</p>
+      <p>Según el plan semanal configurado por <strong>${safeTrainer}</strong>, hoy <strong>${safeDay}</strong> es día de entrenamiento.</p>
       ${routinesListHtml}
       <div style="text-align: center; margin: 28px 0;">
         <a href="${routinesUrl}" style="background: #4F46E5; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: bold; display: inline-block;">
@@ -712,16 +789,274 @@ export const sendTrainerTrainingDayEmail = async ({ userId, email, userName, tra
     </div>
   `;
 
+  return {
+    subject: `Hoy toca entrenar (${dayLabel}) · Plan de ${trainerName || 'tu entrenador'}`,
+    html,
+    text: `Hola ${userName || 'Atleta'}, hoy ${dayLabel} tienes entrenamiento programado con ${trainerName || 'tu entrenador'}.${routineNames.length ? ` Rutinas: ${routineNames.join(', ')}.` : ''} Entra en ${routinesUrl}`
+  };
+};
+
+export const sendTrainerTrainingDayEmail = async ({ userId, email, userName, trainerName, dayLabel, routineNames = [] }) => {
+  if (!email || email.endsWith('@profitnessglass.internal')) return { success: true, skipped: true };
+
   try {
     const res = await sendOptionalMailAndLog({
       to: email,
-      subject: `Hoy toca entrenar (${dayLabel}) · Plan de ${safeTrainer}`,
-      html,
-      text: `Hola ${safeName}, hoy ${dayLabel} tienes entrenamiento programado con ${safeTrainer}.${routineNames.length ? ` Rutinas: ${routineNames.join(', ')}.` : ''} Entra en ${routinesUrl}`,
+      ...buildTrainerTrainingDayEmailContent({ userName, trainerName, dayLabel, routineNames })
     }, null, userId);
     return res;
   } catch (error) {
     console.error('Error enviando correo de día de entreno:', error.message);
     return { success: false, error: error.message };
   }
+};
+
+/**
+ * Devuelve la lista exacta de todas las plantillas de correo reales del servidor
+ * para su vista previa en el panel de administración.
+ */
+export const getEmailTemplatePreviews = ({ userName = 'Atleta Pro', email = domainMailboxes.notifications } = {}) => {
+  const baseUrl = getFrontendBaseUrl();
+  const sampleUnsubscribeUrl = `${publicApiOrigin.replace(/\/+$/, '')}/api/email-preferences/unsubscribe?token=vista-previa`;
+  const wrapOptional = (content, purpose) => applyOptionalEmailEnvelope(content, purpose, sampleUnsubscribeUrl);
+  const displayName = userName || 'Atleta Pro';
+
+  const makeEntry = ({
+    id,
+    name,
+    category,
+    categoryLabel,
+    description,
+    requiresConsent = null,
+    promotional = false,
+    content
+  }) => ({
+    id,
+    name,
+    category,
+    categoryLabel,
+    description,
+    requiresConsent,
+    promotional,
+    from: formatSenderHeader(promotional),
+    replyTo: supportContact,
+    recipientSample: email,
+    subject: content.subject,
+    html: content.html || null,
+    text: content.text || null
+  });
+
+  const prefTestTraining = wrapOptional(buildEmailPreferenceTestContent('Entrenamiento'), 'training');
+  const mailboxSubject = 'Prueba de entrega de Pro Fitness Glass';
+  const mailboxText = `Prueba de correo solicitada desde el panel de administración para ${domainMailboxes.notifications}. Si has recibido este mensaje, ese buzón admite correo enviado desde la aplicación.`;
+
+  return [
+    makeEntry({
+      id: 'verification',
+      name: 'Código de verificación',
+      category: 'security',
+      categoryLabel: 'Cuenta y Seguridad',
+      description: 'Se envía al registrarse o iniciar sesión con verificación por código de 6 dígitos.',
+      content: buildVerificationEmailContent('482915', baseUrl)
+    }),
+    makeEntry({
+      id: 'password_reset',
+      name: 'Restablecer contraseña',
+      category: 'security',
+      categoryLabel: 'Cuenta y Seguridad',
+      description: 'Enlace seguro de un solo uso válido durante 1 hora para recuperar la cuenta.',
+      content: buildPasswordResetEmailContent('preview-reset-token', baseUrl)
+    }),
+    makeEntry({
+      id: 'login_alert',
+      name: 'Alerta de inicio de sesión (2FA)',
+      category: 'security',
+      categoryLabel: 'Cuenta y Seguridad',
+      description: 'Aviso de seguridad cuando un usuario con 2FA inicia sesión desde un dispositivo.',
+      content: buildLoginAlertEmailContent({
+        ip: '83.42.118.24',
+        userAgent: 'Safari 18 · iPhone (iOS 26)',
+        token: 'preview-alert-token',
+        dateText: '14/12/2026, 12:30:00'
+      }, baseUrl)
+    }),
+    makeEntry({
+      id: 'bug_report_resolved',
+      name: 'Reporte resuelto (con nota)',
+      category: 'security',
+      categoryLabel: 'Cuenta y Seguridad',
+      description: 'Notifica al usuario que su incidencia se ha resuelto e incluye la respuesta del equipo.',
+      content: buildBugReportEmailContent({
+        userName: displayName,
+        reportSubject: 'Sincronización de rutina en modo offline',
+        adminNote: 'Ya lo hemos corregido en la v7.20.23. Si vuelves a verlo, indícanos el modelo de móvil.',
+        status: 'resolved'
+      }, baseUrl)
+    }),
+    makeEntry({
+      id: 'bug_report_in_progress',
+      name: 'Reporte en revisión',
+      category: 'security',
+      categoryLabel: 'Cuenta y Seguridad',
+      description: 'Aviso cuando el administrador cambia un reporte a estado "En revisión".',
+      content: buildBugReportEmailContent({
+        userName: displayName,
+        reportSubject: 'Gráfica semanal de volumen muscular',
+        adminNote: 'Estamos revisando los registros de tu cuenta para reproducirlo.',
+        status: 'in_progress'
+      }, baseUrl)
+    }),
+    makeEntry({
+      id: 'bug_report_dismissed',
+      name: 'Reporte cerrado / descartado',
+      category: 'security',
+      categoryLabel: 'Cuenta y Seguridad',
+      description: 'Confirmación de cierre de incidencia tras su revisión por el equipo técnico.',
+      content: buildBugReportEmailContent({
+        userName: displayName,
+        reportSubject: 'Consulta sobre exportación CSV',
+        adminNote: 'El formato CSV ya incluye todas las columnas solicitadas desde la pestaña de datos.',
+        status: 'dismissed'
+      }, baseUrl)
+    }),
+    makeEntry({
+      id: 'chat_reply',
+      name: 'Respuesta en chat de asesoría',
+      category: 'coaching',
+      categoryLabel: 'Asesoría y Coach',
+      description: 'Avisa al cliente de un nuevo mensaje del entrenador sin exponer el contenido privado.',
+      requiresConsent: 'activity',
+      content: wrapOptional(buildChatReplyEmailContent(baseUrl), null)
+    }),
+    makeEntry({
+      id: 'new_client_message',
+      name: 'Nuevo mensaje de cliente',
+      category: 'coaching',
+      categoryLabel: 'Asesoría y Coach',
+      description: 'Notifica al entrenador o admin cuando un cliente escribe en el chat de asesoría.',
+      requiresConsent: 'activity',
+      content: wrapOptional(buildNewClientMessageEmailContent(baseUrl), null)
+    }),
+    makeEntry({
+      id: 'coaching_linked',
+      name: 'Nueva asesoría asignada',
+      category: 'coaching',
+      categoryLabel: 'Asesoría y Coach',
+      description: 'Da la bienvenida al cliente cuando se vincula con un entrenador en la app.',
+      requiresConsent: 'activity',
+      content: wrapOptional(buildCoachingLinkedEmailContent(baseUrl), null)
+    }),
+    makeEntry({
+      id: 'trainer_training_day',
+      name: 'Día de entrenamiento (Plan Coach)',
+      category: 'coaching',
+      categoryLabel: 'Asesoría y Coach',
+      description: 'Recordatorio automático en los días asignados por el entrenador junto con sus rutinas.',
+      requiresConsent: 'activity',
+      content: wrapOptional(buildTrainerTrainingDayEmailContent({
+        userName: displayName,
+        trainerName: 'Carlos Coach',
+        dayLabel: 'Lunes',
+        routineNames: ['Torso Fuerza A', 'Core 10 min']
+      }, baseUrl), null)
+    }),
+    makeEntry({
+      id: 'bot_reminder_1',
+      name: 'Bot Asesoría · Recordatorio 1',
+      category: 'coaching',
+      categoryLabel: 'Asesoría y Coach',
+      description: 'Primer seguimiento automático del bot tras dejar el chat de asesoría abierto.',
+      requiresConsent: 'coaching',
+      promotional: true,
+      content: wrapOptional(buildBotReminderEmailContent(displayName, 1, baseUrl), 'coaching')
+    }),
+    makeEntry({
+      id: 'bot_reminder_2',
+      name: 'Bot Asesoría · Recordatorio 2',
+      category: 'coaching',
+      categoryLabel: 'Asesoría y Coach',
+      description: 'Segundo seguimiento promocional para retomar la solicitud de asesoría.',
+      requiresConsent: 'coaching',
+      promotional: true,
+      content: wrapOptional(buildBotReminderEmailContent(displayName, 2, baseUrl), 'coaching')
+    }),
+    makeEntry({
+      id: 'bot_reminder_3',
+      name: 'Bot Asesoría · Último aviso',
+      category: 'coaching',
+      categoryLabel: 'Asesoría y Coach',
+      description: 'Último aviso previo al cierre automático del chat por inactividad.',
+      requiresConsent: 'coaching',
+      promotional: true,
+      content: wrapOptional(buildBotReminderEmailContent(displayName, 3, baseUrl), 'coaching')
+    }),
+    makeEntry({
+      id: 'retention_rescue',
+      name: 'Rescate por inactividad (+72h)',
+      category: 'retention',
+      categoryLabel: 'Retención y Promos',
+      description: 'Tarjeta personalizada enviada a usuarios con +72h sin entrenar y consentimiento activo.',
+      requiresConsent: 'training',
+      promotional: true,
+      content: wrapOptional(buildRetentionRescueEmailContent({
+        userName: displayName,
+        title: 'Tu rutina Push-Pull te está esperando',
+        message: 'Llevas 4 días sin registrar sesión. Una sesión de 30 minutos hoy mantiene tus marcas y tu racha viva.',
+        contextLabel: 'RACHA DE ENTRENO',
+        ctaUrl: '/routines',
+        ctaText: 'Ir a mi entrenamiento'
+      }, baseUrl), 'training')
+    }),
+    makeEntry({
+      id: 'weekly_recap',
+      name: 'Resumen semanal',
+      category: 'retention',
+      categoryLabel: 'Retención y Promos',
+      description: 'Resumen de entrenamientos, tiempo activo, días de nutrición y nuevos PR de la semana.',
+      requiresConsent: 'training',
+      promotional: true,
+      content: wrapOptional(buildWeeklyRecapEmailContent({
+        userName: displayName,
+        stats: {
+          workoutsCount: 4,
+          nutritionDaysCount: 6,
+          prsCount: 3,
+          totalDurationSeconds: 14700,
+          weeklyTargetDays: 4
+        }
+      }, baseUrl), 'training')
+    }),
+    makeEntry({
+      id: 'christmas_promo',
+      name: 'Promo Edición Navidad 2026',
+      category: 'retention',
+      categoryLabel: 'Retención y Promos',
+      description: 'Campaña promocional del tema Edición Navidad 2026 para usuarios con consentimiento verificado.',
+      requiresConsent: 'training',
+      promotional: true,
+      content: wrapOptional(buildChristmasPromoEmailContent({ userName: displayName }, baseUrl), 'training')
+    }),
+    makeEntry({
+      id: 'preference_test',
+      name: 'Prueba de enlace de baja',
+      category: 'tests',
+      categoryLabel: 'Pruebas Admin',
+      description: 'Correo enviado desde Pruebas de Notificaciones para verificar el enlace One-Click de baja.',
+      requiresConsent: 'training',
+      promotional: true,
+      content: prefTestTraining
+    }),
+    makeEntry({
+      id: 'mailbox_test',
+      name: 'Prueba SMTP de buzones',
+      category: 'tests',
+      categoryLabel: 'Pruebas Admin',
+      description: 'Mensaje de texto plano enviado a los tres buzones del dominio en la prueba SMTP.',
+      content: {
+        subject: mailboxSubject,
+        html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1f2937; white-space: pre-wrap; line-height: 1.6;">${escapeEmailHtml(mailboxText)}</div>`,
+        text: mailboxText
+      }
+    })
+  ];
 };

@@ -1,10 +1,13 @@
 /* frontend/src/pages/LoginScreen.jsx */
 import React, { useState, useEffect, useRef } from 'react';
-import { LogIn, ArrowLeft, Smartphone, Mail, Dumbbell, Flame, TrendingUp, Sparkles } from 'lucide-react';
+import { LogIn, ArrowLeft, Smartphone, Mail, Sparkles, Lock, Eye, EyeOff, User } from 'lucide-react';
 import { FcGoogle } from 'react-icons/fc';
-import { FaDiscord, FaFacebook, FaGithub, FaSpotify } from 'react-icons/fa';
+import { FaDiscord, FaGithub } from 'react-icons/fa';
 import { FaXTwitter } from 'react-icons/fa6';
+import { Button, Checkbox, Input } from 'glisse';
 import GlassCard from '../components/GlassCard';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
+import AuthSplitLayout from '../components/AuthSplitLayout';
 import Spinner from '../components/Spinner';
 import useAppStore from '../store/useAppStore';
 import { useToast } from '../hooks/useToast';
@@ -15,137 +18,7 @@ import { resend2FACode, initGoogleAuth, signInWithGoogle } from '../services/aut
 import EmailVerification from '../components/EmailVerification';
 import SEOHead from '../components/SEOHead';
 import { Capacitor } from '@capacitor/core';
-import { useLocation, Link } from 'react-router-dom';
-import { preloadViewChunk } from '../App';
-
-const SplitLayout = ({ children, onShowPolicy }) => (
-    <div className="auth-container flex flex-col lg:flex-row w-full flex-1 h-full min-h-0 bg-bg-primary overflow-hidden">
-        
-        {/* Panel Izquierdo (PC / Tablet horizontal) - Showcase con scroll adaptativo si el viewport es bajo */}
-        <div className="hidden lg:block lg:w-[36%] xl:w-[32%] h-full min-h-0 relative border-r border-glass-border p-6 xl:p-8 overflow-y-auto overscroll-y-contain custom-scrollbar shrink-0 bg-bg-primary" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
-            <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, currentColor 1px, transparent 0)', backgroundSize: '24px 24px' }}></div>
-
-            <div className="absolute top-1/4 -left-10 w-48 h-48 bg-accent/30 rounded-full mix-blend-screen filter blur-[60px] animate-[pulse_4s_ease-in-out_infinite]"></div>
-            <div className="absolute bottom-10 -right-10 w-64 h-64 bg-[#3b82f6]/20 rounded-full mix-blend-screen filter blur-[80px] animate-[pulse_5s_ease-in-out_infinite]"></div>
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-56 h-56 bg-[#a855f7]/20 rounded-full mix-blend-screen filter blur-[80px] animate-[pulse_6s_ease-in-out_infinite]"></div>
-
-            <div className="relative z-10 w-full max-w-[400px] mx-auto flex flex-col items-center pt-4 xl:pt-6 pb-10">
-                <h2 className="text-3xl xl:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-text-primary to-accent mb-3 xl:mb-4 text-center tracking-tight drop-shadow-sm">Pro Fitness Glass</h2>
-
-                <div className="mb-6 xl:mb-8 w-full flex justify-center">
-                    <div className="glass px-5 py-2 xl:px-6 xl:py-2.5 rounded-full shadow-sm flex items-center justify-center gap-2 whitespace-nowrap transition-transform hover:scale-105 cursor-default">
-                        <Sparkles className="text-accent flex-shrink-0 animate-pulse" size={18} />
-                        <span className="text-xs xl:text-sm font-black bg-gradient-to-r from-accent via-[#a855f7] to-[#3b82f6] text-transparent bg-clip-text uppercase tracking-widest">
-                            Gratis y Sin Anuncios
-                        </span>
-                    </div>
-                </div>
-
-                <p className="text-text-secondary text-xs xl:text-sm text-center mb-6 xl:mb-10 font-medium">Tu ecosistema definitivo para transformar tu físico, impulsado por datos reales.</p>
-
-                <div className="grid grid-cols-2 gap-3 xl:gap-4 w-full">
-                    <div className="glass rounded-[20px] xl:rounded-[24px] p-3.5 xl:p-5 shadow-xl border-t-4 border-t-accent transition-all duration-500 hover:-translate-y-2 hover:shadow-accent/20 hover:shadow-2xl relative overflow-hidden group">
-                        <div className="absolute -top-10 -right-10 w-24 h-24 bg-accent/20 rounded-full blur-2xl transition-transform duration-700 group-hover:scale-150"></div>
-                        <div className="bg-accent/20 p-2.5 xl:p-3 rounded-[14px] xl:rounded-[16px] text-accent inline-flex mb-2 xl:mb-3 relative z-10 transform transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110"><Dumbbell size={18} /></div>
-                        <h3 className="text-xs xl:text-sm font-bold text-text-primary mb-1 relative z-10">Entrenamientos</h3>
-                        <p className="text-[11px] xl:text-xs text-text-secondary font-medium relative z-10">Crea y registra rutinas con precisión.</p>
-                    </div>
-
-                    <div className="glass rounded-[20px] xl:rounded-[24px] p-3.5 xl:p-5 shadow-xl border-t-4 border-t-[#3b82f6] transition-all duration-500 hover:-translate-y-2 hover:shadow-[#3b82f6]/20 hover:shadow-2xl relative overflow-hidden group">
-                        <div className="absolute -top-10 -right-10 w-24 h-24 bg-[#3b82f6]/20 rounded-full blur-2xl transition-transform duration-700 group-hover:scale-150"></div>
-                        <div className="bg-[#3b82f6]/20 p-2.5 xl:p-3 rounded-[14px] xl:rounded-[16px] text-[#3b82f6] inline-flex mb-2 xl:mb-3 relative z-10 transform transition-transform duration-500 group-hover:-rotate-12 group-hover:scale-110"><Flame size={18} /></div>
-                        <h3 className="text-xs xl:text-sm font-bold text-text-primary mb-1 relative z-10">Nutrición</h3>
-                        <p className="text-[11px] xl:text-xs text-text-secondary font-medium relative z-10">Controla macros y calorías diarias.</p>
-                    </div>
-
-                    <div className="glass rounded-[20px] xl:rounded-[24px] p-3.5 xl:p-5 shadow-xl border-t-4 border-t-[#10b981] transition-all duration-500 hover:-translate-y-2 hover:shadow-[#10b981]/20 hover:shadow-2xl relative overflow-hidden group">
-                        <div className="absolute -top-10 -right-10 w-24 h-24 bg-[#10b981]/20 rounded-full blur-2xl transition-transform duration-700 group-hover:scale-150"></div>
-                        <div className="bg-[#10b981]/20 p-2.5 xl:p-3 rounded-[14px] xl:rounded-[16px] text-[#10b981] inline-flex mb-2 xl:mb-3 relative z-10 transform transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110"><TrendingUp size={18} /></div>
-                        <h3 className="text-xs xl:text-sm font-bold text-text-primary mb-1 relative z-10">Progreso</h3>
-                        <p className="text-[11px] xl:text-xs text-text-secondary font-medium relative z-10">Visualiza tu evolución al detalle.</p>
-                    </div>
-
-                    <div className="glass rounded-[20px] xl:rounded-[24px] p-3.5 xl:p-5 shadow-xl border-t-4 border-t-[#a855f7] transition-all duration-500 hover:-translate-y-2 hover:shadow-[#a855f7]/20 hover:shadow-2xl relative overflow-hidden group">
-                        <div className="absolute -top-10 -right-10 w-24 h-24 bg-[#a855f7]/20 rounded-full blur-2xl transition-transform duration-700 group-hover:scale-150"></div>
-                        <div className="bg-[#a855f7]/20 p-2.5 xl:p-3 rounded-[14px] xl:rounded-[16px] text-[#a855f7] inline-flex mb-2 xl:mb-3 relative z-10 transform transition-transform duration-500 group-hover:-rotate-12 group-hover:scale-110"><Sparkles size={18} /></div>
-                        <h3 className="text-xs xl:text-sm font-bold text-text-primary mb-1 relative z-10">Inteligencia IA</h3>
-                        <p className="text-[11px] xl:text-xs text-text-secondary font-medium relative z-10">Asistencia y planes personalizados.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {/* Panel Derecho (Móvil, Tablet y PC) - Scroll propio con gestión de áreas seguras y sin cortes */}
-        <div className="flex-1 min-h-0 w-full lg:w-[64%] xl:w-[68%] h-full overflow-y-auto overscroll-y-contain relative z-10 bg-bg-primary custom-scrollbar" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-64 lg:hidden bg-gradient-to-b from-accent/5 to-transparent"></div>
-
-            {/* Contenedor con safe-area superior para no quedar bajo el notch ni barra de estado */}
-            <div 
-                className="flex flex-col w-full px-4 sm:px-6 lg:px-8 justify-start items-center"
-                style={{ 
-                    paddingTop: 'calc(1.5rem + var(--safe-top, env(safe-area-inset-top, 0px)))',
-                    paddingBottom: 'calc(5.5rem + var(--safe-bottom, env(safe-area-inset-bottom, 0px)))' 
-                }}
-            >
-                <div className="mx-auto w-full max-w-md md:max-w-lg lg:max-w-md text-center relative z-10 animate-[fade-in_0.5s_ease-out] pb-4">
-                    {children}
-
-                    {/* Texto informativo de aceptación de políticas */}
-                    <div className="mt-6 sm:mt-8 text-xs text-text-muted px-2 leading-relaxed">
-                        Al continuar, aceptas nuestros{' '}
-                        <Link 
-                            to="/terms" 
-                            onMouseEnter={() => preloadViewChunk('terms')}
-                            onTouchStart={() => preloadViewChunk('terms')}
-                            className="text-accent font-semibold hover:underline transition-all"
-                        >
-                            Términos de Servicio
-                        </Link>
-                        {' '}y nuestra{' '}
-                        <Link 
-                            to="/privacy" 
-                            onMouseEnter={() => preloadViewChunk('privacyPolicy')}
-                            onTouchStart={() => preloadViewChunk('privacyPolicy')}
-                            className="text-accent font-semibold hover:underline transition-all"
-                        >
-                            Política de Privacidad
-                        </Link>.
-                    </div>
-
-                    {/* Fila de enlaces directos a todas las políticas legales con precarga instantánea */}
-                    <div className="flex flex-wrap justify-center items-center gap-3 sm:gap-6 mt-4 pt-3 border-t border-glass-border/40 text-xs text-text-secondary">
-                        <Link 
-                            to="/privacy" 
-                            onMouseEnter={() => preloadViewChunk('privacyPolicy')}
-                            onTouchStart={() => preloadViewChunk('privacyPolicy')}
-                            className="hover:text-accent transition-colors font-medium"
-                        >
-                            Política de Privacidad
-                        </Link>
-                        <span className="opacity-40">•</span>
-                        <Link 
-                            to="/terms" 
-                            onMouseEnter={() => preloadViewChunk('terms')}
-                            onTouchStart={() => preloadViewChunk('terms')}
-                            className="hover:text-accent transition-colors font-medium"
-                        >
-                            Términos del Servicio
-                        </Link>
-                        <span className="opacity-40">•</span>
-                        <Link 
-                            to="/aviso-legal" 
-                            onMouseEnter={() => preloadViewChunk('legalNotice')}
-                            onTouchStart={() => preloadViewChunk('legalNotice')}
-                            className="hover:text-accent transition-colors font-medium"
-                        >
-                            Aviso Legal
-                        </Link>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-);
+import { useLocation } from 'react-router-dom';
 
 const LoginScreen = ({ showRegister, showForgotPassword }) => {
     const handleLogin = useAppStore(state => state.handleLogin);
@@ -165,7 +38,9 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [rememberMe, setRememberMe] = useState(true);
+    const [authTab, setAuthTab] = useState('login');
     const [verificationCode, setVerificationCode] = useState('');
 
     const [otp, setOtp] = useState(new Array(6).fill(""));
@@ -185,12 +60,20 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
 
     useEffect(() => {
         initGoogleAuth();
+        import('./RegisterScreen').catch(() => {});
         // Ping al backend para detectar si está en mantenimiento
         const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
         fetch(`${API_BASE_URL}/auth/login`, { method: 'HEAD' })
             .then(res => { if (res.status === 503) setMaintenanceMode(true); })
             .catch(() => {});
     }, []);
+
+    const handleAuthTabChange = (nextTab) => {
+        setAuthTab(nextTab);
+        if (nextTab === 'register') {
+            window.setTimeout(() => showRegister(), 165);
+        }
+    };
 
     // 🔴 AHORA ESCUCHA TANTO EL EVENTO DE STORAGE COMO EL EVENTO CUSTOM DEL MODAL
     useEffect(() => {
@@ -635,17 +518,17 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
     if (twoFactorPending) {
         const isEmailMethod = twoFactorPending.method === 'email';
         return (
-            <SplitLayout onShowPolicy={() => setShowPolicy(true)}>
+            <AuthSplitLayout mode="login">
                 <SEOHead title="Verificación en Dos Pasos - Pro Fitness Glass" route="2fa-verify" noIndex={true} />
-                <div className="mx-auto text-accent mb-4 flex justify-center">
+                <div className="pfg-motion-rise mx-auto text-accent mb-4 flex justify-center" style={{ '--pfg-delay': '40ms' }}>
                     {isEmailMethod ? <Mail size={40} /> : <Smartphone size={40} />}
                 </div>
-                <h1 className="text-3xl font-bold mb-2">Verificación</h1>
-                <p className="text-text-secondary mb-6 text-sm">
+                <h1 className="pfg-motion-rise text-3xl font-bold mb-2" style={{ '--pfg-delay': '80ms' }}>Verificación</h1>
+                <p className="pfg-motion-rise text-text-secondary mb-6 text-sm" style={{ '--pfg-delay': '110ms' }}>
                     {isEmailMethod ? `Introduce el código enviado a ${twoFactorPending.email}` : 'Introduce el código de tu aplicación autenticadora'}
                 </p>
-                <GlassCard className="glass p-6 sm:p-10 rounded-[32px] shadow-2xl">
-                    <form onSubmit={handle2FASubmit} className="flex flex-col gap-6">
+                <GlassCard className="pfg-motion-rise app-lg-auth-card p-6 sm:p-10 rounded-[32px]" style={{ '--pfg-delay': '150ms' }}>
+                    <form noValidate onSubmit={handle2FASubmit} className="flex flex-col gap-6 relative z-10">
                         {errors.api && <p className="text-center text-red text-sm">{errors.api}</p>}
                         <div className="flex justify-center gap-1.5 sm:gap-2">
                             {otp.map((digit, index) => (
@@ -667,88 +550,151 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
                             ))}
                         </div>
                         {errors.code && <p className="form-error-text text-center text-xs -mt-2">{errors.code}</p>}
-                        <button type="submit" disabled={isLoading || verificationCode.length < 6} className="flex items-center justify-center gap-2 w-full rounded-[20px] bg-accent text-bg-primary font-bold py-4 transition-all hover:scale-[1.02] hover:shadow-xl hover:shadow-accent/30 active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed text-sm">
-                            {isLoading ? <Spinner /> : <span>Verificar</span>}
-                        </button>
+                        <Button
+                            type="submit"
+                            variant="filled"
+                            size="lg"
+                            loading={isLoading}
+                            disabled={isLoading || verificationCode.length < 6}
+                            className="app-lg-accent-cta w-full justify-center rounded-[20px] py-3.5 text-sm font-bold"
+                        >
+                            Verificar
+                        </Button>
                     </form>
-                    <div className="mt-6 flex flex-col gap-4">
+                    <div className="mt-6 flex flex-col gap-3 items-center relative z-10">
                         {isEmailMethod && (
-                            <button onClick={handleResendCode} type="button" className="text-xs font-semibold text-accent hover:underline">
+                            <Button onClick={handleResendCode} type="button" variant="glass" size="sm" className="app-lg-news-pill px-4 text-xs font-semibold text-accent">
                                 ¿No recibiste el código? Reenviar
-                            </button>
+                            </Button>
                         )}
-                        <button onClick={handleCancel2FA} type="button" className="flex items-center justify-center gap-1 text-text-muted hover:text-text-primary transition-colors text-xs font-semibold">
+                        <Button onClick={handleCancel2FA} type="button" variant="glass" size="sm" className="app-lg-news-pill px-4 text-xs font-semibold text-text-secondary gap-1.5">
                             <ArrowLeft size={14} /> Volver al inicio de sesión
-                        </button>
+                        </Button>
                     </div>
                 </GlassCard>
-            </SplitLayout>
+            </AuthSplitLayout>
         );
     }
 
     return (
         <>
             <SEOHead title="Iniciar Sesión | Pro Fitness Glass" description="Inicia sesión en Pro Fitness Glass para acceder a tus rutinas de gimnasio, diario de entrenamiento, seguimiento de macros y récords personales." route="login" />
-            <SplitLayout onShowPolicy={() => setShowPolicy(true)}>
+            <AuthSplitLayout mode="login">
 
-                <img src="/logo.webp" alt="Pro Fitness Glass Logo" className="w-20 h-20 mx-auto mb-3 object-contain drop-shadow-md transition-transform duration-500 hover:scale-105" />
+                <div className="pfg-motion-rise" style={{ '--pfg-delay': '30ms' }}>
+                    <img src="/logo.webp" alt="Pro Fitness Glass Logo" className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-3 object-contain drop-shadow-md transition-transform duration-500 hover:scale-105" />
+                </div>
 
-                <div className="flex justify-center w-full mb-4 mt-1 lg:hidden">
-                    <div className="glass px-5 py-2 rounded-full shadow-sm flex items-center justify-center gap-2 whitespace-nowrap">
-                        <Sparkles className="text-accent animate-pulse flex-shrink-0" size={16} />
-                        <span className="text-xs sm:text-sm font-black bg-gradient-to-r from-accent via-[#a855f7] to-[#3b82f6] text-transparent bg-clip-text uppercase tracking-wide">
+                <div className="pfg-motion-rise flex justify-center w-full mb-3 mt-1 lg:hidden" style={{ '--pfg-delay': '60ms' }}>
+                    <div className="app-lg-auth-surface px-4 py-1.5 rounded-full flex items-center justify-center gap-1.5 whitespace-nowrap">
+                        <Sparkles className="text-accent shrink-0" size={14} />
+                        <span className="text-[11px] sm:text-xs font-black text-accent uppercase tracking-[0.14em]">
                             Gratis y Sin Anuncios
                         </span>
                     </div>
                 </div>
 
-                <div className="text-center mb-6">
-                    <h1 className="text-3xl font-bold text-text-primary mb-1 hidden lg:block">Bienvenido de nuevo</h1>
-                    <h1 className="text-3xl font-extrabold text-text-primary mb-1 lg:hidden">Pro Fitness Glass</h1>
-                    <p className="text-text-secondary text-sm">Inicia sesión para continuar con tu progreso.</p>
+                <div className="pfg-motion-rise text-center mb-4" style={{ '--pfg-delay': '90ms' }}>
+                    <h1 className="text-2xl sm:text-3xl font-black text-text-primary mb-1 hidden lg:block tracking-tight">Bienvenido de nuevo</h1>
+                    <h1 className="text-2xl sm:text-3xl font-black text-text-primary mb-1 lg:hidden tracking-tight">Pro Fitness Glass</h1>
+                    <p className="text-text-secondary text-xs sm:text-sm font-medium">Inicia sesión para continuar con tu progreso.</p>
                 </div>
 
-                <GlassCard className="glass p-6 sm:p-10 relative rounded-[32px] shadow-2xl transition-all duration-300">
-                    <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+                {/* Deslizante Glisse 120 FPS entre Login y Registro */}
+                <div className="pfg-motion-rise mb-5 w-full" style={{ '--pfg-delay': '120ms' }}>
+                    <GlassSegmentedTabs
+                        id="auth-mode-switcher"
+                        fullWidth
+                        size="md"
+                        ariaLabel="Cambiar entre iniciar sesión y crear cuenta"
+                        value={authTab}
+                        onChange={handleAuthTabChange}
+                        items={[
+                            { value: 'login', label: 'Iniciar Sesión' },
+                            { value: 'register', label: 'Crear Cuenta' },
+                        ]}
+                    />
+                </div>
+
+                <GlassCard data-glisse-refraction="off" className="pfg-motion-rise app-lg-auth-card p-6 sm:p-9 relative rounded-[32px] transition-colors duration-300" style={{ '--pfg-delay': '160ms' }}>
+                    <form onSubmit={handleSubmit} className="flex flex-col gap-4 relative z-10" noValidate>
                         {maintenanceMode && (
                             <div className="bg-yellow-500/20 border border-yellow-500/40 rounded-2xl p-4 text-center">
                                 <p className="text-yellow-400 text-sm font-bold">🔧 Estamos en mantenimiento</p>
                                 <p className="text-yellow-400/80 text-xs mt-1">Volvemos enseguida, ¡gracias por tu paciencia!</p>
                             </div>
                         )}
-                        {errors.api && <p className="text-center text-red text-sm">{errors.api}</p>}
+                        {errors.api && <p className="text-center text-red text-sm font-medium">{errors.api}</p>}
 
-                        <div>
-                            <input
+                        <div className="text-left">
+                            <label htmlFor="login-email" className="block text-[11px] font-bold uppercase tracking-wider text-text-secondary mb-1.5 px-1">
+                                Email o usuario
+                            </label>
+                            <Input
+                                id="login-email"
+                                name="email"
                                 type="text"
-                                placeholder="Email o nombre de usuario"
-                                className="w-full bg-black/5 dark:bg-white/5 border border-glass-border rounded-[20px] px-5 py-4 text-text-primary focus:border-accent focus:outline-none focus:ring-0 transition-all text-sm font-medium placeholder:text-text-muted"
+                                autoComplete="username"
+                                spellCheck={false}
+                                enterKeyHint="next"
+                                placeholder="tu@email.com o usuario"
+                                icon={<User size={16} />}
+                                clearable
+                                size="lg"
+                                className={`app-lg-auth-input ${errors.email ? 'app-lg-auth-input--error' : ''}`}
                                 value={email}
-                                onChange={(e) => setEmail(e.target.value)}
+                                onValueChange={(val) => {
+                                    setEmail(val);
+                                    if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
+                                }}
                             />
                             {errors.email && <p className="form-error-text text-left text-xs mt-1.5 font-medium px-2">{errors.email}</p>}
                         </div>
 
-                        <div>
-                            <input
-                                type="password"
-                                placeholder="Contraseña"
-                                className="w-full bg-black/5 dark:bg-white/5 border border-glass-border rounded-[20px] px-5 py-4 text-text-primary focus:border-accent focus:outline-none focus:ring-0 transition-all text-sm font-medium placeholder:text-text-muted"
+                        <div className="text-left">
+                            <label htmlFor="login-password" className="block text-[11px] font-bold uppercase tracking-wider text-text-secondary mb-1.5 px-1">
+                                Contraseña
+                            </label>
+                            <Input
+                                id="login-password"
+                                name="password"
+                                type={showPassword ? 'text' : 'password'}
+                                autoComplete="current-password"
+                                enterKeyHint="done"
+                                placeholder="••••••••••••"
+                                icon={<Lock size={16} />}
+                                clearable={false}
+                                trailing={
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword((prev) => !prev)}
+                                        aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                                        className="p-1 text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
+                                    >
+                                        {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                                    </button>
+                                }
+                                size="lg"
+                                className={`app-lg-auth-input ${errors.password ? 'app-lg-auth-input--error' : ''}`}
                                 value={password}
-                                onChange={(e) => setPassword(e.target.value)}
+                                onValueChange={(val) => {
+                                    setPassword(val);
+                                    if (errors.password) setErrors((prev) => ({ ...prev, password: '' }));
+                                }}
                             />
 
-                            <div className="flex flex-col mt-2 px-2 gap-2">
+                            <div className="flex flex-col mt-2.5 px-1 gap-2">
                                 {errors.password && <p className="form-error-text text-left text-xs font-medium">{errors.password}</p>}
-                                <div className="flex flex-wrap justify-between items-center gap-y-3 gap-x-2 w-full mt-2">
-                                    <label className="flex items-center gap-2 cursor-pointer group">
-                                        <input 
-                                            type="checkbox" 
-                                            className="h-4 w-4 text-accent rounded border-glass-border bg-black/10 dark:bg-white/10 focus:ring-accent focus:ring-offset-bg-primary transition-all cursor-pointer"
+                                <div className="flex flex-wrap justify-between items-center gap-y-2.5 gap-x-2 w-full mt-1">
+                                    <label htmlFor="login-remember" className="flex items-center gap-2 cursor-pointer group select-none">
+                                        <Checkbox
+                                            id="login-remember"
                                             checked={rememberMe}
-                                            onChange={(e) => setRememberMe(e.target.checked)}
+                                            onCheckedChange={setRememberMe}
                                         />
-                                        <span className="text-xs font-semibold text-text-secondary group-hover:text-text-primary transition-colors">Recordar sesión</span>
+                                        <span className="text-xs font-semibold text-text-secondary group-hover:text-text-primary transition-colors">
+                                            Recordar sesión
+                                        </span>
                                     </label>
                                     <button
                                         onClick={(e) => {
@@ -756,7 +702,7 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
                                             showForgotPassword();
                                         }}
                                         type="button"
-                                        className="text-xs font-semibold text-text-secondary hover:text-accent transition-colors shrink-0"
+                                        className="text-xs font-semibold text-text-secondary hover:text-accent transition-colors shrink-0 cursor-pointer"
                                     >
                                         ¿Olvidaste tu contraseña?
                                     </button>
@@ -764,78 +710,90 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
                             </div>
                         </div>
 
-                        <button
+                        <Button
                             type="submit"
+                            variant="filled"
+                            size="lg"
+                            loading={isLoading}
                             disabled={isLoading}
-                            className="flex items-center justify-center gap-2 w-full rounded-[20px] bg-accent text-bg-primary font-bold py-4 transition-all hover:scale-[1.02] hover:shadow-xl hover:shadow-accent/30 active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed text-sm mt-2"
+                            icon={!isLoading ? <LogIn size={18} /> : undefined}
+                            className="app-lg-accent-cta w-full justify-center rounded-[20px] py-3.5 text-sm font-black mt-2"
                         >
-                            {isLoading ? <Spinner /> : <><LogIn size={18} /> <span>Iniciar Sesión</span></>}
-                        </button>
+                            Iniciar Sesión
+                        </Button>
                     </form>
 
-                    <div className="relative flex py-6 items-center">
+                    <div className="relative flex py-5 items-center z-10">
                         <div className="flex-grow border-t border-glass-border"></div>
-                        <span className="flex-shrink-0 mx-4 text-text-muted text-xs font-bold uppercase tracking-widest">O continúa con</span>
+                        <span className="flex-shrink-0 mx-4 text-text-muted text-[11px] font-bold uppercase tracking-widest">O continúa con</span>
                         <div className="flex-grow border-t border-glass-border"></div>
                     </div>
 
-                    <div className="flex flex-row justify-center items-center gap-3 flex-wrap">
-                        <button
+                    <div className="flex flex-row justify-center items-center gap-3 flex-wrap relative z-10">
+                        <Button
                             onClick={handleGoogleClick}
                             disabled={isLoading}
                             type="button"
+                            variant="glass"
+                            size="lg"
                             title="Iniciar sesión con Google"
-                            className="w-12 h-12 glass border border-glass-border text-text-primary rounded-full flex items-center justify-center shadow-sm transition-transform hover:scale-110 active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
-                        >
-                            <FcGoogle size={24} />
-                        </button>
+                            aria-label="Iniciar sesión con Google"
+                            className="app-lg-social-pill"
+                            icon={<FcGoogle size={22} />}
+                        />
 
-                        <button
+                        <Button
                             onClick={handleDiscordClick}
                             disabled={isLoading}
                             type="button"
+                            variant="glass"
+                            size="lg"
                             title="Iniciar sesión con Discord"
-                            className="w-12 h-12 bg-[#5865F2] text-white rounded-full flex items-center justify-center shadow-sm transition-all hover:scale-110 hover:shadow-lg hover:shadow-[#5865F2]/40 active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
-                        >
-                            <FaDiscord size={24} />
-                        </button>
+                            aria-label="Iniciar sesión con Discord"
+                            className="app-lg-social-pill text-[#5865F2]"
+                            icon={<FaDiscord size={22} className="text-[#5865F2]" />}
+                        />
 
-                        <button
+                        <Button
                             onClick={handleXClick}
                             disabled={isLoading}
                             type="button"
+                            variant="glass"
+                            size="lg"
                             title="Iniciar sesión con X (Twitter)"
-                            className="w-12 h-12 bg-black dark:bg-white text-white dark:text-black rounded-full flex items-center justify-center shadow-sm transition-all hover:scale-110 hover:shadow-lg hover:shadow-black/30 active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
-                        >
-                            <FaXTwitter size={20} />
-                        </button>
+                            aria-label="Iniciar sesión con X (Twitter)"
+                            className="app-lg-social-pill"
+                            icon={<FaXTwitter size={19} />}
+                        />
 
-                        <button
+                        <Button
                             onClick={handleGithubClick}
                             disabled={isLoading}
                             type="button"
+                            variant="glass"
+                            size="lg"
                             title="Iniciar sesión con GitHub"
-                            className="w-12 h-12 bg-[#333] dark:bg-white text-white dark:text-[#333] rounded-full flex items-center justify-center shadow-sm transition-all hover:scale-110 hover:shadow-lg hover:shadow-gray-500/30 active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
-                        >
-                            <FaGithub size={24} />
-                        </button>
+                            aria-label="Iniciar sesión con GitHub"
+                            className="app-lg-social-pill"
+                            icon={<FaGithub size={21} />}
+                        />
                     </div>
 
-                    <div className="mt-8 pt-6 border-t border-glass-border flex flex-wrap justify-center items-center gap-2">
+                    <div className="mt-7 pt-5 border-t border-glass-border/60 flex flex-wrap justify-center items-center gap-2 relative z-10">
                         <span className="text-sm font-medium text-text-secondary">¿Aún no tienes cuenta?</span>
                         <button
                             onClick={(e) => {
                                 e.preventDefault();
-                                showRegister();
+                                handleAuthTabChange('register');
                             }}
                             type="button"
-                            className="text-sm font-bold text-accent hover:text-accent/80 transition-colors"
+                            className="text-sm font-black text-accent hover:text-accent/80 transition-colors cursor-pointer"
                         >
                             Regístrate ahora
                         </button>
                     </div>
                 </GlassCard>
-            </SplitLayout>
+            </AuthSplitLayout>
 
             <GoogleTermsModal
                 isOpen={showGoogleModal}

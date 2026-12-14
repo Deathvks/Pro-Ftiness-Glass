@@ -1,4 +1,5 @@
 import { removeSecureTokenItem, setSecureTokenItem } from '@/utils/localStoragePolyfill';
+import { cacheUserModeIdentity, clearCachedUserModeIdentity } from '@/utils/appMode';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as authService from '../services/authService';
 import * as userService from '../services/userService';
@@ -8,6 +9,7 @@ let welcomeDismissedInSession = false;
 
 // Esta función se encarga de limpiar el almacenamiento local y cifrado relacionado con la sesión.
 const clearAuthStorage = () => {
+    clearCachedUserModeIdentity();
     removeSecureTokenItem('pro_fitness_token');
     removeSecureTokenItem('fittrack_token');
     localStorage.removeItem('lastView');
@@ -22,6 +24,7 @@ const clearAuthStorage = () => {
 const completeAuthenticatedSession = (set, { token, user }) => {
     removeSecureTokenItem('fittrack_token');
     setSecureTokenItem('pro_fitness_token', token);
+    cacheUserModeIdentity(user);
     const hasFullProfile = Boolean(user && Object.prototype.hasOwnProperty.call(user, 'goal'));
     set({
         token,
@@ -255,6 +258,7 @@ export const createAuthSlice = (set, get) => ({
     // Acción para actualizar manualmente el estado del perfil localmente (sin llamada al backend)
     // Útil para actualizaciones optimistas o cambios simples.
     setUserProfile: (profile) => {
+        cacheUserModeIdentity(profile);
         set({ userProfile: profile });
     },
 

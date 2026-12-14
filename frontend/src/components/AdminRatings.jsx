@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Button } from 'glisse';
 import { getAppRatings } from '../services/ratingService';
 import Spinner from './Spinner';
 import { StarIcon } from '@heroicons/react/24/solid';
@@ -124,23 +125,31 @@ export default function AdminRatings() {
 
             {totalPages > 1 && (
                 <div className="flex items-center justify-between bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 rounded-[24px] p-2 mt-6">
-                    <button 
+                    <Button
+                        type="button"
+                        variant="glass"
+                        size="sm"
                         onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                         disabled={currentPage === 1}
-                        className="p-3 rounded-xl hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                        className="app-lg-back-btn disabled:opacity-30 disabled:pointer-events-none"
+                        aria-label="Página anterior"
                     >
                         <ChevronLeftIcon className="w-5 h-5 text-text-primary" />
-                    </button>
-                    <span className="text-sm font-bold text-text-secondary">
+                    </Button>
+                    <span className="text-sm font-bold text-text-secondary tabular-nums">
                         Página {currentPage} de {totalPages}
                     </span>
-                    <button 
+                    <Button
+                        type="button"
+                        variant="glass"
+                        size="sm"
                         onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                         disabled={currentPage === totalPages}
-                        className="p-3 rounded-xl hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                        className="app-lg-back-btn disabled:opacity-30 disabled:pointer-events-none"
+                        aria-label="Página siguiente"
                     >
                         <ChevronRightIcon className="w-5 h-5 text-text-primary" />
-                    </button>
+                    </Button>
                 </div>
             )}
         </div>

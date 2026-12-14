@@ -658,6 +658,20 @@ applyVariants(
 
 applyVariants(
   [
+    `\t\tif (gesture) {\n\t\t\tif (gesture.id === event.pointerId) return;\n\t\t\trelease();\n\t\t}`,
+  ],
+  `\t\tif (gesture) release();`
+);
+
+applyVariants(
+  [
+    `\tconst onClick = (event) => {\n\t\tif (event.isTrusted && suppressClick && event.detail !== 0) {\n\t\t\tsuppressClick = false;\n\t\t\tevent.preventDefault();\n\t\t\treturn;\n\t\t}\n\t\tconst tab = event.target.closest(".lg-tab");`,
+  ],
+  `\tconst onClick = (event) => {\n\t\tif (event.isTrusted && suppressClick && event.detail !== 0) {\n\t\t\tsuppressClick = false;\n\t\t\tevent.preventDefault();\n\t\t\treturn;\n\t\t}\n\t\tif (gesture) release();\n\t\tconst tab = event.target.closest(".lg-tab");`
+);
+
+applyVariants(
+  [
     `\t\t\tfor (const key of [\n\t\t\t\t"ready",\n\t\t\t\t"hidden",\n\t\t\t\t"lifted",\n\t\t\t\t"refracting",\n\t\t\t\t"lensing",\n\t\t\t\t"away",\n\t\t\t\t"light",\n\t\t\t\t"under"\n\t\t\t]) delete bar.dataset[key];`,
   ],
   `\t\t\tfor (const key of [\n\t\t\t\t"ready",\n\t\t\t\t"hidden",\n\t\t\t\t"dragging",\n\t\t\t\t"gliding",\n\t\t\t\t"lifted",\n\t\t\t\t"refracting",\n\t\t\t\t"lensing",\n\t\t\t\t"away",\n\t\t\t\t"light",\n\t\t\t\t"under"\n\t\t\t]) delete bar.dataset[key];`
@@ -766,6 +780,7 @@ const requiredSymbols = [
   'const isSegmented = bar.classList.contains("app-glisse-segmented");',
   'if (tapFlight) return;',
   'const canDrag = !isSegmented || clickedIndex === active || !shown;',
+  'if (gesture) release();',
   'const alreadyFlyingThere = tapFlight && Math.abs(tapFlight.targetX - index * slot) < 1;',
   'let pendingUserIndex = -1;',
   'function resetDrawnStage() {',

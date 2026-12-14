@@ -558,11 +558,18 @@ export function CardioWorkspace({ mode = 'dashboard' }: { mode?: 'dashboard' | '
             {/* Arranque GPS rápido */}
             <TourTarget id="#tutorial-cardio-quickgps">
             <View style={cardStyle}>
-              <View style={styles.sectionTitleRow}>
-                <MapPin size={17} color={colors.tint} />
-                <Text style={[styles.sectionTitle, { color: colors.text }]} numberOfLines={1}>
-                  Salida rápida GPS
-                </Text>
+              <View style={styles.spreadRow}>
+                <View style={[styles.sectionTitleRow, { flex: 1, minWidth: 0 }]}>
+                  <MapPin size={17} color={colors.tint} />
+                  <Text style={[styles.sectionTitle, { color: colors.text, flexShrink: 1 }]} numberOfLines={1}>
+                    Salida rápida GPS
+                  </Text>
+                </View>
+                <TouchableOpacity onPress={() => router.push('/(tabs)/cardio-start' as any)}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: colors.tint }} numberOfLines={1}>
+                    Ver todas →
+                  </Text>
+                </TouchableOpacity>
               </View>
               <View style={styles.specsGrid}>
                 {quickGpsOptions.map(opt => {

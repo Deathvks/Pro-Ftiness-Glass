@@ -22,6 +22,7 @@ import {
   CheckCheck
 } from 'lucide-react';
 import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
+import GlassSegmentedTabs from '../GlassSegmentedTabs';
 import MarkdownContent from '../News/MarkdownContent';
 import Spinner from '../Spinner';
 import { sanitizeNewsContent } from '../../utils/newsSanitizer';
@@ -49,15 +50,18 @@ export default function NewsContentEditor({
   const [showHumanGuide, setShowHumanGuide] = useState(false);
   const [isPolishing, setIsPolishing] = useState(false);
 
+  const onReadingTimeChangeRef = useRef(onReadingTimeChange);
+  onReadingTimeChangeRef.current = onReadingTimeChange;
+
   // Estadísticas en tiempo real en lenguaje humano
   const wordCount = (content || '').trim() ? (content || '').trim().split(/\s+/).length : 0;
   const readingTime = Math.max(1, Math.ceil(wordCount / 180));
 
   useEffect(() => {
-    if (onReadingTimeChange) {
-      onReadingTimeChange(readingTime);
+    if (onReadingTimeChangeRef.current) {
+      onReadingTimeChangeRef.current(readingTime);
     }
-  }, [readingTime, onReadingTimeChange]);
+  }, [readingTime]);
 
   const handleAutoSanitize = () => {
     if (!content || !content.trim()) {
@@ -259,54 +263,26 @@ export default function NewsContentEditor({
           </span>
         </div>
 
-        {/* Pestañas de modo de vista */}
-        <div className="flex items-center gap-1 bg-black/5 dark:bg-white/5 p-1 rounded-xl self-start sm:self-auto border border-black/5 dark:border-white/10">
-          <button
-            type="button"
-            onClick={() => setViewMode('write')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-              viewMode === 'write'
-                ? 'bg-accent text-accent-contrast shadow-sm'
-                : 'text-text-secondary hover:text-text-primary'
-            }`}
-            title="Escribir con botones de formato visual"
-          >
-            <Edit3 size={13} />
-            <span>Redactar</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setViewMode('preview')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-              viewMode === 'preview'
-                ? 'bg-accent text-accent-contrast shadow-sm'
-                : 'text-text-secondary hover:text-text-primary'
-            }`}
-            title="Ver cómo lo leerán los usuarios sin símbolos"
-          >
-            <Eye size={13} />
-            <span>Vista Previa</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setViewMode('split')}
-            className={`hidden md:flex px-2.5 py-1 rounded-lg text-xs font-bold transition-all items-center gap-1.5 ${
-              viewMode === 'split'
-                ? 'bg-accent text-accent-contrast shadow-sm'
-                : 'text-text-secondary hover:text-text-primary'
-            }`}
-            title="Escribir a la izquierda y ver el resultado en vivo a la derecha"
-          >
-            <Columns size={13} />
-            <span>Dividido</span>
-          </button>
+        {/* Pestañas Glisse de modo de vista */}
+        <div className="app-glisse-segmented--filters self-start sm:self-auto">
+          <GlassSegmentedTabs
+            id="news-editor-viewmode-tabs"
+            scrollable
+            size="sm"
+            ariaLabel="Modo de vista del editor"
+            value={viewMode}
+            onChange={setViewMode}
+            items={[
+              { value: 'write', label: 'Redactar', icon: Edit3 },
+              { value: 'preview', label: 'Vista Previa', icon: Eye },
+              { value: 'split', label: 'Dividido', icon: Columns },
+            ]}
+          />
         </div>
       </div>
 
       {/* BARRA ASISTENTE IA: CORREGIR Y PULIR SEGÚN NORMAS OFICIALES */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-gradient-to-r from-accent/10 via-sky-500/10 to-purple-500/10 border border-accent/25 shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-gradient-to-r from-accent/15 to-accent/5 border border-accent/25 shadow-sm">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-accent/20 text-accent flex items-center justify-center shrink-0 shadow-sm">
             <Sparkles size={16} className="animate-pulse" />
@@ -333,7 +309,7 @@ export default function NewsContentEditor({
             className="px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-primary text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 border border-black/10 dark:border-white/10 shrink-0"
             title="Desescapa \n, limpia etiquetas y auto-enlaza calculadoras en 0ms sin esperar a la red"
           >
-            <CheckCheck size={14} className="text-emerald-500" />
+            <CheckCheck size={14} className="text-accent" />
             <span>Auto-corregir (0ms)</span>
           </button>
 

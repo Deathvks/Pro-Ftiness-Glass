@@ -1,5 +1,6 @@
 /* frontend/src/pages/AdminServerResources.jsx */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Button } from 'glisse';
 import { 
   Server, Cpu, Layers, HardDrive, Activity, Database, 
   ShieldCheck, RefreshCw, Clock, Zap, CheckCircle2, 
@@ -7,6 +8,7 @@ import {
 } from 'lucide-react';
 import { getServerResources } from '../services/adminService';
 import { useToast } from '../hooks/useToast';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import Spinner from '../components/Spinner';
 import ServerMetricInfoModal from '../components/Admin/ServerMetricInfoModal';
 
@@ -226,48 +228,49 @@ export default function AdminServerResources({ onBack }) {
           Métricas de hardware en tiempo real: CPU, RAM, almacenamiento NVMe y salud de procesos de tu instancia Ubuntu 24.04.
         </p>
 
-        {/* Barra de Acciones Móvil/Desktop */}
-        <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 pt-1">
-          {/* Toggle Auto-refresco */}
-          <button
+        {/* Barra de Acciones Móvil/Desktop Glisse */}
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 pt-1">
+          <Button
             type="button"
+            variant={autoRefresh ? 'filled' : 'glass'}
+            size="sm"
             onClick={() => setAutoRefresh(!autoRefresh)}
-            className={`flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all ring-1 active:scale-95 ${
-              autoRefresh 
-                ? 'bg-accent/10 text-accent ring-accent/30' 
-                : 'bg-black/5 dark:bg-white/5 text-text-muted ring-black/5 dark:ring-white/10 hover:text-text-primary'
-            }`}
+            className={`${autoRefresh ? 'app-lg-accent-cta' : 'app-lg-news-pill'} text-[11px] sm:text-xs font-bold gap-1.5`}
             title="Activar/desactivar refresco automático"
           >
-            <Radio size={12} className={autoRefresh ? 'animate-pulse text-accent shrink-0' : 'shrink-0'} />
-            <span className="truncate">Auto ({Math.round(refreshIntervalMs / 1000)}s)</span>
-          </button>
+            <Radio size={12} className={autoRefresh ? 'animate-pulse shrink-0' : 'shrink-0'} />
+            <span>Auto ({Math.round(refreshIntervalMs / 1000)}s)</span>
+          </Button>
 
-          <button
-            type="button"
-            onClick={() => {
-              const opts = [5000, 10000, 30000, 60000];
-              const idx = opts.indexOf(refreshIntervalMs);
-              setRefreshIntervalMs(opts[(idx + 1) % opts.length]);
-            }}
-            className="flex items-center justify-center gap-1 px-2.5 sm:px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary hover:text-text-primary text-[11px] sm:text-xs font-bold transition-all active:scale-95"
-            title="Cambiar intervalo de refresco"
-          >
-            <Clock size={12} className="shrink-0" />
-            <span>{Math.round(refreshIntervalMs / 1000)}s</span>
-          </button>
+          <div className="app-glisse-segmented--presets max-w-full">
+            <GlassSegmentedTabs
+              id="admin-server-interval-tabs"
+              scrollable
+              size="sm"
+              ariaLabel="Intervalo de refresco"
+              value={String(refreshIntervalMs)}
+              onChange={(val) => setRefreshIntervalMs(Number(val))}
+              items={[
+                { value: '5000', label: '5s' },
+                { value: '10000', label: '10s' },
+                { value: '30000', label: '30s' },
+                { value: '60000', label: '60s' },
+              ]}
+            />
+          </div>
 
-          {/* Botón Refrescar */}
-          <button
+          <Button
             type="button"
+            variant="glass"
+            size="sm"
             onClick={() => fetchResources(true)}
             disabled={refreshing}
-            className="flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 ring-1 ring-black/5 dark:ring-white/10 text-text-secondary hover:text-text-primary text-[11px] sm:text-xs font-bold transition-all active:scale-95 disabled:opacity-50"
+            className="app-lg-news-pill text-[11px] sm:text-xs font-bold gap-1.5 disabled:opacity-50"
             title="Actualizar datos ahora"
           >
             <RefreshCw size={12} className={refreshing ? 'animate-spin shrink-0' : 'shrink-0'} />
-            <span className="truncate">Refrescar</span>
-          </button>
+            <span>Refrescar</span>
+          </Button>
         </div>
       </div>
 

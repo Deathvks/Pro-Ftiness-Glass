@@ -126,7 +126,7 @@ export function TrainerWorkspaceContent({
           </View>
         )}
 
-        {isAdmin && !lockedSection && (
+        {isAdmin && (!lockedSection || lockedSection === 'clients') && (
           <AdminButton
             icon={UserCheck}
             label="Ver paneles de otros entrenadores (Admin)"

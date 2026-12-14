@@ -89,13 +89,12 @@ export default function ForcePasswordResetModal() {
               </div>
           }
 
-            <form onSubmit={handleSubmit} className="w-full space-y-4">
+            <form noValidate onSubmit={handleSubmit} className="w-full space-y-4">
               <div>
                 <label className="block text-sm font-medium text-text-secondary mb-1">Nueva contraseña</label>
                 <div className="relative">
                   <input
                   type={showPassword ? "text" : "password"}
-                  required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full p-3 pr-12 bg-bg-primary border border-glass-border rounded-xl text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/50"
@@ -130,7 +129,6 @@ export default function ForcePasswordResetModal() {
                 <div className="relative">
                   <input
                   type={showConfirmPassword ? "text" : "password"}
-                  required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="w-full p-3 pr-12 bg-bg-primary border border-glass-border rounded-xl text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/50"

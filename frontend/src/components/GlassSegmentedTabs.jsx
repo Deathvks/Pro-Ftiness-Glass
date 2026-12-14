@@ -1,4 +1,4 @@
-import React, { startTransition, useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { TabBar } from 'glisse';
 
 /**
@@ -242,9 +242,7 @@ export default function GlassSegmentedTabs({
   const handleValueChange = useCallback(
     (next) => {
       if (!onChange) return;
-      startTransition(() => {
-        onChange(next);
-      });
+      onChange(next);
     },
     [onChange]
   );

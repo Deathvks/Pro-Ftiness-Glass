@@ -6,7 +6,7 @@ import {
   BellRing, Mail, Lock, Tag, Copy, AlertTriangle, ChevronDown, ChevronUp, WifiOff, Layers, Palette, MessageSquare, Clock, Ban, Send, Info
 } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
-import { Button } from 'glisse';
+import { Button, Switch } from 'glisse';
 import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import LiquidGlassBackButton, { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import ModalPortal from '../components/ModalPortal';
@@ -346,31 +346,21 @@ const ReportManageModal = ({ report, isSaving, onSave, onCancel }) => {
             <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary">
               Nuevo estado
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {[
-                { id: 'open', label: 'Pendiente', icon: AlertTriangle },
-                { id: 'in_progress', label: 'En revisión', icon: Clock },
-                { id: 'resolved', label: 'Resuelto', icon: CheckCircle },
-                { id: 'dismissed', label: 'Descartado', icon: Ban },
-              ].map((opt) => {
-                const Icon = opt.icon;
-                const active = status === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setStatus(opt.id)}
-                    className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold ring-1 transition-all ${
-                      active
-                        ? 'bg-accent text-accent-contrast ring-accent shadow-sm'
-                        : 'bg-black/5 dark:bg-white/5 text-text-secondary ring-black/5 dark:ring-white/10 hover:text-text-primary'
-                    }`}
-                  >
-                    <Icon size={14} />
-                    <span>{opt.label}</span>
-                  </button>
-                );
-              })}
+            <div className="app-glisse-segmented--filters">
+              <GlassSegmentedTabs
+                id="admin-report-modal-status-tabs"
+                scrollable
+                size="sm"
+                ariaLabel="Nuevo estado del reporte"
+                value={status}
+                onChange={setStatus}
+                items={[
+                  { value: 'open', label: 'Pendiente', icon: AlertTriangle },
+                  { value: 'in_progress', label: 'En revisión', icon: Clock },
+                  { value: 'resolved', label: 'Resuelto', icon: CheckCircle },
+                  { value: 'dismissed', label: 'Descartado', icon: Ban },
+                ]}
+              />
             </div>
           </div>
 
@@ -378,25 +368,19 @@ const ReportManageModal = ({ report, isSaving, onSave, onCancel }) => {
             <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary">
               Prioridad
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {['low', 'medium', 'high', 'critical'].map((prioId) => {
-                const prioMeta = REPORT_PRIORITY_META[prioId];
-                const active = priority === prioId;
-                return (
-                  <button
-                    key={prioId}
-                    type="button"
-                    onClick={() => setPriority(prioId)}
-                    className={`px-3 py-2 rounded-xl text-xs font-bold ring-1 transition-all ${
-                      active
-                        ? 'bg-accent text-accent-contrast ring-accent shadow-sm'
-                        : 'bg-black/5 dark:bg-white/5 text-text-secondary ring-black/5 dark:ring-white/10 hover:text-text-primary'
-                    }`}
-                  >
-                    {prioMeta.label}
-                  </button>
-                );
-              })}
+            <div className="app-glisse-segmented--filters">
+              <GlassSegmentedTabs
+                id="admin-report-modal-priority-tabs"
+                scrollable
+                size="sm"
+                ariaLabel="Prioridad del reporte"
+                value={priority}
+                onChange={setPriority}
+                items={['low', 'medium', 'high', 'critical'].map((prioId) => ({
+                  value: prioId,
+                  label: REPORT_PRIORITY_META[prioId].label,
+                }))}
+              />
             </div>
           </div>
 
@@ -432,37 +416,40 @@ const ReportManageModal = ({ report, isSaving, onSave, onCancel }) => {
           </div>
 
           {willNotify && (
-            <label className="flex items-center gap-3 p-3 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={notifyUser}
-                onChange={(e) => setNotifyUser(e.target.checked)}
-                className="w-4 h-4 accent-current text-accent rounded"
-              />
+            <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10">
               <span className="text-xs font-semibold text-text-secondary">
                 Notificar al usuario por email y aviso en la app con esta respuesta
               </span>
-            </label>
+              <Switch
+                checked={notifyUser}
+                onCheckedChange={setNotifyUser}
+                aria-label="Notificar al usuario por email y aviso en la app"
+              />
+            </div>
           )}
 
           <div className="flex flex-col-reverse sm:flex-row gap-2.5 pt-2">
-            <button
+            <Button
               type="button"
+              variant="glass"
+              size="md"
               disabled={isSaving}
               onClick={onCancel}
-              className="flex-1 px-4 py-3 rounded-2xl bg-black/5 dark:bg-white/5 text-text-secondary font-bold text-sm hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
+              className="app-lg-news-pill flex-1 justify-center font-bold text-sm"
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="filled"
+              size="md"
               disabled={isSaving}
               onClick={() => onSave({ status, priority, adminNote, notifyUser: willNotify && notifyUser })}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-accent text-accent-contrast font-bold text-sm hover:brightness-110 transition-all active:scale-95 disabled:opacity-60"
+              className="app-lg-accent-cta flex-1 justify-center gap-2 font-bold text-sm disabled:opacity-60"
             >
               {isSaving ? <Spinner size={16} /> : <Send size={15} />}
               <span>Guardar cambio</span>
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -3150,22 +3137,27 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                         </div>
 
                         <div className="flex flex-wrap flex-row md:flex-col gap-2 shrink-0 mt-2 md:mt-0 w-full md:w-auto">
-                          <button
-                            onClick={() => setReportToManage(report)}
-                            className="flex-1 md:flex-initial flex items-center gap-2 px-5 py-3 bg-accent text-accent-contrast hover:brightness-110 ring-1 ring-accent/30 rounded-[18px] font-bold text-sm transition-all active:scale-95 justify-center shadow-sm"
-                          >
-                            <CheckSquare size={18} strokeWidth={2.5} />
-                            {['open', 'in_progress'].includes(statusKey) ? 'Gestionar' : 'Editar estado'}
-                          </button>
-                          <button
+                          <Button
                             type="button"
+                            variant="filled"
+                            size="md"
+                            onClick={() => setReportToManage(report)}
+                            className="app-lg-accent-cta flex-1 md:flex-initial justify-center gap-2 font-bold text-sm"
+                          >
+                            <CheckSquare size={17} strokeWidth={2.5} />
+                            <span>{['open', 'in_progress'].includes(statusKey) ? 'Gestionar' : 'Editar estado'}</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="glass"
+                            size="md"
                             onClick={() => setReportToDelete(report)}
-                            className="flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-[18px] bg-red-500/10 text-red-500 hover:bg-red-500/20 ring-1 ring-red-500/25 font-bold text-xs transition-all active:scale-95"
+                            className="app-lg-news-pill justify-center gap-1.5 text-red-500 font-bold text-xs"
                             title="Eliminar definitivamente"
                           >
-                            <Trash2 size={16} />
+                            <Trash2 size={15} />
                             <span>Eliminar</span>
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     </div>

@@ -217,7 +217,9 @@ const BugReportModal = ({ onClose }) => {
     setFormError('');
 
     if (!category || !subject.trim() || !description.trim()) {
-      setFormError('Por favor completa todos los campos obligatorios');
+      const msg = 'Por favor completa todos los campos obligatorios';
+      setFormError(msg);
+      addToast(msg, 'error');
       return;
     }
 
@@ -291,7 +293,7 @@ const BugReportModal = ({ onClose }) => {
                         </div>
           }
 
-                    <form id="bug-form" onSubmit={handleSubmit} className="space-y-6">
+                    <form id="bug-form" noValidate onSubmit={handleSubmit} className="space-y-6">
                         <div>
                             <label className="block text-[11px] sm:text-xs font-bold mb-2 text-text-secondary text-left uppercase tracking-wider">
                                 Categoría <span className="text-accent">*</span>
@@ -316,8 +318,7 @@ const BugReportModal = ({ onClose }) => {
                 placeholder="Ej: Error al guardar rutina..."
                 className="w-full px-5 py-4 bg-black/5 dark:bg-white/5 border-none ring-1 ring-black/5 dark:ring-white/10 rounded-[20px] focus:ring-2 focus:ring-accent/50 outline-none text-text-primary transition-all font-bold placeholder:text-text-muted placeholder:font-medium shadow-inner"
                 disabled={isSubmitting}
-                maxLength={100}
-                required />
+                maxLength={100} />
               
                         </div>
 
@@ -330,8 +331,7 @@ const BugReportModal = ({ onClose }) => {
                 onChange={(e) => {setDescription(e.target.value);setFormError('');}}
                 placeholder="Explica qué estabas haciendo cuando ocurrió el error paso a paso..."
                 className="w-full px-5 py-4 bg-black/5 dark:bg-white/5 border-none ring-1 ring-black/5 dark:ring-white/10 rounded-[20px] focus:ring-2 focus:ring-accent/50 outline-none h-32 resize-none text-text-primary custom-scrollbar transition-all font-medium placeholder:text-text-muted shadow-inner"
-                disabled={isSubmitting}
-                required />
+                disabled={isSubmitting} />
               
                         </div>
 

@@ -10,7 +10,7 @@ export const ADMIN_SECTIONS = [
   { id: 'ratings', label: 'Valoraciones', icon: Star },
   { id: 'notifications', label: 'Notificaciones', icon: Bell },
   { id: 'emails', label: 'Correos', icon: Mail },
-  { id: 'notificationTests', label: 'Pruebas de correo y push', icon: ClipboardCheck },
+  { id: 'notificationTests', label: 'Pruebas Push/Email', icon: ClipboardCheck },
   { id: 'uploads', label: 'Subidas', icon: Cloud },
   { id: 'news', label: 'Noticias', icon: Newspaper },
   { id: 'security', label: 'Ciberseguridad', icon: ShieldAlert, danger: true },

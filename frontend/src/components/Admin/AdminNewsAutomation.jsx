@@ -317,8 +317,8 @@ export default function AdminNewsAutomation({ onNavigateToArticle, onAutomationC
                 <Sparkles size={13} className={isGenerating ? 'animate-spin' : ''} />
                 <span>Automatización Editorial Diaria</span>
               </div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider bg-purple-500/15 text-purple-400 border border-purple-500/30 w-fit">
-                <Sparkles size={12} className="shrink-0" />
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider bg-black/5 dark:bg-white/10 text-text-secondary border border-black/10 dark:border-white/15 w-fit">
+                <Sparkles size={12} className="text-accent shrink-0" />
                 <span>Modelo: Gemini 3.6 Flash</span>
               </div>
             </div>
@@ -457,7 +457,7 @@ export default function AdminNewsAutomation({ onNavigateToArticle, onAutomationC
                     Última ejecución
                   </span>
                   {lastResult?.success ? (
-                    <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-accent/15 text-accent border border-accent/25 shrink-0">
                       <CheckCircle2 size={11} /> Éxito
                     </span>
                   ) : lastResult?.success === false ? (
@@ -489,11 +489,11 @@ export default function AdminNewsAutomation({ onNavigateToArticle, onAutomationC
       {lastResult && (
         <div className="animate-[fade-in_0.4s_ease-out]">
           {lastResult.success ? (
-            <GlassCard className="p-4 sm:p-6 rounded-2xl sm:rounded-[28px] border border-emerald-500/30 bg-emerald-500/[0.04] shadow-xl overflow-hidden">
+            <GlassCard className="p-4 sm:p-6 rounded-2xl sm:rounded-[28px] border border-accent/30 bg-accent/[0.04] shadow-xl overflow-hidden">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
                   {lastResult.image_url && (
-                    <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl overflow-hidden bg-black/10 shrink-0 border border-emerald-500/20">
+                    <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl overflow-hidden bg-black/10 shrink-0 border border-accent/20">
                       <NewsCoverImage
                         article={{ ...lastResult, slug: lastResult.articleSlug }}
                         alt="Portada"
@@ -503,7 +503,7 @@ export default function AdminNewsAutomation({ onNavigateToArticle, onAutomationC
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 sm:gap-2 mb-1 flex-wrap">
-                      <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent/15 text-accent border border-accent/30 shrink-0">
                         <CheckCircle2 size={11} /> Publicado con Éxito
                       </span>
                       {lastResult.category && (
@@ -527,12 +527,12 @@ export default function AdminNewsAutomation({ onNavigateToArticle, onAutomationC
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-emerald-500/20">
+                <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-accent/20">
                   <a
                     href={`/noticias/${lastResult.articleSlug}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="cursor-pointer flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl sm:rounded-2xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-500 active:scale-95 transition-all shadow-md shadow-emerald-600/20"
+                    className="cursor-pointer flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl sm:rounded-2xl bg-accent text-accent-contrast font-bold text-xs hover:opacity-90 active:scale-95 transition-all shadow-md shadow-accent/20"
                   >
                     <ExternalLink size={14} />
                     <span>Ver Noticia</span>
@@ -886,7 +886,7 @@ export default function AdminNewsAutomation({ onNavigateToArticle, onAutomationC
                 <LiquidGlassCloseButton onClick={() => setShowTopicPrompt(false)} />
               </div>
 
-              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-bold">
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/10 border border-accent/25 text-accent text-xs font-bold">
                 <Sparkles size={14} className="shrink-0" />
                 <span>Modelo asignado: Gemini 3.6 Flash (guía SEO de fondo 1.500-2.200 palabras + fuentes y FAQ)</span>
               </div>

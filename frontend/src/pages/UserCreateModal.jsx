@@ -4,22 +4,44 @@ import { UserPlus } from 'lucide-react';
 import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import Spinner from '../components/Spinner';
 import CustomSelect from '../components/CustomSelect';
+import { useToast } from '../hooks/useToast';
 
 const UserCreateModal = ({ onSave, onCancel, isLoading }) => {
+    const { addToast } = useToast();
     const [formData, setFormData] = useState({
         name: '',
         email: '',
         password: '',
         role: 'user',
     });
+    const [errors, setErrors] = useState({});
 
     const handleChange = (name, value) => {
         setFormData(prev => ({ ...prev, [name]: value }));
+        if (errors[name]) {
+            setErrors(prev => ({ ...prev, [name]: '' }));
+        }
     };
 
     const handleSaveClick = (e) => {
         e.preventDefault();
-        onSave(formData);
+        const nextErrors = {};
+        if (!formData.name.trim()) {
+            nextErrors.name = 'El nombre completo es obligatorio.';
+        }
+        if (!formData.email.trim() || !/\S+@\S+\.\S+/.test(formData.email)) {
+            nextErrors.email = 'Introduce un correo electrónico válido.';
+        }
+        if (!formData.password || formData.password.length < 6) {
+            nextErrors.password = 'La contraseña debe tener al menos 6 caracteres.';
+        }
+        if (Object.keys(nextErrors).length > 0) {
+            setErrors(nextErrors);
+            addToast(Object.values(nextErrors)[0], 'error');
+            return;
+        }
+        setErrors({});
+        onSave({ ...formData, name: formData.name.trim(), email: formData.email.trim() });
     };
 
     const baseInputClasses = "w-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3.5 text-text-primary focus:border-accent focus:ring-1 focus:ring-accent outline-none transition-all placeholder:text-text-muted";
@@ -54,18 +76,21 @@ const UserCreateModal = ({ onSave, onCancel, isLoading }) => {
                 </div>
 
                 <div className="p-6 overflow-y-auto custom-scrollbar">
-                    <form id="createUserForm" onSubmit={handleSaveClick} className="flex flex-col gap-5">
+                    <form id="createUserForm" noValidate onSubmit={handleSaveClick} className="flex flex-col gap-5">
                         <div>
                             <label htmlFor="name" className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2 ml-1">Nombre Completo</label>
-                            <input id="name" name="name" type="text" placeholder="Ej. Juan Pérez" value={formData.name} onChange={(e) => handleChange('name', e.target.value)} required className={baseInputClasses} />
+                            <input id="name" name="name" type="text" placeholder="Ej. Juan Pérez" value={formData.name} onChange={(e) => handleChange('name', e.target.value)} className={baseInputClasses} />
+                            {errors.name && <p className="text-xs font-bold text-red mt-1.5 ml-1">{errors.name}</p>}
                         </div>
                         <div>
                             <label htmlFor="email" className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2 ml-1">Correo Electrónico</label>
-                            <input id="email" name="email" type="email" placeholder="juan@ejemplo.com" value={formData.email} onChange={(e) => handleChange('email', e.target.value)} required className={baseInputClasses} />
+                            <input id="email" name="email" type="email" placeholder="juan@ejemplo.com" value={formData.email} onChange={(e) => handleChange('email', e.target.value)} className={baseInputClasses} />
+                            {errors.email && <p className="text-xs font-bold text-red mt-1.5 ml-1">{errors.email}</p>}
                         </div>
                         <div>
                             <label htmlFor="password" className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2 ml-1">Contraseña Inicial</label>
-                            <input id="password" name="password" type="password" placeholder="Mínimo 6 caracteres" value={formData.password} onChange={(e) => handleChange('password', e.target.value)} required minLength={6} className={baseInputClasses} />
+                            <input id="password" name="password" type="password" placeholder="Mínimo 6 caracteres" value={formData.password} onChange={(e) => handleChange('password', e.target.value)} className={baseInputClasses} />
+                            {errors.password && <p className="text-xs font-bold text-red mt-1.5 ml-1">{errors.password}</p>}
                         </div>
                         <div>
                             <label htmlFor="role" className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2 ml-1">Rol en el Sistema</label>

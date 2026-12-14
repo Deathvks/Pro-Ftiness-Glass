@@ -15,7 +15,7 @@ import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { getThemeBaseBackground } from '@/constants/theme';
 import { androidHeaderBlurAvailable, type HeaderBlurRef } from '@/components/AndroidHeaderBlur';
 import { AppModePill, AppModeSwitcherSheet } from '@/components/AppModeSwitcherSheet';
-import { getInitialTabRouteForMode, readStoredAppMode } from '@/utils/appMode';
+import { getInitialTabRouteForMode, readStoredAppMode, useAppMode } from '@/utils/appMode';
 
 // Tinte de fondo para el efecto cristal en web
 const getHeaderThemeBg = (theme: string) => {
@@ -70,8 +70,6 @@ export default function GlobalHeader({
     const theme = useAppStore(state => state.theme) || 'oled';
     const colors = useAppColors();
     
-    const isDashboard = (segments[segments.length - 1] as string) === 'index' || segments.length === 1;
-
     const gamification = useAppStore(state => state.gamification) || {};
     const aiLimit = gamification.ai_queries_limit || 5;
     const aiRemaining = gamification.ai_queries_remaining ?? aiLimit;
@@ -80,6 +78,11 @@ export default function GlobalHeader({
     const unreadCount = notifications.filter((n: any) => !n.is_read).length;
 
     const userProfile = useAppStore(state => state.userProfile);
+    const { appMode } = useAppMode(userProfile);
+
+    const isDashboard =
+        appMode === 'normal' &&
+        ((segments[segments.length - 1] as string) === 'index' || segments.length === 1);
 
     const isDark = !['light', 'ocean', 'desert'].includes(theme);
     const colorScheme = isDark ? 'dark' : 'light';
@@ -228,14 +231,32 @@ export default function GlobalHeader({
                     </GlassButton>
                 ) : (
                     <>
-                        <TouchableOpacity
-                            accessibilityRole="button"
-                            accessibilityLabel="Mi perfil"
-                            onPress={() => router.push('/profile')}
-                            activeOpacity={0.72}
-                        >
-                            <SocialUserAvatar user={userProfile} size={38} openStoryOnPress={false} />
-                        </TouchableOpacity>
+                        {isIOS ? (
+                            <GlassButton
+                                accessibilityLabel="Mi perfil"
+                                onPress={() => {
+                                    try {
+                                        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                                    } catch {}
+                                    router.push('/profile');
+                                }}
+                                theme={theme}
+                                noShadow
+                                hitSlop={4}
+                                style={{ width: 40, height: 40, borderRadius: 20 }}
+                            >
+                                <SocialUserAvatar user={userProfile} size={34} openStoryOnPress={false} glassBacking />
+                            </GlassButton>
+                        ) : (
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                accessibilityLabel="Mi perfil"
+                                onPress={() => router.push('/profile')}
+                                activeOpacity={0.72}
+                            >
+                                <SocialUserAvatar user={userProfile} size={38} openStoryOnPress={false} />
+                            </TouchableOpacity>
+                        )}
                         {!hideRightButtons && isDashboard && !title && (
                             <AppModePill
                                 iconOnly={true}

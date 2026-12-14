@@ -273,17 +273,16 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
                                     </h3>
                                     
                                     {dailyLogs.length < 2 ?
-                    <form onSubmit={handleSubmit} className="space-y-5">
+                    <form noValidate onSubmit={handleSubmit} className="space-y-5">
                                             <div>
                                                 <label className="block text-[11px] sm:text-xs font-bold text-text-secondary uppercase tracking-wider mb-3 px-1">
                                                     Añadir nueva toma ({dailyLogs.length + 1} de 2)
                                                 </label>
                                                 <input
-                          type="number"
-                          step="0.1"
-                          min="0.1"
+                          type="text"
+                          inputMode="decimal"
                           value={grams}
-                          onChange={(e) => setGrams(e.target.value)}
+                          onChange={(e) => setGrams(e.target.value.replace(',', '.'))}
                           className="w-full px-5 py-4 bg-black/5 dark:bg-white/5 border-none ring-1 ring-black/5 dark:ring-white/10 rounded-[20px] focus:outline-none focus:ring-2 focus:ring-accent/50 text-text-primary font-bold placeholder:text-text-muted transition-all shadow-inner"
                           placeholder="Ej: 5.0"
                           disabled={isSubmitting} />
@@ -377,7 +376,7 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
                             <LiquidGlassCloseButton onClick={handleCloseEditModal} />
                         </div>
                         
-                        <form onSubmit={handleSaveEdit} className="p-6 sm:p-8 space-y-6">
+                        <form noValidate onSubmit={handleSaveEdit} className="p-6 sm:p-8 space-y-6">
                             <div>
                                 <label className="block text-[11px] sm:text-xs font-bold text-text-secondary uppercase tracking-wider mb-2 px-1">Fecha</label>
                                 <p className="bg-black/5 dark:bg-white/5 px-5 py-4 rounded-[20px] ring-1 ring-black/5 dark:ring-white/10 font-bold text-text-primary cursor-not-allowed opacity-80">
@@ -388,13 +387,11 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
                             <div>
                                 <label className="block text-[11px] sm:text-xs font-bold text-text-secondary uppercase tracking-wider mb-2 px-1">Gramos de creatina</label>
                                 <input
-                  type="number"
-                  step="0.1"
-                  min="0.1"
+                  type="text"
+                  inputMode="decimal"
                   value={editGrams}
-                  onChange={(e) => setEditGrams(e.target.value)}
+                  onChange={(e) => setEditGrams(e.target.value.replace(',', '.'))}
                   className="w-full px-5 py-4 bg-black/5 dark:bg-white/5 border-none ring-1 ring-black/5 dark:ring-white/10 rounded-[20px] focus:outline-none focus:ring-2 focus:ring-accent/50 text-text-primary font-bold transition-all shadow-inner"
-                  required
                   autoFocus />
                 
                             </div>

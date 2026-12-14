@@ -16,7 +16,9 @@ import {
   User as UserIcon,
   Utensils,
 } from 'lucide-react';
+import { Button } from 'glisse';
 import ModalPortal from '../ModalPortal';
+import GlassSegmentedTabs from '../GlassSegmentedTabs';
 import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import useModalLock from '../../hooks/useModalLock';
 import UserAvatar from '../UserAvatar';
@@ -300,27 +302,21 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
               </div>
             </div>
 
-            {/* Tabs en 1 línea */}
-            <div className="flex items-center gap-1.5 mt-3.5 overflow-x-auto no-scrollbar pb-0.5">
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 transition-all ${
-                      active
-                        ? 'bg-accent text-accent-contrast shadow-sm'
-                        : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary'
-                    }`}
-                  >
-                    <Icon size={13} />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
+            {/* Tabs Glisse en 1 línea */}
+            <div className="mt-3.5 app-glisse-segmented--filters">
+              <GlassSegmentedTabs
+                id="admin-user-detail-tabs"
+                scrollable
+                size="sm"
+                ariaLabel="Secciones de la ficha del usuario"
+                value={activeTab}
+                onChange={setActiveTab}
+                items={tabs.map((tab) => ({
+                  value: tab.id,
+                  label: tab.label,
+                  icon: tab.icon,
+                }))}
+              />
             </div>
           </div>
 
@@ -334,14 +330,16 @@ const AdminUserDetailModal = ({ user, initialTab = 'profile', onClose, onEditUse
             ) : error ? (
               <div className="rounded-2xl bg-red-500/10 border border-red-500/20 p-5 text-center space-y-3">
                 <p className="text-sm font-bold text-red-500">{error}</p>
-                <button
+                <Button
                   type="button"
+                  variant="filled"
+                  size="sm"
                   onClick={() => setReloadTick((v) => v + 1)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent text-accent-contrast text-xs font-bold"
+                  className="app-lg-accent-cta inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold"
                 >
                   <RefreshCw size={14} />
                   Reintentar
-                </button>
+                </Button>
               </div>
             ) : activeTab === 'profile' ? (
               <div className="space-y-4">

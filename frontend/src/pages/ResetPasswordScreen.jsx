@@ -136,7 +136,7 @@ const ResetPasswordScreen = ({ showLogin }) => {
                     <p className="text-text-secondary font-medium mb-8 leading-relaxed max-w-sm mx-auto">Introduce y confirma tu nueva contraseña de acceso.</p>
                     
                     <GlassCard className="glass p-6 sm:p-10 rounded-[32px] border-none ring-1 ring-black/5 dark:ring-white/10 shadow-2xl bg-bg-primary/50">
-                        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+                        <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
                             <div>
                                 <input
                                     type="password"

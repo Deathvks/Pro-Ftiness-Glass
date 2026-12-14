@@ -521,7 +521,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
 
             {/* Buscador Liquid Glass y botón de sincronizar */}
             <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
-              <form onSubmit={handleSearchSubmit} className="relative flex-1 md:w-56">
+              <form noValidate onSubmit={handleSearchSubmit} className="relative flex-1 md:w-56">
                 <SearchField
                   size="lg"
                   value={searchInput}

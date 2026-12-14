@@ -18,14 +18,19 @@ import {
   Trophy,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GlassView } from 'expo-glass-effect';
 
 import useAppStore from '@/store/useAppStore';
 import { useAppColors } from '@/hooks/useAppColors';
 import { useToast } from '@/hooks/useToast';
-import { getThemeBaseBackground, getUnselectedControlColors } from '@/constants/theme';
+import {
+  getAppleCardSurfaceStyle,
+  getThemeBaseBackground,
+  getUnselectedControlColors,
+  shouldUseContentGlass,
+} from '@/constants/theme';
 import GlobalHeader from '@/components/GlobalHeader';
 import { AndroidHeaderBlurTarget } from '@/components/AndroidHeaderBlur';
 import ThemeBackground from '@/components/ThemeBackground';
@@ -85,6 +90,7 @@ export default function SocialScreen() {
   const fetchFriends = useAppStore(state => state.fetchFriends);
   const fetchFriendRequests = useAppStore(state => state.fetchFriendRequests);
   const fetchLeaderboard = useAppStore(state => state.fetchLeaderboard);
+  const fetchStories = useAppStore(state => state.fetchStories);
   const uploadStory = useAppStore(state => state.uploadStory);
 
   // Modals state
@@ -103,8 +109,22 @@ export default function SocialScreen() {
     fetchLeaderboard();
   }, []);
 
+  useFocusEffect(
+    useCallback(() => {
+      void fetchFriendRequests?.();
+      void fetchStories?.();
+    }, [fetchFriendRequests, fetchStories])
+  );
+
   const visibleStories = stories;
-  const myStoriesUnseen = myStories.some((story: any) => !story.viewed);
+  const receivedRequestsCount = socialRequests?.received?.length || 0;
+  const unseenOthersCount = visibleStories.filter((su: any) =>
+    su && (su.hasUnseen !== undefined ? su.hasUnseen : su.items?.some((it: any) => !it.viewed))
+  ).length;
+  const firstUnseenOtherId =
+    visibleStories.find((su: any) =>
+      su && (su.hasUnseen !== undefined ? su.hasUnseen : su.items?.some((it: any) => !it.viewed))
+    )?.userId ?? null;
 
   // Handle Stories actions
   const initiateStoryUpload = async () => {
@@ -240,16 +260,133 @@ export default function SocialScreen() {
               </View>
             </TourTarget>
 
+            {/* Clear Actionable Indicator: why Comunidad is marked in the navbar */}
+            {(receivedRequestsCount > 0 || unseenOthersCount > 0) && (
+              <View style={styles.pendingBannerOuter}>
+                <View
+                  style={[
+                    styles.pendingBannerCard,
+                    getAppleCardSurfaceStyle(theme, 20),
+                    {
+                      borderColor: colors.tint + '45',
+                      borderWidth: 1,
+                    },
+                  ]}
+                >
+                  {shouldUseContentGlass(theme) && (
+                    <GlassView
+                      glassEffectStyle="regular"
+                      colorScheme={isDark ? 'dark' : 'light'}
+                      style={[StyleSheet.absoluteFill, { borderRadius: 20 }]}
+                    />
+                  )}
+                  <View style={styles.pendingBannerHeader}>
+                    <View style={[styles.pendingDot, { backgroundColor: colors.tint }]} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.pendingTitle, { color: colors.text }]}>
+                        Pendiente en Comunidad
+                      </Text>
+                      <Text style={[styles.pendingSubtitle, { color: colors.textSecondary }]}>
+                        Completa esto para quitar el aviso de la barra:
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.pendingActionsList}>
+                    {receivedRequestsCount > 0 && (
+                      <View
+                        style={[
+                          styles.pendingRow,
+                          { backgroundColor: unselectedTab.backgroundColor },
+                        ]}
+                      >
+                        <View style={{ flex: 1, paddingRight: 10 }}>
+                          <Text style={[styles.pendingRowTitle, { color: colors.text }]}>
+                            {receivedRequestsCount}{' '}
+                            {receivedRequestsCount === 1
+                              ? 'solicitud de amistad pendiente'
+                              : 'solicitudes de amistad pendientes'}
+                          </Text>
+                          <Text style={[styles.pendingRowHint, { color: colors.textSecondary }]}>
+                            Acéptala o recházala en Solicitudes.
+                          </Text>
+                        </View>
+                        {activeTab !== 'requests' ? (
+                          <TouchableOpacity
+                            activeOpacity={0.8}
+                            onPress={() => handleTabChange('requests')}
+                            style={[styles.pendingActionBtn, { backgroundColor: colors.tint }]}
+                          >
+                            <Text
+                              style={[
+                                styles.pendingActionText,
+                                { color: getContrastTextColor(colors.tint) },
+                              ]}
+                            >
+                              Ver solicitudes
+                            </Text>
+                          </TouchableOpacity>
+                        ) : (
+                          <View
+                            style={[
+                              styles.pendingHintPill,
+                              { backgroundColor: colors.tint + '1F', borderColor: colors.tint + '45' },
+                            ]}
+                          >
+                            <Text style={[styles.pendingHintPillText, { color: colors.tint }]}>
+                              Responde abajo
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                    )}
+
+                    {unseenOthersCount > 0 && firstUnseenOtherId != null && (
+                      <View
+                        style={[
+                          styles.pendingRow,
+                          { backgroundColor: unselectedTab.backgroundColor },
+                        ]}
+                      >
+                        <View style={{ flex: 1, paddingRight: 10 }}>
+                          <Text style={[styles.pendingRowTitle, { color: colors.text }]}>
+                            {unseenOthersCount}{' '}
+                            {unseenOthersCount === 1
+                              ? 'historia nueva sin ver'
+                              : 'historias nuevas sin ver'}
+                          </Text>
+                          <Text style={[styles.pendingRowHint, { color: colors.textSecondary }]}>
+                            Ábrela para marcarla como vista.
+                          </Text>
+                        </View>
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          onPress={() => openStory(firstUnseenOtherId)}
+                          style={[styles.pendingActionBtn, { backgroundColor: colors.tint }]}
+                        >
+                          <Text
+                            style={[
+                              styles.pendingActionText,
+                              { color: getContrastTextColor(colors.tint) },
+                            ]}
+                          >
+                            Ver historias
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                  </View>
+                </View>
+              </View>
+            )}
+
             {/* Stories Horizontal Bar */}
             <TourTarget id="#social-stories">
             {(() => {
-              const unseenUsers = (myStoriesUnseen ? 1 : 0) + visibleStories.filter((su: any) =>
-                su && (su.hasUnseen !== undefined ? su.hasUnseen : su.items?.some((it: any) => !it.viewed))
-              ).length;
-              const firstTargetId = myStoriesUnseen
-                ? userProfile?.id
-                : (visibleStories.find((su: any) => su && (su.hasUnseen !== undefined ? su.hasUnseen : su.items?.some((it: any) => !it.viewed)))?.userId
-                    ?? (myStories.length > 0 ? userProfile?.id : visibleStories[0]?.userId));
+              const unseenUsers = unseenOthersCount;
+              const firstTargetId =
+                firstUnseenOtherId ??
+                (myStories.length > 0 ? userProfile?.id : visibleStories[0]?.userId);
 
               return (
                 <View
@@ -303,7 +440,7 @@ export default function SocialScreen() {
                       }}
                       isMe={true}
                       hasStories={myStories.length > 0}
-                      hasUnseen={myStoriesUnseen}
+                      hasUnseen={false}
                       onClick={handleMyStoryClick}
                       onAdd={initiateStoryUpload}
                     />
@@ -503,5 +640,73 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 10,
     fontWeight: '900',
+  },
+  pendingBannerOuter: {
+    paddingHorizontal: 14,
+    marginBottom: 14,
+  },
+  pendingBannerCard: {
+    borderRadius: 20,
+    padding: 14,
+    overflow: 'hidden',
+  },
+  pendingBannerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 10,
+  },
+  pendingDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+  },
+  pendingTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  pendingSubtitle: {
+    fontSize: 12,
+    fontWeight: '500',
+    marginTop: 1,
+  },
+  pendingActionsList: {
+    gap: 8,
+  },
+  pendingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  pendingRowTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  pendingRowHint: {
+    fontSize: 11,
+    fontWeight: '500',
+    marginTop: 2,
+  },
+  pendingActionBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  pendingActionText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  pendingHintPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  pendingHintPillText: {
+    fontSize: 11,
+    fontWeight: '800',
   },
 });
