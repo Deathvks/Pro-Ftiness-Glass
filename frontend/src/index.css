@@ -2837,6 +2837,8 @@ html.dark .app-glisse-scroll-shell {
   position: relative;
   width: 100%;
   border-radius: 9999px;
+  overflow: hidden;
+  overscroll-behavior: none;
   clip-path: inset(0 round 9999px);
 }
 
@@ -2875,7 +2877,8 @@ html.dark .app-glisse-scroll-bg {
   width: 100%;
   display: flex;
   align-items: center;
-  overflow-x: hidden;
+  overflow: hidden;
+  overscroll-behavior: none;
   border-radius: 9999px;
 }
 
@@ -4262,7 +4265,7 @@ html.dark.ocean-theme .app-glisse-workout-toolbar.lg-glass {
   backdrop-filter: blur(10px) saturate(140%);
 }
 
-.app-lg-workout-card > * {
+.app-lg-workout-card > *:not(.absolute):not(.fixed):not(.sticky) {
   position: relative;
   z-index: 1;
 }

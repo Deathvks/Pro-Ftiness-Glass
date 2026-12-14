@@ -351,6 +351,9 @@ export default function GlassSegmentedTabs({
             <div
               ref={scrollContainerRef}
               onPointerDownCapture={handlePointerDownCapture}
+              onScroll={(e) => {
+                if (e.currentTarget.scrollTop !== 0) e.currentTarget.scrollTop = 0;
+              }}
               className={
                 isOverflowing
                   ? 'app-glisse-scroll-viewport no-scrollbar touch-pan-y'

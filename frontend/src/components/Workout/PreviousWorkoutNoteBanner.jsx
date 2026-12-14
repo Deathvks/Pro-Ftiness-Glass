@@ -22,9 +22,6 @@ const PreviousWorkoutNoteBanner = ({
 
   return (
     <div className="app-lg-workout-card mb-6 relative overflow-hidden rounded-[28px] bg-gradient-to-r from-accent/15 via-accent/10 to-transparent dark:from-accent/20 dark:via-accent/10 dark:to-transparent ring-1 ring-accent/30 dark:ring-accent/40 p-4 sm:p-5 animate-[fade-in_0.3s_ease-out]">
-      {/* Glow decorativo sutil en la esquina */}
-      <div className="absolute -right-12 -top-12 w-32 h-32 bg-accent/20 rounded-full blur-2xl pointer-events-none" />
-
       <div className="flex items-start justify-between gap-3 relative z-10">
         <div className="flex items-start gap-3.5 flex-1 min-w-0">
           <div className="p-2.5 rounded-[16px] bg-accent/20 text-accent ring-1 ring-accent/40 shrink-0 mt-0.5 shadow-sm">
