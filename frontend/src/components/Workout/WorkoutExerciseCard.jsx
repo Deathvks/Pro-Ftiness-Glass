@@ -2,7 +2,6 @@ import ModalPortal from '../ModalPortal';
 /* frontend/src/components/Workout/WorkoutExerciseCard.jsx */
 import React, { useState, useMemo } from 'react';
 import { Repeat, Flame, History, Target, Bell, Sparkles, AlertTriangle, CheckCircle2, Clock, ChevronRight, TrendingUp, Calendar, Zap } from 'lucide-react';
-import { Glass } from 'glisse';
 import ExerciseMedia from '../ExerciseMedia';
 import GlassSegmentedTabs from '../GlassSegmentedTabs';
 import WorkoutSetGrid from './WorkoutSetGrid';
@@ -276,11 +275,7 @@ const WorkoutExerciseCard = ({
 
       {/* --- Recordatorio Activo (si existe) --- */}
       {exercise.reminder && (
-        <Glass
-          variant="regular"
-          data-glisse-refraction="off"
-          className="app-glisse-workout-subcard bg-yellow-500/10 ring-1 ring-yellow-500/30 rounded-[20px] p-4 flex items-start gap-4 animate-[fade-in_0.3s_ease-out]"
-        >
+        <div className="app-lg-workout-subcard bg-yellow-500/10 ring-1 ring-yellow-500/30 rounded-[20px] p-4 flex items-start gap-4 animate-[fade-in_0.3s_ease-out]">
           <div className="p-2 bg-yellow-500/20 rounded-[14px] shrink-0">
             <Bell size={20} className="text-yellow-600 dark:text-yellow-400" />
           </div>
@@ -288,7 +283,7 @@ const WorkoutExerciseCard = ({
             <p className="text-[10px] sm:text-xs font-bold text-yellow-600 dark:text-yellow-400 uppercase tracking-widest mb-1">Recordatorio / Meta</p>
             <p className="text-sm font-medium text-text-primary leading-relaxed">{exercise.reminder}</p>
           </div>
-        </Glass>
+        </div>
       )}
 
       {/* --- Contenedor de Textos --- */}
@@ -368,17 +363,14 @@ const WorkoutExerciseCard = ({
 
       {/* --- AVISO INTELIGENTE DE SEGUIMIENTO Y RECUPERACIÓN (LIQUID GLASS) --- */}
       {!isInAsesoria && onShowSmartCoach && followUp && (
-        <Glass
-          variant="regular"
-          interactive
-          data-glisse-refraction="off"
+        <div
           onClick={(e) => {
             e.stopPropagation();
             onShowSmartCoach(exercise);
           }}
           role="button"
           tabIndex={0}
-          className={`app-glisse-workout-subcard group/alert relative overflow-hidden rounded-[22px] p-3.5 sm:p-4 transition-all duration-300 cursor-pointer active:scale-[0.99] ${
+          className={`app-lg-workout-subcard group/alert relative overflow-hidden rounded-[22px] p-3.5 sm:p-4 transition-all duration-300 cursor-pointer active:scale-[0.99] ${
             followUp.type === 'ok_green'
               ? 'bg-emerald-500/10 hover:bg-emerald-500/15 ring-1 ring-emerald-500/30'
               : followUp.type === 'intra_session_fatigue'
@@ -468,7 +460,7 @@ const WorkoutExerciseCard = ({
               </div>
             </div>
           </div>
-        </Glass>
+        </div>
       )}
 
       <div className="w-full h-px bg-black/5 dark:bg-white/10" />

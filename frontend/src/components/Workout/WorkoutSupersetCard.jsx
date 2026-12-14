@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Clock, Flame, Repeat, Target, AlertTriangle, CheckCircle2, TrendingUp, Calendar } from 'lucide-react';
-import { Glass } from 'glisse';
 import ExerciseMedia from '../ExerciseMedia';
 import useAppStore from '../../store/useAppStore';
 import { getExerciseHistorySessions, diagnoseExerciseTrend } from '../../utils/smartProgressionCoach';
@@ -183,11 +182,7 @@ const WorkoutSupersetCard = ({
     };
 
     return (
-        <Glass
-            variant="regular"
-            data-glisse-refraction="off"
-            className="app-glisse-workout-card p-3 md:p-4 rounded-[32px] relative mb-4"
-        >
+        <div className="app-lg-workout-card p-3 md:p-4 rounded-[32px] relative mb-4">
             {/* Cabecera con Scroll Horizontal */}
             <div className="flex flex-col gap-3 mb-4">
                 <div className="flex items-center justify-between">
@@ -344,7 +339,7 @@ const WorkoutSupersetCard = ({
             <div className="space-y-1">
                 {Array.from({ length: maxSets }).map((_, i) => renderRow(i))}
             </div>
-        </Glass>
+        </div>
     );
 };
 

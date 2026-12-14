@@ -423,7 +423,11 @@ export default function GlassSegmentedTabs({
       >
         <div
           data-scroll-overflow={isOverflowing ? 'true' : 'false'}
-          className={isOverflowing ? 'app-glisse-scroll-shell' : 'max-w-full flex items-center justify-center'}
+          className={
+            isOverflowing
+              ? (autoFitTabs ? 'app-glisse-workout-scroll-shell' : 'app-glisse-scroll-shell')
+              : 'max-w-full flex items-center justify-center'
+          }
         >
           <div className={isOverflowing ? 'app-glisse-scroll-clip' : 'contents'}>
             {isOverflowing && (
@@ -445,7 +449,7 @@ export default function GlassSegmentedTabs({
               {tabBarNode}
             </div>
           </div>
-          {isOverflowing && <span aria-hidden="true" className="app-glisse-scroll-rim" />}
+          {isOverflowing && !autoFitTabs && <span aria-hidden="true" className="app-glisse-scroll-rim" />}
         </div>
       </div>
     );

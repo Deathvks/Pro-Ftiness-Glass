@@ -2,7 +2,6 @@
 import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Activity, Maximize2, CloudOff, RefreshCw } from 'lucide-react';
-import { Glass } from 'glisse';
 import useAppStore from '../store/useAppStore';
 import { useToast } from '../hooks/useToast';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -525,11 +524,7 @@ const Workout = ({ timer, setView, navParams }) => {
             </div>
 
             {!isSimpleWorkout && Object.keys(workoutMuscleData).length > 0 && (
-                <Glass
-                    variant="regular"
-                    data-glisse-refraction="off"
-                    className="app-glisse-workout-card mb-7 overflow-hidden rounded-[28px]"
-                >
+                <section className="app-lg-workout-card mb-7 overflow-hidden rounded-[28px]">
                     <div className="flex items-center justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
                         <div className="flex min-w-0 items-center gap-3">
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-accent/15 text-accent">
@@ -561,7 +556,7 @@ const Workout = ({ timer, setView, navParams }) => {
                             />
                         </div>
                     </div>
-                </Glass>
+                </section>
             )}
 
             {/* Banner recordatorio de la nota de la sesión anterior */}
