@@ -4305,5 +4305,57 @@ html.dark .app-glisse-workout-subcard.lg-glass {
   font-size: 12px;
 }
 
+.app-glisse-workout-tools .app-glisse-scroll-clip {
+  clip-path: none;
+}
+
+.app-glisse-workout-tools .app-glisse-scroll-viewport {
+  padding-block: 10px;
+  margin-block: -10px;
+}
+
+.app-glisse-workout-tools .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented),
+.app-glisse-workout-tools .app-glisse-workout-scroll-glass.lg-glass {
+  --lg-field-glass: rgba(255, 255, 255, 0.24);
+  --lg-glass: rgba(255, 255, 255, 0.24);
+  --lg-blur: 0.7px;
+  --lg-field-saturate: 2.2;
+  --lg-saturate: 2.2;
+  --lg-field-gain: 1.04;
+  --lg-gain: 1.04;
+  --lg-glass-bend: 2.1;
+  --lg-glass-dispersion: 0.65;
+}
+
+html.dark .app-glisse-workout-tools .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented),
+html.dark .app-glisse-workout-tools .app-glisse-workout-scroll-glass.lg-glass {
+  --lg-field-glass: rgba(18, 22, 34, 0.20);
+  --lg-glass: rgba(18, 22, 34, 0.20);
+  --lg-field-saturate: 2.05;
+  --lg-saturate: 2.05;
+  --lg-field-gain: 1.14;
+  --lg-gain: 1.14;
+}
+
+.app-glisse-workout-scroll-glass.lg-glass {
+  position: absolute !important;
+  inset: 0;
+  border-radius: 9999px !important;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@supports (-webkit-touch-callout: none) or ((hanging-punctuation: first) and (font: -apple-system-body)) {
+  .app-glisse-workout-scroll-glass.lg-glass[data-drawn] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .app-glisse-workout-scroll-glass.lg-glass:not([data-drawn]) {
+    -webkit-backdrop-filter: blur(5px) saturate(195%) brightness(1.06);
+    backdrop-filter: blur(5px) saturate(195%) brightness(1.06);
+  }
+}
+
 
 

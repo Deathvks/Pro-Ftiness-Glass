@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { TabBar } from 'glisse';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Glass, TabBar } from 'glisse';
 
 /**
  * Selector deslizable Apple Liquid Glass basado en Glisse TabBar (mismo motor óptico
@@ -16,6 +16,7 @@ export default function GlassSegmentedTabs({
   size = 'lg',
   fullWidth = false,
   scrollable = false,
+  autoFitTabs = false,
   className = '',
   ariaLabel = 'Pestañas',
 }) {
@@ -23,6 +24,7 @@ export default function GlassSegmentedTabs({
   const scrollContainerRef = useRef(null);
   const centerRafRef = useRef(0);
   const [isOverflowing, setIsOverflowing] = useState(false);
+  const [measuredTabWidth, setMeasuredTabWidth] = useState(null);
   const dragStateRef = useRef({
     active: false,
     pointerId: null,
@@ -50,10 +52,84 @@ export default function GlassSegmentedTabs({
     };
   }, [fullWidth]);
 
+  // Medición automática opcional (autoFitTabs) para barras donde el ancho debe cubrir 100% de cada texto
+  useLayoutEffect(() => {
+    if (!autoFitTabs) return undefined;
+    const wrapper = outerWrapperRef.current;
+    const viewport = scrollContainerRef.current;
+    if (!wrapper || !viewport) return undefined;
+
+    const measureAutoFit = () => {
+      const tabBar = viewport.querySelector('.lg-tab-bar');
+      if (!tabBar) return;
+
+      const labelNodes = tabBar.querySelectorAll('.lg-tab > .lg-tab-face > .lg-tab-text');
+      let maxContent = 0;
+      labelNodes.forEach((node) => {
+        const inner = node.firstElementChild;
+        if (!inner) {
+          const w = Math.ceil(node.scrollWidth);
+          if (w > maxContent) maxContent = w;
+          return;
+        }
+        let extraHidden = 0;
+        inner.querySelectorAll('span').forEach((sp) => {
+          const hidden = sp.scrollWidth - sp.clientWidth;
+          if (hidden > extraHidden) extraHidden = hidden;
+        });
+        const w = Math.ceil(inner.scrollWidth + extraHidden);
+        if (w > maxContent) maxContent = w;
+      });
+
+      const styles = window.getComputedStyle(wrapper);
+      const padX = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
+      const available = Math.max(0, Math.floor(wrapper.clientWidth - padX));
+      const count = Math.max(1, items.length);
+      const tabStyle = window.getComputedStyle(tabBar);
+      const inset = (parseFloat(tabStyle.paddingLeft) || 4) + (parseFloat(tabStyle.paddingRight) || 4);
+
+      const requiredWidth = maxContent > 0 ? maxContent + 24 : 112;
+      const fitWidth = available > 0 ? Math.floor((available - inset) / count) : requiredWidth;
+
+      let nextWidth = requiredWidth;
+      let nextOverflow = false;
+      if (available > 0 && requiredWidth * count + inset <= available + 2) {
+        nextWidth = Math.max(requiredWidth, Math.min(fitWidth, requiredWidth + 24));
+        nextOverflow = false;
+      } else {
+        nextWidth = requiredWidth;
+        nextOverflow = available > 0 && requiredWidth * count + inset > available + 2;
+      }
+
+      setMeasuredTabWidth((prev) => (prev === nextWidth ? prev : nextWidth));
+      setIsOverflowing((prev) => (prev === nextOverflow ? prev : nextOverflow));
+      if (!nextOverflow && viewport.scrollLeft !== 0) {
+        viewport.scrollLeft = 0;
+      }
+    };
+
+    measureAutoFit();
+    const ro = new ResizeObserver(measureAutoFit);
+    ro.observe(wrapper);
+    const tabBar = viewport.querySelector('.lg-tab-bar');
+    if (tabBar) ro.observe(tabBar);
+    let cancelled = false;
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) measureAutoFit();
+      }).catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+      ro.disconnect();
+    };
+  }, [autoFitTabs, items]);
+
   // Detectar si las pestañas realmente desbordan el ancho disponible.
   // Si caben todas, Glisse usa su cápsula y bisel nativos sin recortes ni doble borde;
   // si desbordan, activamos el encapsulado redondeado 360° con fondo único.
   useEffect(() => {
+    if (autoFitTabs) return undefined;
     if (!scrollable) {
       setIsOverflowing(false);
       return undefined;
@@ -328,7 +404,10 @@ export default function GlassSegmentedTabs({
       onClickCapture={handleClickCapture}
       data-size={size}
       aria-label={ariaLabel}
-      style={{ '--lg-tabs': Math.max(1, items.length) }}
+      style={{
+        '--lg-tabs': Math.max(1, items.length),
+        ...(autoFitTabs && measuredTabWidth ? { '--lg-tab-width': `${measuredTabWidth}px` } : {}),
+      }}
       className={`app-glisse-segmented ${fullWidth ? 'app-glisse-segmented--full' : ''} ${
         scrollable ? 'app-glisse-segmented--scroll' : ''
       }`.trim()}
@@ -347,7 +426,13 @@ export default function GlassSegmentedTabs({
           className={isOverflowing ? 'app-glisse-scroll-shell' : 'max-w-full flex items-center justify-center'}
         >
           <div className={isOverflowing ? 'app-glisse-scroll-clip' : 'contents'}>
-            {isOverflowing && <span aria-hidden="true" className="app-glisse-scroll-bg" />}
+            {isOverflowing && (
+              autoFitTabs ? (
+                <Glass variant="regular" aria-hidden="true" className="app-glisse-workout-scroll-glass" />
+              ) : (
+                <span aria-hidden="true" className="app-glisse-scroll-bg" />
+              )
+            )}
             <div
               ref={scrollContainerRef}
               onPointerDownCapture={handlePointerDownCapture}

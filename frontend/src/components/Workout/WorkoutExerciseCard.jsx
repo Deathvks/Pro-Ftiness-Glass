@@ -485,6 +485,7 @@ const WorkoutExerciseCard = ({
           onChange={handleSelectTool}
           onReselect={triggerToolAction}
           scrollable
+          autoFitTabs
           size="md"
           className="app-glisse-workout-tools"
           ariaLabel="Herramientas rápidas del ejercicio"
