@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, Image, Text, StyleSheet, Animated, Platform, TouchableOpacity } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
-import { Sparkles, Bell, ChevronLeft } from 'lucide-react-native';
+import { Sparkles, Bell, ChevronLeft, WifiOff } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import useAppStore from '@/store/useAppStore';
 import { useAppColors } from '@/hooks/useAppColors';
@@ -42,6 +42,31 @@ const getHeaderThemeBg = (theme: string) => {
     }
 };
 
+function OfflineAvatarBadge() {
+    const colors = useAppColors();
+    return (
+        <View
+            accessibilityLabel="Sin conexión. Los cambios pendientes se sincronizarán al recuperar la red."
+            style={{
+                position: 'absolute',
+                right: -1,
+                bottom: -1,
+                width: 18,
+                height: 18,
+                borderRadius: 9,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors.card,
+                borderColor: colors.background,
+                borderWidth: 1.5,
+                zIndex: 5,
+            }}
+        >
+            <WifiOff size={11} color={colors.warning || '#f59e0b'} strokeWidth={2.5} />
+        </View>
+    );
+}
+
 export default function GlobalHeader({ 
     title, 
     scrollY, 
@@ -78,6 +103,9 @@ export default function GlobalHeader({
     const unreadCount = notifications.filter((n: any) => !n.is_read).length;
 
     const userProfile = useAppStore(state => state.userProfile);
+    const isOnline = useAppStore(state => state.isOnline ?? true);
+    const syncQueueLength = useAppStore(state => (state.syncQueue || []).length);
+    const showOfflineBadge = !isOnline || syncQueueLength > 0;
     const { appMode } = useAppMode(userProfile);
 
     const isDashboard =
@@ -245,7 +273,10 @@ export default function GlobalHeader({
                                 hitSlop={4}
                                 style={{ width: 40, height: 40, borderRadius: 20 }}
                             >
-                                <SocialUserAvatar user={userProfile} size={34} openStoryOnPress={false} glassBacking />
+                                <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                                    <SocialUserAvatar user={userProfile} size={34} openStoryOnPress={false} glassBacking />
+                                    {showOfflineBadge && <OfflineAvatarBadge />}
+                                </View>
                             </GlassButton>
                         ) : (
                             <TouchableOpacity
@@ -254,7 +285,10 @@ export default function GlobalHeader({
                                 onPress={() => router.push('/profile')}
                                 activeOpacity={0.72}
                             >
-                                <SocialUserAvatar user={userProfile} size={38} openStoryOnPress={false} />
+                                <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+                                    <SocialUserAvatar user={userProfile} size={38} openStoryOnPress={false} />
+                                    {showOfflineBadge && <OfflineAvatarBadge />}
+                                </View>
                             </TouchableOpacity>
                         )}
                         {!hideRightButtons && isDashboard && !title && (

@@ -3,6 +3,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname, useRouter, 
 import * as SplashScreen from 'expo-splash-screen';
 import * as Notifications from 'expo-notifications';
 import * as Linking from 'expo-linking';
+import * as Network from 'expo-network';
 import { Appearance, AppState, DeviceEventEmitter, Platform } from 'react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -167,6 +168,19 @@ export default function RootLayout() {
       router.push({ pathname: '/active-cardio', params: { activityId: saved.activityId, recovered: '1' } });
     }
   }, [isReady, isAuthenticated, userProfile, segments, pathname, router]);
+
+  useEffect(() => {
+    const updateNetworkStatus = (state: Network.NetworkState) => {
+      const online = state.isInternetReachable ?? state.isConnected;
+      if (typeof online === 'boolean') {
+        (useAppStore.getState() as any).setIsOnline?.(online);
+      }
+    };
+
+    void Network.getNetworkStateAsync().then(updateNetworkStatus).catch(() => {});
+    const subscription = Network.addNetworkStateListener(updateNetworkStatus);
+    return () => subscription.remove();
+  }, []);
 
   useEffect(() => {
     if (!isReady || !isAuthenticated || syncQueueLength === 0) return;

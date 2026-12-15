@@ -957,6 +957,7 @@ export const createWorkoutSlice = (set, get) => ({
 
       finalWorkoutData = {
         ...workoutData,
+        client_request_id: workoutData.client_request_id || uuidv4(),
         details: processedDetails || workoutData.details,
         workout_date: workoutDate,
         date: workoutDate,

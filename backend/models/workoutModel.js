@@ -18,6 +18,10 @@ const WorkoutLog = sequelize.define(
         key: 'id',
       }
     },
+    client_request_id: {
+      type: DataTypes.STRING(36),
+      allowNull: true,
+    },
     routine_id: {
       type: DataTypes.INTEGER,
       allowNull: true,

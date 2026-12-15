@@ -240,6 +240,26 @@ export const logWorkoutSession = async (req, res, next) => {
   } = req.body;
 
   const { userId } = req.user;
+
+  const clientRequestId = typeof req.body.client_request_id === 'string'
+    && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.body.client_request_id)
+    ? req.body.client_request_id
+    : null;
+
+  if (clientRequestId) {
+    const existingWorkout = await WorkoutLog.findOne({ where: { user_id: userId, client_request_id: clientRequestId } });
+    if (existingWorkout) {
+      return res.status(200).json({
+        message: 'Entrenamiento ya sincronizado',
+        workoutId: existingWorkout.id,
+        workout_date: existingWorkout.workout_date,
+        newPRs: [],
+        xpAdded: 0,
+        gamificationEvents: [],
+        duplicate: true,
+      });
+    }
+  }
   
   // OPTIMIZACIÓN: Transacción para integridad de datos
   const t = await sequelize.transaction();
@@ -265,6 +285,7 @@ export const logWorkoutSession = async (req, res, next) => {
       user_id: userId,
       routine_name: finalRoutineName,
       routine_id: routineId || null,
+      client_request_id: clientRequestId,
       workout_date: finalDate,
       duration_seconds,
       calories_burned,
@@ -584,6 +605,20 @@ export const logWorkoutSession = async (req, res, next) => {
 
   } catch (error) {
     if (!t.finished) await t.rollback();
+    if (clientRequestId && error.name === 'SequelizeUniqueConstraintError') {
+      const existingWorkout = await WorkoutLog.findOne({ where: { user_id: userId, client_request_id: clientRequestId } });
+      if (existingWorkout) {
+        return res.status(200).json({
+          message: 'Entrenamiento ya sincronizado',
+          workoutId: existingWorkout.id,
+          workout_date: existingWorkout.workout_date,
+          newPRs: [],
+          xpAdded: 0,
+          gamificationEvents: [],
+          duplicate: true,
+        });
+      }
+    }
     next(error);
   }
 };

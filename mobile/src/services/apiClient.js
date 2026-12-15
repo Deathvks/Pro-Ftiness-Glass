@@ -208,10 +208,13 @@ const apiClient = async (endpoint, options = {}) => {
         }
 
         if (response.status === 204) {
+            useAppStore.getState().setIsOnline?.(true);
             return; // No hay contenido que devolver
         }
 
-        return response.json();
+        const responseData = await response.json();
+        useAppStore.getState().setIsOnline?.(true);
+        return responseData;
     } catch (error) {
         clearTimeout(timeoutId);
 
@@ -236,6 +239,7 @@ const apiClient = async (endpoint, options = {}) => {
             const isFormData = body instanceof FormData;
 
             if (!isFormData) {
+                useAppStore.getState().setIsOnline?.(false);
                 console.log('Detectado modo offline o red muy lenta. Añadiendo petición a la cola de sincronización.');
                 useAppStore.getState().addToSyncQueue({ endpoint, options, cardioUserId });
                 // Lanzamos un error específico para que la UI sepa que se guardó en local
@@ -246,6 +250,7 @@ const apiClient = async (endpoint, options = {}) => {
         }
 
         if (isNetworkFailure) {
+            useAppStore.getState().setIsOnline?.(false);
             if (error.name === 'AbortError') {
                 throw new Error('La conexión es muy lenta. Revisa tu internet.');
             }

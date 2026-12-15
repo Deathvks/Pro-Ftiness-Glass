@@ -910,6 +910,7 @@ export const createWorkoutSlice = (set, get) => ({
 
       const finalWorkoutData = {
         ...workoutData,
+        client_request_id: workoutData.client_request_id || Crypto.randomUUID(),
         details: processedDetails || workoutData.details,
         workout_date: workoutDate,
         date: workoutDate,
