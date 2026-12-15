@@ -402,8 +402,11 @@ html.ocean-theme .app-glisse-segmented > .lg-tab-bar-glass {
   padding-inline: 8px;
 }
 
-.app-glisse-segmented[data-density="filters"]:is(.lg-tab-bar, .lg-segmented) {
+.app-glisse-segmented[data-density="filters"]:not(.app-glisse-segmented--full):is(.lg-tab-bar, .lg-segmented) {
   --lg-tab-width: 146px;
+}
+
+.app-glisse-segmented[data-density="filters"]:is(.lg-tab-bar, .lg-segmented) {
   --lg-tab-height: 34px;
   --lg-control-size: 34px;
   --lg-tab-inset: 3px;
@@ -411,11 +414,23 @@ html.ocean-theme .app-glisse-segmented > .lg-tab-bar-glass {
   --lg-lens-grow-y: 4px;
 }
 
+.app-glisse-segmented[data-density="filters"].app-glisse-segmented--full:is(.lg-tab-bar, .lg-segmented) {
+  --lg-tab-width: min(146px, calc((var(--lg-seg-w, 300px) - 10px) / var(--lg-tabs, 3)));
+}
+
 .app-glisse-segmented[data-density="filters"] .lg-tab,
 .app-glisse-segmented[data-density="filters"] .lg-tab-copy {
   font-size: 12px;
   font-weight: 800;
   padding-inline: 10px;
+}
+
+@media (max-width: 639px) {
+  .app-glisse-segmented[data-density="filters"].app-glisse-segmented--full .lg-tab,
+  .app-glisse-segmented[data-density="filters"].app-glisse-segmented--full .lg-tab-copy {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
 }
 
 .app-glisse-segmented[data-density="compact"]:not(.app-glisse-segmented--full):is(.lg-tab-bar, .lg-segmented) {

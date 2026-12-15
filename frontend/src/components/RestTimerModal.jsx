@@ -166,22 +166,48 @@ const RestTimerModal = ({ onNavigate }) => {
         {/* Drag handle for mobile */}
         <div className="w-12 h-1.5 bg-black/10 dark:bg-white/20 rounded-full mx-auto mb-4 sm:hidden shrink-0" />
         
-        {onNavigate && (
-          <button
-            onClick={() => {
-              setRestTimerMode('minimized');
-              onNavigate('settings', { highlight: 'workout', returnView: 'workout' });
-            }}
-            className="absolute top-4 left-4 p-1.5 rounded-full text-text-secondary hover:text-accent transition-colors"
-            title="Ajustes de sonido y descanso"
-          >
-            <Sliders size={18} />
-          </button>
-        )}
-        <LiquidGlassCloseButton onClick={handleClose} className="absolute top-4 right-4" />
+        <div className="absolute top-4 left-4 h-10 flex items-center gap-1.5 z-10">
+          {onNavigate && (
+            <button
+              type="button"
+              onClick={() => {
+                setRestTimerMode('minimized');
+                onNavigate('settings', { highlight: 'workout', returnView: 'workout' });
+              }}
+              className="w-10 h-10 flex items-center justify-center rounded-full text-text-secondary hover:text-accent hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              title="Ajustes de sonido y descanso"
+            >
+              <Sliders size={18} />
+            </button>
+          )}
+          {view === 'timer' && (
+            <button
+              type="button"
+              onClick={goBackToSelect}
+              className="w-10 h-10 flex items-center justify-center rounded-full text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              title="Volver a selección"
+            >
+              <ArrowLeft size={20} />
+            </button>
+          )}
+        </div>
+
+        <div className="absolute top-4 right-4 h-10 flex items-center gap-2 z-10">
+          {view === 'timer' && (
+            <button
+              type="button"
+              onClick={handleMinimize}
+              className="w-10 h-10 flex items-center justify-center rounded-full text-text-secondary hover:text-accent hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              title="Minimizar a Isla Dinámica"
+            >
+              <Minimize2 size={20} />
+            </button>
+          )}
+          <LiquidGlassCloseButton onClick={handleClose} />
+        </div>
 
         {view === 'select' &&
-        <div>
+        <div className="pt-2 sm:pt-5">
             <h3 className="text-xl font-bold mb-6 text-text-primary">Seleccionar Descanso</h3>
 
             <div className="relative w-48 h-48 mx-auto mb-6 flex items-center justify-center">
@@ -245,17 +271,7 @@ const RestTimerModal = ({ onNavigate }) => {
         }
 
         {view === 'timer' &&
-        <div>
-            <button onClick={goBackToSelect} className="absolute top-4 left-14 p-1.5 rounded-full text-text-secondary hover:text-text-primary transition-colors"><ArrowLeft size={20} /></button>
-
-            <button
-            onClick={handleMinimize}
-            className="absolute top-4 right-14 text-text-secondary hover:text-accent transition-colors"
-            title="Minimizar a Isla Dinámica">
-            
-              <Minimize2 size={20} />
-            </button>
-
+        <div className="pt-2 sm:pt-5">
             <h3 className="text-xl font-bold mb-4 text-text-primary">Tiempo de Descanso</h3>
             <div className="relative w-48 h-48 mx-auto flex items-center justify-center">
               <svg className="w-full h-full" viewBox="0 0 100 100">

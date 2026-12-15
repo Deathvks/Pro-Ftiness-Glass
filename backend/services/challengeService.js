@@ -165,14 +165,23 @@ export const trackChallenge = async (userId, challengeKey, increment = 1, opts =
             userChallenge.completed = true;
             userChallenge.last_completed_at = new Date();
             completedNow = true;
-            // Enviar Push explícito de Reto Completado
+            // Otorgar XP (con multiplicador semanal si aplica) sin duplicar push de XP junto al de Reto Completado
+            xpResult = await addXp(userId, challengeDef.xp, `Reto: ${challengeDef.title}`, {
+                transaction: t,
+                skipXpNotification: true,
+            });
+            const awardedXp = xpResult?.xpAdded ?? challengeDef.xp;
+
+            // Enviar Push único de Reto Completado (ya incluye los XP ganados)
             try {
                 const { createNotification } = await import('./notificationService.js');
                 await createNotification(userId, {
                     type: 'success',
                     title: '¡Reto Completado!',
-                    message: `Has completado el reto: ${challengeDef.title} (+${challengeDef.xp} XP)`,
-                    data: { type: 'challenge', challengeId: challengeDef.id }
+                    message: awardedXp > 0
+                        ? `Has completado el reto: ${challengeDef.title} (+${awardedXp} XP)`
+                        : `Has completado el reto: ${challengeDef.title}`,
+                    data: { type: 'challenge', challengeId: challengeDef.id, xp: awardedXp }
                 });
             } catch (err) {
                 console.error("Error enviando push de reto:", err);
@@ -199,10 +208,6 @@ export const trackChallenge = async (userId, challengeKey, increment = 1, opts =
                     console.error('Error otorgando insignia de reto:', badgeErr);
                 }
             }
-
-            // Otorgar XP (con multiplicador semanal si aplica)
-            xpResult = await addXp(userId, challengeDef.xp, `Reto: ${challengeDef.title}`, { transaction: t });
-            const awardedXp = xpResult?.xpAdded ?? challengeDef.xp;
 
             // Emitir evento por WebSocket si está disponible
             try {
@@ -247,7 +252,7 @@ export const trackChallenge = async (userId, challengeKey, increment = 1, opts =
  * Otorgar XP directo infinito sin barra de progreso (por ejemplo, referidos).
  */
 export const grantInfiniteChallengeXp = async (userId, title, xp, opts = {}) => {
-    const xpResult = await addXp(userId, xp, `Reto Infinito: ${title}`, opts);
+    const xpResult = await addXp(userId, xp, `Reto Infinito: ${title}`, { ...opts, skipXpNotification: true });
     const awardedXp = xpResult?.xpAdded ?? xp;
 
     try {
@@ -322,7 +327,8 @@ export const grantMutualReferralBonus = async (referrerId, invitedUser) => {
         const invitedXpResult = await addXp(
             invitedUser.id,
             REFERRAL_INVITED_XP,
-            REFERRAL_WELCOME_REASON
+            REFERRAL_WELCOME_REASON,
+            { skipXpNotification: true }
         );
 
         try {

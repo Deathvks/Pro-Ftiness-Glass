@@ -93,7 +93,7 @@ const getDailyState = (user, rawDate) => {
 
 export const addXp = async (userId, amount, reason = 'Actividad completada', opts = {}) => {
     try {
-        const { transaction, userInstance, nowMs = Date.now() } = opts;
+        const { transaction, userInstance, nowMs = Date.now(), skipXpNotification = false } = opts;
 
         let user = userInstance;
         if (!user) {
@@ -213,7 +213,7 @@ export const addXp = async (userId, amount, reason = 'Actividad completada', opt
             }, { transaction });
         }
 
-        if (effectiveAmount > 0) {
+        if (effectiveAmount > 0 && !skipXpNotification) {
             const boostLabel = appliedMultiplier > 1 ? ` (${formatXpMultiplierLabel(appliedMultiplier)})` : '';
             createNotification(userId, {
                 type: 'success',
@@ -269,14 +269,21 @@ export const unlockBadge = async (userId, badgeId, opts = {}) => {
         user.unlocked_badges = JSON.stringify(currentBadges);
         await user.save({ transaction });
 
+        const xpResult = await addXp(userId, badge.xp, `Insignia: ${badge.name}`, {
+            transaction,
+            userInstance: user,
+            skipXpNotification: true,
+        });
+        const awardedXp = xpResult?.xpAdded ?? badge.xp;
+
         createNotification(userId, {
             type: 'success',
             title: '¡Insignia Desbloqueada!',
-            message: `Has conseguido: ${badge.name} (+${badge.xp} XP)`,
-            data: { type: 'badge', badgeId, badgeName: badge.name }
+            message: `Has conseguido: ${badge.name} (+${awardedXp} XP)`,
+            data: { type: 'badge', badgeId, badgeName: badge.name, xp: awardedXp }
         });
 
-        return await addXp(userId, badge.xp, `Insignia: ${badge.name}`, { transaction, userInstance: user });
+        return { ...xpResult, unlocked: true };
     } catch (error) {
         console.error('Error en unlockBadge:', error);
         return { success: false, error: error.message };
@@ -633,7 +640,11 @@ export const processProgressiveOverload = async (userId, exerciseName, rawDate, 
             return { success: true, xpAdded: 0, limitReached: true }; // Se da la enhorabuena sin XP
         }
 
-        const xpResult = await addXp(userId, PROGRESSIVE_OVERLOAD_XP, 'Sobrecarga Progresiva: ' + exerciseName, { transaction: t, userInstance: user });
+        const xpResult = await addXp(userId, PROGRESSIVE_OVERLOAD_XP, 'Sobrecarga Progresiva: ' + exerciseName, {
+            transaction: t,
+            userInstance: user,
+            skipXpNotification: true,
+        });
         
         state.progressive_overload += 1;
         user.daily_gamification_state = state;

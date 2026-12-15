@@ -605,8 +605,8 @@ const SmartExerciseCoachModal = ({
             )}
 
             {/* SELECTOR INTERACTIVO DE SENSACIONES / DIFICULTAD */}
-            <div className="p-3.5 sm:p-4 rounded-[22px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 space-y-2.5">
-              <div className="flex items-center justify-between">
+            <div className="p-3.5 sm:p-4 rounded-[22px] bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 space-y-2.5 min-w-0 max-w-full overflow-hidden">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-[10px] font-black uppercase tracking-wider text-text-muted">
                   ¿Cómo sientes este peso y repeticiones?
                 </span>
@@ -617,12 +617,12 @@ const SmartExerciseCoachModal = ({
                 )}
               </div>
 
-              <div>
+              <div className="w-full min-w-0 max-w-full">
                 <GlassSegmentedTabs
                   preset="filters"
                   id="coach-difficulty-feeling-tabs"
                   size="sm"
-                  fullWidth
+                  scrollable
                   ariaLabel="¿Cómo sientes este peso y repeticiones?"
                   value={difficultyFeedback}
                   onChange={(next) => handleDifficultyChange(String(next))}
