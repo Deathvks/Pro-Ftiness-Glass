@@ -371,7 +371,7 @@ const Nutrition = ({ setView, navParams }) => {
                 processGamificationEvents(res.gamification);
             }
 
-            await fetchDataForDate(selectedDate);
+            await fetchDataForDate(selectedDate, { force: true });
 
             if (fetchNotifications) fetchNotifications();
             if (fetchInitialData) fetchInitialData();
@@ -479,7 +479,7 @@ const Nutrition = ({ setView, navParams }) => {
                 addToast(payloads.length > 1 ? `${payloads.length} comidas añadidas.` : 'Comida añadida.', 'success');
             }
 
-            await fetchDataForDate(selectedDate);
+            await fetchDataForDate(selectedDate, { force: true });
 
             if (fetchNotifications) fetchNotifications();
             if (fetchInitialData) fetchInitialData();
@@ -499,7 +499,7 @@ const Nutrition = ({ setView, navParams }) => {
         try {
             await nutritionService.deleteFoodLog(logToDelete.id);
             addToast('Comida eliminada.', 'success');
-            await fetchDataForDate(selectedDate);
+            await fetchDataForDate(selectedDate, { force: true });
 
             if (fetchNotifications) fetchNotifications();
             if (fetchInitialData) fetchInitialData();
@@ -523,7 +523,7 @@ const Nutrition = ({ setView, navParams }) => {
             const mealName = { breakfast: 'Desayuno', lunch: 'Almuerzo', dinner: 'Cena', snack: 'Snacks' }[mealGroupToDelete];
             addToast(`Se vació el registro de ${mealName}.`, 'success');
 
-            await fetchDataForDate(selectedDate);
+            await fetchDataForDate(selectedDate, { force: true });
 
             if (fetchNotifications) fetchNotifications();
             if (fetchInitialData) fetchInitialData();
@@ -577,7 +577,7 @@ const Nutrition = ({ setView, navParams }) => {
         });
         const copiedCount = responses.filter((result) => result.status === 'fulfilled').length;
         if (copiedCount > 0) {
-            await fetchDataForDate(selectedDate);
+            await fetchDataForDate(selectedDate, { force: true });
         }
         return copiedCount;
     };

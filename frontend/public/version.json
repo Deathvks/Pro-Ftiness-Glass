@@ -1,9 +1,9 @@
 {
-  "version": "7.20.38",
-  "releaseNotes": "Actualización v7.20.38: repetición de comidas visible al instante en el estado local y sincronización sin carreras.",
+  "version": "7.20.40",
+  "releaseNotes": "Actualización v7.20.40: repetición de comidas refresca el día activo y los eventos de retención aceptan JSON estándar.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.20.38)",
-    "subtitle": "Las comidas repetidas aparecen inmediatamente, también cuando esperan conexión.",
+    "title": "Novedades Pro Fitness Glass (v7.20.40)",
+    "subtitle": "Las comidas copiadas aparecen al terminar el guardado; eventos web con formato JSON válido.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {

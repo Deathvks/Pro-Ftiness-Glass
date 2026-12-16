@@ -336,7 +336,15 @@ const RETENTION_EVENT_ACTIONS = new Set(['scheduled', 'opened', 'clicked', 'comp
 const RETENTION_EVENT_PLATFORMS = new Set(['web', 'capacitor', 'native']);
 
 const recordRetentionEvent = async (req, res) => {
-  const { channel, action, platform, detail } = req.body ?? {};
+  let payload = req.body ?? {};
+  if (typeof payload === 'string') {
+    try {
+      payload = JSON.parse(payload);
+    } catch {
+      return res.status(204).send();
+    }
+  }
+  const { channel, action, platform, detail } = payload;
   if (!RETENTION_EVENT_CHANNELS.has(channel) || !RETENTION_EVENT_ACTIONS.has(action)) {
     return res.status(400).json({ error: 'Evento de retención no válido.' });
   }
