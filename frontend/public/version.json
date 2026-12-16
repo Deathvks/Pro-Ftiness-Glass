@@ -1,9 +1,9 @@
 {
-  "version": "7.20.35",
-  "releaseNotes": "Actualización v7.20.35: aviso offline inmediato, guardado de comidas protegido contra reintentos duplicados y repetición de comidas más rápida.",
+  "version": "7.20.36",
+  "releaseNotes": "Actualización v7.20.36: selección clara de macros en el gráfico y comidas repetidas visibles al instante.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.20.35)",
-    "subtitle": "Guardado de comidas offline seguro y repetición de comidas más rápida.",
+    "title": "Novedades Pro Fitness Glass (v7.20.36)",
+    "subtitle": "Filtro de macros mejorado y comidas repetidas visibles sin recargar.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {

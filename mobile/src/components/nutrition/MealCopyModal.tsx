@@ -274,6 +274,14 @@ export const MealCopyModal: React.FC<MealCopyModalProps> = ({
       );
 
       const copiedCount = response?.nutrition?.length || 0;
+      if (response?.nutrition?.length) {
+        useAppStore.setState((state: any) => {
+          const current = state.nutritionLog || [];
+          const existingIds = new Set(current.map((log: any) => String(log.id)));
+          const additions = response.nutrition.filter((log: any) => !existingIds.has(String(log.id)));
+          return additions.length ? { nutritionLog: [...current, ...additions] } : {};
+        });
+      }
       const addGamificationEvents = useAppStore.getState().addGamificationEvents;
       const events = response?.gamification || response?.gamificationEvents;
       if (addGamificationEvents && Array.isArray(events) && events.length > 0) {

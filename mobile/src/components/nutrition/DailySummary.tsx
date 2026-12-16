@@ -511,7 +511,7 @@ export const DailySummary: React.FC<DailySummaryProps> = ({
                           strokeDashoffset={pOffset}
                           strokeLinecap="round"
                           fill="none"
-                          opacity={selectedMacro && selectedMacro !== 'protein' ? 0.35 : 1}
+                          opacity={selectedMacro && selectedMacro !== 'protein' ? 0.08 : 1}
                         />
                       )}
                       {/* Carbos */}
@@ -526,7 +526,7 @@ export const DailySummary: React.FC<DailySummaryProps> = ({
                           strokeDashoffset={cOffset}
                           strokeLinecap="round"
                           fill="none"
-                          opacity={selectedMacro && selectedMacro !== 'carbs' ? 0.35 : 1}
+                          opacity={selectedMacro && selectedMacro !== 'carbs' ? 0.08 : 1}
                         />
                       )}
                       {/* Azúcar */}
@@ -541,7 +541,7 @@ export const DailySummary: React.FC<DailySummaryProps> = ({
                           strokeDashoffset={sOffset}
                           strokeLinecap="round"
                           fill="none"
-                          opacity={selectedMacro && selectedMacro !== 'sugar' ? 0.35 : 1}
+                          opacity={selectedMacro && selectedMacro !== 'sugar' ? 0.08 : 1}
                         />
                       )}
                       {/* Grasas */}
@@ -556,7 +556,7 @@ export const DailySummary: React.FC<DailySummaryProps> = ({
                           strokeDashoffset={fOffset}
                           strokeLinecap="round"
                           fill="none"
-                          opacity={selectedMacro && selectedMacro !== 'fats' ? 0.35 : 1}
+                          opacity={selectedMacro && selectedMacro !== 'fats' ? 0.08 : 1}
                         />
                       )}
                     </G>
@@ -623,10 +623,7 @@ export const DailySummary: React.FC<DailySummaryProps> = ({
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  onPress={() => {
-                    handleSelectMacro('sugar');
-                    onOpenSugarModal();
-                  }}
+                  onPress={() => handleSelectMacro('sugar')}
                   activeOpacity={0.7}
                   style={[
                     styles.macroPill,

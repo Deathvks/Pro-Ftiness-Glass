@@ -156,6 +156,16 @@ export default function NutritionScreen() {
     return { byMeal, calories, protein };
   }, [yesterdayLogs]);
 
+  const appendNutritionLogsImmediately = (logs: any[] = []) => {
+    if (!logs.length) return;
+    useAppStore.setState((state: any) => {
+      const current = state.nutritionLog || [];
+      const existingIds = new Set(current.map((log: any) => String(log.id)));
+      const additions = logs.filter((log: any) => !existingIds.has(String(log.id)));
+      return additions.length ? { nutritionLog: [...current, ...additions] } : {};
+    });
+  };
+
   const handleQuickRepeatYesterday = async (mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack' | null = null) => {
     const sourceLogs = mealType ? (yesterdaySummary.byMeal[mealType] || []) : yesterdayLogs;
     if (sourceLogs.length === 0 || repeatYesterdayLock.current) return;
@@ -183,6 +193,7 @@ export default function NutritionScreen() {
       );
       const copiedCount = request?.nutrition?.length || 0;
       if (copiedCount > 0) {
+        appendNutritionLogsImmediately(request.nutrition);
         void fetchDataForDate(selectedDate);
         const label = mealType ? mealLabels[mealType].toLowerCase() : 'el día completo';
         useAppStore.getState().showToast?.(`Copiados ${copiedCount} alimentos de ayer a ${label}.`);
@@ -400,6 +411,7 @@ export default function NutritionScreen() {
             log_date: selectedDate,
             meal_type: modal.data?.mealType || item.meal_type,
           })));
+        appendNutritionLogsImmediately(addedRes?.nutrition);
         const events = addedRes?.gamification || addedRes?.gamificationEvents;
         if (Array.isArray(events) && events.length > 0 && addGamificationEvents) addGamificationEvents(events);
       } else {
@@ -441,6 +453,7 @@ export default function NutritionScreen() {
             log_date: selectedDate,
             meal_type: modal.data?.mealType || foodData.meal_type,
           });
+          appendNutritionLogsImmediately(addedRes ? [addedRes] : []);
           const events = addedRes?.gamification || addedRes?.gamificationEvents;
           if (Array.isArray(events) && events.length > 0 && addGamificationEvents) {
             addGamificationEvents(events);
