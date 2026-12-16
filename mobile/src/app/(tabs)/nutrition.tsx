@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassView } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
+import * as Crypto from 'expo-crypto';
 import { useRouter } from 'expo-router';
 import {
   AlertTriangle,
@@ -72,6 +73,7 @@ export default function NutritionScreen() {
   // Store State
   const userProfile = useAppStore(state => state.userProfile);
   const nutritionLog = useAppStore(state => state.nutritionLog) || [];
+  const [optimisticNutritionLogs, setOptimisticNutritionLogs] = useState<any[]>([]);
   const waterLog = useAppStore(state => state.waterLog) || { quantity_ml: 0 };
   const todaysCreatineLog = useAppStore(state => state.todaysCreatineLog) || [];
   const selectedDate = useAppStore(state => state.selectedDate) || new Date().toISOString().split('T')[0];
@@ -156,6 +158,19 @@ export default function NutritionScreen() {
     return { byMeal, calories, protein };
   }, [yesterdayLogs]);
 
+  const visibleNutritionLog = useMemo(() => {
+    const storedKeys = new Set(nutritionLog.flatMap((log: any) => [
+      log.id != null ? `id:${log.id}` : null,
+      log.client_request_id ? `request:${log.client_request_id}` : null,
+    ].filter(Boolean)));
+    const optimisticForDate = optimisticNutritionLogs.filter((log: any) =>
+      log.log_date === selectedDate &&
+      !storedKeys.has(`id:${log.id}`) &&
+      !storedKeys.has(`request:${log.client_request_id}`)
+    );
+    return [...nutritionLog, ...optimisticForDate];
+  }, [nutritionLog, optimisticNutritionLogs, selectedDate]);
+
   const appendNutritionLogsImmediately = (logs: any[] = []) => {
     if (!logs.length) return;
     useAppStore.setState((state: any) => {
@@ -171,31 +186,43 @@ export default function NutritionScreen() {
     if (sourceLogs.length === 0 || repeatYesterdayLock.current) return;
     repeatYesterdayLock.current = true;
     setIsRepeatingYesterday(true);
+    const requestId = () => Crypto.randomUUID();
+    const copiedLogs = sourceLogs.map((log: any) => {
+      const clientRequestId = requestId();
+      return {
+        client_request_id: clientRequestId,
+        description: log.description,
+        calories: log.calories,
+        protein_g: log.protein_g,
+        carbs_g: log.carbs_g,
+        fats_g: log.fats_g,
+        sugars_g: log.sugars_g ?? log.sugar_g,
+        weight_g: log.weight_g,
+        image_url: log.image_url,
+        calories_per_100g: log.calories_per_100g,
+        protein_per_100g: log.protein_per_100g,
+        carbs_per_100g: log.carbs_per_100g,
+        fat_per_100g: log.fat_per_100g,
+        sugars_per_100g: log.sugars_per_100g,
+        log_date: selectedDate,
+        meal_type: mealType || log.meal_type,
+      };
+    });
+    const optimisticLogs = copiedLogs.map((log: any) => ({
+      ...log,
+      id: `pending-${log.client_request_id}`,
+      pendingSync: true,
+    }));
+    const requestIds = new Set(copiedLogs.map((log: any) => log.client_request_id));
+    setOptimisticNutritionLogs(current => [...current.filter((log: any) => !requestIds.has(log.client_request_id)), ...optimisticLogs]);
     try {
-      const request = await nutritionService.addFoodLogsBulk(
-        sourceLogs.map((log: any) => ({
-          description: log.description,
-          calories: log.calories,
-          protein_g: log.protein_g,
-          carbs_g: log.carbs_g,
-          fats_g: log.fats_g,
-          sugars_g: log.sugars_g ?? log.sugar_g,
-          weight_g: log.weight_g,
-          image_url: log.image_url,
-          calories_per_100g: log.calories_per_100g,
-          protein_per_100g: log.protein_per_100g,
-          carbs_per_100g: log.carbs_per_100g,
-          fat_per_100g: log.fat_per_100g,
-          sugars_per_100g: log.sugars_per_100g,
-          log_date: selectedDate,
-          meal_type: mealType || log.meal_type,
-        }))
-      );
+      const request = await nutritionService.addFoodLogsBulk(copiedLogs);
       const copiedCount = request?.nutrition?.length || 0;
       if (copiedCount > 0) {
         appendNutritionLogsImmediately(request.nutrition);
         await fetchDataForDate(selectedDate);
         appendNutritionLogsImmediately(request.nutrition);
+        setOptimisticNutritionLogs(current => current.filter((log: any) => !requestIds.has(log.client_request_id)));
         const label = mealType ? mealLabels[mealType].toLowerCase() : 'el día completo';
         useAppStore.getState().showToast?.(`Copiados ${copiedCount} alimentos de ayer a ${label}.`);
         void trackRetentionEvent({
@@ -212,6 +239,7 @@ export default function NutritionScreen() {
         const label = mealType ? mealLabels[mealType].toLowerCase() : 'el día completo';
         useAppStore.getState().showToast?.(`Repetición de ayer guardada en este móvil; se sincronizará al recuperar conexión (${sourceLogs.length} alimentos, ${label}).`);
       } else {
+        setOptimisticNutritionLogs(current => current.filter((log: any) => !requestIds.has(log.client_request_id)));
         Alert.alert('Error', e.message || 'No se pudo repetir el registro de ayer.');
       }
     } finally {
@@ -281,7 +309,7 @@ export default function NutritionScreen() {
   // Totals Sum
   const totals = useMemo(() => {
     const res = { calories: 0, protein: 0, carbs: 0, fats: 0, sugar: 0 };
-    (nutritionLog || []).forEach((log: any) => {
+    (visibleNutritionLog || []).forEach((log: any) => {
       res.calories += log.calories || 0;
       res.protein += parseFloat(log.protein_g) || 0;
       res.carbs += parseFloat(log.carbs_g) || 0;
@@ -289,7 +317,7 @@ export default function NutritionScreen() {
       res.sugar += parseFloat(log.sugars_g || log.sugar_g) || 0;
     });
     return res;
-  }, [nutritionLog]);
+  }, [visibleNutritionLog]);
 
   // Meals Division
   const meals = useMemo(() => {
@@ -299,13 +327,13 @@ export default function NutritionScreen() {
       dinner: [],
       snack: [],
     };
-    (nutritionLog || []).forEach((log: any) => {
+    (visibleNutritionLog || []).forEach((log: any) => {
       if (data[log.meal_type as keyof typeof data]) {
         data[log.meal_type as keyof typeof data].push(log);
       }
     });
     return data;
-  }, [nutritionLog]);
+  }, [visibleNutritionLog]);
 
   const mealTotals = useMemo(() => {
     const totalsMap: Record<string, number> = {
@@ -314,17 +342,17 @@ export default function NutritionScreen() {
       dinner: 0,
       snack: 0,
     };
-    (nutritionLog || []).forEach((log: any) => {
+    (visibleNutritionLog || []).forEach((log: any) => {
       if (totalsMap[log.meal_type] !== undefined) {
         totalsMap[log.meal_type] += log.calories || 0;
       }
     });
     return totalsMap;
-  }, [nutritionLog]);
+  }, [visibleNutritionLog]);
 
   // Smart Nutrition Coach Plan calculation (Matching frontend 1:1)
   const nutritionPlan = useMemo(() => {
-    if (!nutritionLog || nutritionLog.length === 0) return null;
+    if (!visibleNutritionLog || visibleNutritionLog.length === 0) return null;
     return generateSmartNutritionCoachPlan({
       userProfile,
       totals,
@@ -340,7 +368,7 @@ export default function NutritionScreen() {
       waterLog,
       todaysCreatineLog,
       meals,
-      nutritionLog,
+      nutritionLog: visibleNutritionLog,
       selectedDate,
       latestWeight,
     });
@@ -353,7 +381,7 @@ export default function NutritionScreen() {
     waterLog,
     todaysCreatineLog,
     meals,
-    nutritionLog,
+    visibleNutritionLog,
     selectedDate,
     latestWeight,
   ]);
@@ -499,7 +527,7 @@ export default function NutritionScreen() {
     if (!mealGroupToDelete) return;
     setIsSubmitting(true);
     try {
-      const logsToDel = nutritionLog.filter((log: any) => log.meal_type === mealGroupToDelete);
+      const logsToDel = visibleNutritionLog.filter((log: any) => log.meal_type === mealGroupToDelete);
       await Promise.all(logsToDel.map((log: any) => nutritionService.deleteFoodLog(log.id)));
       await fetchDataForDate(selectedDate);
       if (fetchNotifications) fetchNotifications();
@@ -563,7 +591,7 @@ export default function NutritionScreen() {
           </TourTarget>
 
           {/* Smart Nutrition Coach Diagnostic Banner (Matching frontend: only when foods exist) */}
-          {nutritionLog && nutritionLog.length > 0 && nutritionPlan ? (
+          {visibleNutritionLog && visibleNutritionLog.length > 0 && nutritionPlan ? (
             <TouchableOpacity
               activeOpacity={0.88}
               onPress={() => {
@@ -741,7 +769,7 @@ export default function NutritionScreen() {
           </TouchableOpacity>
 
           {/* Banner Repetir Día de Ayer (Día 2 en 5 segundos) */}
-          {nutritionLog.length === 0 && yesterdayLogs.length > 0 && (
+          {visibleNutritionLog.length === 0 && yesterdayLogs.length > 0 && (
             <View
               style={{
                 borderRadius: 22,
@@ -849,7 +877,7 @@ export default function NutritionScreen() {
         visible={Boolean(mealCopy)}
         destinationMealType={mealCopy?.destinationMealType || 'breakfast'}
         destinationDate={selectedDate}
-        currentDayLogs={nutritionLog}
+        currentDayLogs={visibleNutritionLog}
         onClose={() => setMealCopy(null)}
         onCopySuccess={async () => {
           await fetchDataForDate(selectedDate);

@@ -117,7 +117,7 @@ export const createSyncSlice = (set, get) => ({
 
     // Sincronizar toda la cola pendiente al recuperar conexión
     flushSyncQueue: async () => {
-        const { isSyncing, syncQueue, token, setSyncing, removeFromSyncQueue, fetchInitialData } = get();
+        const { isSyncing, syncQueue, token, setSyncing, removeFromSyncQueue, fetchInitialData, fetchDataForDate } = get();
         if (isSyncing || !token || !Array.isArray(syncQueue) || syncQueue.length === 0) return false;
 
         setSyncing(true);
@@ -140,7 +140,9 @@ export const createSyncSlice = (set, get) => ({
                 }
             }
             if (syncedAny && get().token === token && fetchInitialData) {
+                const selectedDate = get().selectedDate;
                 await fetchInitialData().catch(() => {});
+                if (selectedDate && fetchDataForDate) await fetchDataForDate(selectedDate);
             }
         } finally {
             setSyncing(false);

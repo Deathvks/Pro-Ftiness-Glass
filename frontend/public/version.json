@@ -1,9 +1,9 @@
 {
-  "version": "7.20.37",
-  "releaseNotes": "Actualización v7.20.37: actualización fiable de comidas al repetir registros, incluso con peticiones concurrentes.",
+  "version": "7.20.38",
+  "releaseNotes": "Actualización v7.20.38: repetición de comidas visible al instante en el estado local y sincronización sin carreras.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.20.37)",
-    "subtitle": "Los registros repetidos se muestran al momento aunque terminen peticiones anteriores.",
+    "title": "Novedades Pro Fitness Glass (v7.20.38)",
+    "subtitle": "Las comidas repetidas aparecen inmediatamente, también cuando esperan conexión.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
