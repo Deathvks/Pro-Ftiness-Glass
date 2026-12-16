@@ -194,7 +194,8 @@ export default function NutritionScreen() {
       const copiedCount = request?.nutrition?.length || 0;
       if (copiedCount > 0) {
         appendNutritionLogsImmediately(request.nutrition);
-        void fetchDataForDate(selectedDate);
+        await fetchDataForDate(selectedDate);
+        appendNutritionLogsImmediately(request.nutrition);
         const label = mealType ? mealLabels[mealType].toLowerCase() : 'el día completo';
         useAppStore.getState().showToast?.(`Copiados ${copiedCount} alimentos de ayer a ${label}.`);
         void trackRetentionEvent({

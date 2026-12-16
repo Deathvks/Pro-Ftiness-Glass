@@ -15,6 +15,7 @@ import { cacheUserModeIdentity } from '../utils/appMode';
 
 const getTodayDateString = () => formatDateForQuery(new Date());
 let exerciseCatalogRequest;
+let nutritionDateFetchId = 0;
 
 const initialState = {
   routines: [],
@@ -219,6 +220,7 @@ export const createDataSlice = (set, get) => ({
   },
 
   fetchDataForDate: async (date) => {
+    const fetchId = ++nutritionDateFetchId;
     set({ selectedDate: date, isLoading: true });
     try {
       const [nutrition, todaysCreatine, favoriteMeals, recentMeals] = await Promise.all([
@@ -227,17 +229,19 @@ export const createDataSlice = (set, get) => ({
         favoriteMealService.getFavoriteMeals(),
         nutritionService.getRecentMeals()
       ]);
-      set({
-        nutritionLog: nutrition.nutrition || [],
-        waterLog: nutrition.water || { quantity_ml: 0 },
-        todaysCreatineLog: todaysCreatine.data || [],
-        favoriteMeals: favoriteMeals || [],
-        recentMeals: recentMeals || []
-      });
+      if (fetchId === nutritionDateFetchId && get().selectedDate === date) {
+        set({
+          nutritionLog: nutrition.nutrition || [],
+          waterLog: nutrition.water || { quantity_ml: 0 },
+          todaysCreatineLog: todaysCreatine.data || [],
+          favoriteMeals: favoriteMeals || [],
+          recentMeals: recentMeals || []
+        });
+      }
     } catch (error) {
       console.error("Error al cargar datos de nutrición:", error);
     } finally {
-      set({ isLoading: false });
+      if (fetchId === nutritionDateFetchId) set({ isLoading: false });
     }
   },
 
