@@ -16,6 +16,10 @@ const NutritionLog = sequelize.define('NutritionLog', {
       key: 'id',
     }
   },
+  client_request_id: {
+    type: DataTypes.STRING(36),
+    allowNull: true,
+  },
   log_date: {
     type: DataTypes.DATEONLY,
     allowNull: false,

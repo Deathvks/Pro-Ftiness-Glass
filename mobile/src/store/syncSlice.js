@@ -38,7 +38,17 @@ const getRequestSignature = (item) => stableStringify({
     cardioUserId: item.cardioUserId,
     options: item.endpoint === '/workouts' && item.options?.body
         ? { ...item.options, body: Object.fromEntries(Object.entries(item.options.body).filter(([key]) => key !== 'client_request_id')) }
-        : item.options,
+        : item.endpoint === '/nutrition/food' && item.options?.body
+            ? { ...item.options, body: Object.fromEntries(Object.entries(item.options.body).filter(([key]) => key !== 'client_request_id')) }
+            : item.endpoint === '/nutrition/food/bulk' && Array.isArray(item.options?.body?.logs)
+                ? {
+                    ...item.options,
+                    body: {
+                        ...item.options.body,
+                        logs: item.options.body.logs.map(log => Object.fromEntries(Object.entries(log).filter(([key]) => key !== 'client_request_id'))),
+                    },
+                }
+                : item.options,
 });
 
 const dedupeQueue = (queue) => {

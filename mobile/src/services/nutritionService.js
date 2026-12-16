@@ -1,5 +1,6 @@
 import apiClient, { API_BASE_URL } from './apiClient';
 import useAppStore from '../store/useAppStore';
+import * as Crypto from 'expo-crypto';
 
 /**
  * Obtiene los registros de nutrición y agua para una fecha específica.
@@ -39,6 +40,7 @@ export const searchFoods = (query) => {
  */
 export const addFoodLog = (foodData) => {
   const bodyData = {
+    client_request_id: foodData.client_request_id || Crypto.randomUUID(),
     description: foodData.description || foodData.name, // Asegurar compatibilidad
     calories: foodData.calories,
     protein_g: foodData.protein_g,
@@ -64,6 +66,16 @@ export const addFoodLog = (foodData) => {
     body: bodyData,
   });
 };
+
+export const addFoodLogsBulk = (logs) => apiClient('/nutrition/food/bulk', {
+  method: 'POST',
+  body: {
+    logs: logs.map(log => ({
+      ...log,
+      client_request_id: log.client_request_id || Crypto.randomUUID(),
+    })),
+  },
+});
 
 /**
  * Actualiza un registro de comida existente.

@@ -199,6 +199,7 @@ router.post('/food/image',
 // Añadir un nuevo registro de comida
 // --- INICIO MODIFICACIÓN: Añadir upload y processAndSaveFoodImage ---
 // Ahora esta ruta acepta multipart/form-data (con imagen) O application/json (sin imagen)
+router.post('/food/bulk', nutritionController.addFoodLogsBulk);
 router.post('/food',
     upload.single('image'),       // 1. Multer (opcional, campo 'image')
     processAndSaveFoodImage,      // 2. Sharp (si hay imagen)

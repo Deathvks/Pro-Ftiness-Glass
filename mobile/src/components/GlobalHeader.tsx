@@ -49,11 +49,11 @@ function OfflineAvatarBadge() {
             accessibilityLabel="Sin conexión. Los cambios pendientes se sincronizarán al recuperar la red."
             style={{
                 position: 'absolute',
-                right: -1,
-                bottom: -1,
-                width: 18,
-                height: 18,
-                borderRadius: 9,
+                right: -3,
+                bottom: -3,
+                width: 19,
+                height: 19,
+                borderRadius: 10,
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: colors.card,
@@ -62,7 +62,7 @@ function OfflineAvatarBadge() {
                 zIndex: 5,
             }}
         >
-            <WifiOff size={11} color={colors.warning || '#f59e0b'} strokeWidth={2.5} />
+                <WifiOff size={12} color={colors.warning || '#f59e0b'} strokeWidth={2.5} />
         </View>
     );
 }
@@ -271,9 +271,9 @@ export default function GlobalHeader({
                                 theme={theme}
                                 noShadow
                                 hitSlop={4}
-                                style={{ width: 40, height: 40, borderRadius: 20 }}
+                                style={{ width: 48, height: 48, borderRadius: 24, overflow: 'visible' }}
                             >
-                                <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                                <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}>
                                     <SocialUserAvatar user={userProfile} size={34} openStoryOnPress={false} glassBacking />
                                     {showOfflineBadge && <OfflineAvatarBadge />}
                                 </View>
@@ -285,7 +285,7 @@ export default function GlobalHeader({
                                 onPress={() => router.push('/profile')}
                                 activeOpacity={0.72}
                             >
-                                <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+                                <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}>
                                     <SocialUserAvatar user={userProfile} size={38} openStoryOnPress={false} />
                                     {showOfflineBadge && <OfflineAvatarBadge />}
                                 </View>

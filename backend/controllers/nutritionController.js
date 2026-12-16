@@ -343,14 +343,22 @@ const addFoodLog = async (req, res, next) => {
   const t = await sequelize.transaction();
   try {
     const { userId } = req.user;
-    const { log_date, meal_type, description, calories, protein_g, carbs_g, fats_g, sugars_g, weight_g, image_url, micronutrients, calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, sugars_per_100g, save_as_favorite } = req.body;
+    const { client_request_id, log_date, meal_type, description, calories, protein_g, carbs_g, fats_g, sugars_g, weight_g, image_url, micronutrients, calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, sugars_per_100g, save_as_favorite } = req.body;
+
+    if (client_request_id) {
+      const existing = await NutritionLog.findOne({ where: { user_id: userId, client_request_id }, transaction: t });
+      if (existing) {
+        await t.commit();
+        return res.status(200).json(existing);
+      }
+    }
 
     let sanitizedImageUrl = image_url;
     if (sanitizedImageUrl === 'null' || sanitizedImageUrl === 'undefined' || sanitizedImageUrl === '') sanitizedImageUrl = null;
     const finalImageUrl = (req.file && req.file.processedPath) ? req.file.processedPath : sanitizedImageUrl;
 
     const foodData = {
-      user_id: userId, log_date, meal_type, description,
+      user_id: userId, client_request_id: client_request_id || null, log_date, meal_type, description,
       calories: calories || 0,
       protein_g: protein_g || null,
       carbs_g: carbs_g || null,
@@ -453,6 +461,72 @@ const addFoodLog = async (req, res, next) => {
   } catch (error) {
     if (!t.finished) await t.rollback();
     if (req.file && req.file.processedPath) deleteFile(req.file.processedPath);
+    next(error);
+  }
+};
+
+const addFoodLogsBulk = async (req, res, next) => {
+  const t = await sequelize.transaction();
+  try {
+    const { userId } = req.user;
+    const logs = Array.isArray(req.body?.logs) ? req.body.logs : [];
+    if (!logs.length || logs.length > 100) {
+      await t.rollback();
+      return res.status(400).json({ error: 'La lista de alimentos no es válida.' });
+    }
+    if (logs.some(log => !log.client_request_id || !log.log_date || !log.meal_type || !log.description)) {
+      await t.rollback();
+      return res.status(400).json({ error: 'Cada alimento debe incluir su identificador y sus datos básicos.' });
+    }
+
+    const requestIds = [...new Set(logs.map(log => String(log.client_request_id)))];
+    const existing = await NutritionLog.findAll({
+      where: { user_id: userId, client_request_id: { [Op.in]: requestIds } },
+      transaction: t,
+    });
+    const existingIds = new Set(existing.map(log => log.client_request_id));
+    const newLogs = logs.filter(log => !existingIds.has(String(log.client_request_id))).map(log => ({
+      user_id: userId,
+      client_request_id: String(log.client_request_id),
+      log_date: log.log_date,
+      meal_type: log.meal_type,
+      description: log.description,
+      calories: log.calories || 0,
+      protein_g: log.protein_g || null,
+      carbs_g: log.carbs_g || null,
+      fats_g: log.fats_g || null,
+      sugars_g: log.sugars_g ?? log.sugar_g ?? null,
+      weight_g: log.weight_g || null,
+      image_url: log.image_url && !['null', 'undefined'].includes(log.image_url) ? log.image_url : null,
+      calories_per_100g: log.calories_per_100g || null,
+      protein_per_100g: log.protein_per_100g || null,
+      carbs_per_100g: log.carbs_per_100g || null,
+      fat_per_100g: log.fat_per_100g || null,
+      sugars_per_100g: log.sugars_per_100g || null,
+    }));
+    const created = newLogs.length
+      ? await NutritionLog.bulkCreate(newLogs, { transaction: t })
+      : [];
+    await t.commit();
+
+    const gamificationEvents = [];
+    if (created.length) {
+      try {
+        const { trackChallenge } = await import('../services/challengeService.js');
+        const mealChallenge = await trackChallenge(userId, 'daily_5_meals', created.length);
+        if (mealChallenge.completedNow && mealChallenge.xpResult) {
+          gamificationEvents.push({ type: 'xp', amount: mealChallenge.xpResult.xpAdded, reason: 'Reto: 5 comidas diarias' });
+        }
+      } catch (error) {
+        console.error('Error gamification bulk nutrition:', error);
+      }
+    }
+
+    const result = [...existing, ...created].sort((a, b) => requestIds.indexOf(a.client_request_id) - requestIds.indexOf(b.client_request_id));
+    emitToAdminsThrottled('admin_users_updated', { userId, reason: 'nutrition' }, 3000);
+    return res.status(201).json({ nutrition: result, createdCount: created.length, gamification: gamificationEvents });
+  } catch (error) {
+    if (!t.finished) await t.rollback();
     next(error);
   }
 };
@@ -905,6 +979,7 @@ export default {
   getRecentMeals,
   getNutritionSummary,
   addFoodLog,
+  addFoodLogsBulk,
   updateFoodLog,
   deleteFoodLog,
   upsertWaterLog,

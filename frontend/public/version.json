@@ -1,9 +1,9 @@
 {
-  "version": "7.20.34",
-  "releaseNotes": "Actualización v7.20.34: sincronización offline de entrenamientos protegida contra duplicados y estado de conexión visible en el perfil móvil.",
+  "version": "7.20.35",
+  "releaseNotes": "Actualización v7.20.35: aviso offline inmediato, guardado de comidas protegido contra reintentos duplicados y repetición de comidas más rápida.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.20.34)",
-    "subtitle": "Entrenamientos offline sincronizados una sola vez y estado de conexión más claro en móvil.",
+    "title": "Novedades Pro Fitness Glass (v7.20.35)",
+    "subtitle": "Guardado de comidas offline seguro y repetición de comidas más rápida.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {

@@ -101,9 +101,11 @@ export default function NutritionScreen() {
   const [logToDelete, setLogToDelete] = useState<FoodLogItem | null>(null);
   const [mealGroupToDelete, setMealGroupToDelete] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const foodSaveLock = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
   const [yesterdayLogs, setYesterdayLogs] = useState<FoodLogItem[]>([]);
   const [isRepeatingYesterday, setIsRepeatingYesterday] = useState(false);
+  const repeatYesterdayLock = useRef(false);
 
   const previousDateStr = useMemo(() => {
     const parsed = new Date(`${selectedDate}T12:00:00`);
@@ -156,41 +158,32 @@ export default function NutritionScreen() {
 
   const handleQuickRepeatYesterday = async (mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack' | null = null) => {
     const sourceLogs = mealType ? (yesterdaySummary.byMeal[mealType] || []) : yesterdayLogs;
-    if (sourceLogs.length === 0 || isRepeatingYesterday) return;
+    if (sourceLogs.length === 0 || repeatYesterdayLock.current) return;
+    repeatYesterdayLock.current = true;
     setIsRepeatingYesterday(true);
     try {
-      const results = await Promise.allSettled(
-        sourceLogs.map((log: any) =>
-          nutritionService.addFoodLog({
-            description: log.description,
-            calories: log.calories,
-            protein_g: log.protein_g,
-            carbs_g: log.carbs_g,
-            fats_g: log.fats_g,
-            sugars_g: log.sugars_g ?? log.sugar_g,
-            weight_g: log.weight_g,
-            image_url: log.image_url,
-            calories_per_100g: log.calories_per_100g,
-            protein_per_100g: log.protein_per_100g,
-            carbs_per_100g: log.carbs_per_100g,
-            fat_per_100g: log.fat_per_100g,
-            sugars_per_100g: log.sugars_per_100g,
-            log_date: selectedDate,
-            meal_type: mealType || log.meal_type,
-          })
-        )
+      const request = await nutritionService.addFoodLogsBulk(
+        sourceLogs.map((log: any) => ({
+          description: log.description,
+          calories: log.calories,
+          protein_g: log.protein_g,
+          carbs_g: log.carbs_g,
+          fats_g: log.fats_g,
+          sugars_g: log.sugars_g ?? log.sugar_g,
+          weight_g: log.weight_g,
+          image_url: log.image_url,
+          calories_per_100g: log.calories_per_100g,
+          protein_per_100g: log.protein_per_100g,
+          carbs_per_100g: log.carbs_per_100g,
+          fat_per_100g: log.fat_per_100g,
+          sugars_per_100g: log.sugars_per_100g,
+          log_date: selectedDate,
+          meal_type: mealType || log.meal_type,
+        }))
       );
-
-      results.forEach((res) => {
-        if (res.status === 'fulfilled' && res.value?.gamification && addGamificationEvents) {
-          addGamificationEvents(res.value.gamification);
-        }
-      });
-
-      const copiedCount = results.filter((r) => r.status === 'fulfilled').length;
+      const copiedCount = request?.nutrition?.length || 0;
       if (copiedCount > 0) {
-        await fetchDataForDate(selectedDate);
-        if (fetchInitialData) fetchInitialData();
+        void fetchDataForDate(selectedDate);
         const label = mealType ? mealLabels[mealType].toLowerCase() : 'el día completo';
         useAppStore.getState().showToast?.(`Copiados ${copiedCount} alimentos de ayer a ${label}.`);
         void trackRetentionEvent({
@@ -203,8 +196,14 @@ export default function NutritionScreen() {
         Alert.alert('Error', 'No se pudieron copiar los alimentos de ayer.');
       }
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'No se pudo repetir el registro de ayer.');
+      if (e?.isQueued) {
+        const label = mealType ? mealLabels[mealType].toLowerCase() : 'el día completo';
+        useAppStore.getState().showToast?.(`Repetición de ayer guardada en este móvil; se sincronizará al recuperar conexión (${sourceLogs.length} alimentos, ${label}).`);
+      } else {
+        Alert.alert('Error', e.message || 'No se pudo repetir el registro de ayer.');
+      }
     } finally {
+      repeatYesterdayLock.current = false;
       setIsRepeatingYesterday(false);
     }
   };
@@ -371,6 +370,8 @@ export default function NutritionScreen() {
   };
 
   const handleSaveFood = async (foodData: any) => {
+    if (foodSaveLock.current) return;
+    foodSaveLock.current = true;
     setIsSubmitting(true);
     try {
       if (Array.isArray(foodData)) {
@@ -392,17 +393,15 @@ export default function NutritionScreen() {
               }).catch(console.warn);
             }
           }
-          const addedRes = await nutritionService.addFoodLog({
+        }
+        const addedRes = await nutritionService.addFoodLogsBulk(foodData.map((item: any) => ({
             ...item,
             description: item.description || item.name,
             log_date: selectedDate,
             meal_type: modal.data?.mealType || item.meal_type,
-          });
-          const events = addedRes?.gamification || addedRes?.gamificationEvents;
-          if (Array.isArray(events) && events.length > 0 && addGamificationEvents) {
-            addGamificationEvents(events);
-          }
-        }
+          })));
+        const events = addedRes?.gamification || addedRes?.gamificationEvents;
+        if (Array.isArray(events) && events.length > 0 && addGamificationEvents) addGamificationEvents(events);
       } else {
         // Background favorite saving if enabled
         if (foodData.saveAsFavorite || foodData.isFavorite) {
@@ -454,8 +453,14 @@ export default function NutritionScreen() {
       if (fetchInitialData) fetchInitialData();
       setModal({ type: null, data: null });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'No se pudo guardar la comida.');
+      if (e?.isQueued) {
+        useAppStore.getState().showToast?.('Comida guardada en este móvil; se sincronizará al recuperar conexión.');
+        setModal({ type: null, data: null });
+      } else {
+        Alert.alert('Error', e.message || 'No se pudo guardar la comida.');
+      }
     } finally {
+      foodSaveLock.current = false;
       setIsSubmitting(false);
     }
   };

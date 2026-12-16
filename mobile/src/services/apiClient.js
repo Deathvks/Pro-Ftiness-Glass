@@ -142,8 +142,23 @@ const apiClient = async (endpoint, options = {}) => {
         }
     }
 
+    const isAuthEndpoint = typeof endpoint === 'string' && endpoint.includes('/auth');
+    const canQueueWrite = allowQueue !== false && !isAuthEndpoint && config.method !== 'GET' && !(body instanceof FormData);
+    const queueLocally = () => {
+        useAppStore.getState().addToSyncQueue({ endpoint, options, cardioUserId });
+        const queued = new Error('Sin conexión. Guardado en este móvil y pendiente de sincronización.');
+        queued.isQueued = true;
+        return queued;
+    };
+
+    // Si el sistema ya notificó que no hay red, no esperamos al timeout del fetch.
+    if (canQueueWrite && useAppStore.getState().isOnline === false) {
+        throw queueLocally();
+    }
+
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeout);
+    const requestTimeout = config.method === 'GET' ? timeout : Math.min(timeout, 10000);
+    const timeoutId = setTimeout(() => controller.abort(), requestTimeout);
     config.signal = controller.signal;
 
     try {
@@ -231,7 +246,6 @@ const apiClient = async (endpoint, options = {}) => {
             errMessage.includes('could not connect');
 
         // Interceptamos fallos de red (Offline o Timeout por red lentísima) para peticiones de escritura (POST, PUT, DELETE, etc.)
-        const isAuthEndpoint = typeof endpoint === 'string' && endpoint.includes('/auth');
         const queueWhenOffline = allowQueue !== false && !isAuthEndpoint;
 
         if (isNetworkFailure && config.method !== 'GET' && queueWhenOffline) {

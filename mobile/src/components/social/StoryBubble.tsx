@@ -120,9 +120,9 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   avatarWrapper: {
-    width: 66,
-    height: 66,
-    borderRadius: 33,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',

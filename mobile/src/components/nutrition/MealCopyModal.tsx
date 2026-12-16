@@ -1,5 +1,5 @@
 /* mobile/src/components/nutrition/MealCopyModal.tsx */
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -98,6 +98,7 @@ export const MealCopyModal: React.FC<MealCopyModalProps> = ({
   const [sourceLogs, setSourceLogs] = useState<FoodLogItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isCopying, setIsCopying] = useState<boolean>(false);
+  const copyLock = useRef(false);
 
   // Pickers toggle
   const [isDatePickerOpen, setIsDatePickerOpen] = useState<boolean>(false);
@@ -235,7 +236,7 @@ export const MealCopyModal: React.FC<MealCopyModalProps> = ({
 
   const handleCopy = async () => {
     if (
-      isCopying ||
+      copyLock.current ||
       isLoading ||
       sourceLogs.length === 0 ||
       isSameSourceAndDest
@@ -247,12 +248,12 @@ export const MealCopyModal: React.FC<MealCopyModalProps> = ({
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } catch {}
 
+    copyLock.current = true;
     setIsCopying(true);
 
     try {
-      const responses = await Promise.allSettled(
-        sourceLogs.map(log =>
-          nutritionService.addFoodLog({
+      const response = await nutritionService.addFoodLogsBulk(
+        sourceLogs.map(log => ({
             description: log.description,
             calories: log.calories,
             protein_g: log.protein_g,
@@ -269,21 +270,14 @@ export const MealCopyModal: React.FC<MealCopyModalProps> = ({
             sugars_per_100g: log.sugars_per_100g,
             log_date: destinationDate,
             meal_type: destinationMealType,
-          })
-        )
+          }))
       );
 
-      const copiedCount = responses.filter(r => r.status === 'fulfilled').length;
+      const copiedCount = response?.nutrition?.length || 0;
       const addGamificationEvents = useAppStore.getState().addGamificationEvents;
-      if (addGamificationEvents) {
-        for (const r of responses) {
-          if (r.status === 'fulfilled') {
-            const events = r.value?.gamification || r.value?.gamificationEvents;
-            if (Array.isArray(events) && events.length > 0) {
-              addGamificationEvents(events);
-            }
-          }
-        }
+      const events = response?.gamification || response?.gamificationEvents;
+      if (addGamificationEvents && Array.isArray(events) && events.length > 0) {
+        addGamificationEvents(events);
       }
 
       if (copiedCount > 0) {
@@ -304,8 +298,14 @@ export const MealCopyModal: React.FC<MealCopyModalProps> = ({
         Alert.alert('Error', 'No se pudieron copiar los alimentos.');
       }
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'No se pudieron copiar los alimentos.');
+      if (e?.isQueued) {
+        useAppStore.getState().showToast?.('Comida copiada en este móvil; se sincronizará al recuperar conexión.');
+        onClose();
+      } else {
+        Alert.alert('Error', e.message || 'No se pudieron copiar los alimentos.');
+      }
     } finally {
+      copyLock.current = false;
       setIsCopying(false);
     }
   };
