@@ -32,6 +32,7 @@ export const useOfflineSync = () => {
             const queueToProcess = [...currentQueue];
             let processedCount = 0;
             let hadWorkout = false;
+            let hadNutrition = false;
 
             for (const item of queueToProcess) {
                 try {
@@ -43,6 +44,9 @@ export const useOfflineSync = () => {
                     processedCount++;
                     if (item.endpoint === '/workouts' || item.endpoint?.startsWith('/workouts')) {
                         hadWorkout = true;
+                    }
+                    if (item.endpoint?.startsWith('/nutrition')) {
+                        hadNutrition = true;
                     }
                 } catch (error) {
                     console.error('Fallo al resincronizar item:', item.id, error);
@@ -63,12 +67,17 @@ export const useOfflineSync = () => {
             setSyncing(false);
 
             if (processedCount > 0) {
+                if (hadNutrition) {
+                    window.dispatchEvent(new CustomEvent('pfg-nutrition-synced'));
+                }
                 if (hadWorkout) {
                     addToast(`¡Conexión recuperada! Entrenamiento sincronizado con éxito (+XP sumada) 🎉`, 'success');
                     try {
                         const fetchInit = useAppStore.getState().fetchInitialData;
                         if (fetchInit) fetchInit();
                     } catch (_) {}
+                } else if (hadNutrition) {
+                    addToast('¡Conexión recuperada! Comidas sincronizadas correctamente.', 'success');
                 } else {
                     addToast(`Sincronización completada (${processedCount} cambios).`, 'success');
                 }

@@ -93,7 +93,7 @@ export const useSaveActions = ({
         addToast(error.message || 'Error al guardar en favoritos.', 'error');
       }
     }
-    onSave(itemsToAdd);
+    return onSave(itemsToAdd);
   };
 
   const handleSaveSingle = async (itemData) => {
@@ -110,7 +110,7 @@ export const useSaveActions = ({
     }
     resetManualForm();
     setAddModeType(null);
-    onSave(itemData);
+    return onSave(itemData);
   };
 
   const handleSaveEdit = async (formData) => {

@@ -404,7 +404,19 @@ const Nutrition = ({ setView, navParams }) => {
         }
     };
 
+    const foodSaveLockRef = React.useRef(false);
+
+    useEffect(() => {
+        const handleSynced = () => {
+            fetchDataForDate(selectedDate, { force: true });
+        };
+        window.addEventListener('pfg-nutrition-synced', handleSynced);
+        return () => window.removeEventListener('pfg-nutrition-synced', handleSynced);
+    }, [selectedDate, fetchDataForDate]);
+
     const handleSaveFood = async (formDataOrArray) => {
+        if (foodSaveLockRef.current) return;
+        foodSaveLockRef.current = true;
         setIsSubmitting(true);
         try {
             const isArray = Array.isArray(formDataOrArray);
@@ -488,15 +500,19 @@ const Nutrition = ({ setView, navParams }) => {
                     meal_type: modal.data.mealType,
                 }));
 
-                const responses = await Promise.all(payloads.map(payload => nutritionService.addFoodLog(payload)));
-
-                responses.forEach(res => {
+                if (payloads.length > 1) {
+                    const bulkRes = await nutritionService.addFoodLogsBulk(payloads);
+                    if (Array.isArray(bulkRes?.gamification) && bulkRes.gamification.length > 0) {
+                        processGamificationEvents(bulkRes.gamification);
+                    }
+                    addToast(`${payloads.length} comidas añadidas.`, 'success');
+                } else {
+                    const res = await nutritionService.addFoodLog(payloads[0]);
                     if (res && res.gamification) {
                         processGamificationEvents(res.gamification);
                     }
-                });
-
-                addToast(payloads.length > 1 ? `${payloads.length} comidas añadidas.` : 'Comida añadida.', 'success');
+                    addToast('Comida añadida.', 'success');
+                }
             }
 
             await fetchDataForDate(selectedDate, { force: true });
@@ -507,8 +523,14 @@ const Nutrition = ({ setView, navParams }) => {
             setModal({ type: null, data: null });
         } catch (error) {
             console.error(error);
-            addToast(error.message || 'Error al guardar la(s) comida(s).', 'error');
+            if (error?.isQueued) {
+                addToast('Conexión inestable. Comida guardada localmente; se sincronizará al recuperar conexión.', 'info');
+                setModal({ type: null, data: null });
+            } else {
+                addToast(error.message || 'Error al guardar la(s) comida(s).', 'error');
+            }
         } finally {
+            foodSaveLockRef.current = false;
             setIsSubmitting(false);
         }
     };

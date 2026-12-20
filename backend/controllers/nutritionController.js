@@ -339,129 +339,148 @@ const getNutritionSummary = async (req, res, next) => {
   }
 };
 
+const inFlightFoodRequests = new Map();
+
 const addFoodLog = async (req, res, next) => {
-  const t = await sequelize.transaction();
-  try {
-    const { userId } = req.user;
-    const { client_request_id, log_date, meal_type, description, calories, protein_g, carbs_g, fats_g, sugars_g, weight_g, image_url, micronutrients, calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, sugars_per_100g, save_as_favorite } = req.body;
+  const { userId } = req.user;
+  const rawClientRequestId = req.body?.client_request_id ? String(req.body.client_request_id).trim() : null;
+  const lockKey = rawClientRequestId ? `${userId}:${rawClientRequestId}` : null;
 
-    if (client_request_id) {
-      const existing = await NutritionLog.findOne({ where: { user_id: userId, client_request_id }, transaction: t });
-      if (existing) {
-        await t.commit();
-        return res.status(200).json(existing);
-      }
-    }
-
-    let sanitizedImageUrl = image_url;
-    if (sanitizedImageUrl === 'null' || sanitizedImageUrl === 'undefined' || sanitizedImageUrl === '') sanitizedImageUrl = null;
-    const finalImageUrl = (req.file && req.file.processedPath) ? req.file.processedPath : sanitizedImageUrl;
-
-    const foodData = {
-      user_id: userId, client_request_id: client_request_id || null, log_date, meal_type, description,
-      calories: calories || 0,
-      protein_g: protein_g || null,
-      carbs_g: carbs_g || null,
-      fats_g: fats_g || null,
-      sugars_g: sugars_g || null,
-      weight_g: weight_g || null,
-      image_url: finalImageUrl,
-      micronutrients: micronutrients || null,
-      calories_per_100g: calories_per_100g || null,
-      protein_per_100g: protein_per_100g || null,
-      carbs_per_100g: carbs_per_100g || null,
-      fat_per_100g: fat_per_100g || null,
-      sugars_per_100g: sugars_per_100g || null
-    };
-
-    const newLog = await NutritionLog.create(foodData, { transaction: t });
-
-    if (save_as_favorite) {
-      const favData = { ...foodData, name: description, user_id: userId };
-      delete favData.log_date;
-      delete favData.meal_type;
-
-      const existingFav = await FavoriteMeal.findOne({ where: { user_id: userId, name: description }, transaction: t });
-      if (existingFav) {
-        await existingFav.update(favData, { transaction: t });
-      } else {
-        await FavoriteMeal.create(favData, { transaction: t });
-      }
-    }
-
-    await t.commit();
-
-    const gamificationEvents = [];
+  // Evitar inserciones duplicadas si llegan dos peticiones idénticas al mismo milisegundo
+  if (lockKey && inFlightFoodRequests.has(lockKey)) {
     try {
-      const { trackChallenge, getSpainWeekRange } = await import('../services/challengeService.js');
-      
-      // Reto semanal: registrar comidas al menos 3 días distintos esta semana
-      const { mondayStr, sundayStr } = getSpainWeekRange();
-      const distinctDaysThisWeek = await NutritionLog.count({
-        where: {
-          user_id: userId,
-          log_date: { [Op.between]: [mondayStr, sundayStr] }
-        },
-        distinct: true,
-        col: 'log_date'
-      });
-      if (distinctDaysThisWeek > 0) {
-        const weeklyNutriRes = await trackChallenge(userId, 'nutri_3_days_week', 1, {
-          setProgress: distinctDaysThisWeek
-        });
-        if (weeklyNutriRes.completedNow && weeklyNutriRes.xpResult) {
-          gamificationEvents.push({
-            type: 'xp',
-            amount: weeklyNutriRes.xpResult.xpAdded,
-            reason: 'Reto semanal: Ritmo Nutricional'
-          });
-        }
-      }
-
-      // Reto de registrar 5 comidas
-      const mealRes = await trackChallenge(userId, 'daily_5_meals', 1);
-      if (mealRes.completedNow && mealRes.xpResult) {
-        gamificationEvents.push({ type: 'xp', amount: mealRes.xpResult.xpAdded, reason: 'Reto: 5 comidas diarias' });
-      }
-
-      // Comprobar si hemos guardado en favoritos
-      if (save_as_favorite) {
-        const favRes = await trackChallenge(userId, 'nutri_save_favorite', 1);
-        if (favRes.completedNow && favRes.xpResult) {
-          gamificationEvents.push({ type: 'xp', amount: favRes.xpResult.xpAdded, reason: 'Reto: Comida en Favoritos' });
-        }
-      }
-
-      // Check Calories target
-      const user = await User.findByPk(userId);
-      const totalCalories = await NutritionLog.sum('calories', { where: { user_id: userId, log_date: log_date } }) || 0;
-      if (user && user.target_calories > 0 && totalCalories >= user.target_calories) {
-        const calRes = await trackChallenge(userId, 'daily_calories', 1);
-        if (calRes.completedNow && calRes.xpResult) {
-          gamificationEvents.push({ type: 'xp', amount: calRes.xpResult.xpAdded, reason: 'Reto: Calorías diarias' });
-        }
-      }
-
-      // Check Protein target
-      const totalProtein = await NutritionLog.sum('protein_g', { where: { user_id: userId, log_date: log_date } }) || 0;
-      if (user && user.target_protein > 0 && totalProtein >= user.target_protein) {
-        const protRes = await trackChallenge(userId, 'daily_protein', 1);
-        if (protRes.completedNow && protRes.xpResult) {
-          gamificationEvents.push({ type: 'xp', amount: protRes.xpResult.xpAdded, reason: 'Reto: Proteína diaria' });
-        }
-      }
-
-    } catch (gError) { 
-      console.error('Error gamification nutrition:', gError);
+      const result = await inFlightFoodRequests.get(lockKey);
+      return res.status(200).json(result);
+    } catch (err) {
+      return next(err);
     }
+  }
 
-    emitToAdminsThrottled('admin_users_updated', { userId, reason: 'nutrition' }, 3000);
-    res.status(201).json({ ...newLog.toJSON(), gamification: gamificationEvents });
+  const execute = async () => {
+    const t = await sequelize.transaction();
+    try {
+      const { client_request_id, log_date, meal_type, description, calories, protein_g, carbs_g, fats_g, sugars_g, weight_g, image_url, micronutrients, calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, sugars_per_100g, save_as_favorite } = req.body;
 
+      if (client_request_id) {
+        const existing = await NutritionLog.findOne({ where: { user_id: userId, client_request_id: String(client_request_id).trim() }, transaction: t });
+        if (existing) {
+          await t.commit();
+          return { status: 200, payload: existing.toJSON ? existing.toJSON() : existing };
+        }
+      }
+
+      let sanitizedImageUrl = image_url;
+      if (sanitizedImageUrl === 'null' || sanitizedImageUrl === 'undefined' || sanitizedImageUrl === '') sanitizedImageUrl = null;
+      const finalImageUrl = (req.file && req.file.processedPath) ? req.file.processedPath : sanitizedImageUrl;
+
+      const foodData = {
+        user_id: userId,
+        client_request_id: rawClientRequestId || null,
+        log_date,
+        meal_type,
+        description,
+        calories: calories || 0,
+        protein_g: protein_g || null,
+        carbs_g: carbs_g || null,
+        fats_g: fats_g || null,
+        sugars_g: sugars_g || null,
+        weight_g: weight_g || null,
+        image_url: finalImageUrl,
+        micronutrients: micronutrients || null,
+        calories_per_100g: calories_per_100g || null,
+        protein_per_100g: protein_per_100g || null,
+        carbs_per_100g: carbs_per_100g || null,
+        fat_per_100g: fat_per_100g || null,
+        sugars_per_100g: sugars_per_100g || null
+      };
+
+      const newLog = await NutritionLog.create(foodData, { transaction: t });
+
+      if (save_as_favorite) {
+        const favData = { ...foodData, name: description, user_id: userId };
+        delete favData.log_date;
+        delete favData.meal_type;
+        delete favData.client_request_id;
+
+        const existingFav = await FavoriteMeal.findOne({ where: { user_id: userId, name: description }, transaction: t });
+        if (existingFav) {
+          await existingFav.update(favData, { transaction: t });
+        } else {
+          await FavoriteMeal.create(favData, { transaction: t });
+        }
+      }
+
+      await t.commit();
+
+      const gamificationEvents = [];
+      try {
+        const { trackChallenge, getSpainWeekRange } = await import('../services/challengeService.js');
+        const { mondayStr, sundayStr } = getSpainWeekRange();
+
+        // Ejecutar lecturas independientes en paralelo para evitar timeouts al guardar
+        const [distinctDaysThisWeek, user, totalCalories, totalProtein] = await Promise.all([
+          NutritionLog.count({
+            where: {
+              user_id: userId,
+              log_date: { [Op.between]: [mondayStr, sundayStr] }
+            },
+            distinct: true,
+            col: 'log_date'
+          }),
+          User.findByPk(userId, { attributes: ['id', 'target_calories', 'target_protein'] }),
+          NutritionLog.sum('calories', { where: { user_id: userId, log_date } }),
+          NutritionLog.sum('protein_g', { where: { user_id: userId, log_date } }),
+        ]);
+
+        const challengePromises = [trackChallenge(userId, 'daily_5_meals', 1).then((r) => ({ r, reason: 'Reto: 5 comidas diarias' }))];
+        if (distinctDaysThisWeek > 0) {
+          challengePromises.push(
+            trackChallenge(userId, 'nutri_3_days_week', 1, { setProgress: distinctDaysThisWeek })
+              .then((r) => ({ r, reason: 'Reto semanal: Ritmo Nutricional' }))
+          );
+        }
+        if (save_as_favorite) {
+          challengePromises.push(trackChallenge(userId, 'nutri_save_favorite', 1).then((r) => ({ r, reason: 'Reto: Comida en Favoritos' })));
+        }
+        if (user && user.target_calories > 0 && (totalCalories || 0) >= user.target_calories) {
+          challengePromises.push(trackChallenge(userId, 'daily_calories', 1).then((r) => ({ r, reason: 'Reto: Calorías diarias' })));
+        }
+        if (user && user.target_protein > 0 && (totalProtein || 0) >= user.target_protein) {
+          challengePromises.push(trackChallenge(userId, 'daily_protein', 1).then((r) => ({ r, reason: 'Reto: Proteína diaria' })));
+        }
+
+        const results = await Promise.all(challengePromises);
+        for (const { r, reason } of results) {
+          if (r?.completedNow && r?.xpResult) {
+            gamificationEvents.push({ type: 'xp', amount: r.xpResult.xpAdded, reason });
+          }
+        }
+      } catch (gError) {
+        console.error('Error gamification nutrition:', gError);
+      }
+
+      emitToAdminsThrottled('admin_users_updated', { userId, reason: 'nutrition' }, 3000);
+      return { status: 201, payload: { ...newLog.toJSON(), gamification: gamificationEvents } };
+    } catch (error) {
+      if (!t.finished) await t.rollback();
+      if (error?.name === 'SequelizeUniqueConstraintError' && rawClientRequestId) {
+        const existing = await NutritionLog.findOne({ where: { user_id: userId, client_request_id: rawClientRequestId } });
+        if (existing) return { status: 200, payload: existing.toJSON ? existing.toJSON() : existing };
+      }
+      if (req.file && req.file.processedPath) deleteFile(req.file.processedPath);
+      throw error;
+    }
+  };
+
+  const workPromise = execute();
+  if (lockKey) inFlightFoodRequests.set(lockKey, workPromise.then((r) => r.payload));
+  try {
+    const result = await workPromise;
+    return res.status(result.status).json(result.payload);
   } catch (error) {
-    if (!t.finished) await t.rollback();
-    if (req.file && req.file.processedPath) deleteFile(req.file.processedPath);
-    next(error);
+    return next(error);
+  } finally {
+    if (lockKey) inFlightFoodRequests.delete(lockKey);
   }
 };
 
@@ -485,7 +504,13 @@ const addFoodLogsBulk = async (req, res, next) => {
       transaction: t,
     });
     const existingIds = new Set(existing.map(log => log.client_request_id));
-    const newLogs = logs.filter(log => !existingIds.has(String(log.client_request_id))).map(log => ({
+    const seenInPayload = new Set();
+    const newLogs = logs.filter(log => {
+      const reqId = String(log.client_request_id);
+      if (existingIds.has(reqId) || seenInPayload.has(reqId)) return false;
+      seenInPayload.add(reqId);
+      return true;
+    }).map(log => ({
       user_id: userId,
       client_request_id: String(log.client_request_id),
       log_date: log.log_date,
@@ -498,6 +523,7 @@ const addFoodLogsBulk = async (req, res, next) => {
       sugars_g: log.sugars_g ?? log.sugar_g ?? null,
       weight_g: log.weight_g || null,
       image_url: log.image_url && !['null', 'undefined'].includes(log.image_url) ? log.image_url : null,
+      micronutrients: log.micronutrients || null,
       calories_per_100g: log.calories_per_100g || null,
       protein_per_100g: log.protein_per_100g || null,
       carbs_per_100g: log.carbs_per_100g || null,

@@ -1,8 +1,8 @@
 {
-  "version": "7.22.1",
-  "releaseNotes": "Actualización v7.22.1: corrección del color del notch/barra superior en Noticias y páginas SEO en navegador para adaptarse exactamente a cada tema (claro, oscuro, océano, desierto, OLED, galaxia y Navidad).",
+  "version": "7.22.2",
+  "releaseNotes": "Actualización v7.22.2: blindaje completo al guardar comidas (idempotencia con client_request_id, guardado en bloque bulk, bloqueo anti doble-clic, timeout de 20s, consultas de gamificación en paralelo, cierre correcto del modal al encolar offline y recarga automática al sincronizar).",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.22.1)",
+    "title": "Novedades Pro Fitness Glass (v7.22.2)",
     "subtitle": "Mucho más rápida en móvil, nuevo diseño de acceso y controles Liquid Glass mejorados.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [

@@ -1,4 +1,5 @@
 /* frontend/src/services/nutritionService.js */
+import { v4 as uuidv4 } from 'uuid';
 import apiClient from './apiClient';
 import useAppStore from '../store/useAppStore';
 
@@ -40,6 +41,7 @@ export const searchFoods = (query) => {
  */
 export const addFoodLog = (foodData) => {
   const bodyData = {
+    client_request_id: foodData.client_request_id || uuidv4(),
     description: foodData.description || foodData.name, // Asegurar compatibilidad
     calories: foodData.calories,
     protein_g: foodData.protein_g,
@@ -50,6 +52,7 @@ export const addFoodLog = (foodData) => {
     meal_type: foodData.meal_type,
     log_date: foodData.log_date,
     image_url: foodData.image_url,
+    micronutrients: foodData.micronutrients || null,
     // Datos por 100g (si existen)
     calories_per_100g: foodData.calories_per_100g,
     protein_per_100g: foodData.protein_per_100g,
@@ -63,6 +66,37 @@ export const addFoodLog = (foodData) => {
   return apiClient('/nutrition/food', {
     method: 'POST',
     body: bodyData,
+  });
+};
+
+/**
+ * Añade varios registros de comida en una sola transacción idempotente.
+ * @param {Array<object>} logs - Lista de comidas a registrar.
+ */
+export const addFoodLogsBulk = (logs) => {
+  const bodyLogs = (Array.isArray(logs) ? logs : []).map((foodData) => ({
+    client_request_id: foodData.client_request_id || uuidv4(),
+    description: foodData.description || foodData.name,
+    calories: foodData.calories,
+    protein_g: foodData.protein_g,
+    carbs_g: foodData.carbs_g,
+    fats_g: foodData.fats_g,
+    sugars_g: foodData.sugars_g ?? foodData.sugar_g ?? null,
+    weight_g: foodData.weight_g,
+    meal_type: foodData.meal_type,
+    log_date: foodData.log_date,
+    image_url: foodData.image_url || null,
+    micronutrients: foodData.micronutrients || null,
+    calories_per_100g: foodData.calories_per_100g ?? null,
+    protein_per_100g: foodData.protein_per_100g ?? null,
+    carbs_per_100g: foodData.carbs_per_100g ?? null,
+    fat_per_100g: foodData.fat_per_100g ?? null,
+    sugars_per_100g: foodData.sugars_per_100g ?? null,
+  }));
+
+  return apiClient('/nutrition/food/bulk', {
+    method: 'POST',
+    body: { logs: bodyLogs },
   });
 };
 

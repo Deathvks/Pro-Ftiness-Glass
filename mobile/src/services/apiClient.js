@@ -157,7 +157,7 @@ const apiClient = async (endpoint, options = {}) => {
     }
 
     const controller = new AbortController();
-    const requestTimeout = config.method === 'GET' ? timeout : Math.min(timeout, 10000);
+    const requestTimeout = config.method === 'GET' ? timeout : Math.min(timeout, 20000);
     const timeoutId = setTimeout(() => controller.abort(), requestTimeout);
     config.signal = controller.signal;
 

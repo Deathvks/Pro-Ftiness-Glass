@@ -80,7 +80,7 @@ const apiClient = async (endpoint, options = {}) => {
     }
 
     const controller = new AbortController();
-    const requestTimeout = customConfig.timeout || 12000;
+    const requestTimeout = customConfig.timeout || 20000;
     const timeoutId = setTimeout(() => controller.abort(), requestTimeout);
     config.signal = controller.signal;
 
@@ -198,7 +198,9 @@ const apiClient = async (endpoint, options = {}) => {
                 console.log('Detectado modo offline o red muy lenta. Añadiendo petición a la cola de sincronización.');
                 useAppStore.getState().addToSyncQueue({ endpoint, options });
                 // Lanzamos un error específico para que la UI sepa que se guardó en local
-                throw new Error('Conexión inestable. Cambio guardado localmente para sincronizar después.');
+                const queuedErr = new Error('Conexión inestable. Cambio guardado localmente para sincronizar después.');
+                queuedErr.isQueued = true;
+                throw queuedErr;
             }
         }
 

@@ -29,11 +29,18 @@ const stableStringify = (value) => {
     return JSON.stringify(value);
 };
 
+const stripClientRequestId = (obj) =>
+    obj && typeof obj === 'object'
+        ? Object.fromEntries(Object.entries(obj).filter(([key]) => key !== 'client_request_id'))
+        : obj;
+
 const getRequestSignature = (item) => stableStringify({
     endpoint: item.endpoint,
-    options: item.endpoint === '/workouts' && item.options?.body
-        ? { ...item.options, body: Object.fromEntries(Object.entries(item.options.body).filter(([key]) => key !== 'client_request_id')) }
-        : item.options,
+    options: (item.endpoint === '/workouts' || item.endpoint === '/nutrition/food') && item.options?.body
+        ? { ...item.options, body: stripClientRequestId(item.options.body) }
+        : item.endpoint === '/nutrition/food/bulk' && Array.isArray(item.options?.body?.logs)
+            ? { ...item.options, body: { ...item.options.body, logs: item.options.body.logs.map(stripClientRequestId) } }
+            : item.options,
 });
 
 const dedupeQueue = (queue) => {
