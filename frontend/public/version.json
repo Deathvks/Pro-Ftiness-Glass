@@ -1,8 +1,8 @@
 {
-  "version": "7.22.2",
-  "releaseNotes": "Actualización v7.22.2: blindaje completo al guardar comidas (idempotencia con client_request_id, guardado en bloque bulk, bloqueo anti doble-clic, timeout de 20s, consultas de gamificación en paralelo, cierre correcto del modal al encolar offline y recarga automática al sincronizar).",
+  "version": "7.22.3",
+  "releaseNotes": "Actualización v7.22.3: unificación visual de todos los deslizantes Glisse en modo oscuro (sin brillos ni tonos grises interiores, mismo acabado limpio que Comunidad en Safari y Chrome) y botones Liquid Glass Glisse en flechas y X del Dashboard.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.22.2)",
+    "title": "Novedades Pro Fitness Glass (v7.22.3)",
     "subtitle": "Mucho más rápida en móvil, nuevo diseño de acceso y controles Liquid Glass mejorados.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [

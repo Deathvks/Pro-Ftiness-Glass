@@ -2196,14 +2196,15 @@ html.dark .dark\:ring-white\/10 {
   --lg-glass-dispersion: 0.65;
 }
 
-/* Safari / iOS WebKit: lente óptica WebGL2 real de Glisse (data-drawn) + fallback translúcido cuando no hay backdrop + gota 120 FPS en saltos WAAPI */
+/* Safari / iOS WebKit: lente óptica WebGL2 real de Glisse (data-drawn) + fallback translúcido cuando no hay backdrop + gota 120 FPS en saltos WAAPI.
+   Los deslizantes (.app-glisse-segmented) en modo oscuro se gestionan exclusivamente en GlassSegmentedTabs.css para evitar brillos/desajustes entre pantallas. */
 @supports (-webkit-touch-callout: none) or ((hanging-punctuation: first) and (font: -apple-system-body)) {
-  :is(.app-glisse-tabbar, .app-glisse-segmented) > .lg-tab-bar-glass[data-drawn] {
+  .app-glisse-tabbar > .lg-tab-bar-glass[data-drawn] {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 
-  :is(.app-glisse-tabbar, .app-glisse-segmented) > .lg-tab-bar-glass:not([data-drawn]) {
+  .app-glisse-tabbar > .lg-tab-bar-glass:not([data-drawn]) {
     -webkit-backdrop-filter: blur(5px) saturate(195%) brightness(1.06);
     backdrop-filter: blur(5px) saturate(195%) brightness(1.06);
   }
@@ -2226,7 +2227,7 @@ html.dark .dark\:ring-white\/10 {
     background-color: rgba(255, 255, 255, 0.48);
   }
 
-  html.dark :is(.app-glisse-tabbar, .app-glisse-segmented) > .lg-tab-bar-glass:not([data-drawn]) {
+  html.dark .app-glisse-tabbar > .lg-tab-bar-glass:not([data-drawn]) {
     background-color: rgba(18, 24, 38, 0.38);
     background-image:
       var(--lg-rim, none),
@@ -2244,7 +2245,7 @@ html.dark .dark\:ring-white\/10 {
   }
 
   .app-glisse-tabbar[data-gliding] .lg-tab-lens.lg-glass,
-  .app-glisse-segmented[data-gliding] .lg-tab-lens.lg-glass {
+  html:not(.dark) .app-glisse-segmented[data-gliding] .lg-tab-lens.lg-glass {
     -webkit-backdrop-filter: blur(0.8px) saturate(220%) brightness(1.14);
     backdrop-filter: blur(0.8px) saturate(220%) brightness(1.14);
     background-color: rgba(255, 255, 255, 0.14);
@@ -2260,8 +2261,7 @@ html.dark .dark\:ring-white\/10 {
       0 6px 16px rgba(15, 23, 42, 0.14);
   }
 
-  html.dark .app-glisse-tabbar[data-gliding] .lg-tab-lens.lg-glass,
-  html.dark .app-glisse-segmented[data-gliding] .lg-tab-lens.lg-glass {
+  html.dark .app-glisse-tabbar[data-gliding] .lg-tab-lens.lg-glass {
     background-color: rgba(255, 255, 255, 0.10);
     background-image: linear-gradient(
       180deg,

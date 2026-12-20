@@ -77,8 +77,8 @@ html.desert-theme:not(.dark) .app-glisse-scroll-bg {
 
 html.dark .app-glisse-scroll-bg {
   background-color: rgba(18, 22, 34, 0.36);
-  -webkit-backdrop-filter: blur(12px) saturate(1.9);
-  backdrop-filter: blur(12px) saturate(1.9);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
 }
 
 .app-glisse-scroll-viewport {
@@ -259,20 +259,33 @@ html.ocean-theme:not(.dark) .app-glisse-segmented .lg-tab-lens::before {
 
 html.dark .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
   --lg-field-glass: rgba(18, 22, 34, 0.36);
-  --lg-field-saturate: 1.9;
-  --lg-field-gain: 1.12;
-  --lg-lens: rgba(255, 255, 255, 0.14);
+  --lg-field-saturate: 1.4;
+  --lg-field-gain: 1;
+  --lg-lens: rgba(255, 255, 255, 0.12);
   --lg-lens-drop: rgba(0, 0, 0, 0.28);
-  --lg-tab-selection: rgba(255, 255, 255, 0.16);
+  --lg-tab-selection: rgba(255, 255, 255, 0.12);
   --lg-tab-selected: color-mix(in srgb, var(--color-accent) 88%, #ffffff);
   --lg-foreground: rgba(248, 250, 252, 0.94);
   --lg-muted: rgba(203, 213, 225, 0.85);
   --lg-tab-well: transparent;
   --lg-field-outline: rgba(255, 255, 255, 0.14);
   --lg-field-shade: transparent;
-  --lg-field-inner: rgba(255, 255, 255, 0.08);
-  --lg-edge: rgba(255, 255, 255, 0.18);
-  --lg-field-shine: 0.40;
+  --lg-field-inner: transparent;
+  --lg-edge: rgba(255, 255, 255, 0.14);
+  --lg-field-shine: 0;
+}
+
+/* Uniformizar TODOS los deslizantes en modo oscuro (overflow y fijos, Chrome y Safari)
+   al mismo acabado limpio y sin brillo interior de Comunidad */
+html.dark .app-glisse-segmented > .lg-tab-bar-glass {
+  background-color: rgba(18, 22, 34, 0.36) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.4) !important;
+  backdrop-filter: blur(12px) saturate(1.4) !important;
+}
+
+html.dark .app-glisse-segmented > .lg-tab-bar-glass::before {
+  opacity: 0 !important;
 }
 
 html.dark .app-glisse-segmented .lg-tab {
@@ -282,13 +295,23 @@ html.dark .app-glisse-segmented .lg-tab {
 html.dark .app-glisse-segmented > .lg-tab-bar-glass.lg-glass[data-rim] {
   box-shadow:
     0 0 0 0.5px var(--lg-field-outline),
-    0 3px 12px rgba(0, 0, 0, 0.24);
+    0 3px 12px rgba(0, 0, 0, 0.24) !important;
 }
 
 html.dark .app-glisse-segmented .lg-tab-lens::before {
   box-shadow:
     0 1px 4px rgba(0, 0, 0, 0.22),
-    0 0 0 0.5px rgba(255, 255, 255, 0.20);
+    0 0 0 0.5px rgba(255, 255, 255, 0.16);
+}
+
+html.dark .app-glisse-segmented[data-gliding] .lg-tab-lens.lg-glass {
+  -webkit-backdrop-filter: blur(1px) saturate(1.4);
+  backdrop-filter: blur(1px) saturate(1.4);
+  background-color: rgba(255, 255, 255, 0.12);
+  background-image: none;
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.18),
+    0 6px 18px rgba(0, 0, 0, 0.30);
 }
 
 html.ocean-theme .app-glisse-segmented > .lg-tab-bar-glass {

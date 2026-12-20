@@ -66,7 +66,7 @@ import DashboardInsights from '../components/Dashboard/DashboardInsights';
 import TrainerPlanBanner from '../components/TrainerPlanBanner';
 const RewardsModal = lazy(() => import('../components/RewardsModal'));
 import { useAppTheme } from '../hooks/useAppTheme';
-import { FaGift, FaShareNodes, FaSun, FaUmbrellaBeach, FaBolt, FaXmark } from 'react-icons/fa6';
+import { FaGift, FaShareNodes, FaSun, FaUmbrellaBeach, FaBolt } from 'react-icons/fa6';
 
 let _lastCompletedRoutinesSyncAt = 0;
 let _lastChallengesCache = { key: null, ts: 0, data: [] };
@@ -1298,17 +1298,16 @@ const Dashboard = ({ setView }) => {
                   <FaBolt size={9} /> +1.000 XP para ambos
                 </span>
               </div>
-              <button
-                type="button"
+              <LiquidGlassCloseButton
+                size="sm"
+                ariaLabel="Ocultar tarjeta de temas"
+                title="Ocultar tarjeta de temas"
+                className="-mr-1 -mt-0.5"
                 onClick={() => {
                   setHideThemeDiscovery(true);
                   try { localStorage.setItem('pfg_hide_theme_discovery_v1', 'true'); } catch { /* ignore */ }
                 }}
-                aria-label="Ocultar tarjeta de temas"
-                className="w-7 h-7 -mr-1 -mt-0.5 rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 text-text-muted hover:text-text-primary flex items-center justify-center transition-colors cursor-pointer shrink-0"
-              >
-                <FaXmark size={12} />
-              </button>
+              />
             </div>
 
             <div className="flex items-start gap-3 min-w-0">
@@ -1480,9 +1479,17 @@ const Dashboard = ({ setView }) => {
                     <p className="text-[10px] sm:text-xs text-text-secondary font-medium mt-0.5 truncate">{t('Resumen del día', { defaultValue: 'Resumen del día' })}</p>
                   </div>
                 </div>
-                <button onClick={() => setView('nutrition')} className="shrink-0 whitespace-nowrap text-[10px] sm:text-xs font-bold bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 px-3 sm:px-5 py-2 sm:py-2.5 rounded-2xl transition-colors flex items-center gap-1 sm:gap-2 text-text-primary">
-                  {t('Ver Diario', { defaultValue: 'Ver Diario' })} <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                </button>
+                <Button
+                  type="button"
+                  variant="glass"
+                  size="sm"
+                  data-glisse-refraction="off"
+                  onClick={() => setView('nutrition')}
+                  className="app-lg-news-pill shrink-0 whitespace-nowrap !px-3.5 sm:!px-4 !py-2 text-[11px] sm:text-xs font-bold gap-1 sm:gap-1.5"
+                >
+                  <span>{t('Ver Diario', { defaultValue: 'Ver Diario' })}</span>
+                  <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                </Button>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6 sm:gap-10 relative z-10 justify-items-center">
@@ -1547,9 +1554,17 @@ const Dashboard = ({ setView }) => {
                 <FaDumbbell size={22} className="text-accent" />
                 <h2 className="text-xl font-bold">{t('Mis Rutinas', { defaultValue: 'Mis Rutinas' })}</h2>
               </div>
-              <button onClick={() => setView('routines', { forceTab: 'myRoutines' })} className="p-2 rounded-[20px] bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-text-primary transition-colors">
-                <ChevronRight size={20} />
-              </button>
+              <Button
+                type="button"
+                variant="glass"
+                size="md"
+                data-glisse-refraction="off"
+                onClick={() => setView('routines', { forceTab: 'myRoutines' })}
+                aria-label={t('Ver rutinas', { defaultValue: 'Ver rutinas' })}
+                title={t('Ver rutinas', { defaultValue: 'Ver rutinas' })}
+                icon={<ChevronRight size={20} strokeWidth={2.5} />}
+                className="app-lg-back-btn shrink-0"
+              />
             </div>
 
             <div className="flex flex-col gap-4">
