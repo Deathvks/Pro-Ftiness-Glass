@@ -21,6 +21,9 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Pencil,
+  Plus,
+  X,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { LiquidCloseButton } from '@/components/ui/GlassButton';
@@ -61,21 +64,29 @@ export function DailyDetailModal({
   const routines = clientRoutines ?? ownRoutines ?? [];
   const deleteWorkoutLog = useAppStore(state => state.deleteWorkoutLog);
   const updateWorkoutDate = useAppStore(state => state.updateWorkoutDate);
+  const updateWorkoutSets = useAppStore(state => state.updateWorkoutSets);
   const showToast = useAppStore(state => state.showToast);
 
   const [deletedIds, setDeletedIds] = useState<number[]>([]);
   const [dateOverrides, setDateOverrides] = useState<Record<number, string>>({});
+  const [workoutOverrides, setWorkoutOverrides] = useState<Record<number, any>>({});
   const [editingLogId, setEditingLogId] = useState<number | null>(null);
   const [editingDatePart, setEditingDatePart] = useState<string>('');
   const [editingTimePart, setEditingTimePart] = useState<string>('');
   const [isSavingDate, setIsSavingDate] = useState<boolean>(false);
+  const [editingSetsLogId, setEditingSetsLogId] = useState<number | null>(null);
+  const [draftDetails, setDraftDetails] = useState<any[]>([]);
+  const [isSavingSets, setIsSavingSets] = useState<boolean>(false);
   const [expandedPath, setExpandedPath] = useState<CardioPoint[] | null>(null);
 
   useEffect(() => {
     if (visible) {
       setDeletedIds([]);
       setDateOverrides({});
+      setWorkoutOverrides({});
       setEditingLogId(null);
+      setEditingSetsLogId(null);
+      setDraftDetails([]);
       setExpandedPath(null);
     }
   }, [visible, logs]);
@@ -87,7 +98,10 @@ export function DailyDetailModal({
 
   const visibleLogs = logs
     .filter(l => !deletedIds.includes(l.id))
-    .map(l => (dateOverrides[l.id] ? { ...l, workout_date: dateOverrides[l.id] } : l));
+    .map(l => {
+      const base = workoutOverrides[l.id] ? { ...l, ...workoutOverrides[l.id] } : l;
+      return dateOverrides[l.id] ? { ...base, workout_date: dateOverrides[l.id] } : base;
+    });
 
   const headerDateLabel = useMemo(() => {
     const firstDate = visibleLogs[0]?.workout_date || logs[0]?.workout_date;
@@ -147,6 +161,131 @@ export function DailyDetailModal({
       }
     } else {
       Alert.alert('No se pudo actualizar', res?.message || 'Error al actualizar la fecha del entrenamiento.');
+    }
+  };
+
+  const handleStartEditSets = (log: any) => {
+    if (editingSetsLogId === log.id) {
+      setEditingSetsLogId(null);
+      setDraftDetails([]);
+      return;
+    }
+    setEditingLogId(null);
+    const details = (log.WorkoutLogDetails || []).map((ex: any) => ({
+      id: ex.id,
+      exercise_name: ex.exercise_name,
+      sets: (ex.WorkoutLogSets || []).map((s: any, idx: number) => ({
+        set_number: s.set_number ?? idx + 1,
+        weight_kg: s.weight_kg !== undefined && s.weight_kg !== null ? String(s.weight_kg) : '',
+        reps: s.reps !== undefined && s.reps !== null ? String(s.reps) : '',
+        rir: s.rir !== undefined && s.rir !== null ? String(s.rir) : '',
+        is_warmup: Boolean(s.is_warmup),
+        is_dropset: Boolean(s.is_dropset),
+      })),
+    }));
+    setDraftDetails(details);
+    setEditingSetsLogId(log.id);
+  };
+
+  const handleUpdateDraftSet = (detailIdx: number, setIdx: number, field: string, rawVal?: string) => {
+    setDraftDetails(prev =>
+      prev.map((det, dI) => {
+        if (dI !== detailIdx) return det;
+        return {
+          ...det,
+          sets: det.sets.map((s: any, sI: number) => {
+            if (sI !== setIdx) return s;
+            if (field === 'is_warmup' || field === 'is_dropset') {
+              return { ...s, [field]: !s[field] };
+            }
+            if (field === 'reps') {
+              const digits = String(rawVal ?? '').replace(/[^0-9]/g, '');
+              if (!digits) return { ...s, reps: '' };
+              return { ...s, reps: String(Math.min(300, parseInt(digits, 10))) };
+            }
+            if (field === 'weight_kg' || field === 'rir') {
+              let clean = String(rawVal ?? '').replace(',', '.').replace(/[^0-9.]/g, '');
+              const firstDot = clean.indexOf('.');
+              if (firstDot !== -1) {
+                clean = clean.slice(0, firstDot + 1) + clean.slice(firstDot + 1).replace(/\./g, '');
+              }
+              const maxVal = field === 'weight_kg' ? 2000 : 10;
+              const num = parseFloat(clean);
+              if (!isNaN(num) && num > maxVal) clean = String(maxVal);
+              return { ...s, [field]: clean };
+            }
+            return { ...s, [field]: rawVal };
+          }),
+        };
+      })
+    );
+  };
+
+  const handleAddDraftSet = (detailIdx: number) => {
+    setDraftDetails(prev =>
+      prev.map((det, dI) => {
+        if (dI !== detailIdx) return det;
+        const last = det.sets[det.sets.length - 1];
+        return {
+          ...det,
+          sets: [
+            ...det.sets,
+            {
+              set_number: det.sets.length + 1,
+              weight_kg: last ? last.weight_kg : '',
+              reps: last ? last.reps : '',
+              rir: '',
+              is_warmup: false,
+              is_dropset: false,
+            },
+          ],
+        };
+      })
+    );
+  };
+
+  const handleRemoveDraftSet = (detailIdx: number, setIdx: number) => {
+    setDraftDetails(prev =>
+      prev.map((det, dI) => {
+        if (dI !== detailIdx) return det;
+        return {
+          ...det,
+          sets: det.sets
+            .filter((_: any, sI: number) => sI !== setIdx)
+            .map((s: any, idx: number) => ({ ...s, set_number: idx + 1 })),
+        };
+      })
+    );
+  };
+
+  const handleSaveSets = async (log: any) => {
+    if (isSavingSets || !updateWorkoutSets) return;
+    setIsSavingSets(true);
+    const payload = draftDetails.map(det => ({
+      id: det.id,
+      sets: det.sets.map((s: any, idx: number) => ({
+        set_number: idx + 1,
+        weight_kg: parseFloat(String(s.weight_kg).replace(',', '.')) || 0,
+        reps: Math.min(300, Math.max(0, parseInt(String(s.reps), 10) || 0)),
+        rir: String(s.rir).trim() === '' ? null : Math.min(10, Math.max(0, parseFloat(String(s.rir).replace(',', '.')) || 0)),
+        is_warmup: Boolean(s.is_warmup),
+        is_dropset: Boolean(s.is_dropset),
+      })),
+    }));
+    const res = await updateWorkoutSets(log.id, payload);
+    setIsSavingSets(false);
+    if (res?.success) {
+      try {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      } catch {}
+      showToast?.(res.message || 'Series y pesos actualizados.');
+      if (res.workout) {
+        setWorkoutOverrides(prev => ({ ...prev, [log.id]: res.workout }));
+      }
+      setEditingSetsLogId(null);
+      setDraftDetails([]);
+    } else {
+      Alert.alert('No se pudo actualizar', res?.message || 'Error al actualizar series y pesos.');
     }
   };
 
@@ -316,6 +455,25 @@ export function DailyDetailModal({
 
                       {!clientRoutines && (
                         <View style={styles.actionsRow}>
+                          {details.length > 0 && (
+                            <TouchableOpacity
+                              accessibilityLabel="Editar series y pesos"
+                              onPress={() => handleStartEditSets(log)}
+                              style={[
+                                styles.iconActionBtn,
+                                {
+                                  backgroundColor: editingSetsLogId === log.id
+                                    ? colors.tint + '24'
+                                    : isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                                },
+                              ]}
+                            >
+                              <Pencil
+                                size={15}
+                                color={editingSetsLogId === log.id ? colors.tint : colors.textSecondary}
+                              />
+                            </TouchableOpacity>
+                          )}
                           <TouchableOpacity
                             accessibilityLabel="Cambiar fecha de inicio"
                             onPress={() => handleStartEditDate(log)}
@@ -518,6 +676,187 @@ export function DailyDetailModal({
                     {hasCardioNote && <Text style={[styles.cardioNote, { color: colors.textSecondary }]}>{cardio.text}</Text>}
 
                     {/* Exercises List */}
+                    {editingSetsLogId === log.id ? (
+                      <View style={{ gap: 12, marginTop: 12 }}>
+                        {draftDetails.map((det, dIdx) => (
+                          <View
+                            key={det.id}
+                            style={[
+                              styles.editSetsBox,
+                              {
+                                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(255, 255, 255, 0.72)',
+                                borderColor: colors.border,
+                              },
+                            ]}
+                          >
+                            <View style={styles.editSetsHeader}>
+                              <Text style={[styles.exerciseName, { color: colors.text }]} numberOfLines={2}>
+                                {det.exercise_name}
+                              </Text>
+                              <TouchableOpacity
+                                onPress={() => handleAddDraftSet(dIdx)}
+                                style={[styles.addSetChip, { backgroundColor: colors.tint + '20' }]}
+                              >
+                                <Plus size={12} color={colors.tint} />
+                                <Text style={[styles.addSetChipText, { color: colors.tint }]}>Serie</Text>
+                              </TouchableOpacity>
+                            </View>
+
+                            {det.sets.length === 0 ? (
+                              <Text style={[styles.exerciseMeta, { color: colors.textSecondary }]}>
+                                Sin series. Pulsa «Serie» para añadir una.
+                              </Text>
+                            ) : (
+                              <>
+                                <View style={styles.editSetsCols}>
+                                  <Text style={[styles.colLabel, { width: 32, color: colors.textSecondary }]}>#</Text>
+                                  <Text style={[styles.colLabel, { flex: 1, color: colors.textSecondary }]}>Kg</Text>
+                                  <Text style={[styles.colLabel, { flex: 1, color: colors.textSecondary }]}>Reps</Text>
+                                  <Text style={[styles.colLabel, { width: 46, color: colors.textSecondary }]}>RIR</Text>
+                                  <Text style={[styles.colLabel, { width: 62, color: colors.textSecondary }]}>Acc.</Text>
+                                </View>
+                                {det.sets.map((s: any, sIdx: number) => (
+                                  <View key={sIdx} style={styles.editSetRow}>
+                                    <TouchableOpacity
+                                      onPress={() => handleUpdateDraftSet(dIdx, sIdx, 'is_warmup')}
+                                      style={[
+                                        styles.setNumToggle,
+                                        {
+                                          backgroundColor: s.is_warmup
+                                            ? 'rgba(249, 115, 22, 0.16)'
+                                            : isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
+                                          borderColor: s.is_warmup ? 'rgba(249, 115, 22, 0.4)' : colors.border,
+                                        },
+                                      ]}
+                                    >
+                                      {s.is_warmup ? (
+                                        <Flame size={13} color="#f97316" />
+                                      ) : (
+                                        <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textSecondary }}>
+                                          {sIdx + 1}
+                                        </Text>
+                                      )}
+                                    </TouchableOpacity>
+
+                                    <TextInput
+                                      keyboardType="decimal-pad"
+                                      value={s.weight_kg}
+                                      onChangeText={val => handleUpdateDraftSet(dIdx, sIdx, 'weight_kg', val)}
+                                      placeholder="0"
+                                      placeholderTextColor={colors.textSecondary}
+                                      style={[
+                                        styles.editSetInput,
+                                        {
+                                          flex: 1,
+                                          backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
+                                          borderColor: colors.border,
+                                          color: colors.text,
+                                        },
+                                      ]}
+                                    />
+
+                                    <TextInput
+                                      keyboardType="number-pad"
+                                      maxLength={3}
+                                      value={s.reps}
+                                      onChangeText={val => handleUpdateDraftSet(dIdx, sIdx, 'reps', val)}
+                                      placeholder="0"
+                                      placeholderTextColor={colors.textSecondary}
+                                      style={[
+                                        styles.editSetInput,
+                                        {
+                                          flex: 1,
+                                          backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
+                                          borderColor: colors.border,
+                                          color: colors.text,
+                                        },
+                                      ]}
+                                    />
+
+                                    <TextInput
+                                      keyboardType="decimal-pad"
+                                      value={s.rir}
+                                      onChangeText={val => handleUpdateDraftSet(dIdx, sIdx, 'rir', val)}
+                                      placeholder="-"
+                                      placeholderTextColor={colors.textSecondary}
+                                      style={[
+                                        styles.editSetInput,
+                                        {
+                                          width: 46,
+                                          backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
+                                          borderColor: colors.border,
+                                          color: colors.text,
+                                        },
+                                      ]}
+                                    />
+
+                                    <View style={styles.editSetActions}>
+                                      <TouchableOpacity
+                                        onPress={() => handleUpdateDraftSet(dIdx, sIdx, 'is_dropset')}
+                                        style={[
+                                          styles.miniIconBtn,
+                                          {
+                                            backgroundColor: s.is_dropset
+                                              ? 'rgba(244, 63, 94, 0.2)'
+                                              : isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
+                                            borderColor: s.is_dropset ? 'rgba(244, 63, 94, 0.45)' : colors.border,
+                                          },
+                                        ]}
+                                      >
+                                        <Text
+                                          style={{
+                                            fontSize: 9,
+                                            fontWeight: '900',
+                                            color: s.is_dropset ? '#f43f5e' : colors.textSecondary,
+                                          }}
+                                        >
+                                          DS
+                                        </Text>
+                                      </TouchableOpacity>
+                                      <TouchableOpacity
+                                        onPress={() => handleRemoveDraftSet(dIdx, sIdx)}
+                                        style={[
+                                          styles.miniIconBtn,
+                                          {
+                                            backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
+                                            borderColor: colors.border,
+                                          },
+                                        ]}
+                                      >
+                                        <X size={12} color="#f43f5e" />
+                                      </TouchableOpacity>
+                                    </View>
+                                  </View>
+                                ))}
+                              </>
+                            )}
+                          </View>
+                        ))}
+
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <TouchableOpacity
+                            disabled={isSavingSets}
+                            onPress={() => { setEditingSetsLogId(null); setDraftDetails([]); }}
+                            style={[styles.cancelEditBtn, { borderColor: colors.border, flex: 1 }]}
+                          >
+                            <Text style={[styles.cancelEditText, { color: colors.textSecondary }]}>Cancelar</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            disabled={isSavingSets}
+                            onPress={() => handleSaveSets(log)}
+                            style={[
+                              styles.saveEditBtn,
+                              { backgroundColor: colors.tint, flex: 1.5, justifyContent: 'center', opacity: isSavingSets ? 0.6 : 1 },
+                            ]}
+                          >
+                            <Check size={14} color={accentText} />
+                            <Text style={[styles.saveEditText, { color: accentText }]}>
+                              {isSavingSets ? 'Guardando...' : 'Guardar series'}
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    ) : (
                     <View style={{ gap: 12, marginTop: 12 }}>
                       {details.map((ex: any, eIdx: number) => {
                         const sets = ex.WorkoutLogSets || [];
@@ -635,6 +974,7 @@ export function DailyDetailModal({
                         );
                       })}
                     </View>
+                    )}
                   </View>
                 );
               })}
@@ -905,5 +1245,78 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '800',
     color: '#f43f5e',
+  },
+  editSetsBox: {
+    padding: 10,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 8,
+  },
+  editSetsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  addSetChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 9,
+  },
+  addSetChipText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  editSetsCols: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 2,
+  },
+  colLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    textAlign: 'center',
+    textTransform: 'uppercase',
+  },
+  editSetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  setNumToggle: {
+    width: 32,
+    height: 36,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editSetInput: {
+    height: 36,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+    textAlign: 'center',
+    fontSize: 12,
+    fontWeight: '700',
+    paddingHorizontal: 4,
+  },
+  editSetActions: {
+    width: 62,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  miniIconBtn: {
+    width: 28,
+    height: 32,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

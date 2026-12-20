@@ -1113,6 +1113,33 @@ export const createWorkoutSlice = (set, get) => ({
     }
   },
 
+  updateWorkoutSets: async (workoutId, details) => {
+    try {
+      const response = await workoutService.updateWorkoutSets(workoutId, details);
+      const updatedWorkout = response?.workout;
+      if (updatedWorkout) {
+        set((state) => ({
+          workoutLog: (state.workoutLog || []).map((log) =>
+            String(log.id) === String(workoutId) ? updatedWorkout : log
+          ),
+        }));
+      }
+      await get().fetchInitialData();
+      await get().fetchTodaysCompletedRoutines();
+
+      return {
+        success: true,
+        workout: updatedWorkout || null,
+        message: response?.message || 'Series y pesos actualizados.',
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `Error al actualizar series: ${error.message}`,
+      };
+    }
+  },
+
   _showLocalPRNotification: async (newPRs) => {
     if (!('Notification' in window) || !('serviceWorker' in navigator)) {
       console.log('Notificaciones no soportadas por el navegador.');

@@ -2,7 +2,7 @@ import ModalPortal from '../ModalPortal';
 /* frontend/src/components/progress/DailyDetailView.jsx */
 import React, { useState, useMemo } from 'react';
 import {
-  Trash2, Link2, Flame, BarChartHorizontal, TrendingUp, Layers, Dumbbell, Link, MapPin, Maximize2, Share2, CalendarClock, ArrowLeft, Check } from
+  Trash2, Link2, Flame, BarChartHorizontal, TrendingUp, Layers, Dumbbell, Link, MapPin, Maximize2, Share2, CalendarClock, ArrowLeft, Check, Pencil, Plus, X } from
 'lucide-react';
 import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import { MapContainer, TileLayer, Polyline } from 'react-leaflet';
@@ -22,11 +22,12 @@ const DailyDetailView = ({ logs, onClose, isTrainerMode = false }) => {
   const { accent } = useAppTheme();
 
   // AÑADIDO: Traemos 'routines' para buscar el nombre actualizado
-  const { userProfile, bodyWeightLog, deleteWorkoutLog, updateWorkoutDate, routines } = useAppStore((state) => ({
+  const { userProfile, bodyWeightLog, deleteWorkoutLog, updateWorkoutDate, updateWorkoutSets, routines } = useAppStore((state) => ({
     userProfile: state.userProfile,
     bodyWeightLog: state.bodyWeightLog,
     deleteWorkoutLog: state.deleteWorkoutLog,
     updateWorkoutDate: state.updateWorkoutDate,
+    updateWorkoutSets: state.updateWorkoutSets,
     routines: state.routines
   }));
   const { addToast } = useToast();
@@ -34,9 +35,13 @@ const DailyDetailView = ({ logs, onClose, isTrainerMode = false }) => {
   const [logToDelete, setLogToDelete] = useState(null);
   const [deletedLogIds, setDeletedLogIds] = useState([]);
   const [dateOverrides, setDateOverrides] = useState({});
+  const [workoutOverrides, setWorkoutOverrides] = useState({});
   const [editingLogId, setEditingLogId] = useState(null);
   const [editingDateValue, setEditingDateValue] = useState('');
   const [isSavingDate, setIsSavingDate] = useState(false);
+  const [editingSetsLogId, setEditingSetsLogId] = useState(null);
+  const [draftDetails, setDraftDetails] = useState([]);
+  const [isSavingSets, setIsSavingSets] = useState(false);
 
   // Estado para compartir
   const [shareData, setShareData] = useState(null);
@@ -211,9 +216,135 @@ const DailyDetailView = ({ logs, onClose, isTrainerMode = false }) => {
     }
   };
 
+  const handleStartEditSets = (log) => {
+    if (editingSetsLogId === log.id) {
+      setEditingSetsLogId(null);
+      setDraftDetails([]);
+      return;
+    }
+    setEditingLogId(null);
+    const details = (log.WorkoutLogDetails || []).map((ex) => ({
+      id: ex.id,
+      exercise_name: ex.exercise_name,
+      sets: (ex.WorkoutLogSets || []).map((s, idx) => ({
+        set_number: s.set_number ?? idx + 1,
+        weight_kg: s.weight_kg !== undefined && s.weight_kg !== null ? String(s.weight_kg) : '',
+        reps: s.reps !== undefined && s.reps !== null ? String(s.reps) : '',
+        rir: s.rir !== undefined && s.rir !== null ? String(s.rir) : '',
+        is_warmup: Boolean(s.is_warmup),
+        is_dropset: Boolean(s.is_dropset),
+      })),
+    }));
+    setDraftDetails(details);
+    setEditingSetsLogId(log.id);
+  };
+
+  const handleUpdateDraftSet = (detailIdx, setIdx, field, rawVal) => {
+    setDraftDetails((prev) =>
+      prev.map((det, dI) => {
+        if (dI !== detailIdx) return det;
+        return {
+          ...det,
+          sets: det.sets.map((s, sI) => {
+            if (sI !== setIdx) return s;
+            if (field === 'is_warmup' || field === 'is_dropset') {
+              return { ...s, [field]: !s[field] };
+            }
+            if (field === 'reps') {
+              const digits = String(rawVal ?? '').replace(/[^0-9]/g, '');
+              if (!digits) return { ...s, reps: '' };
+              const clamped = Math.min(300, parseInt(digits, 10));
+              return { ...s, reps: String(clamped) };
+            }
+            if (field === 'weight_kg' || field === 'rir') {
+              let clean = String(rawVal ?? '').replace(',', '.').replace(/[^0-9.]/g, '');
+              const firstDot = clean.indexOf('.');
+              if (firstDot !== -1) {
+                clean = clean.slice(0, firstDot + 1) + clean.slice(firstDot + 1).replace(/\./g, '');
+              }
+              const maxVal = field === 'weight_kg' ? 2000 : 10;
+              const num = parseFloat(clean);
+              if (!isNaN(num) && num > maxVal) clean = String(maxVal);
+              return { ...s, [field]: clean };
+            }
+            return { ...s, [field]: rawVal };
+          }),
+        };
+      })
+    );
+  };
+
+  const handleAddDraftSet = (detailIdx) => {
+    setDraftDetails((prev) =>
+      prev.map((det, dI) => {
+        if (dI !== detailIdx) return det;
+        const last = det.sets[det.sets.length - 1];
+        return {
+          ...det,
+          sets: [
+            ...det.sets,
+            {
+              set_number: det.sets.length + 1,
+              weight_kg: last ? last.weight_kg : '',
+              reps: last ? last.reps : '',
+              rir: '',
+              is_warmup: false,
+              is_dropset: false,
+            },
+          ],
+        };
+      })
+    );
+  };
+
+  const handleRemoveDraftSet = (detailIdx, setIdx) => {
+    setDraftDetails((prev) =>
+      prev.map((det, dI) => {
+        if (dI !== detailIdx) return det;
+        const nextSets = det.sets
+          .filter((_, sI) => sI !== setIdx)
+          .map((s, idx) => ({ ...s, set_number: idx + 1 }));
+        return { ...det, sets: nextSets };
+      })
+    );
+  };
+
+  const handleSaveSets = async (log) => {
+    if (isSavingSets) return;
+    setIsSavingSets(true);
+    const payload = draftDetails.map((det) => ({
+      id: det.id,
+      sets: det.sets.map((s, idx) => ({
+        set_number: idx + 1,
+        weight_kg: parseFloat(String(s.weight_kg).replace(',', '.')) || 0,
+        reps: Math.min(300, Math.max(0, parseInt(String(s.reps), 10) || 0)),
+        rir: String(s.rir).trim() === '' ? null : Math.min(10, Math.max(0, parseFloat(String(s.rir).replace(',', '.')) || 0)),
+        is_warmup: Boolean(s.is_warmup),
+        is_dropset: Boolean(s.is_dropset),
+      })),
+    }));
+
+    const result = await updateWorkoutSets(log.id, payload);
+    setIsSavingSets(false);
+
+    if (result?.success) {
+      addToast(result.message || 'Series y pesos actualizados.', 'success');
+      if (result.workout) {
+        setWorkoutOverrides((prev) => ({ ...prev, [log.id]: result.workout }));
+      }
+      setEditingSetsLogId(null);
+      setDraftDetails([]);
+    } else {
+      addToast(result?.message || 'Error al guardar cambios.', 'error');
+    }
+  };
+
   const visibleLogs = logs
     .filter((log) => !deletedLogIds.includes(log.id))
-    .map((log) => (dateOverrides[log.id] ? { ...log, workout_date: dateOverrides[log.id] } : log));
+    .map((log) => {
+      const base = workoutOverrides[log.id] ? { ...log, ...workoutOverrides[log.id] } : log;
+      return dateOverrides[log.id] ? { ...base, workout_date: dateOverrides[log.id] } : base;
+    });
 
   const totalDuration = visibleLogs.reduce((acc, log) => acc + log.duration_seconds, 0);
   const totalCalories = visibleLogs.reduce((acc, log) => {
@@ -364,6 +495,15 @@ const DailyDetailView = ({ logs, onClose, isTrainerMode = false }) => {
                     <div className="flex items-center gap-1 shrink-0">
                       {!isTrainerMode &&
                         <>
+                          {!isCardioOnly && (
+                            <button
+                              onClick={() => handleStartEditSets(log)}
+                              className={`p-2 -m-1 mr-1 rounded-full transition ${editingSetsLogId === log.id ? 'text-accent bg-accent/15' : 'text-text-muted hover:text-accent hover:bg-white/5'}`}
+                              title="Editar series y pesos"
+                              aria-label="Editar series y pesos">
+                              <Pencil size={17} />
+                            </button>
+                          )}
                           <button
                             onClick={() => (editingLogId === log.id ? setEditingLogId(null) : handleStartEditDate(log))}
                             className={`p-2 -m-1 mr-1 rounded-full transition ${editingLogId === log.id ? 'text-accent bg-accent/15' : 'text-text-muted hover:text-accent hover:bg-white/5'}`}
@@ -512,6 +652,131 @@ const DailyDetailView = ({ logs, onClose, isTrainerMode = false }) => {
                           <p className="font-mono font-bold text-xl text-text-primary">{log.calories_burned}<span className="text-xs ml-1 font-sans text-text-tertiary">kcal</span></p>
                         </div>
                       </div> :
+
+                      editingSetsLogId === log.id ? (
+                        <div className="space-y-4">
+                          {draftDetails.map((det, dIdx) => (
+                            <div key={det.id} className={`p-3 rounded-xl bg-bg-primary border ${subtleBorderClass} space-y-2.5`}>
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="font-bold text-sm text-text-primary truncate">
+                                  {t(det.exercise_name, { ns: 'exercise_names', defaultValue: det.exercise_name })}
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => handleAddDraftSet(dIdx)}
+                                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent/15 text-accent text-[11px] font-bold hover:bg-accent/25 transition"
+                                >
+                                  <Plus size={12} />
+                                  Añadir serie
+                                </button>
+                              </div>
+
+                              {det.sets.length === 0 ? (
+                                <p className="text-xs text-text-tertiary italic py-1">Sin series. Pulsa «Añadir serie» para crear una.</p>
+                              ) : (
+                                <>
+                                  <div className="grid grid-cols-12 gap-1.5 text-[10px] font-bold uppercase text-text-tertiary text-center px-0.5">
+                                    <span className="col-span-2">#</span>
+                                    <span className="col-span-3">Kg</span>
+                                    <span className="col-span-3">Reps</span>
+                                    <span className="col-span-2">RIR</span>
+                                    <span className="col-span-2">Acc.</span>
+                                  </div>
+                                  <div className="space-y-1.5">
+                                    {det.sets.map((s, sIdx) => (
+                                      <div key={sIdx} className="grid grid-cols-12 gap-1.5 items-center">
+                                        <button
+                                          type="button"
+                                          onClick={() => handleUpdateDraftSet(dIdx, sIdx, 'is_warmup')}
+                                          title={s.is_warmup ? 'Calentamiento (toca para pasar a efectiva)' : 'Serie efectiva (toca para calentamiento)'}
+                                          className={`col-span-2 h-9 rounded-lg text-xs font-black flex items-center justify-center transition ${
+                                            s.is_warmup
+                                              ? 'bg-orange-500/15 text-orange-500 border border-orange-500/30'
+                                              : 'bg-bg-secondary text-text-secondary border border-glass-border'
+                                          }`}
+                                        >
+                                          {s.is_warmup ? <Flame size={13} /> : sIdx + 1}
+                                        </button>
+                                        <input
+                                          type="text"
+                                          inputMode="decimal"
+                                          value={s.weight_kg}
+                                          onChange={(e) => handleUpdateDraftSet(dIdx, sIdx, 'weight_kg', e.target.value)}
+                                          placeholder="0"
+                                          aria-label={`Peso serie ${sIdx + 1}`}
+                                          className="col-span-3 h-9 min-w-0 rounded-lg bg-bg-secondary border border-glass-border px-1.5 text-center text-xs font-mono font-bold text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/50"
+                                        />
+                                        <input
+                                          type="text"
+                                          inputMode="numeric"
+                                          maxLength={3}
+                                          value={s.reps}
+                                          onChange={(e) => handleUpdateDraftSet(dIdx, sIdx, 'reps', e.target.value)}
+                                          placeholder="0"
+                                          aria-label={`Repeticiones serie ${sIdx + 1}`}
+                                          className="col-span-3 h-9 min-w-0 rounded-lg bg-bg-secondary border border-glass-border px-1.5 text-center text-xs font-mono font-bold text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/50"
+                                        />
+                                        <input
+                                          type="text"
+                                          inputMode="decimal"
+                                          value={s.rir}
+                                          onChange={(e) => handleUpdateDraftSet(dIdx, sIdx, 'rir', e.target.value)}
+                                          placeholder="-"
+                                          aria-label={`RIR serie ${sIdx + 1}`}
+                                          className="col-span-2 h-9 min-w-0 rounded-lg bg-bg-secondary border border-glass-border px-1 text-center text-xs font-mono text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/50"
+                                        />
+                                        <div className="col-span-2 flex items-center justify-center gap-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => handleUpdateDraftSet(dIdx, sIdx, 'is_dropset')}
+                                            title="Dropset"
+                                            className={`h-8 w-7 rounded-lg text-[9px] font-black transition ${
+                                              s.is_dropset
+                                                ? 'bg-red-500/20 text-red-500 border border-red-500/30'
+                                                : 'bg-bg-secondary text-text-tertiary border border-glass-border'
+                                            }`}
+                                          >
+                                            DS
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleRemoveDraftSet(dIdx, sIdx)}
+                                            title="Eliminar serie"
+                                            aria-label={`Eliminar serie ${sIdx + 1}`}
+                                            className="h-8 w-7 rounded-lg bg-bg-secondary text-text-tertiary hover:text-red-500 border border-glass-border flex items-center justify-center transition"
+                                          >
+                                            <X size={12} />
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          ))}
+
+                          <div className="flex flex-col-reverse sm:flex-row gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => { setEditingSetsLogId(null); setDraftDetails([]); }}
+                              disabled={isSavingSets}
+                              className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-bg-primary border border-glass-border text-xs font-bold text-text-secondary hover:text-text-primary transition"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSaveSets(log)}
+                              disabled={isSavingSets}
+                              className="flex-1 px-4 py-2.5 rounded-xl bg-accent text-accent-contrast text-xs font-bold hover:opacity-90 transition flex items-center justify-center gap-1.5 disabled:opacity-50"
+                            >
+                              <Check size={14} />
+                              {isSavingSets ? 'Guardando...' : 'Guardar series y pesos'}
+                            </button>
+                          </div>
+                        </div>
+                      ) :
 
                       exerciseGroups.map((group, groupIndex) => {
                         const isSuperset = group.length > 1;

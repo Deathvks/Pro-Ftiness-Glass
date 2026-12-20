@@ -7,6 +7,8 @@ import { createNotification } from '../services/notificationService.js';
 import { clearLiveWorkoutForUser, emitToAdminsThrottled } from '../services/socketBus.js';
 import { sanitizePlainText } from '../utils/sanitizer.js';
 import {
+  MAX_REPS_PER_SET,
+  MAX_WEIGHT_KG,
   calculate1RM,
   selectBestSetFor1RM,
   normalizeExerciseNamesSignature,
@@ -678,22 +680,42 @@ export const logWorkoutSession = async (req, res, next) => {
 export const updateWorkoutLog = async (req, res, next) => {
   const { workoutId } = req.params;
   const { userId } = req.user;
-  const { workout_date } = req.body || {};
+  const { workout_date, details } = req.body || {};
 
-  if (!workout_date) {
-    return res.status(400).json({ error: 'Se requiere una fecha de inicio válida.' });
+  const hasDateUpdate = workout_date !== undefined && workout_date !== null && workout_date !== '';
+  const hasDetailsUpdate = Array.isArray(details);
+
+  if (!hasDateUpdate && !hasDetailsUpdate) {
+    return res.status(400).json({ error: 'Debes indicar una fecha o las series a actualizar.' });
   }
 
-  const parsedDate = new Date(workout_date);
-  if (isNaN(parsedDate.getTime())) {
-    return res.status(400).json({ error: 'Formato de fecha inválido.' });
+  let parsedDate = null;
+  if (hasDateUpdate) {
+    parsedDate = new Date(workout_date);
+    if (isNaN(parsedDate.getTime())) {
+      return res.status(400).json({ error: 'Formato de fecha inválido.' });
+    }
   }
 
   const t = await sequelize.transaction();
   try {
     const workoutLog = await WorkoutLog.findOne({
       where: { id: workoutId, user_id: userId },
-      transaction: t
+      include: [
+        {
+          model: WorkoutLogDetail,
+          as: 'WorkoutLogDetails',
+          required: false,
+          include: [
+            {
+              model: WorkoutLogSet,
+              as: 'WorkoutLogSets',
+              required: false,
+            },
+          ],
+        },
+      ],
+      transaction: t,
     });
 
     if (!workoutLog) {
@@ -701,24 +723,176 @@ export const updateWorkoutLog = async (req, res, next) => {
       return res.status(404).json({ error: 'Entrenamiento no encontrado.' });
     }
 
-    const previousDate = workoutLog.workout_date ? new Date(workoutLog.workout_date) : null;
-    workoutLog.workout_date = parsedDate;
-    await workoutLog.save({ transaction: t });
+    if (hasDateUpdate && parsedDate) {
+      const previousDate = workoutLog.workout_date ? new Date(workoutLog.workout_date) : null;
+      workoutLog.workout_date = parsedDate;
+      await workoutLog.save({ transaction: t });
 
-    if (previousDate && !isNaN(previousDate.getTime())) {
-      const windowStart = new Date(previousDate.getTime() - 5000);
-      const windowEnd = new Date(previousDate.getTime() + 5000);
-      await PersonalRecord.update(
-        { date: parsedDate },
-        {
-          where: {
-            user_id: userId,
-            date: { [Op.between]: [windowStart, windowEnd] }
-          },
-          transaction: t
-        }
-      );
+      if (previousDate && !isNaN(previousDate.getTime())) {
+        const windowStart = new Date(previousDate.getTime() - 5000);
+        const windowEnd = new Date(previousDate.getTime() + 5000);
+        await PersonalRecord.update(
+          { date: parsedDate },
+          {
+            where: {
+              user_id: userId,
+              date: { [Op.between]: [windowStart, windowEnd] }
+            },
+            transaction: t
+          }
+        );
+      }
     }
+
+    const touchedExercises = new Set();
+
+    if (hasDetailsUpdate) {
+      const existingDetailsById = new Map(
+        (workoutLog.WorkoutLogDetails || []).map((d) => [Number(d.id), d])
+      );
+
+      for (const incomingDetail of details) {
+        const detailRow = existingDetailsById.get(Number(incomingDetail?.id));
+        if (!detailRow) continue;
+
+        const rawSets = Array.isArray(incomingDetail.sets) ? incomingDetail.sets : [];
+        const validatedSets = [];
+
+        for (let i = 0; i < rawSets.length; i++) {
+          const s = rawSets[i] || {};
+          const weightVal = parseFloat(String(s.weight_kg ?? 0).replace(',', '.'));
+          const repsVal = parseInt(String(s.reps ?? 0), 10);
+
+          if (isNaN(weightVal) || weightVal < 0 || weightVal > MAX_WEIGHT_KG) {
+            await t.rollback();
+            return res.status(400).json({
+              error: `Peso inválido en ${detailRow.exercise_name}: debe estar entre 0 y ${MAX_WEIGHT_KG} kg.`,
+            });
+          }
+          if (isNaN(repsVal) || repsVal < 0 || repsVal > MAX_REPS_PER_SET) {
+            await t.rollback();
+            return res.status(400).json({
+              error: `Repeticiones inválidas en ${detailRow.exercise_name}: deben estar entre 0 y ${MAX_REPS_PER_SET}.`,
+            });
+          }
+
+          let rirVal = null;
+          if (s.rir !== undefined && s.rir !== null && String(s.rir).trim() !== '') {
+            const parsedRir = parseFloat(String(s.rir).replace(',', '.'));
+            if (isNaN(parsedRir) || parsedRir < 0 || parsedRir > 10) {
+              await t.rollback();
+              return res.status(400).json({
+                error: `RIR inválido en ${detailRow.exercise_name}: debe estar entre 0 y 10.`,
+              });
+            }
+            rirVal = parsedRir;
+          }
+
+          validatedSets.push({
+            log_detail_id: detailRow.id,
+            set_number: i + 1,
+            reps: repsVal,
+            weight_kg: Math.round(weightVal * 100) / 100,
+            is_dropset: Boolean(s.is_dropset),
+            is_warmup: Boolean(s.is_warmup),
+            rir: rirVal,
+          });
+        }
+
+        await WorkoutLogSet.destroy({ where: { log_detail_id: detailRow.id }, transaction: t });
+        if (validatedSets.length > 0) {
+          await WorkoutLogSet.bulkCreate(validatedSets, { transaction: t });
+        }
+
+        let totalVolume = 0;
+        let bestSetWeight = 0;
+        for (const s of validatedSets) {
+          if (s.weight_kg > 0 && s.reps > 0) {
+            totalVolume += s.weight_kg * s.reps;
+            if (!s.is_warmup && s.weight_kg > bestSetWeight) {
+              bestSetWeight = s.weight_kg;
+            }
+          }
+        }
+
+        const bestSetFor1RM = selectBestSetFor1RM(validatedSets);
+        const computed1RM = bestSetFor1RM ? calculate1RM(bestSetFor1RM.weight_kg, bestSetFor1RM.reps) : 0;
+
+        detailRow.total_volume = Math.round(totalVolume * 100) / 100;
+        detailRow.best_set_weight = bestSetWeight;
+        detailRow.estimated_1rm = computed1RM > 0 ? computed1RM : null;
+        await detailRow.save({ transaction: t });
+
+        touchedExercises.add(detailRow.exercise_name);
+      }
+
+      // Recalcular PRs de los ejercicios editados
+      for (const exerciseName of touchedExercises) {
+        const bestLogDetail = await WorkoutLogDetail.findOne({
+          where: {
+            exercise_name: exerciseName,
+            best_set_weight: { [Op.gt]: 0 },
+          },
+          include: [
+            {
+              model: WorkoutLog,
+              as: 'WorkoutLog',
+              where: { user_id: userId },
+              attributes: ['workout_date'],
+            },
+          ],
+          order: [['best_set_weight', 'DESC']],
+          transaction: t,
+        });
+
+        const existingPR = await PersonalRecord.findOne({
+          where: { user_id: userId, exercise_name: exerciseName },
+          transaction: t,
+        });
+
+        if (bestLogDetail && Number(bestLogDetail.best_set_weight) > 0) {
+          if (existingPR) {
+            existingPR.weight_kg = bestLogDetail.best_set_weight;
+            existingPR.date = bestLogDetail.WorkoutLog?.workout_date || workoutLog.workout_date;
+            await existingPR.save({ transaction: t });
+          } else {
+            await PersonalRecord.create(
+              {
+                user_id: userId,
+                exercise_name: exerciseName,
+                weight_kg: bestLogDetail.best_set_weight,
+                date: bestLogDetail.WorkoutLog?.workout_date || workoutLog.workout_date,
+              },
+              { transaction: t }
+            );
+          }
+        } else if (existingPR) {
+          await existingPR.destroy({ transaction: t });
+        }
+      }
+    }
+
+    const updatedWorkout = await WorkoutLog.findByPk(workoutLog.id, {
+      include: [
+        {
+          model: WorkoutLogDetail,
+          as: 'WorkoutLogDetails',
+          required: false,
+          include: [
+            {
+              model: WorkoutLogSet,
+              as: 'WorkoutLogSets',
+              required: false,
+            },
+          ],
+        },
+      ],
+      order: [
+        [{ model: WorkoutLogDetail, as: 'WorkoutLogDetails' }, 'id', 'ASC'],
+        [{ model: WorkoutLogDetail, as: 'WorkoutLogDetails' }, { model: WorkoutLogSet, as: 'WorkoutLogSets' }, 'set_number', 'ASC'],
+      ],
+      transaction: t,
+    });
 
     await t.commit();
 
@@ -728,9 +902,14 @@ export const updateWorkoutLog = async (req, res, next) => {
     }
 
     return res.json({
-      message: 'Fecha del entrenamiento actualizada.',
+      message: hasDetailsUpdate && hasDateUpdate
+        ? 'Entrenamiento actualizado.'
+        : hasDetailsUpdate
+          ? 'Series y pesos actualizados.'
+          : 'Fecha del entrenamiento actualizada.',
       workoutId: workoutLog.id,
-      workout_date: workoutLog.workout_date
+      workout_date: workoutLog.workout_date,
+      workout: updatedWorkout ? updatedWorkout.get({ plain: true }) : null,
     });
   } catch (error) {
     if (!t.finished) await t.rollback();
