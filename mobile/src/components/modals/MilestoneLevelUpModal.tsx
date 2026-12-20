@@ -3,6 +3,7 @@ import {
   Animated,
   Easing,
   Modal,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -11,6 +12,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { Sparkles, Star, Trophy } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getTier } from '@/components/LevelBadge';
 import {
@@ -37,6 +39,7 @@ const LIVING_ACCENTS = [
 
 export function MilestoneLevelUpModal({ visible, level, onClose }: MilestoneLevelUpModalProps) {
   const colors = useAppColors();
+  const insets = useSafeAreaInsets();
   const theme = useAppStore(state => state.theme) || 'oled';
   const tier = getTier(level || 10);
   const Icon = tier.icon || Trophy;
@@ -88,7 +91,15 @@ export function MilestoneLevelUpModal({ visible, level, onClose }: MilestoneLeve
   return (
     <Modal visible={visible} transparent statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose}>
       {visible ? (
-      <View style={styles.backdrop}>
+      <View
+        style={[
+          styles.backdrop,
+          {
+            paddingTop: Math.max(24, insets.top + 16),
+            paddingBottom: Math.max(28, insets.bottom + 20),
+          },
+        ]}
+      >
         <Animated.View style={[styles.haloWrap, { transform: [{ rotate }] }]} pointerEvents="none">
           <LinearGradient
             colors={[tier.colors[0] + '33', 'transparent', tier.colors[1] + '33', 'transparent']}
@@ -108,46 +119,52 @@ export function MilestoneLevelUpModal({ visible, level, onClose }: MilestoneLeve
           ]}
         >
           <ModalThemeBackground theme={theme} />
-
-          <View style={styles.floatingRow}>
-            <Sparkles size={20} color={tier.colors[0]} />
-            <Star size={18} color={tier.colors[0]} fill={tier.colors[0]} />
-          </View>
-
-          <LinearGradient colors={tier.colors} style={styles.badgeOuter}>
-            <View style={[styles.badgeInner, { backgroundColor: getThemedModalSurfaceColor(theme) }]}>
-              <Icon size={34} color={colors.text} strokeWidth={1.6} />
-              <Text style={[styles.levelNum, { color: tier.colors[0] }]}>{level}</Text>
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.cardScroll}
+            style={styles.cardScrollView}
+          >
+            <View style={styles.floatingRow}>
+              <Sparkles size={20} color={tier.colors[0]} />
+              <Star size={18} color={tier.colors[0]} fill={tier.colors[0]} />
             </View>
-          </LinearGradient>
 
-          <Text style={[styles.rankTitle, { color: tier.colors[0] }]}>
-            ¡Rango {tier.name}!
-          </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Has alcanzado el asombroso nivel {level}. Tu dedicación está rindiendo frutos. ¡Sigue así!
-          </Text>
-
-          {level === 20 && (
-            <View style={[styles.rewardBox, { borderColor: colors.border }]}>
-              <Text style={styles.rewardTitle}>✨ ¡Recompensa Desbloqueada: 5 Acentos!</Text>
-              <View style={styles.accentsRow}>
-                {LIVING_ACCENTS.map(item => (
-                  <LinearGradient
-                    key={item.title}
-                    colors={item.colors}
-                    style={styles.accentDot}
-                  />
-                ))}
+            <LinearGradient colors={tier.colors} style={styles.badgeOuter}>
+              <View style={[styles.badgeInner, { backgroundColor: getThemedModalSurfaceColor(theme) }]}>
+                <Icon size={32} color={colors.text} strokeWidth={1.6} />
+                <Text style={[styles.levelNum, { color: tier.colors[0] }]}>{level}</Text>
               </View>
-            </View>
-          )}
-
-          <TouchableOpacity activeOpacity={0.85} onPress={onClose} style={styles.ctaWrap}>
-            <LinearGradient colors={tier.colors} style={styles.ctaBtn}>
-              <Text style={styles.ctaText}>¡ACEPTAR RECOMPENSA!</Text>
             </LinearGradient>
-          </TouchableOpacity>
+
+            <Text style={[styles.rankTitle, { color: tier.colors[0] }]}>
+              ¡Rango {tier.name}!
+            </Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+              Has alcanzado el asombroso nivel {level}. Tu dedicación está rindiendo frutos. ¡Sigue así!
+            </Text>
+
+            {level === 20 && (
+              <View style={[styles.rewardBox, { borderColor: colors.border }]}>
+                <Text style={styles.rewardTitle}>✨ ¡Recompensa Desbloqueada: 5 Acentos!</Text>
+                <View style={styles.accentsRow}>
+                  {LIVING_ACCENTS.map(item => (
+                    <LinearGradient
+                      key={item.title}
+                      colors={item.colors}
+                      style={styles.accentDot}
+                    />
+                  ))}
+                </View>
+              </View>
+            )}
+
+            <TouchableOpacity activeOpacity={0.85} onPress={onClose} style={styles.ctaWrap}>
+              <LinearGradient colors={tier.colors} style={styles.ctaBtn}>
+                <Text style={styles.ctaText}>¡ACEPTAR RECOMPENSA!</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </ScrollView>
         </Animated.View>
       </View>
       ) : null}
@@ -161,7 +178,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.82)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    paddingHorizontal: 20,
   },
   haloWrap: {
     position: 'absolute',
@@ -178,23 +195,31 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 360,
+    maxHeight: '100%',
     borderRadius: 30,
     borderWidth: 1,
-    padding: 24,
-    alignItems: 'center',
     overflow: 'hidden',
+  },
+  cardScrollView: {
+    width: '100%',
+  },
+  cardScroll: {
+    paddingHorizontal: 22,
+    paddingTop: 22,
+    paddingBottom: 24,
+    alignItems: 'center',
     gap: 12,
   },
   floatingRow: {
     width: '100%',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
   },
   badgeOuter: {
-    width: 124,
-    height: 124,
-    borderRadius: 62,
+    width: 116,
+    height: 116,
+    borderRadius: 58,
     padding: 4,
     alignItems: 'center',
     justifyContent: 'center',
@@ -202,25 +227,25 @@ const styles = StyleSheet.create({
   badgeInner: {
     width: '100%',
     height: '100%',
-    borderRadius: 58,
+    borderRadius: 54,
     alignItems: 'center',
     justifyContent: 'center',
   },
   levelNum: {
-    fontSize: 34,
+    fontSize: 32,
     fontWeight: '900',
     marginTop: 2,
   },
   rankTitle: {
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: '900',
     textTransform: 'uppercase',
     letterSpacing: -0.5,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 14.5,
-    lineHeight: 21,
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: '500',
     textAlign: 'center',
   },

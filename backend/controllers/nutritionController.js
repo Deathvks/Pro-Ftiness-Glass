@@ -838,34 +838,137 @@ const uploadFoodImage = async (req, res, next) => {
   else res.status(400).json({ error: "No se procesó ninguna imagen." });
 };
 
+const SEARCH_STOP_WORDS = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'con', 'sin', 'en', 'y', 'o', 'al', 'a', 'para', 'por']);
+
+const normalizeFoodText = (value = '') =>
+  String(value)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const boundedEditDistance = (a, b, maxDist = 2) => {
+  if (a === b) return 0;
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > maxDist) return maxDist + 1;
+  if (la === 0) return lb <= maxDist ? lb : maxDist + 1;
+  if (lb === 0) return la <= maxDist ? la : maxDist + 1;
+
+  const dp = Array.from({ length: la + 1 }, () => new Array(lb + 1).fill(0));
+  for (let i = 0; i <= la; i++) dp[i][0] = i;
+  for (let j = 0; j <= lb; j++) dp[0][j] = j;
+
+  for (let i = 1; i <= la; i++) {
+    let rowMin = maxDist + 1;
+    for (let j = 1; j <= lb; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let val = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        val = Math.min(val, dp[i - 2][j - 2] + 1);
+      }
+      dp[i][j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+  }
+  return dp[la][lb];
+};
+
+const scoreFoodMatch = (candidateText, normalizedQuery) => {
+  if (!normalizedQuery) return 1;
+  const text = normalizeFoodText(candidateText);
+  if (!text) return 0;
+  if (text === normalizedQuery) return 1000;
+  if (text.startsWith(normalizedQuery)) return 900 - Math.min(80, text.length - normalizedQuery.length);
+  if (text.includes(normalizedQuery)) return 760 - Math.min(80, text.indexOf(normalizedQuery));
+
+  const rawTokens = normalizedQuery.split(' ').filter(Boolean);
+  const meaningful = rawTokens.filter((tok) => !SEARCH_STOP_WORDS.has(tok));
+  const queryTokens = meaningful.length > 0 ? meaningful : rawTokens;
+  const textTokens = text.split(' ').filter(Boolean);
+
+  let totalScore = 0;
+  for (const qTok of queryTokens) {
+    const maxDist = qTok.length >= 7 ? 2 : qTok.length >= 4 ? 1 : 0;
+    let best = 0;
+    for (const tTok of textTokens) {
+      if (tTok === qTok) { best = Math.max(best, 140); break; }
+      if (tTok.startsWith(qTok)) { best = Math.max(best, 115); continue; }
+      if (qTok.length >= 3 && tTok.includes(qTok)) { best = Math.max(best, 95); continue; }
+      if (maxDist > 0) {
+        const dist = boundedEditDistance(qTok, tTok, maxDist);
+        if (dist <= maxDist) { best = Math.max(best, 80 - dist * 20); continue; }
+        if (tTok.length > qTok.length + 1) {
+          const pDist = boundedEditDistance(qTok, tTok.slice(0, qTok.length + 1), maxDist);
+          if (pDist <= maxDist) best = Math.max(best, 68 - pDist * 18);
+        }
+      }
+    }
+    if (best === 0) return 0;
+    totalScore += best;
+  }
+  return totalScore + Math.max(0, 20 - Math.max(0, textTokens.length - queryTokens.length) * 3);
+};
+
+const buildSmartLikePatterns = (normalizedQuery) => {
+  const tokens = normalizedQuery.split(' ').filter(Boolean);
+  const meaningful = tokens.filter((t) => !SEARCH_STOP_WORDS.has(t));
+  const active = meaningful.length > 0 ? meaningful : tokens;
+  const patterns = new Set();
+  for (const tok of active.slice(0, 4)) {
+    patterns.add(`%${tok}%`);
+    // Raíz corta de 3 letras para capturar erratas como "pechga" -> "pec" / "pechuga"
+    if (tok.length >= 4) patterns.add(`%${tok.slice(0, 3)}%`);
+  }
+  return [...patterns];
+};
+
 const searchFoods = async (req, res, next) => {
   try {
     const { q } = req.query;
     if (!q) return res.json([]);
 
     const searchTerm = q.toLowerCase().trim();
-    const searchPattern = `%${searchTerm}%`;
+    const normalizedQuery = normalizeFoodText(q);
+    const cacheKey = normalizedQuery || searchTerm;
+    const likePatterns = buildSmartLikePatterns(normalizedQuery || searchTerm);
+    const buildNameOrClause = (field = 'name') => ({
+      [Op.or]: likePatterns.map((pattern) =>
+        sequelize.where(sequelize.fn('LOWER', sequelize.col(field)), 'LIKE', pattern)
+      )
+    });
 
-    const [favoriteResults, localFoods] = await Promise.all([
+    const [favoriteCandidates, localCandidates] = await Promise.all([
       FavoriteMeal.findAll({
-        where: sequelize.where(
-          sequelize.fn('LOWER', sequelize.col('name')),
-          'LIKE',
-          searchPattern
-        ),
-        limit: 10,
+        where: buildNameOrClause('name'),
+        limit: 120,
         raw: true
       }),
       LocalFood ? LocalFood.findAll({
-        where: sequelize.where(
-          sequelize.fn('LOWER', sequelize.col('name')),
-          'LIKE',
-          searchPattern
-        ),
-        limit: 50,
+        where: {
+          [Op.or]: [
+            buildNameOrClause('name'),
+            buildNameOrClause('brand')
+          ]
+        },
+        limit: 200,
         raw: true
       }) : Promise.resolve([])
     ]);
+
+    const rankItems = (rows, getLabel, limit) =>
+      rows
+        .map((row) => ({ row, score: scoreFoodMatch(getLabel(row), normalizedQuery) }))
+        .filter((entry) => entry.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, limit)
+        .map((entry) => entry.row);
+
+    const favoriteResults = rankItems(favoriteCandidates, (f) => f.name, 15);
+    const localFoods = rankItems(localCandidates, (food) => `${food.name || ''} ${food.brand || ''}`, 50);
 
     const formattedFavorites = favoriteResults.map(f => ({
       ...f, source: 'local', calories_per_100g: (f.weight_g > 0) ? (f.calories / f.weight_g * 100) : 0
@@ -894,8 +997,8 @@ const searchFoods = async (req, res, next) => {
 
     const localResults = [...formattedFavorites, ...formattedLocals];
 
-    if (searchCache.has(searchTerm)) {
-      const cachedData = searchCache.get(searchTerm);
+    if (searchCache.has(cacheKey)) {
+      const cachedData = searchCache.get(cacheKey);
       if (Date.now() - cachedData.timestamp < CACHE_TTL) {
         return res.json([...localResults, ...cachedData.results]);
       }
@@ -908,7 +1011,7 @@ const searchFoods = async (req, res, next) => {
         offSearchTimestamps.push(Date.now());
         const offRes = await axios.get(`https://world.openfoodfacts.org/cgi/search.pl`, {
           params: {
-            search_terms: q,
+            search_terms: normalizedQuery || q,
             search_simple: 1,
             action: 'process',
             json: 1,
@@ -920,14 +1023,14 @@ const searchFoods = async (req, res, next) => {
         });
 
         if (offRes.data && offRes.data.products) {
-          // Deduplicate external hits against local results
+          // Deduplicate external hits against local results (sin distinguir tildes)
           const seenBarcodes = new Set(localResults.map(r => r.barcode).filter(Boolean));
-          const seenNames = new Set(localResults.map(r => r.name.toLowerCase().trim()));
+          const seenNames = new Set(localResults.map(r => normalizeFoodText(r.name)));
 
           externalResults = offRes.data.products
             .filter(p => {
               if (p.code && seenBarcodes.has(String(p.code).trim())) return false;
-              const pName = (p.product_name_es || p.product_name || p.generic_name || '').toLowerCase().trim();
+              const pName = normalizeFoodText(p.product_name_es || p.product_name || p.generic_name || '');
               if (pName && seenNames.has(pName)) return false;
               return true;
             })
@@ -975,7 +1078,7 @@ const searchFoods = async (req, res, next) => {
               };
             });
 
-          searchCache.set(searchTerm, { timestamp: Date.now(), results: externalResults });
+          searchCache.set(cacheKey, { timestamp: Date.now(), results: externalResults });
 
           // Background auto-cache top 5 items into LocalFood for offline & instant future queries
           const topHits = offRes.data.products.slice(0, 5);

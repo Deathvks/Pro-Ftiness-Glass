@@ -1,5 +1,6 @@
 /* frontend/src/store/workoutSlice.js */
 import * as workoutService from '../services/workoutService';
+import { scheduleRestTimerPush, cancelRestTimerPush } from '../services/notificationService';
 import { formatDateForQuery } from '../utils/dateUtils';
 import { isSameDay } from '../utils/helpers';
 import { v4 as uuidv4 } from 'uuid';
@@ -26,6 +27,7 @@ const _getAccentColor = () => {
 
 const stopNativeTimer = () => {
   NativeTimer?.stopTimer().catch(console.warn);
+  void cancelRestTimerPush();
 };
 
 const startNativeTimer = (endTimeMs, { restSoundEnabled, hapticsEnabled }) => {
@@ -36,6 +38,8 @@ const startNativeTimer = (endTimeMs, { restSoundEnabled, hapticsEnabled }) => {
       sound: restSoundEnabled ?? true,
       vibrate: hapticsEnabled ?? true
     }).catch(console.warn);
+  } else {
+    void scheduleRestTimerPush(endTimeMs);
   }
 };
 

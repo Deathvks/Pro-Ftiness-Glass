@@ -4,6 +4,7 @@ import db from '../models/index.js';
 import { createNotification as sendNotificationService } from '../services/notificationService.js';
 import { hasPushConsent, PUSH_CONSENT_VERSION, PUSH_PURPOSES } from '../config/pushConsent.js';
 import { isSupportedPushEndpoint } from '../services/pushService.js';
+import { scheduleRestTimerPush, cancelRestTimerPush } from '../services/restTimerPushService.js';
 
 // Accedemos de forma segura por si db no se ha cargado bien
 const { PushSubscription, Notification, User, sequelize } = db;
@@ -378,6 +379,18 @@ const recordRetentionEvent = async (req, res) => {
   }
 };
 
+const scheduleRestTimer = (req, res) => {
+  if (!req.user?.userId) return res.status(401).json({ error: 'Usuario no autenticado.' });
+  const result = scheduleRestTimerPush(req.user.userId, req.body?.endTimeMs);
+  return res.status(200).json(result);
+};
+
+const cancelRestTimer = (req, res) => {
+  if (!req.user?.userId) return res.status(401).json({ error: 'Usuario no autenticado.' });
+  cancelRestTimerPush(req.user.userId);
+  return res.status(204).send();
+};
+
 export default {
   // Push
   getVapidKey,
@@ -387,6 +400,8 @@ export default {
   getPushPreferences,
   updatePushPreferences,
   recordRetentionEvent,
+  scheduleRestTimer,
+  cancelRestTimer,
   // Internas
   create,
   getNotifications,

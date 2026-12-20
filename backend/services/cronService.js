@@ -230,6 +230,98 @@ const WEEKDAY_NAMES_ES = {
   6: 'Sábado',
 };
 
+/**
+ * Selecciona de forma inteligente qué rutina sugerir hoy:
+ * 1) Patrón de día de la semana (si ha hecho una rutina >= 2 veces este mismo día en los últimos 60 días).
+ * 2) Rotación por historial (la rutina que lleva más tiempo sin entrenar).
+ * 3) Rotación entre avisos para usuarios nuevos o sin historial (evita repetir siempre la misma).
+ */
+const pickSmartRoutine = (routines, recentWorkouts, recentReminders, localDayOfWeek, timezone) => {
+  if (!Array.isArray(routines) || routines.length === 0) return { routine: null, reason: 'none' };
+  if (routines.length === 1) return { routine: routines[0], reason: 'single' };
+
+  const tz = timezone || 'Europe/Madrid';
+  const routineById = new Map(routines.map((r) => [String(r.id), r]));
+  const lastTrainedAt = new Map();
+  const weekdayCounts = new Map(); // routineId -> count on localDayOfWeek
+
+  for (const w of recentWorkouts || []) {
+    const rid = w.routine_id ? String(w.routine_id) : null;
+    if (!rid || !routineById.has(rid)) continue;
+
+    const wDate = new Date(w.workout_date);
+    if (Number.isNaN(wDate.getTime())) continue;
+
+    if (!lastTrainedAt.has(rid) || wDate.getTime() > lastTrainedAt.get(rid)) {
+      lastTrainedAt.set(rid, wDate.getTime());
+    }
+
+    let wDay = wDate.getUTCDay();
+    try {
+      const weekdayShort = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: tz }).format(wDate);
+      const mapDay = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      if (weekdayShort in mapDay) wDay = mapDay[weekdayShort];
+    } catch { /* fallback UTC */ }
+
+    if (wDay === localDayOfWeek) {
+      weekdayCounts.set(rid, (weekdayCounts.get(rid) || 0) + 1);
+    }
+  }
+
+  const lastRemindedIds = (recentReminders || [])
+    .map((n) => {
+      try {
+        const parsed = typeof n.data === 'string' ? JSON.parse(n.data) : n.data;
+        if (parsed?.routine_id && routineById.has(String(parsed.routine_id))) {
+          return String(parsed.routine_id);
+        }
+      } catch { /* ignore */ }
+      if (n.title) {
+        const match = routines.find((r) => r.name && n.title.includes(r.name));
+        if (match) return String(match.id);
+      }
+      return null;
+    })
+    .filter(Boolean);
+  const lastRemindedId = lastRemindedIds[0] || null;
+
+  // 1) Patrón real del día de la semana (>= 2 sesiones ese mismo día y distinta de ayer si hay opción)
+  const weekdayMatches = [...weekdayCounts.entries()]
+    .filter(([, count]) => count >= 2)
+    .sort((a, b) => b[1] - a[1]);
+  if (weekdayMatches.length > 0) {
+    const topRoutine = routineById.get(weekdayMatches[0][0]);
+    if (topRoutine) {
+      return { routine: topRoutine, reason: 'weekday_pattern' };
+    }
+  }
+
+  // 2) Si hay historial de entrenamientos, elegir la rutina que lleva más tiempo sin hacerse
+  //    (si nunca se ha hecho alguna, rotar primero entre las pendientes evitando repetir el último aviso)
+  if (lastTrainedAt.size > 0) {
+    const neverTrained = routines.filter((r) => !lastTrainedAt.has(String(r.id)));
+    if (neverTrained.length > 0) {
+      const nextNew = neverTrained.find((r) => String(r.id) !== lastRemindedId) || neverTrained[0];
+      return { routine: nextNew, reason: 'rotation' };
+    }
+    const sortedByOldest = [...routines].sort(
+      (a, b) => (lastTrainedAt.get(String(a.id)) || 0) - (lastTrainedAt.get(String(b.id)) || 0)
+    );
+    const chosen = sortedByOldest.find((r) => String(r.id) !== lastRemindedId) || sortedByOldest[0];
+    return { routine: chosen, reason: 'history_rotation' };
+  }
+
+  // 3) Usuario nuevo sin entrenamientos guardados: ir rotando paso a paso (1 -> 2 -> 3)
+  if (lastRemindedId) {
+    const prevIdx = routines.findIndex((r) => String(r.id) === lastRemindedId);
+    if (prevIdx >= 0) {
+      return { routine: routines[(prevIdx + 1) % routines.length], reason: 'starter_rotation' };
+    }
+  }
+
+  return { routine: routines[0], reason: 'starter_rotation' };
+};
+
 const checkTrainingReminder = () => {
   cron.schedule('5 * * * *', async () => {
     try {
@@ -290,14 +382,16 @@ const checkTrainingReminder = () => {
       }
 
       const twentyHoursAgo = new Date(Date.now() - 20 * 60 * 60 * 1000);
+      const sixtyDaysAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
       let sentCount = 0;
 
       await Promise.all(targetUsers.map(async ({ user, localDate, dayOfWeek, hasTrainerPlan }) => {
-        const [latestWorkout, alreadyNotifiedToday, latestRoutine, assignedRoutines] = await Promise.all([
-          db.WorkoutLog.findOne({
-            where: { user_id: user.id, workout_date: { [Op.gte]: twentyHoursAgo } },
-            attributes: ['workout_date'],
+        const [recentWorkouts, alreadyNotifiedToday, recentReminders, userRoutines, assignedRoutines] = await Promise.all([
+          db.WorkoutLog.findAll({
+            where: { user_id: user.id, workout_date: { [Op.gte]: sixtyDaysAgo } },
+            attributes: ['routine_id', 'routine_name', 'workout_date'],
             order: [['workout_date', 'DESC']],
+            limit: 120,
             raw: true
           }),
           db.Notification.findOne({
@@ -309,21 +403,32 @@ const checkTrainingReminder = () => {
             attributes: ['id'],
             raw: true
           }),
-          db.Routine.findOne({
+          db.Notification.findAll({
+            where: {
+              user_id: user.id,
+              type: { [Op.in]: ['training_reminder', 'trainer_training_day'] },
+            },
+            attributes: ['title', 'data', 'created_at'],
+            order: [['created_at', 'DESC']],
+            limit: 5,
+            raw: true
+          }),
+          db.Routine.findAll({
             where: { user_id: user.id },
-            attributes: ['name'],
-            order: [['updated_at', 'DESC'], ['id', 'DESC']],
+            attributes: ['id', 'name'],
+            order: [['id', 'ASC']],
             raw: true
           }),
           hasTrainerPlan && db.RoutineAssignment
             ? db.RoutineAssignment.findAll({
                 where: { client_id: user.id },
-                include: [{ model: db.Routine, attributes: ['name'], required: true }],
+                include: [{ model: db.Routine, attributes: ['id', 'name'], required: true }],
               })
             : Promise.resolve([])
         ]);
 
         if (alreadyNotifiedToday) return;
+        const latestWorkout = recentWorkouts[0] || null;
         if (latestWorkout?.workout_date) {
           const tz = user.timezone || 'Europe/Madrid';
           let workoutLocalDate;
@@ -340,9 +445,19 @@ const checkTrainingReminder = () => {
         if (hasTrainerPlan) {
           const dayLabel = WEEKDAY_NAMES_ES[dayOfWeek] || 'Hoy';
           const trainerName = trainersMap.get(user.trainer_id) || 'tu entrenador';
-          const routineNames = (assignedRoutines || [])
-            .map(a => a.Routine?.name)
-            .filter(Boolean);
+          const assignedList = (assignedRoutines || [])
+            .map(a => a.Routine)
+            .filter(r => r && r.name);
+          const { routine: pickedAssigned } = pickSmartRoutine(
+            assignedList,
+            recentWorkouts,
+            recentReminders,
+            dayOfWeek,
+            user.timezone
+          );
+          const routineNames = pickedAssigned
+            ? [pickedAssigned.name, ...assignedList.filter(r => r.id !== pickedAssigned.id).map(r => r.name)]
+            : assignedList.map(r => r.name);
 
           await notifyUser(user.id, {
             type: 'trainer_training_day',
@@ -350,7 +465,9 @@ const checkTrainingReminder = () => {
             message: routineNames.length
               ? `Plan de ${trainerName} · Rutina: ${routineNames[0]}.`
               : `Tu entrenador ${trainerName} marcó el ${dayLabel.toLowerCase()} como día de entreno.`,
-            url: '/routines',
+            data: pickedAssigned
+              ? { url: '/routines', routine_id: pickedAssigned.id, routine_name: pickedAssigned.name }
+              : { url: '/routines' },
             pushPurpose: 'service',
           });
 
@@ -367,14 +484,30 @@ const checkTrainingReminder = () => {
           return;
         }
 
-        const routineName = latestRoutine?.name;
+        const dayLabel = (WEEKDAY_NAMES_ES[dayOfWeek] || 'hoy').toLowerCase();
+        const { routine: picked, reason } = pickSmartRoutine(
+          userRoutines,
+          recentWorkouts,
+          recentReminders,
+          dayOfWeek,
+          user.timezone
+        );
+        const routineName = picked?.name;
+        const message = !routineName
+          ? '¿Listo para tu entrenamiento de hoy? ¡Vamos a por ello!'
+          : reason === 'weekday_pattern'
+            ? `Según tu historial de los ${dayLabel}, hoy toca "${routineName}". 💪`
+            : reason === 'history_rotation' || reason === 'rotation'
+              ? `"${routineName}" es la que toca retomar hoy en tu rotación. 💪`
+              : `Tu rutina "${routineName}" está lista para registrar series hoy. 💪`;
+
         await notifyUser(user.id, {
           type: 'training_reminder',
           title: routineName ? `Hoy toca: ${routineName}` : '¡Es hora de moverse!',
-          body: routineName
-            ? `Tu rutina "${routineName}" está lista para registrar series hoy. 💪`
-            : '¿Listo para tu entrenamiento de hoy? ¡Vamos a por ello!',
-          url: '/routines',
+          message,
+          data: picked
+            ? { url: '/routines', routine_id: picked.id, routine_name: picked.name, reason }
+            : { url: '/routines' },
           pushPurpose: 'training'
         });
       }));

@@ -78,6 +78,7 @@ const WorkoutFloatingToolbar = ({
     >
       <Glass
         variant="regular"
+        data-glisse-refraction="off"
         className={`app-glisse-workout-toolbar flex items-center gap-1 sm:gap-1.5 px-2.5 py-2 rounded-full ${
           visible ? 'pointer-events-auto' : 'pointer-events-none'
         }`}

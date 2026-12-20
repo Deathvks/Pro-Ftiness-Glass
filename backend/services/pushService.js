@@ -48,8 +48,8 @@ if (!vapidPublicKey || !vapidPrivateKey || !vapidSubject) {
  * @param {object} subscription - El objeto de suscripción (almacenado en la BD)
  * @param {object} payload - El objeto de datos a enviar (ej: { title, body, url })
  */
-const sendNotification = (subscription, payload, ttl) =>
-  webPush.sendNotification(subscription, JSON.stringify(payload), { TTL: ttl });
+const sendNotification = (subscription, payload, ttl, extraOptions = {}) =>
+  webPush.sendNotification(subscription, JSON.stringify(payload), { TTL: ttl, ...extraOptions });
 
 // --- INICIO DE LA MODIFICACIÓN (Convertido a ESM) ---
 // 4. Exportar el servicio configurado y la función de envío

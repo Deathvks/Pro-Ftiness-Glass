@@ -1,5 +1,5 @@
 /* frontend/src/pages/AdminPanel.jsx */
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, useDeferredValue } from 'react';
 import {
   ChevronLeft, Edit, Trash2, Plus, CheckCircle, XCircle, Check, Camera, Eye, Dumbbell,
   Users, CheckSquare, Smartphone, Monitor, Globe, ZoomIn, X, ChevronRight, Calendar, Search, Sparkles, Sun, Droplets, Snowflake, RefreshCw,
@@ -866,7 +866,22 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
   const [consentFilter, setConsentFilter] = useState(() => readStoredAdminPref('admin_filter_consent', 'ALL'));
   const [christmasFilter, setChristmasFilter] = useState(() => readStoredAdminPref('admin_filter_christmas', 'ALL'));
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const [usersPage, setUsersPage] = useState(1);
+  const USERS_PER_PAGE = 25;
+  const [isDesktopUsersView, setIsDesktopUsersView] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [sortBy, setSortBy] = useState(() => localStorage.getItem('admin_users_sort') || 'default');
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = (e) => setIsDesktopUsersView(e.matches);
+    sync(mq);
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   const [reportToDelete, setReportToDelete] = useState(null);
   const [showResetMilestonesConfirm, setShowResetMilestonesConfirm] = useState(false);
@@ -1339,8 +1354,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
        });
     }
     
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
+    if (deferredSearchQuery.trim()) {
+      const q = deferredSearchQuery.toLowerCase().trim();
       filtered = filtered.filter(u => 
         (u.name || '').toLowerCase().includes(q) || 
         (u.email || '').toLowerCase().includes(q) ||
@@ -1400,7 +1415,18 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
       default:
         return filtered.sort((a, b) => getTime(b.lastSeen) - getTime(a.lastSeen));
     }
-  }, [users, sortBy, searchQuery, roleFilter, platformFilter, versionFilter, levelFilter, funnelStageFilter, funnelRange, consentFilter, christmasFilter]);
+  }, [users, sortBy, deferredSearchQuery, roleFilter, platformFilter, versionFilter, levelFilter, funnelStageFilter, funnelRange, consentFilter, christmasFilter]);
+
+  useEffect(() => {
+    setUsersPage(1);
+  }, [deferredSearchQuery, roleFilter, platformFilter, versionFilter, levelFilter, funnelStageFilter, funnelRange, consentFilter, christmasFilter, sortBy]);
+
+  const totalUserPages = Math.max(1, Math.ceil(filteredAndSortedUsers.length / USERS_PER_PAGE));
+  const safeUsersPage = Math.min(Math.max(1, usersPage), totalUserPages);
+  const paginatedUsers = useMemo(() => {
+    const start = (safeUsersPage - 1) * USERS_PER_PAGE;
+    return filteredAndSortedUsers.slice(start, start + USERS_PER_PAGE);
+  }, [filteredAndSortedUsers, safeUsersPage]);
 
   const reportStatusCounts = useMemo(() => {
     const counts = { open: 0, in_progress: 0, resolved: 0, dismissed: 0, pending: 0, urgentPending: 0, all: reports.length };
@@ -2337,8 +2363,9 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
               </div>
             ) : (
               <>
-                {/* Tabla Desktop (lg en adelante) */}
-                <div className="hidden lg:block w-full overflow-x-auto custom-scrollbar bg-black/5 dark:bg-white/5 rounded-[28px] ring-1 ring-black/5 dark:ring-white/10 p-2">
+                {/* Tabla Desktop (lg en adelante) — se monta solo en escritorio para evitar doble renderizado */}
+                {isDesktopUsersView && (
+                <div className="w-full overflow-x-auto custom-scrollbar bg-black/5 dark:bg-white/5 rounded-[28px] ring-1 ring-black/5 dark:ring-white/10 p-2">
                   <table className="w-full table-auto text-left border-collapse">
                     <thead className="text-slate-600 dark:text-slate-300 text-[10px] uppercase tracking-[0.16em] font-black border-b border-black/5 dark:border-white/10">
                       <tr>
@@ -2350,7 +2377,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredAndSortedUsers.map(user => (
+                      {paginatedUsers.map(user => (
                         <tr
                           key={user.id}
                           onClick={() => setUserDetailTarget({ user, tab: 'profile' })}
@@ -2610,10 +2637,12 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                     </tbody>
                   </table>
                 </div>
+                )}
 
-                {/* Vista Tarjetas Móvil / Tablet (< lg) */}
-                <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {filteredAndSortedUsers.map(user => (
+                {/* Vista Tarjetas Móvil / Tablet (< lg) — se monta solo en móvil/tablet */}
+                {!isDesktopUsersView && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {paginatedUsers.map(user => (
                     <div
                       key={user.id}
                       onClick={() => setUserDetailTarget({ user, tab: 'profile' })}
@@ -2837,6 +2866,31 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                     </div>
                   ))}
                 </div>
+                )}
+
+                {totalUserPages > 1 && (
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-5">
+                    <button
+                      type="button"
+                      onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
+                      disabled={safeUsersPage === 1}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-text-primary text-xs font-bold disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    >
+                      <ChevronLeft size={15} /> Anterior
+                    </button>
+                    <span className="text-xs font-extrabold text-text-secondary tabular-nums px-2">
+                      Página {safeUsersPage} de {totalUserPages} · {filteredAndSortedUsers.length} usuarios
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setUsersPage((p) => Math.min(totalUserPages, p + 1))}
+                      disabled={safeUsersPage === totalUserPages}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-text-primary text-xs font-bold disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    >
+                      Siguiente <ChevronRight size={15} />
+                    </button>
+                  </div>
+                )}
 
                 {/* Acciones Globales */}
                 <div className="mt-12 pt-8 border-t border-glass-border">

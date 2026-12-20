@@ -3668,64 +3668,41 @@ html.dark .app-lg-specular-card::after {
 /* ==========================================================================
    WORKOUT CARDS, TOOLBAR & SEGMENTED TOOLS (GLISSE LIQUID GLASS)
    ========================================================================== */
+/* Barra flotante de entrenamiento: usa backdrop-filter nativo GPU (sin snapshot WebGL2 de Glisse)
+   para reflejar siempre en tiempo real lo que pasa por debajo, sin delay ni placeholders "0" de <input>. */
 .app-glisse-workout-toolbar.lg-glass {
-  --lg-glass: rgba(255, 255, 255, 0.24);
-  --lg-blur: 0.7px;
-  --lg-saturate: 2.2;
-  --lg-gain: 1.04;
-  --lg-glass-bend: 2.1;
-  --lg-glass-dispersion: 0.65;
-  --lg-edge: rgba(15, 23, 42, 0.11);
-  --lg-drop: rgba(15, 23, 42, 0.12);
+  background-color: rgba(255, 255, 255, 0.56) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(14px) saturate(180%) !important;
+  backdrop-filter: blur(14px) saturate(180%) !important;
   border-radius: 9999px !important;
   box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.64),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.24),
-    inset 0 5px 12px rgba(255, 255, 255, 0.16),
-    0 0 0 0.5px rgba(15, 23, 42, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 0 0 0.5px rgba(15, 23, 42, 0.12),
     0 8px 26px rgba(15, 23, 42, 0.14);
 }
 
 html.ocean-theme:not(.dark) .app-glisse-workout-toolbar.lg-glass {
-  --lg-glass: rgba(255, 255, 255, 0.36);
-  --lg-saturate: 1.24;
-  --lg-gain: 1.02;
-  --lg-glass-bend: 1.7;
-  --lg-glass-dispersion: 0.35;
+  background-color: rgba(255, 255, 255, 0.54) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(128%) !important;
+  backdrop-filter: blur(14px) saturate(128%) !important;
 }
 
 html.dark .app-glisse-workout-toolbar.lg-glass {
-  --lg-glass: rgba(18, 22, 34, 0.22);
-  --lg-saturate: 2.05;
-  --lg-gain: 1.14;
-  --lg-edge: rgba(255, 255, 255, 0.16);
-  --lg-drop: rgba(0, 0, 0, 0.32);
+  background-color: rgba(18, 22, 34, 0.56) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
   box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.08),
-    inset 0 6px 14px rgba(255, 255, 255, 0.06),
-    0 0 0 0.5px rgba(255, 255, 255, 0.11),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 0.5px rgba(255, 255, 255, 0.14),
     0 8px 28px rgba(0, 0, 0, 0.36);
 }
 
 html.dark.ocean-theme .app-glisse-workout-toolbar.lg-glass {
-  --lg-glass: rgba(14, 24, 38, 0.34);
-  --lg-saturate: 1.18;
-  --lg-gain: 1.05;
-  --lg-glass-bend: 1.7;
-  --lg-glass-dispersion: 0.35;
-}
-
-@supports (-webkit-touch-callout: none) or ((hanging-punctuation: first) and (font: -apple-system-body)) {
-  .app-glisse-workout-toolbar.lg-glass[data-drawn] {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .app-glisse-workout-toolbar.lg-glass:not([data-drawn]) {
-    -webkit-backdrop-filter: blur(8px) saturate(195%) brightness(1.06);
-    backdrop-filter: blur(8px) saturate(195%) brightness(1.06);
-  }
+  background-color: rgba(14, 24, 38, 0.58) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(122%) !important;
+  backdrop-filter: blur(16px) saturate(122%) !important;
 }
 
 .app-lg-workout-card {

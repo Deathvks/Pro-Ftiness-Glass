@@ -26,6 +26,8 @@ router.get('/push-preferences', authenticateToken, notificationController.getPus
 router.put('/push-preferences', authenticateToken, notificationController.updatePushPreferences);
 router.post('/subscription-status', authenticateToken, notificationController.subscriptionStatus);
 router.post('/retention-event', authenticateToken, notificationController.recordRetentionEvent);
+router.post('/rest-timer', authenticateToken, notificationController.scheduleRestTimer);
+router.delete('/rest-timer', authenticateToken, notificationController.cancelRestTimer);
 
 /**
  * @route   POST /api/notifications/subscribe

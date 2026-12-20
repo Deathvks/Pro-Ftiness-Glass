@@ -277,11 +277,13 @@ self.addEventListener('push', (event) => {
   }
 
   const title = payload.title || 'Pro Fitness Glass';
+  const isRestTimer = payload.data?.type === 'rest_timer';
   const options = {
     body: payload.body || 'Tienes una nueva notificación.',
     icon: payload.icon || '/pwa-192x192.png',
     badge: payload.badge || '/pwa-192x192.png',
     tag: payload.tag || `notif-${Date.now()}`,
+    renotify: Boolean(payload.renotify || isRestTimer),
     vibrate: payload.vibrate || [100, 50, 100],
     actions: payload.data?.manage ? [{ action: 'push-settings', title: 'Gestionar avisos' }] : [],
     data: {
@@ -290,7 +292,19 @@ self.addEventListener('push', (event) => {
   };
 
   event.waitUntil(
-    self.registration.showNotification(title, options)
+    (async () => {
+      if (isRestTimer) {
+        const clientsList = await self.clients.matchAll({
+          type: 'window',
+          includeUncontrolled: true,
+        });
+        const isAppVisible = clientsList.some(
+          (client) => client.visibilityState === 'visible' || client.focused
+        );
+        if (isAppVisible) return;
+      }
+      await self.registration.showNotification(title, options);
+    })()
   );
 });
 

@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from 'react';
 import * as nutritionService from '../services/nutritionService';
 import { useToast } from './useToast';
 import { ITEMS_PER_PAGE } from './useNutritionConstants';
+import { filterAndSortSmart, normalizeSearchText } from '../utils/fuzzySearch';
 
 export const useNutritionData = (
   activeTab,
@@ -32,34 +33,24 @@ export const useNutritionData = (
     }
   }, [activeTab, addToast]);
 
-  const filteredFavorites = useMemo(
-    () =>
-      favoriteMeals
-        .toSorted((a, b) => a.name.localeCompare(b.name))
-        .filter(
-          (meal) =>
-            meal.name &&
-            meal.name.toLowerCase().includes(searchTerm.toLowerCase())
-        ),
-    [favoriteMeals, searchTerm]
-  );
+  const filteredFavorites = useMemo(() => {
+    const sortedBase = favoriteMeals.toSorted((a, b) => (a.name || '').localeCompare(b.name || ''));
+    if (!normalizeSearchText(searchTerm)) return sortedBase;
+    return filterAndSortSmart(sortedBase, searchTerm, (meal) => `${meal.name || ''} ${meal.brand || ''}`);
+  }, [favoriteMeals, searchTerm]);
 
-  const filteredRecents = useMemo(
-    () =>
-      recentMeals.filter(
-        (meal) =>
-          meal.description &&
-          meal.description.toLowerCase().includes(searchTerm.toLowerCase())
-      ),
-    [recentMeals, searchTerm]
-  );
-
-  const paginatedFavorites = useMemo(() => {
-    const startIndex = (favoritesPage - 1) * ITEMS_PER_PAGE;
-    return filteredFavorites.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-  }, [filteredFavorites, favoritesPage]);
+  const filteredRecents = useMemo(() => {
+    if (!normalizeSearchText(searchTerm)) return recentMeals;
+    return filterAndSortSmart(recentMeals, searchTerm, (meal) => `${meal.description || meal.name || ''} ${meal.brand || ''}`);
+  }, [recentMeals, searchTerm]);
 
   const totalPages = Math.ceil(filteredFavorites.length / ITEMS_PER_PAGE) || 1;
+  const safePage = Math.min(Math.max(1, favoritesPage), totalPages);
+
+  const paginatedFavorites = useMemo(() => {
+    const startIndex = (safePage - 1) * ITEMS_PER_PAGE;
+    return filteredFavorites.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredFavorites, safePage]);
 
   return {
     recentMeals,

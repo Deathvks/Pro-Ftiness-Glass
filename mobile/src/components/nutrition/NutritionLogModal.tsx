@@ -43,6 +43,7 @@ import useAppStore from '@/store/useAppStore';
 import { useAppColors } from '@/hooks/useAppColors';
 import { SwipeableBottomSheet } from '@/components/ui/SwipeableBottomSheet';
 import { getContrastTextColor } from '@/utils/colorUtils';
+import { filterAndSortSmart, normalizeSearchText } from '@/utils/fuzzySearch';
 import { BACKEND_BASE_URL } from '@/services/apiClient';
 import * as nutritionService from '@/services/nutritionService';
 import { FoodLogItem } from './MealSection';
@@ -240,6 +241,27 @@ export const NutritionLogModal: React.FC<NutritionLogModalProps> = ({
       setHasSearched(false);
     }
   };
+
+  const filteredFavorites = useMemo(() => {
+    const sortedBase = [...favoriteMeals].sort((a: any, b: any) =>
+      String(a?.name || a?.description || '').localeCompare(String(b?.name || b?.description || ''), 'es')
+    );
+    if (!normalizeSearchText(searchTerm)) return sortedBase;
+    return filterAndSortSmart(
+      sortedBase,
+      searchTerm,
+      (item: any) => `${item?.name || item?.description || ''} ${item?.brand || ''}`
+    );
+  }, [favoriteMeals, searchTerm]);
+
+  const filteredRecents = useMemo(() => {
+    if (!normalizeSearchText(searchTerm)) return recentMeals;
+    return filterAndSortSmart(
+      recentMeals,
+      searchTerm,
+      (item: any) => `${item?.description || item?.name || ''} ${item?.brand || ''}`
+    );
+  }, [recentMeals, searchTerm]);
 
   // ==================== DETAIL / WEIGHT CALCULATION ====================
   const baseDetailValues = useMemo(() => {
@@ -1353,8 +1375,8 @@ export const NutritionLogModal: React.FC<NutritionLogModalProps> = ({
                       </ScrollView>
                     )}
 
-                    {/* SEARCH INPUT BAR (ENTER-ONLY) */}
-                    {activeTab === 'search' && !logToEdit && (
+                    {/* SEARCH INPUT BAR (ENTER-ONLY IN SEARCH, INSTANT SMART FILTER IN FAVORITES/RECENTS) */}
+                    {activeTab !== 'manual' && !logToEdit && (
                       <View
                         style={[
                           styles.searchBar,
@@ -1367,10 +1389,16 @@ export const NutritionLogModal: React.FC<NutritionLogModalProps> = ({
                         <TextInput
                           value={searchTerm}
                           onChangeText={handleSearchTextChange}
-                          onSubmitEditing={executeSearch}
-                          returnKeyType="search"
+                          onSubmitEditing={activeTab === 'search' ? executeSearch : undefined}
+                          returnKeyType={activeTab === 'search' ? 'search' : 'done'}
                           style={[styles.searchInput, { color: colors.text }]}
-                          placeholder="Buscar alimento (pulsa Enter)..."
+                          placeholder={
+                            activeTab === 'favorites'
+                              ? 'Filtrar favoritos...'
+                              : activeTab === 'recents'
+                              ? 'Filtrar recientes...'
+                              : 'Buscar alimento (pulsa Enter)...'
+                          }
                           placeholderTextColor={colors.textMuted}
                           autoCapitalize="none"
                           autoCorrect={false}
@@ -1380,55 +1408,59 @@ export const NutritionLogModal: React.FC<NutritionLogModalProps> = ({
                           <TouchableOpacity
                             onPress={() => handleSearchTextChange('')}
                             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                            style={{ marginRight: 6 }}
+                            style={{ marginRight: activeTab === 'search' ? 6 : 2 }}
                           >
                             <X size={16} color={colors.textMuted} />
                           </TouchableOpacity>
                         )}
 
-                        <TouchableOpacity
-                          onPress={() => {
-                            try {
-                              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                            } catch {}
-                            Keyboard.dismiss();
-                            setShowScanner(true);
-                          }}
-                          style={[
-                            styles.searchActionBtn,
-                            {
-                              backgroundColor: isDark
-                                ? 'rgba(255, 255, 255, 0.08)'
-                                : 'rgba(0, 0, 0, 0.05)',
-                              marginRight: 6,
-                            },
-                          ]}
-                          activeOpacity={0.8}
-                          accessibilityLabel="Escanear código de barras"
-                        >
-                          <ScanBarcode size={17} color={colors.tint} strokeWidth={2.3} />
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          onPress={executeSearch}
-                          style={[
-                            styles.searchActionBtn,
-                            {
-                              backgroundColor:
-                                searchTerm.trim().length >= 3 ? colors.tint : colors.tint + '15',
-                            },
-                          ]}
-                          activeOpacity={0.8}
-                        >
-                          <Search
-                            size={16}
-                            color={
-                              searchTerm.trim().length >= 3
-                                ? getContrastTextColor(colors.tint)
-                                : colors.tint
-                            }
-                            strokeWidth={2.5}
-                          />
-                        </TouchableOpacity>
+                        {activeTab === 'search' && (
+                          <>
+                            <TouchableOpacity
+                              onPress={() => {
+                                try {
+                                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                                } catch {}
+                                Keyboard.dismiss();
+                                setShowScanner(true);
+                              }}
+                              style={[
+                                styles.searchActionBtn,
+                                {
+                                  backgroundColor: isDark
+                                    ? 'rgba(255, 255, 255, 0.08)'
+                                    : 'rgba(0, 0, 0, 0.05)',
+                                  marginRight: 6,
+                                },
+                              ]}
+                              activeOpacity={0.8}
+                              accessibilityLabel="Escanear código de barras"
+                            >
+                              <ScanBarcode size={17} color={colors.tint} strokeWidth={2.3} />
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              onPress={executeSearch}
+                              style={[
+                                styles.searchActionBtn,
+                                {
+                                  backgroundColor:
+                                    searchTerm.trim().length >= 3 ? colors.tint : colors.tint + '15',
+                                },
+                              ]}
+                              activeOpacity={0.8}
+                            >
+                              <Search
+                                size={16}
+                                color={
+                                  searchTerm.trim().length >= 3
+                                    ? getContrastTextColor(colors.tint)
+                                    : colors.tint
+                                }
+                                strokeWidth={2.5}
+                              />
+                            </TouchableOpacity>
+                          </>
+                        )}
                       </View>
                     )}
 
@@ -1608,9 +1640,9 @@ export const NutritionLogModal: React.FC<NutritionLogModalProps> = ({
                       {/* TAB 2: FAVORITAS */}
                       {activeTab === 'favorites' && (
                         <View style={styles.favoritesSection}>
-                          {favoriteMeals.length > 0 ? (
+                          {filteredFavorites.length > 0 ? (
                             <View style={styles.resultsList}>
-                              {favoriteMeals.map((item: any) => {
+                              {filteredFavorites.map((item: any) => {
                                 const img = getFullImageUrl(item.image_url);
                                 const protein = item.protein_g || item.protein || 0;
                                 const carbs = item.carbs_g || item.carbs || 0;
@@ -1721,7 +1753,9 @@ export const NutritionLogModal: React.FC<NutritionLogModalProps> = ({
                             <View style={styles.emptyStateBox}>
                               <Star size={36} color={colors.textMuted} strokeWidth={1.5} />
                               <Text style={[styles.emptyPromptText, { color: colors.textMuted, marginTop: 10 }]}>
-                                No tienes alimentos guardados en favoritos.
+                                {favoriteMeals.length > 0 && searchTerm.trim().length > 0
+                                  ? `No se encontraron favoritos para "${searchTerm.trim()}".`
+                                  : 'No tienes alimentos guardados en favoritos.'}
                               </Text>
                             </View>
                           )}
@@ -1731,9 +1765,9 @@ export const NutritionLogModal: React.FC<NutritionLogModalProps> = ({
                       {/* TAB 3: RECIENTES */}
                       {activeTab === 'recents' && (
                         <View style={styles.recentsSection}>
-                          {recentMeals.length > 0 ? (
+                          {filteredRecents.length > 0 ? (
                             <View style={styles.resultsList}>
-                              {recentMeals.map((item: any, idx: number) => {
+                              {filteredRecents.map((item: any, idx: number) => {
                                 const img = getFullImageUrl(item.image_url);
                                 const protein = item.protein_g || item.protein || 0;
                                 const carbs = item.carbs_g || item.carbs || 0;
@@ -1834,7 +1868,9 @@ export const NutritionLogModal: React.FC<NutritionLogModalProps> = ({
                             <View style={styles.emptyStateBox}>
                               <Clock size={36} color={colors.textMuted} strokeWidth={1.5} />
                               <Text style={[styles.emptyPromptText, { color: colors.textMuted, marginTop: 10 }]}>
-                                Aún no tienes comidas recientes registradas.
+                                {recentMeals.length > 0 && searchTerm.trim().length > 0
+                                  ? `No se encontraron recientes para "${searchTerm.trim()}".`
+                                  : 'Aún no tienes comidas recientes registradas.'}
                               </Text>
                             </View>
                           )}

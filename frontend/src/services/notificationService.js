@@ -39,6 +39,27 @@ export const unsubscribeFromPush = (endpoint) => {
   });
 };
 
+/**
+ * Programa un Web Push en el servidor para avisar del fin de descanso
+ * incluso cuando iOS Safari/PWA suspende JavaScript en segundo plano.
+ */
+export const scheduleRestTimerPush = (endTimeMs) => {
+  if (Capacitor.isNativePlatform()) return Promise.resolve(null);
+  return apiClient('/notifications/rest-timer', {
+    method: 'POST',
+    body: { endTimeMs },
+    queueWhenOffline: false,
+  }).catch(() => null);
+};
+
+export const cancelRestTimerPush = () => {
+  if (Capacitor.isNativePlatform()) return Promise.resolve(null);
+  return apiClient('/notifications/rest-timer', {
+    method: 'DELETE',
+    queueWhenOffline: false,
+  }).catch(() => null);
+};
+
 export const clearDevicePush = async () => {
   if (Capacitor.isNativePlatform()) {
     if (!localStorage.getItem('native_push_token')) return;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { DeviceEventEmitter, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Line, Rect } from 'react-native-svg';
 import * as ImagePicker from 'expo-image-picker';
@@ -111,6 +111,7 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
   const colors = useAppColors();
   const currentUser = useAppStore(state => state.userProfile);
   const [search, setSearch] = useState('');
+  const deferredSearch = useDeferredValue(search);
   const [role, setRole] = useState('all');
   const [device, setDevice] = useState('all');
   const [versionFilter, setVersionFilter] = useState('all');
@@ -150,8 +151,11 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
   }, [analytics?.liveWorkouts]);
   const [detailTarget, setDetailTarget] = useState<{ user: AdminUser; tab: UserDetailTabId } | null>(null);
   const { busy, run } = useAdminAction();
-  const regularUsers = users.filter(user => !['admin', 'trainer', 'entrenador'].includes(user.role));
-  const consentStats = (() => {
+  const regularUsers = useMemo(
+    () => users.filter(user => !['admin', 'trainer', 'entrenador'].includes(user.role)),
+    [users]
+  );
+  const consentStats = useMemo(() => {
     const total = regularUsers.length;
     const voluntaryAny = regularUsers.filter(u => Boolean(u.hasVoluntaryPush) || Boolean(u.hasVoluntaryEmail)).length;
     const voluntaryPush = regularUsers.filter(u => Boolean(u.hasVoluntaryPush)).length;
@@ -173,46 +177,65 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
       onlyMandatory,
       onlyMandatoryPct: pct(onlyMandatory),
     };
-  })();
-  const funnel = regularUsers.filter(user => !period || dateValue(user.createdAt) >= now - period * 86_400_000);
-  const funnelUsers = new Set(funnel.map(user => user.id));
-  const stages: Record<string, (user: AdminUser) => boolean> = {
+  }, [regularUsers]);
+  const funnel = useMemo(
+    () => regularUsers.filter(user => !period || dateValue(user.createdAt) >= now - period * 86_400_000),
+    [regularUsers, period, now]
+  );
+  const funnelUsers = useMemo(() => new Set(funnel.map(user => user.id)), [funnel]);
+  const stages: Record<string, (user: AdminUser) => boolean> = useMemo(() => ({
     profile: user => !user.goal || !(user.height || user.age),
     routine: user => !user.routineCount,
     workout: user => !user.workoutCount,
     second: user => user.workoutCount === 1,
     nutrition: user => !user.nutritionCount,
-  };
-  const steps = [
+  }), []);
+  const steps = useMemo(() => [
     { id: 'profile', label: 'Perfil físico', detail: 'Completaron su perfil', color: '#0ea5e9', count: funnel.filter(user => !stages.profile(user)).length },
     { id: 'routine', label: '1ª rutina', detail: 'Crearon una rutina', color: '#a855f7', count: funnel.filter(user => !stages.routine(user)).length },
     { id: 'workout', label: '1er entreno', detail: 'Registraron un entrenamiento', color: '#f59e0b', count: funnel.filter(user => !stages.workout(user)).length },
     { id: 'second', label: '2º entreno', detail: 'Volvieron a entrenar', color: '#10b981', count: funnel.filter(user => (user.workoutCount ?? 0) >= 2).length },
     { id: 'nutrition', label: '1ª comida', detail: 'Usaron el diario nutricional', color: '#ec4899', count: funnel.filter(user => !stages.nutrition(user)).length },
-  ];
-  const drop = steps.slice(0, 4).map((step, index) => ({
+  ], [funnel, stages]);
+  const drop = useMemo(() => steps.slice(0, 4).map((step, index) => ({
     from: index ? steps[index - 1].label : 'Registro',
     to: step.label,
     count: Math.max(0, (index ? steps[index - 1].count : funnel.length) - step.count),
-  })).sort((a, b) => b.count - a.count)[0];
-  const versionCounts = new Map<string, number>();
-  let betaCount = 0;
-  let trackedCount = 0;
-  for (const user of users) {
-    if (user.is_beta) betaCount += 1;
-    const primaryVersion = user.is_beta ? (user.beta_version || user.latest_app_version) : user.latest_app_version;
-    if (primaryVersion) {
-      trackedCount += 1;
-      versionCounts.set(primaryVersion, (versionCounts.get(primaryVersion) ?? 0) + 1);
+  })).sort((a, b) => b.count - a.count)[0], [steps, funnel.length]);
+  const { betaCount, trackedCount, versionBreakdown } = useMemo(() => {
+    const versionCounts = new Map<string, number>();
+    let beta = 0;
+    let tracked = 0;
+    for (const user of users) {
+      if (user.is_beta) beta += 1;
+      const primaryVersion = user.is_beta ? (user.beta_version || user.latest_app_version) : user.latest_app_version;
+      if (primaryVersion) {
+        tracked += 1;
+        versionCounts.set(primaryVersion, (versionCounts.get(primaryVersion) ?? 0) + 1);
+      }
     }
-  }
-  const versionBreakdown = Array.from(versionCounts.entries())
-    .map(([version, count]) => ({ version, count }))
-    .sort((a, b) => b.count - a.count || b.version.localeCompare(a.version));
-  const christmasUsersCount = users.filter(hasChristmasTheme).length;
-  const christmasClaimedCount = users.filter(u => Boolean(u.hasChristmasBadge)).length;
+    const breakdown = Array.from(versionCounts.entries())
+      .map(([version, count]) => ({ version, count }))
+      .sort((a, b) => b.count - a.count || b.version.localeCompare(a.version));
+    return { betaCount: beta, trackedCount: tracked, versionBreakdown: breakdown };
+  }, [users]);
+  const { christmasUsersCount, christmasClaimedCount, unlockCounts } = useMemo(() => {
+    let xmas = 0;
+    let claimed = 0;
+    for (const u of users) {
+      if (hasChristmasTheme(u)) xmas += 1;
+      if (u.hasChristmasBadge) claimed += 1;
+    }
+    const counts = unlocks.map(({ label, count, icon, color }) => ({
+      label,
+      icon,
+      color,
+      value: users.filter(user => user.role === 'admin' || (user.referralCount ?? 0) >= count).length,
+    }));
+    return { christmasUsersCount: xmas, christmasClaimedCount: claimed, unlockCounts: counts };
+  }, [users]);
 
-  const filtered = users.filter(user => {
+  const filtered = useMemo(() => users.filter(user => {
     const platform = user.latest_device || 'web';
     const deviceGroup = ['app', 'pwa'].includes(platform) ? 'app' : platform === 'mobile' ? 'mobile' : 'web';
     const userLevel = user.level || 1;
@@ -250,16 +273,23 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
       (stage === 'all' || (funnelUsers.has(user.id) && stages[stage](user))) &&
       matchesConsent &&
       matchesChristmas &&
-      adminSearch(search, user.username, user.name, user.email);
+      adminSearch(deferredSearch, user.username, user.name, user.email);
   }).sort((a, b) => {
     if (sort === 'name') return getName(a).localeCompare(getName(b), 'es');
     if (sort === 'date') return dateValue(b.createdAt) - dateValue(a.createdAt);
     return dateValue(b.lastSeen) - dateValue(a.lastSeen);
-  });
+  }), [users, role, device, versionFilter, level, stage, funnelUsers, stages, consentFilter, christmasFilter, deferredSearch, sort]);
 
   const liveUsersList = liveWorkoutsOverride?.users ?? analytics?.liveWorkouts ?? [];
-  const liveUserMap = new Map(liveUsersList.map(item => [Number(item.userId), item]));
-  const summary = {
+  const liveUserMap = useMemo(
+    () => new Map(liveUsersList.map(item => [Number(item.userId), item])),
+    [liveUsersList]
+  );
+  const recordsKey = useMemo(
+    () => JSON.stringify([deferredSearch, role, device, versionFilter, level, stage, consentFilter, christmasFilter, period, sort]),
+    [deferredSearch, role, device, versionFilter, level, stage, consentFilter, christmasFilter, period, sort]
+  );
+  const summary = useMemo(() => ({
     ...(analytics?.summary ?? {
       totalUsers: users.length,
       regularUsers: regularUsers.length,
@@ -276,7 +306,7 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
       avgAppMinutesPerActiveUser: 0,
     }),
     ...(liveWorkoutsOverride ? { trainingNow: liveWorkoutsOverride.count } : {}),
-  };
+  }), [analytics?.summary, users, regularUsers.length, now, liveWorkoutsOverride]);
   const seriesData = (timeframe === 'daily' ? analytics?.dailyVolume : analytics?.weeklyVolume) ?? [];
   const platformsData = analytics?.platforms ?? [];
   const activeBarIdx = chartSelectedIdx != null && seriesData[chartSelectedIdx] ? chartSelectedIdx : Math.max(0, seriesData.length - 1);
@@ -484,7 +514,7 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
           <View style={{ gap: 10 }}>
             <AdminTiles tiles={[
               { label: 'Navidad', value: christmasUsersCount, detail: `${christmasClaimedCount} reclamados · Pulsa para filtrar`, icon: Snowflake, color: '#e11d48', onPress: () => setChristmasFilter(prev => prev === 'has' ? 'all' : 'has') },
-              ...unlocks.map(({ label, count, icon, color }) => ({ label, icon, color, value: users.filter(user => user.role === 'admin' || (user.referralCount ?? 0) >= count).length })),
+              ...unlockCounts,
             ]} />
             <AdminSegments
               options={[
@@ -589,7 +619,7 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
         </View>
         <AdminBadge>{filtered.length} resultados</AdminBadge>
       </AdminCard>
-      <AdminRecords key={JSON.stringify([search, role, device, versionFilter, level, stage, consentFilter, christmasFilter, period, sort])} items={filtered} keyFor={user => String(user.id)} render={user => (
+      <AdminRecords key={recordsKey} pageSize={25} items={filtered} keyFor={user => String(user.id)} render={user => (
         <UserSummaryCard
           user={{
             ...user,

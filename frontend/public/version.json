@@ -1,22 +1,22 @@
 {
-  "version": "7.22.5",
-  "releaseNotes": "Actualización v7.22.5: corregido el recorte de la etiqueta NUEVA en el botón de Google Play de la landing para que se muestre correctamente por fuera.",
+  "version": "7.22.6",
+  "releaseNotes": "Actualización v7.22.6: recordatorios diarios inteligentes según tu historial de entreno, corrección de la barra flotante Glisse en entrenamientos, aviso push de descanso en segundo plano para PWA iPhone, ajuste del modal de subida de nivel, búsqueda inteligente tolerante a tildes y erratas en Nutrición (web, API y nativo) y optimización del panel Admin > Usuarios.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.22.5)",
-    "subtitle": "Mucho más rápida en móvil, nuevo diseño de acceso y controles Liquid Glass mejorados.",
+    "title": "Novedades Pro Fitness Glass (v7.22.6)",
+    "subtitle": "Entrenos más inteligentes, búsqueda de alimentos mejorada y rendimiento optimizado.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
-        "title": "Carga Ultrarrápida en Móvil",
-        "description": "Imágenes convertidas a WebP (-88% de peso inicial), división inteligente de código y accesibilidad 100/100 en móvil y escritorio."
+        "title": "Recordatorios y Descanso Inteligentes",
+        "description": "Los avisos diarios ahora eligen la rutina según tu día habitual e historial, y el fin de descanso llega como notificación push en segundo plano en PWA iPhone."
       },
       {
-        "title": "Nuevo Login, Registro y Nutrición Glisse",
-        "description": "Acceso con diseño wave-hero adaptado a cada tema, nuevos deslizantes Liquid Glass en añadir comida y registro de agua, y modales de Nutrición instantáneos."
+        "title": "Búsqueda Inteligente en Nutrición",
+        "description": "Encuentra alimentos aunque te falte una tilde o bailes alguna letra en API, Favoritos y Recientes tanto en web como en la app nativa."
       },
       {
-        "title": "Creatina y Fluidez en Android",
-        "description": "Registro de creatina en formato limpio (3g en vez de 3.00g) con soporte de decimales usando '.', y barra de navegación mucho más fluida y ligera en Android."
+        "title": "Barra Glisse, Nivel y Admin más Fluidos",
+        "description": "Corregida la barra flotante del entrenamiento y el margen inferior del modal de subida de nivel, y eliminados los tirones en Admin > Usuarios con paginación y memoización."
       }
     ]
   }
