@@ -12,10 +12,10 @@ const THEME_COLORS = {
   oled: '#000000',
   dark: '#0f172a',
   light: '#f8fafc',
-  desert: '#f0dec5',
+  desert: '#fdf8f5',
   'desert-dark': '#2c1e16',
-  ocean: '#e0f2fe',
-  'ocean-dark': '#0f172a',
+  ocean: '#f0f9ff',
+  'ocean-dark': '#082f49',
 };
 
 const HEADER_COLORS = {
@@ -24,10 +24,10 @@ const HEADER_COLORS = {
   oled: '#000000',
   dark: '#0f172a',
   light: '#f8fafc',
-  desert: '#f0dec5',
+  desert: '#fdf8f5',
   'desert-dark': '#2c1e16',
-  ocean: '#e0f2fe',
-  'ocean-dark': '#0f172a',
+  ocean: '#f0f9ff',
+  'ocean-dark': '#082f49',
 };
 
 // --- ESTADO GLOBAL PARA LA PRUEBA DE TEMAS Y SINCRONIZACIÓN REACTIVA ---
@@ -78,6 +78,22 @@ const syncThemeDocumentClass = (themeName) => {
   }
   if (colorSchemeMeta) {
     colorSchemeMeta.setAttribute('content', themeName === 'system' ? 'dark light' : (isLightTheme ? 'light' : 'dark'));
+  }
+
+  let themeColorMeta = document.getElementById('dynamic-theme-color') || document.querySelector('meta[name="theme-color"]');
+  if (!themeColorMeta && document.head) {
+    themeColorMeta = document.createElement('meta');
+    themeColorMeta.setAttribute('name', 'theme-color');
+    themeColorMeta.setAttribute('id', 'dynamic-theme-color');
+    document.head.appendChild(themeColorMeta);
+  }
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute('content', HEADER_COLORS[effectiveTheme] || HEADER_COLORS.dark);
+  }
+
+  const statusBarMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+  if (statusBarMeta) {
+    statusBarMeta.setAttribute('content', isLightTheme ? 'default' : 'black-translucent');
   }
 
   // index.html fija estas variables inline para colorear el splash inicial.
@@ -334,9 +350,20 @@ export const useAppTheme = () => {
         }
       }
 
-      const metaColor = document.getElementById('dynamic-theme-color');
+      let metaColor = document.getElementById('dynamic-theme-color') || document.querySelector('meta[name="theme-color"]');
+      if (!metaColor && document.head) {
+        metaColor = document.createElement('meta');
+        metaColor.setAttribute('name', 'theme-color');
+        metaColor.setAttribute('id', 'dynamic-theme-color');
+        document.head.appendChild(metaColor);
+      }
       if (metaColor) {
-          metaColor.setAttribute('content', headerColorStr);
+        metaColor.setAttribute('content', headerColorStr);
+      }
+
+      const statusBarMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+      if (statusBarMeta) {
+        statusBarMeta.setAttribute('content', isDarkSurface ? 'black-translucent' : 'default');
       }
 
        

@@ -1,8 +1,8 @@
 {
-  "version": "7.22.0",
-  "releaseNotes": "Actualización v7.22.0: nuevo diseño wave-hero en Login y Registro, deslizantes Liquid Glass (Glisse) en el registro de comida y agua, modales de Nutrición mucho más rápidos, mejoras en creatina (decimales con '.' y sin '.00'), optimización de rendimiento móvil (-88% de peso inicial e imágenes WebP) y accesibilidad 100/100.",
+  "version": "7.22.1",
+  "releaseNotes": "Actualización v7.22.1: corrección del color del notch/barra superior en Noticias y páginas SEO en navegador para adaptarse exactamente a cada tema (claro, oscuro, océano, desierto, OLED, galaxia y Navidad).",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.22.0)",
+    "title": "Novedades Pro Fitness Glass (v7.22.1)",
     "subtitle": "Mucho más rápida en móvil, nuevo diseño de acceso y controles Liquid Glass mejorados.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [

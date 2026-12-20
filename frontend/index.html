@@ -749,8 +749,8 @@
           root.style.setProperty('--text-accent', luminance < 0.3 ? '#FFFFFF' : hexColor);
         }
 
-        var bgColors = { light: '#f8fafc', dark: '#0f172a', oled: '#000000', galaxy: '#080814', christmas: '#07131e', desert: '#f0dec5', 'desert-dark': '#2c1e16', ocean: '#e0f2fe', 'ocean-dark': '#0f172a' };
-        var headerColors = { light: '#f8fafc', dark: '#0f172a', oled: '#000000', galaxy: '#080814', christmas: '#07131e', desert: '#f0dec5', 'desert-dark': '#2c1e16', ocean: '#e0f2fe', 'ocean-dark': '#0f172a' };
+        var bgColors = { light: '#f8fafc', dark: '#0f172a', oled: '#000000', galaxy: '#080814', christmas: '#07131e', desert: '#fdf8f5', 'desert-dark': '#2c1e16', ocean: '#f0f9ff', 'ocean-dark': '#082f49' };
+        var headerColors = { light: '#f8fafc', dark: '#0f172a', oled: '#000000', galaxy: '#080814', christmas: '#07131e', desert: '#fdf8f5', 'desert-dark': '#2c1e16', ocean: '#f0f9ff', 'ocean-dark': '#082f49' };
 
         var selectedBgColor = bgColors[effectiveTheme] || bgColors.dark;
         var selectedHeaderColor = headerColors[effectiveTheme] || headerColors.dark;
@@ -775,14 +775,12 @@
 
         var metaColor = document.getElementById('dynamic-theme-color');
         if (metaColor) {
-          var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-          // Safari in iOS automatically applies a translucent blur based on the background image 
-          // if theme-color is NOT present. For Android, we keep the solid color to tint Chrome.
-          if (isIOS || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
-            metaColor.remove();
-          } else {
-            metaColor.setAttribute('content', selectedHeaderColor);
-          }
+          metaColor.setAttribute('content', selectedHeaderColor);
+        }
+
+        var metaStatusBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+        if (metaStatusBar) {
+          metaStatusBar.setAttribute('content', isLightTheme ? 'default' : 'black-translucent');
         }
 
         var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;

@@ -396,7 +396,7 @@ function findChunkHref(prefix) {
 function injectPrerenderBody(html, seoBodyHtml, chunkPrefix = null) {
   // Sustituimos el splash de #root por el HTML semántico visible y desplazable (sin opacity: 0 ni aria-hidden)
   // y eliminamos la copia duplicada de <noscript> para mantener un único <h1> real en la página.
-  const visibleSeoBlock = `<div data-seo-prerender="true" style="position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;background-color:#0f172a;color:#f8fafc;">${seoBodyHtml}</div>`;
+  const visibleSeoBlock = `<div data-seo-prerender="true" style="position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;background-color:var(--bg-primary, #0f172a);color:var(--text-primary, #f8fafc);">${seoBodyHtml}</div>`;
   let output = html.replace(
     /<div id="root">[\s\S]*<\/div>\s*<noscript>[\s\S]*?<\/noscript>/i,
     `<div id="root">\n    ${visibleSeoBlock}\n  </div>`
