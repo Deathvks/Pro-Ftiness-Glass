@@ -955,9 +955,20 @@ export const createWorkoutSlice = (set, get) => ({
           });
       }
 
+      const stableClientRequestId =
+        workoutData.client_request_id ||
+        state.activeWorkout?.client_request_id ||
+        uuidv4();
+
+      if (state.activeWorkout && !state.activeWorkout.client_request_id) {
+        const updatedActive = { ...state.activeWorkout, client_request_id: stableClientRequestId };
+        set({ activeWorkout: updatedActive });
+        setWorkoutInStorage({ ...get(), activeWorkout: updatedActive });
+      }
+
       finalWorkoutData = {
         ...workoutData,
-        client_request_id: workoutData.client_request_id || uuidv4(),
+        client_request_id: stableClientRequestId,
         details: processedDetails || workoutData.details,
         workout_date: workoutDate,
         date: workoutDate,

@@ -334,6 +334,7 @@ export const WorkoutSupersetCard: React.FC<WorkoutSupersetCardProps> = ({
 
                     <TextInput
                       keyboardType="number-pad"
+                      maxLength={3}
                       placeholder="reps"
                       placeholderTextColor={colors.textSecondary + '70'}
                       value={set.reps !== undefined && set.reps !== null ? String(set.reps) : ''}

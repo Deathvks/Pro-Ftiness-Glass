@@ -46,7 +46,14 @@ export const calculate1RM = (weight, reps) => {
   const weightNum = parseFloat(weight);
   const repsNum = parseInt(reps, 10);
 
-  if (isNaN(weightNum) || isNaN(repsNum) || weightNum <= 0 || repsNum <= 0) {
+  if (
+    isNaN(weightNum) ||
+    isNaN(repsNum) ||
+    weightNum <= 0 ||
+    weightNum > 2000 ||
+    repsNum <= 0 ||
+    repsNum > 30
+  ) {
     return 0;
   }
   // Fórmula de Epley: 1RM = weight * (1 + reps / 30)

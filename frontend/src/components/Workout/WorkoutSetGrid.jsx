@@ -13,10 +13,14 @@ const normalizeDecimalInput = (value) => {
   return strValue;
 };
 
-// NUEVO: Normalizador estricto para números enteros (sin decimales)
+// NUEVO: Normalizador estricto para números enteros (sin decimales, tope lógico 300 reps)
 const normalizeIntegerInput = (value) => {
   if (value === null || value === undefined) return '';
-  return String(value).replace(/[^0-9]/g, ''); 
+  const digits = String(value).replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  const num = parseInt(digits, 10);
+  if (!isNaN(num) && num > 300) return '300';
+  return digits.slice(0, 3);
 };
 
 const WorkoutSetGrid = ({
@@ -104,6 +108,7 @@ const WorkoutSetGrid = ({
               type="text"
               placeholder="0"
               inputMode="numeric"
+              maxLength={3}
               value={set.reps}
               onChange={hasWorkoutStarted ? (e) => onUpdateSet(actualExIndex, setIndex, 'reps', normalizeIntegerInput(e.target.value)) : undefined}
               onClick={!hasWorkoutStarted ? onDisabledInputClick : undefined}

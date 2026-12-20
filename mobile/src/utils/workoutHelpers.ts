@@ -17,7 +17,14 @@ export const calculate1RM = (weight: number | string, reps: number | string): nu
   const weightNum = parseFloat(String(weight));
   const repsNum = parseInt(String(reps), 10);
 
-  if (isNaN(weightNum) || isNaN(repsNum) || weightNum <= 0 || repsNum <= 0) {
+  if (
+    isNaN(weightNum) ||
+    isNaN(repsNum) ||
+    weightNum <= 0 ||
+    weightNum > 2000 ||
+    repsNum <= 0 ||
+    repsNum > 30
+  ) {
     return 0;
   }
   const estimated1RM = weightNum * (1 + repsNum / 30);
@@ -57,9 +64,13 @@ export const normalizeDecimalInput = (value: string | number | null | undefined)
 /**
  * Normaliza entradas a números enteros positivos.
  */
-export const normalizeIntegerInput = (value: string | number | null | undefined): string => {
+export const normalizeIntegerInput = (value: string | number | null | undefined, maxVal: number = 300): string => {
   if (value === null || value === undefined) return '';
-  return String(value).replace(/[^0-9]/g, '');
+  const digits = String(value).replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  const num = parseInt(digits, 10);
+  if (!isNaN(num) && num > maxVal) return String(maxVal);
+  return digits.slice(0, 3);
 };
 
 /**

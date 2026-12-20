@@ -183,6 +183,7 @@ export const WorkoutReviewModal: React.FC<WorkoutReviewModalProps> = ({
                   <View style={{ flex: 2 }}>
                     <TextInput
                       keyboardType="number-pad"
+                      maxLength={3}
                       value={set.reps !== undefined && set.reps !== null ? String(set.reps) : ''}
                       onChangeText={(v) =>
                         handleUpdate(

@@ -324,9 +324,15 @@ export default function WorkoutScreen() {
 
   // Guardado Final en Servidor
   const handleReviewConfirm = async () => {
+    if (isSaving) return;
     setIsSaving(true);
 
     const safeParseFloat = (v: any) => parseFloat(String(v).replace(',', '.')) || 0;
+    const safeParseReps = (v: any) => {
+      const num = parseInt(String(v).replace(/[^0-9]/g, ''), 10);
+      if (isNaN(num) || num < 0) return 0;
+      return Math.min(300, num);
+    };
 
     const workoutData = {
       routineId: activeWorkout.routineId,
@@ -348,7 +354,7 @@ export default function WorkoutScreen() {
           )
           .map((set: any) => ({
             set_number: set.set_number,
-            reps: safeParseFloat(set.reps),
+            reps: safeParseReps(set.reps),
             weight_kg: safeParseFloat(set.weight_kg),
             is_dropset: set.is_dropset || false,
             is_warmup: set.is_warmup || false,
@@ -360,6 +366,12 @@ export default function WorkoutScreen() {
     try {
       const result = await logWorkout(workoutData);
       if (result.success) {
+        if (result.isOffline || result.offline) {
+          Alert.alert(
+            'Guardado sin conexión',
+            result.message || 'Entrenamiento guardado en tu móvil. Se sincronizará automáticamente al recuperar conexión.'
+          );
+        }
         setCompletedWorkoutData(workoutData);
         setShowReviewModal(false);
         setShowSummaryModal(true);

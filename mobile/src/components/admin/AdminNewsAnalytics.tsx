@@ -117,6 +117,19 @@ const pageSizeOptions = [
   [50, '50 visitas'],
 ] as const;
 
+const formatReferrerHost = (host?: string | null) => {
+  const h = String(host || '').trim();
+  const lower = h.toLowerCase();
+  if (
+    lower.includes('pro-fitness-glass.zeabur.app') ||
+    lower.includes('pro-fitness-glass.app') ||
+    lower.includes('profitnessglass.com')
+  ) {
+    return 'Dominio anterior (migrado)';
+  }
+  return h || 'Acceso directo';
+};
+
 function getPageMeta(visit: Visit) {
   const path = visit.page_path || visit.path || '';
   const slug = visit.article_slug || '';
@@ -171,7 +184,14 @@ export function NewsAnalytics() {
       <AdminCard title="Visitas y radar en vivo">
         <AdminToggle label="Radar en vivo (refresco cada 5 s)" value={liveRadar} onChange={setLiveRadar} />
         <AdminSegments
-          options={[['today', 'Hoy'], ['7d', '7 días'], ['30d', '30 días'], ['all', 'Todo']]}
+          options={[
+            ['24h', '24h'],
+            ['3d', '3 días'],
+            ['7d', '7 días'],
+            ['14d', '14 días'],
+            ['30d', '30 días'],
+            ['all', 'Todo'],
+          ]}
           value={period}
           onChange={value => {
             setPeriod(value);
@@ -267,7 +287,7 @@ export function NewsAnalytics() {
                     value: stats.todayVisits,
                     icon: Newspaper,
                     color: '#22c55e',
-                    detail: topRef ? `Top origen: ${topRef.host || 'Directo'}` : 'Hoy',
+                    detail: topRef ? `Top origen: ${formatReferrerHost(topRef.host)}` : 'Hoy',
                   },
                   {
                     label: 'Dispositivos',
@@ -368,7 +388,7 @@ export function NewsAnalytics() {
                     <View key={index} style={styles.toggle}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
                         <Compass size={14} color="#f59e0b" />
-                        <AdminText>{item.host || 'Acceso directo'}</AdminText>
+                        <AdminText>{formatReferrerHost(item.host)}</AdminText>
                       </View>
                       <AdminBadge>{item.count}</AdminBadge>
                     </View>
@@ -456,7 +476,7 @@ export function NewsAnalytics() {
                       </View>
 
                       <View style={styles.toggle}>
-                        <AdminText secondary>{`Origen: ${row.referrer_host || 'Acceso directo'}`}</AdminText>
+                        <AdminText secondary>{`Origen: ${formatReferrerHost(row.referrer_host)}`}</AdminText>
                         <AdminButton icon={Eye} label="Ver detalle" onPress={() => setInspectedVisit(row)} />
                       </View>
                     </AdminCard>

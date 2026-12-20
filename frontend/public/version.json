@@ -1,9 +1,9 @@
 {
-  "version": "7.20.40",
-  "releaseNotes": "Actualización v7.20.40: repetición de comidas refresca el día activo y los eventos de retención aceptan JSON estándar.",
+  "version": "7.20.41",
+  "releaseNotes": "Actualización v7.20.41: blindaje contra entrenamientos duplicados y 1RM anómalos en backend/web/móvil, limpieza de dominios antiguos en noticias y selector Glisse por franjas (24h, 3d, 7d, 14d, 30d).",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.20.40)",
-    "subtitle": "Las comidas copiadas aparecen al terminar el guardado; eventos web con formato JSON válido.",
+    "title": "Novedades Pro Fitness Glass (v7.20.41)",
+    "subtitle": "Guardado offline sin duplicados, validación segura de repeticiones/1RM y filtro Glisse de franjas en analítica de noticias.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {

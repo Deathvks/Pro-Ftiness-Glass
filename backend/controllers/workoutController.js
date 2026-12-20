@@ -6,17 +6,13 @@ import { processWorkoutGamification, processProgressiveOverload } from '../servi
 import { createNotification } from '../services/notificationService.js';
 import { clearLiveWorkoutForUser, emitToAdminsThrottled } from '../services/socketBus.js';
 import { sanitizePlainText } from '../utils/sanitizer.js';
-
-// --- Función para calcular 1RM ---
-const calculate1RM = (weight, reps) => {
-  const weightNum = parseFloat(weight);
-  const repsNum = parseInt(reps, 10);
-  if (isNaN(weightNum) || isNaN(repsNum) || weightNum <= 0 || repsNum <= 0) {
-    return 0;
-  }
-  const estimated1RM = weightNum * (1 + repsNum / 30);
-  return Math.round(estimated1RM * 100) / 100;
-};
+import {
+  calculate1RM,
+  selectBestSetFor1RM,
+  normalizeExerciseNamesSignature,
+  DUPLICATE_DATE_WINDOW_MS,
+  DUPLICATE_DURATION_WINDOW_SEC,
+} from '../utils/workoutValidation.js';
 
 // AÑADIDO: RoutineExercise para guardar las metas/recordatorios
 const { WorkoutLog, WorkoutLogDetail, WorkoutLogSet, PersonalRecord, User, Friendship, RoutineExercise, sequelize } = models;
@@ -184,36 +180,17 @@ export const getWorkoutHistory = async (req, res, next) => {
 
     const plainHistory = history.map(log => log.get({ plain: true }));
 
-    // Cálculo de 1RM bajo demanda
+    // Cálculo / saneamiento de 1RM bajo demanda
     plainHistory.forEach(log => {
       if (log.WorkoutLogDetails) {
         log.WorkoutLogDetails.forEach(detail => {
-          if (!detail.estimated_1rm) {
-            let bestSetWeight = 0;
-            let bestSetFor1RM = null;
-
-            if (detail.WorkoutLogSets && detail.WorkoutLogSets.length > 0) {
-              detail.WorkoutLogSets.forEach(set => {
-                const weight = parseFloat(set.weight_kg) || 0;
-                const reps = parseInt(set.reps, 10) || 0;
-                // Normalizamos is_warmup
-                const isWarmup = set.is_warmup === true || set.is_warmup === 'true' || set.is_warmup === 1;
-
-                if (weight > 0 && reps > 0 && !isWarmup) {
-                  if (weight > bestSetWeight) {
-                    bestSetWeight = weight;
-                    bestSetFor1RM = set;
-                  }
-                  else if (weight === bestSetWeight && reps > (parseInt(bestSetFor1RM?.reps, 10) || 0)) {
-                    bestSetFor1RM = set;
-                  }
-                }
-              });
-            }
-
-            if (bestSetFor1RM) {
-              detail.estimated_1rm = calculate1RM(bestSetFor1RM.weight_kg, bestSetFor1RM.reps);
-            }
+          const current1RM = parseFloat(detail.estimated_1rm) || 0;
+          const bestWeight = parseFloat(detail.best_set_weight) || 0;
+          const isAnomalous1RM = current1RM > 0 && bestWeight > 0 && current1RM > bestWeight * 2;
+          if (!detail.estimated_1rm || isAnomalous1RM) {
+            const bestSetFor1RM = selectBestSetFor1RM(detail.WorkoutLogSets || []);
+            const recomputed = bestSetFor1RM ? calculate1RM(bestSetFor1RM.weight_kg, bestSetFor1RM.reps) : 0;
+            detail.estimated_1rm = recomputed > 0 ? recomputed : null;
           }
         });
       }
@@ -261,10 +238,36 @@ export const logWorkoutSession = async (req, res, next) => {
     }
   }
   
-  // OPTIMIZACIÓN: Transacción para integridad de datos
+  // OPTIMIZACIÓN: Transacción para integridad de datos + lock por usuario contra reintentos simultáneos
   const t = await sequelize.transaction();
 
   try {
+    // Serializa guardados concurrentes del mismo usuario (incluso desde versiones antiguas sin client_request_id)
+    await User.findByPk(userId, {
+      attributes: ['id'],
+      lock: t.LOCK.UPDATE,
+      transaction: t,
+    });
+
+    if (clientRequestId) {
+      const existingByRequestId = await WorkoutLog.findOne({
+        where: { user_id: userId, client_request_id: clientRequestId },
+        transaction: t,
+      });
+      if (existingByRequestId) {
+        await t.commit();
+        return res.status(200).json({
+          message: 'Entrenamiento ya sincronizado',
+          workoutId: existingByRequestId.id,
+          workout_date: existingByRequestId.workout_date,
+          newPRs: [],
+          xpAdded: 0,
+          gamificationEvents: [],
+          duplicate: true,
+        });
+      }
+    }
+
     let finalDate;
     const incomingDate = workout_date || date;
 
@@ -280,6 +283,61 @@ export const logWorkoutSession = async (req, res, next) => {
 
     const rawRoutineName = routineName || routine_name || 'Entrenamiento Sin Nombre';
     const finalRoutineName = sanitizePlainText(rawRoutineName) || 'Entrenamiento Sin Nombre';
+    const exercisesToProcess = details || exercises || [];
+    const normalizedDuration = Math.max(0, parseInt(duration_seconds, 10) || 0);
+    const incomingSignature = normalizeExerciseNamesSignature(
+      exercisesToProcess.map((ex) => sanitizePlainText(ex.exerciseName || ex.name || 'Ejercicio'))
+    );
+
+    // Deduplicación por firma de sesión (protege contra apps antiguas sin client_request_id y reintentos con UUID distinto)
+    const possibleDuplicates = await WorkoutLog.findAll({
+      where: {
+        user_id: userId,
+        routine_name: finalRoutineName,
+        workout_date: {
+          [Op.between]: [
+            new Date(finalDate.getTime() - DUPLICATE_DATE_WINDOW_MS),
+            new Date(finalDate.getTime() + DUPLICATE_DATE_WINDOW_MS),
+          ],
+        },
+        duration_seconds: {
+          [Op.between]: [
+            Math.max(0, normalizedDuration - DUPLICATE_DURATION_WINDOW_SEC),
+            normalizedDuration + DUPLICATE_DURATION_WINDOW_SEC,
+          ],
+        },
+      },
+      include: [
+        {
+          model: WorkoutLogDetail,
+          as: 'WorkoutLogDetails',
+          attributes: ['exercise_name'],
+          required: false,
+        },
+      ],
+      order: [['id', 'ASC']],
+      transaction: t,
+    });
+
+    const duplicateMatch = possibleDuplicates.find((existingLog) => {
+      const existingDetails = Array.isArray(existingLog.WorkoutLogDetails) ? existingLog.WorkoutLogDetails : [];
+      if (existingDetails.length !== exercisesToProcess.length) return false;
+      const existingSignature = normalizeExerciseNamesSignature(existingDetails.map((d) => d.exercise_name));
+      return existingSignature === incomingSignature;
+    });
+
+    if (duplicateMatch) {
+      await t.commit();
+      return res.status(200).json({
+        message: 'Entrenamiento ya sincronizado',
+        workoutId: duplicateMatch.id,
+        workout_date: duplicateMatch.workout_date,
+        newPRs: [],
+        xpAdded: 0,
+        gamificationEvents: [],
+        duplicate: true,
+      });
+    }
 
     const newWorkoutLog = await WorkoutLog.create({
       user_id: userId,
@@ -287,7 +345,7 @@ export const logWorkoutSession = async (req, res, next) => {
       routine_id: routineId || null,
       client_request_id: clientRequestId,
       workout_date: finalDate,
-      duration_seconds,
+      duration_seconds: normalizedDuration,
       calories_burned,
       notes: notes ? sanitizePlainText(notes) : null,
       visibility: visibility || 'friends' 
@@ -295,12 +353,10 @@ export const logWorkoutSession = async (req, res, next) => {
 
     let newPRs = [];
     let progressiveOverloads = [];
-    const exercisesToProcess = details || exercises || [];
 
     for (const exercise of exercisesToProcess) {
       let totalVolume = 0;
       let bestSetWeight = 0;
-      let bestSetFor1RM = null;
 
       if (exercise.setsDone && exercise.setsDone.length > 0) {
         exercise.setsDone.forEach(set => {
@@ -311,22 +367,18 @@ export const logWorkoutSession = async (req, res, next) => {
           if (weight > 0 && reps > 0) {
             totalVolume += weight * reps;
 
-            if (!isWarmup) {
-              if (weight > bestSetWeight) {
-                bestSetWeight = weight;
-                bestSetFor1RM = set;
-              }
-              else if (weight === bestSetWeight && reps > (parseInt(bestSetFor1RM?.reps, 10) || 0)) {
-                bestSetFor1RM = set;
-              }
+            if (!isWarmup && weight > bestSetWeight) {
+              bestSetWeight = weight;
             }
           }
         });
       }
 
+      const bestSetFor1RM = selectBestSetFor1RM(exercise.setsDone || []);
       let estimated1RM = null;
       if (bestSetFor1RM) {
-        estimated1RM = calculate1RM(bestSetFor1RM.weight_kg, bestSetFor1RM.reps);
+        const computed = calculate1RM(bestSetFor1RM.weight_kg, bestSetFor1RM.reps);
+        estimated1RM = computed > 0 ? computed : null;
       }
 
       const newLogDetail = await WorkoutLogDetail.create({
@@ -835,7 +887,6 @@ export const importWorkouts = async (req, res, next) => {
 
         let totalVolume = 0;
         let bestSetWeight = 0;
-        let bestSetFor1RM = null;
 
         sets.forEach(set => {
           const weight = parseFloat(set.weight_kg) || 0;
@@ -845,20 +896,17 @@ export const importWorkouts = async (req, res, next) => {
           if (weight > 0 && reps > 0) {
             totalVolume += weight * reps;
 
-            if (!isWarmup) {
-              if (weight > bestSetWeight) {
-                bestSetWeight = weight;
-                bestSetFor1RM = set;
-              } else if (weight === bestSetWeight && reps > (parseInt(bestSetFor1RM?.reps, 10) || 0)) {
-                bestSetFor1RM = set;
-              }
+            if (!isWarmup && weight > bestSetWeight) {
+              bestSetWeight = weight;
             }
           }
         });
 
+        const bestSetFor1RM = selectBestSetFor1RM(sets);
         let estimated1RM = null;
         if (bestSetFor1RM) {
-          estimated1RM = calculate1RM(bestSetFor1RM.weight_kg, bestSetFor1RM.reps);
+          const computed = calculate1RM(bestSetFor1RM.weight_kg, bestSetFor1RM.reps);
+          estimated1RM = computed > 0 ? computed : null;
         }
 
         const newDetail = await WorkoutLogDetail.create({

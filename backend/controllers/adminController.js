@@ -19,6 +19,7 @@ import {
 import { buildTrainerClientsWithAdherence } from './trainerController.js';
 import { buildAutoLeadQueueState, recordLeadAssignmentEvent } from '../services/leadRouterService.js';
 import { emitToAdmins, emitToAdminsThrottled, getLiveWorkoutsSnapshot } from '../services/socketBus.js';
+import { calculate1RM, selectBestSetFor1RM } from '../utils/workoutValidation.js';
 
 const getSessionSecondsEstimate = (session) => {
   const tracked = Number(session?.active_seconds || 0);
@@ -1960,17 +1961,27 @@ export const getAdminUserDetail = async (req, res, next) => {
         (p.routine_id != null ? routineOriginById.get(Number(p.routine_id)) : null) ||
         routineOriginByName.get(String(p.routine_name || '').trim().toLowerCase()) ||
         (fallbackOrigin !== 'manual' ? fallbackOrigin : notesSummary?.isCardio ? 'cardio' : 'manual');
-      const sortedDetails = details.map((d) => ({
-        id: d.id,
-        exercise_name: d.exercise_name,
-        total_volume: d.total_volume != null ? Number(d.total_volume) : null,
-        best_set_weight: d.best_set_weight != null ? Number(d.best_set_weight) : null,
-        estimated_1rm: d.estimated_1rm != null ? Number(d.estimated_1rm) : null,
-        setsCount: Array.isArray(d.WorkoutLogSets) ? d.WorkoutLogSets.length : 0,
-        sets: (Array.isArray(d.WorkoutLogSets) ? d.WorkoutLogSets : []).sort(
+      const sortedDetails = details.map((d) => {
+        const sortedSets = (Array.isArray(d.WorkoutLogSets) ? d.WorkoutLogSets : []).sort(
           (a, b) => (Number(a.set_number) || 0) - (Number(b.set_number) || 0)
-        ),
-      }));
+        );
+        const bestWeight = d.best_set_weight != null ? Number(d.best_set_weight) : null;
+        let est1rm = d.estimated_1rm != null ? Number(d.estimated_1rm) : null;
+        if (est1rm != null && bestWeight > 0 && est1rm > bestWeight * 2) {
+          const validSet = selectBestSetFor1RM(sortedSets);
+          const recomputed = validSet ? calculate1RM(validSet.weight_kg, validSet.reps) : 0;
+          est1rm = recomputed > 0 ? recomputed : null;
+        }
+        return {
+          id: d.id,
+          exercise_name: d.exercise_name,
+          total_volume: d.total_volume != null ? Number(d.total_volume) : null,
+          best_set_weight: bestWeight,
+          estimated_1rm: est1rm,
+          setsCount: sortedSets.length,
+          sets: sortedSets,
+        };
+      });
       return {
         id: p.id,
         routine_id: p.routine_id,

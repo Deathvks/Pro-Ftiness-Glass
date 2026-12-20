@@ -1496,7 +1496,7 @@ async function main() {
     <section style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 1.5rem; padding: 2rem; margin-bottom: 2rem;">
       <h2 style="font-size: 1.35rem; font-weight: 800; margin-bottom: 0.5rem; color: #38bdf8;">¿Por qué realizamos este cambio?</h2>
       <p style="color: #cbd5e1; margin-bottom: 1rem;">Nuestro proveedor externo de servidores actual cesará sus servicios. Por ello, hemos dado el paso definitivo a servidores propios dedicados exclusivamente para Pro Fitness Glass, garantizando mayor velocidad, estabilidad y soberanía sobre nuestra plataforma.</p>
-      <p style="color: #cbd5e1; margin-bottom: 0;">Además, pasaremos a operar en nuestro nuevo dominio oficial: <strong>profitnessglass.com</strong>.</p>
+      <p style="color: #cbd5e1; margin-bottom: 0;">Además, pasaremos a operar en nuestro nuevo dominio oficial: <strong>profitnessglass.es</strong>.</p>
     </section>
   </main>`;
 

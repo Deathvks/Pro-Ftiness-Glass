@@ -43,9 +43,41 @@ import ModalPortal from '../ModalPortal';
 import ConfirmationModal from '../ConfirmationModal';
 import useModalLock from '../../hooks/useModalLock';
 import CustomSelect from '../CustomSelect';
+import GlassSegmentedTabs from '../GlassSegmentedTabs';
 import UserAvatar from '../UserAvatar';
 import * as newsService from '../../services/newsService';
 import { useToast } from '../../hooks/useToast';
+
+const CANONICAL_SITE_URL = 'https://profitnessglass.es';
+
+const PERIOD_TABS = [
+  { value: '24h', label: '24h' },
+  { value: '3d', label: '3 días' },
+  { value: '7d', label: '7 días' },
+  { value: '14d', label: '14 días' },
+  { value: '30d', label: '30 días' },
+  { value: 'all', label: 'Todo' },
+];
+
+const toCanonicalUrl = (path = '/noticias') => {
+  if (!path) return `${CANONICAL_SITE_URL}/noticias`;
+  if (/^https?:\/\//i.test(path)) {
+    return path
+      .replace(/^https?:\/\/(www\.)?pro-fitness-glass\.zeabur\.app/i, CANONICAL_SITE_URL)
+      .replace(/^https?:\/\/(www\.)?pro-fitness-glass\.app/i, CANONICAL_SITE_URL)
+      .replace(/^https?:\/\/(www\.)?profitnessglass\.com/i, CANONICAL_SITE_URL);
+  }
+  return `${CANONICAL_SITE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+};
+
+const formatReferrerHost = (host = '') => {
+  const h = String(host || '').trim();
+  const lower = h.toLowerCase();
+  if (lower.includes('pro-fitness-glass.zeabur.app') || lower.includes('pro-fitness-glass.app') || lower.includes('profitnessglass.com')) {
+    return 'Dominio anterior (migrado)';
+  }
+  return h || 'Directa';
+};
 
 // Icono correspondiente según la procedencia
 const getReferrerIcon = (type, host = '') => {
@@ -157,7 +189,7 @@ export default function AdminNewsTracker() {
 
   const [visits, setVisits] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [periodFilter, setPeriodFilter] = useState('all'); // 'today' | '7d' | '30d' | 'all'
+  const [periodFilter, setPeriodFilter] = useState('all'); // '24h' | '3d' | '7d' | '14d' | '30d' | 'all'
   const [modeFilter, setModeFilter] = useState('all'); // 'all' | 'real' | 'articles' | 'catalog' | 'test'
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -290,6 +322,9 @@ export default function AdminNewsTracker() {
               </span>
               <span>Rastreo activo</span>
             </span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-black/5 dark:bg-white/10 text-text-secondary border border-black/10 dark:border-white/10 font-mono">
+              profitnessglass.es
+            </span>
           </div>
           <p className="text-xs text-text-tertiary">
             Consulta las visitas, su procedencia, el dispositivo y la página que se abrió.
@@ -362,6 +397,29 @@ export default function AdminNewsTracker() {
         </div>
       </div>
 
+      {/* DESLIZANTE GLISSE DE FRANJA TEMPORAL */}
+      <div className="min-w-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2 text-xs font-bold text-text-secondary shrink-0">
+          <Clock size={14} className="text-accent shrink-0" />
+          <span>Franja temporal</span>
+        </div>
+        <div className="min-w-0 max-w-full">
+          <GlassSegmentedTabs
+            id="admin-news-period-tabs"
+            scrollable
+            size="sm"
+            preset="admin"
+            ariaLabel="Filtrar visitas por franja temporal"
+            value={periodFilter}
+            onChange={(nextPeriod) => {
+              setPeriodFilter(nextPeriod);
+              setPage(1);
+            }}
+            items={PERIOD_TABS}
+          />
+        </div>
+      </div>
+
       {/* TARJETAS KPI (RESPONSIVE GRID) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Total Visitas */}
@@ -429,8 +487,11 @@ export default function AdminNewsTracker() {
             {topReferrerItem ? (
               <>
                 {getReferrerIcon(topReferrerItem.type, topReferrerItem.host)}
-                <span className="text-sm sm:text-base font-black text-text-primary break-words leading-tight line-clamp-2">
-                  {topReferrerItem.host}
+                <span
+                  className="text-sm sm:text-base font-black text-text-primary break-words leading-tight line-clamp-2"
+                  title={topReferrerItem.host}
+                >
+                  {formatReferrerHost(topReferrerItem.host)}
                 </span>
               </>
             ) : (
@@ -543,9 +604,9 @@ export default function AdminNewsTracker() {
                 return (
                   <div key={idx} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="flex items-center gap-1.5 font-bold text-text-primary truncate">
+                      <span className="flex items-center gap-1.5 font-bold text-text-primary truncate" title={r.host}>
                         {getReferrerIcon(r.type, r.host)}
-                        <span className="truncate">{r.host}</span>
+                        <span className="truncate">{formatReferrerHost(r.host)}</span>
                       </span>
                       <span className="text-[11px] font-semibold text-text-secondary shrink-0">
                         {r.count} ({percent}%)
@@ -579,7 +640,7 @@ export default function AdminNewsTracker() {
                   className="flex items-center justify-between gap-2 p-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                   onClick={() => {
                     const pageInfo = getPageDetails({ article_slug: a.slug, page_path: a.path, article_title: a.title });
-                    window.open(pageInfo.url, '_blank');
+                    window.open(toCanonicalUrl(pageInfo.url), '_blank', 'noopener,noreferrer');
                   }}
                 >
                   <div className="flex items-center gap-2 min-w-0">
@@ -602,7 +663,7 @@ export default function AdminNewsTracker() {
 
       {/* FILTROS, ORDEN Y PAGINACIÓN */}
       <div className="space-y-3 pt-2 p-3 sm:p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/10 dark:border-white/10">
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           <div className="col-span-2 lg:col-span-1 space-y-1 min-w-0">
             <span className="text-[10px] font-bold uppercase tracking-wide text-text-tertiary">Buscar</span>
             <SearchField
@@ -616,22 +677,6 @@ export default function AdminNewsTracker() {
               className="app-lg-news-search w-full"
             />
           </div>
-
-          <label className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wide text-text-tertiary">Periodo</span>
-            <CustomSelect
-              value={periodFilter}
-              onChange={(value) => { setPeriodFilter(value); setPage(1); }}
-              options={[
-                { value: 'today', label: 'Hoy' },
-                { value: '7d', label: 'Últimos 7 días' },
-                { value: '30d', label: 'Últimos 30 días' },
-                { value: 'all', label: 'Todo el histórico' },
-              ]}
-              className="w-full z-30"
-              triggerClassName="w-full h-10 rounded-xl px-3 text-xs text-text-primary border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5"
-            />
-          </label>
 
           <label className="space-y-1">
             <span className="text-[10px] font-bold uppercase tracking-wide text-text-tertiary">Tipo de visita</span>
@@ -796,7 +841,7 @@ export default function AdminNewsTracker() {
                               </span>
                             </div>
                             <a
-                              href={pageInfo.url}
+                              href={toCanonicalUrl(pageInfo.url)}
                               target="_blank"
                               rel="noreferrer"
                               className="font-bold text-sm text-text-primary hover:text-accent flex items-center gap-1.5 transition-colors group"
@@ -824,9 +869,9 @@ export default function AdminNewsTracker() {
                       </div>
                       <div className="min-w-0">
                         <span className="block text-[10px] text-text-tertiary">Procedencia</span>
-                        <span className="font-semibold text-text-primary flex items-center gap-1 truncate">
+                        <span className="font-semibold text-text-primary flex items-center gap-1 truncate" title={v.referrer_host || 'Directa'}>
                           {getReferrerIcon(v.referrer_type, v.referrer_host)}
-                          <span className="truncate">{v.referrer_host || 'Directa'}</span>
+                          <span className="truncate">{formatReferrerHost(v.referrer_host)}</span>
                         </span>
                       </div>
                       <div className="min-w-0">
@@ -955,7 +1000,7 @@ export default function AdminNewsTracker() {
                                   </span>
                                 </div>
                                 <a
-                                  href={pageInfo.url}
+                                  href={toCanonicalUrl(pageInfo.url)}
                                   target="_blank"
                                   rel="noreferrer"
                                   className="font-bold text-text-primary hover:text-accent transition-colors block truncate"
@@ -970,9 +1015,9 @@ export default function AdminNewsTracker() {
 
                         {/* Procedencia (Referrer) */}
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <div className="flex items-center gap-1.5 font-bold text-text-primary text-xs">
+                          <div className="flex items-center gap-1.5 font-bold text-text-primary text-xs" title={v.referrer_host || 'Directo'}>
                             {getReferrerIcon(v.referrer_type, v.referrer_host)}
-                            <span className="truncate max-w-[120px]">{v.referrer_host || 'Directo'}</span>
+                            <span className="truncate max-w-[140px]">{formatReferrerHost(v.referrer_host || 'Directo')}</span>
                           </div>
                         </td>
 

@@ -20,6 +20,15 @@ const normalizeDecimalInput = (value) => {
     return strValue;
 };
 
+const normalizeIntegerInput = (value) => {
+    if (value === null || value === undefined) return '';
+    const digits = String(value).replace(/[^0-9]/g, '');
+    if (!digits) return '';
+    const num = parseInt(digits, 10);
+    if (!isNaN(num) && num > 300) return '300';
+    return digits.slice(0, 3);
+};
+
 const WorkoutSupersetCard = ({
     group,
     allExercises,
@@ -142,6 +151,7 @@ const WorkoutSupersetCard = ({
                             <input
                                 type="text"
                                 inputMode="numeric"
+                                maxLength={3}
                                 placeholder="reps"
                                 value={set.reps}
                                 onChange={
@@ -151,7 +161,7 @@ const WorkoutSupersetCard = ({
                                                 realIndex,
                                                 rowIndex,
                                                 'reps',
-                                                normalizeDecimalInput(e.target.value)
+                                                normalizeIntegerInput(e.target.value)
                                             )
                                         : undefined
                                 }

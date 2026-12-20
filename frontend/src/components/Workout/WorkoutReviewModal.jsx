@@ -35,6 +35,20 @@ const WorkoutReviewModal = ({ onClose, onConfirm, isSaving }) => {
   })).filter((ex) => ex.validSets.length > 0);
 
   const handleUpdate = (exerciseIndex, setIndex, field, value) => {
+    if (field === 'reps') {
+      const digits = String(value ?? '').replace(/[^0-9]/g, '');
+      const nextVal = digits ? String(Math.min(300, parseInt(digits, 10))) : '';
+      updateActiveWorkoutSet(exerciseIndex, setIndex, field, nextVal);
+      return;
+    }
+    if (field === 'weight_kg') {
+      const raw = String(value ?? '').replace(',', '.');
+      const num = parseFloat(raw);
+      if (!isNaN(num) && num > 2000) {
+        updateActiveWorkoutSet(exerciseIndex, setIndex, field, '2000');
+        return;
+      }
+    }
     updateActiveWorkoutSet(exerciseIndex, setIndex, field, value);
   };
 
@@ -96,6 +110,8 @@ const WorkoutReviewModal = ({ onClose, onConfirm, isSaving }) => {
                                             <div className="col-span-3">
                                                 <input
                     type="number"
+                    min="0"
+                    max="300"
                     value={set.reps}
                     onChange={(e) => handleUpdate(exercise.originalIndex, set.originalSetIndex, 'reps', e.target.value)}
                     className="w-full bg-bg-secondary border border-glass-border rounded px-2 py-1.5 text-center text-sm focus:border-accent outline-none text-text-primary font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"

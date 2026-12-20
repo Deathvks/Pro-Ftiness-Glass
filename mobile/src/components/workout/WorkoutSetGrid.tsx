@@ -148,6 +148,7 @@ export const WorkoutSetGrid: React.FC<WorkoutSetGridProps> = ({
             <View style={{ flex: 1.3 }}>
               <TextInput
                 keyboardType="number-pad"
+                maxLength={3}
                 placeholder="0"
                 placeholderTextColor={colors.textSecondary + '70'}
                 value={set.reps !== undefined && set.reps !== null ? String(set.reps) : ''}

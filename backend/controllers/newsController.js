@@ -413,9 +413,18 @@ export const recordNewsTelemetry = async (req, customData = {}) => {
         } else if (hostname.includes('t.me') || hostname.includes('telegram.')) {
           referrerType = 'messaging';
           referrerHost = 'Telegram';
-        } else if (hostname.includes('localhost') || hostname.includes('profitnessglass') || hostname === req.hostname) {
+        } else if (
+          hostname.includes('localhost') ||
+          hostname.includes('profitnessglass') ||
+          hostname.includes('pro-fitness-glass.zeabur.app') ||
+          hostname.includes('pro-fitness-glass.app') ||
+          hostname === req.hostname
+        ) {
           referrerType = 'internal';
-          referrerHost = customData.previous_route || 'Navegación Interna';
+          referrerHost =
+            hostname.includes('pro-fitness-glass.zeabur.app') || hostname.includes('pro-fitness-glass.app')
+              ? 'Dominio anterior (migrado)'
+              : (customData.previous_route || 'Navegación Interna');
         } else {
           referrerType = 'external';
         }
@@ -1307,15 +1316,21 @@ export const getNewsAnalytics = async (req, res) => {
 
     let timeWhere = {};
     const now = new Date();
-    if (period === 'today') {
+    const HOUR_MS = 60 * 60 * 1000;
+    const DAY_MS = 24 * HOUR_MS;
+    if (period === '24h') {
+      timeWhere.created_at = { [Op.gte]: new Date(now.getTime() - DAY_MS) };
+    } else if (period === 'today') {
       const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       timeWhere.created_at = { [Op.gte]: startOfDay };
+    } else if (period === '3d') {
+      timeWhere.created_at = { [Op.gte]: new Date(now.getTime() - 3 * DAY_MS) };
     } else if (period === '7d') {
-      const past7 = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      timeWhere.created_at = { [Op.gte]: past7 };
+      timeWhere.created_at = { [Op.gte]: new Date(now.getTime() - 7 * DAY_MS) };
+    } else if (period === '14d') {
+      timeWhere.created_at = { [Op.gte]: new Date(now.getTime() - 14 * DAY_MS) };
     } else if (period === '30d') {
-      const past30 = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-      timeWhere.created_at = { [Op.gte]: past30 };
+      timeWhere.created_at = { [Op.gte]: new Date(now.getTime() - 30 * DAY_MS) };
     }
 
     const TOOL_SLUGS = ['calculadora-1rm', 'calculadora-calorias-macros', 'ejercicios'];

@@ -908,9 +908,20 @@ export const createWorkoutSlice = (set, get) => ({
           });
       }
 
+      const stableClientRequestId =
+        workoutData.client_request_id ||
+        activeWorkout?.client_request_id ||
+        Crypto.randomUUID();
+
+      if (!standalone && activeWorkout && !activeWorkout.client_request_id) {
+        const updatedActive = { ...activeWorkout, client_request_id: stableClientRequestId };
+        set({ activeWorkout: updatedActive });
+        setWorkoutInStorage({ ...get(), activeWorkout: updatedActive });
+      }
+
       const finalWorkoutData = {
         ...workoutData,
-        client_request_id: workoutData.client_request_id || Crypto.randomUUID(),
+        client_request_id: stableClientRequestId,
         details: processedDetails || workoutData.details,
         workout_date: workoutDate,
         date: workoutDate,
@@ -963,8 +974,25 @@ export const createWorkoutSlice = (set, get) => ({
 
       return { success: true, message: 'Entrenamiento guardado exitosamente.' };
     } catch (error) {
-      if (standalone && error.isQueued) {
-        return { success: true, offline: true, message: 'Sesión guardada en este dispositivo. Se sincronizará al recuperar la conexión.' };
+      if (error.isQueued) {
+        if (!standalone) {
+          const fallbackDate = workoutData?.workout_date || workoutData?.date || get().activeWorkout?.startTime || new Date().toISOString();
+          if (workoutData?.routineId && isSameDay(new Date(fallbackDate), new Date())) {
+            const current = get().completedRoutineIdsToday;
+            if (!current.some(id => String(id) === String(workoutData.routineId))) {
+              set({ completedRoutineIdsToday: [...current, workoutData.routineId] });
+            }
+          }
+          clearWorkoutInStorage();
+          clearRestTimerInStorage();
+          stopNativeTimer();
+        }
+        return {
+          success: true,
+          isOffline: true,
+          offline: true,
+          message: 'Entrenamiento guardado en este dispositivo. Se sincronizará automáticamente al recuperar conexión.',
+        };
       }
       return {
         success: false,

@@ -321,7 +321,7 @@ export default function AdminNewsManager() {
               type="button"
               variant="glass"
               size="sm"
-              onClick={() => window.open('/noticias', '_blank')}
+              onClick={() => window.open('https://profitnessglass.es/noticias', '_blank', 'noopener,noreferrer')}
               className="px-3.5 py-1.5 rounded-full text-xs font-bold text-accent gap-1.5 shrink-0"
               title="Abrir sección pública de noticias"
             >
@@ -391,7 +391,7 @@ export default function AdminNewsManager() {
       {viewMode === 'automation' && (
         <AdminNewsAutomation
           onNavigateToArticle={(slug) => {
-            window.open(`/noticias/${slug}`, '_blank');
+            window.open(`https://profitnessglass.es/noticias/${slug}`, '_blank', 'noopener,noreferrer');
           }}
           onAutomationComplete={() => {
             loadArticles();
@@ -455,7 +455,7 @@ export default function AdminNewsManager() {
                       type="button"
                       variant="glass"
                       size="sm"
-                      onClick={() => window.open(`/noticias/${art.slug}`, '_blank')}
+                      onClick={() => window.open(`https://profitnessglass.es/noticias/${art.slug}`, '_blank', 'noopener,noreferrer')}
                       className="p-2 sm:p-2.5 rounded-xl text-text-secondary"
                       title="Ver en la web"
                       aria-label="Ver en la web"

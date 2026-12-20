@@ -529,7 +529,7 @@ export default function AdminNewsAutomation({ onNavigateToArticle, onAutomationC
 
                 <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-accent/20">
                   <a
-                    href={`/noticias/${lastResult.articleSlug}`}
+                    href={`https://profitnessglass.es/noticias/${lastResult.articleSlug}`}
                     target="_blank"
                     rel="noreferrer"
                     className="cursor-pointer flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl sm:rounded-2xl bg-accent text-accent-contrast font-bold text-xs hover:opacity-90 active:scale-95 transition-all shadow-md shadow-accent/20"
@@ -627,7 +627,7 @@ export default function AdminNewsAutomation({ onNavigateToArticle, onAutomationC
                 </div>
 
                 <a
-                  href={`/noticias/${item.slug}`}
+                  href={`https://profitnessglass.es/noticias/${item.slug}`}
                   target="_blank"
                   rel="noreferrer"
                   className="p-2 sm:p-2.5 rounded-lg sm:rounded-xl bg-black/5 dark:bg-white/5 hover:bg-accent hover:text-accent-contrast transition-colors shrink-0 text-text-secondary"

@@ -298,7 +298,9 @@ const Workout = ({ timer, setView, navParams }) => {
     };
 
     const safeParseReps = (value) => {
-        return parseFloat(String(value).replace(',', '.')) || 0;
+        const num = parseInt(String(value).replace(/[^0-9]/g, ''), 10);
+        if (isNaN(num) || num < 0) return 0;
+        return Math.min(300, num);
     };
 
     // --- 5. Manejadores de Eventos ---
@@ -362,6 +364,7 @@ const Workout = ({ timer, setView, navParams }) => {
     };
 
     const handleReviewConfirm = async () => {
+        if (isSaving) return;
         setIsSaving(true);
         const isFirstWorkout = workoutLog.length === 0 &&
             !useAppStore.getState().gamification.unlockedBadges?.includes('first_workout');
