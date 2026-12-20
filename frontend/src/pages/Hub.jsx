@@ -84,6 +84,7 @@ export default function Hub({ setView }) {
     (adminSecurityAlertCount > 0 || notifications.some(n => !n.is_read && n.type === 'security'));
   const [visitedChallenges, setVisitedChallenges] = React.useState(true);
   const [visitedAsesoria, setVisitedAsesoria] = React.useState(true);
+  const [visitedGuias, setVisitedGuias] = React.useState(true);
   const [showChristmasMissionDot, setShowChristmasMissionDot] = useState(false);
   const [showCoachingPromo, setShowCoachingPromo] = useState(false);
   const [showRating, setShowRating] = useState(false);
@@ -134,6 +135,7 @@ export default function Hub({ setView }) {
       const syncBadges = () => {
         setVisitedChallenges(localStorage.getItem(`visited_challenges_v2_${userProfile.id}`) === 'true');
         setVisitedAsesoria(localStorage.getItem(`visited_asesoria_${userProfile.id}`) === 'true');
+        setVisitedGuias(localStorage.getItem(`visited_guias_${userProfile.id}`) === 'true');
         setShowChristmasMissionDot(hasUnseenChristmasMission(userProfile, unlockedBadges));
       };
       syncBadges();
@@ -208,6 +210,7 @@ export default function Hub({ setView }) {
             title="Tutoriales"
             description="Guías visuales de cada sección"
             onClick={handleOpenTutorials}
+            badge={!hasOpenedTutorials}
             highlight={!hasOpenedTutorials}
           />
           
@@ -278,8 +281,15 @@ export default function Hub({ setView }) {
             icon={FaMugHot}
             title="Guías Científicas"
             description="Protocolo cafeína (-50%), creatina y descansos"
-            onClick={() => setView('guias')}
-            badge={true}
+            onClick={() => {
+              if (userProfile?.id) {
+                localStorage.setItem(`visited_guias_${userProfile.id}`, 'true');
+              }
+              setVisitedGuias(true);
+              window.dispatchEvent(new Event('hub-badges-updated'));
+              setView('guias');
+            }}
+            badge={!visitedGuias}
           />
 
           <HubButton 

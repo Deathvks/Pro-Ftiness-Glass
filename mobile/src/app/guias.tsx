@@ -1,5 +1,5 @@
 /* mobile/src/app/guias.tsx */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -69,9 +69,17 @@ export default function GuidesScreen() {
   const colors = useAppColors();
   const theme = useAppStore(state => state.theme) || 'oled';
   const isAuthenticated = useAppStore(state => state.isAuthenticated);
+  const userProfile = useAppStore(state => state.userProfile);
+  const markHubHighlightSeen = useAppStore(state => (state as any).markHubHighlightSeen);
   const isDark = !['light', 'ocean', 'desert'].includes(theme);
   const { width } = useWindowDimensions();
   const isTablet = width >= 680;
+
+  useEffect(() => {
+    if (userProfile?.id) {
+      markHubHighlightSeen?.(userProfile.id, 'guias');
+    }
+  }, [userProfile?.id, markHubHighlightSeen]);
 
   const [category, setCategory] = useState<(typeof GUIDE_CATEGORIES)[number]>('Todas');
   const [mgInput, setMgInput] = useState('200');

@@ -308,8 +308,9 @@ export default function App() {
     const tutorialsSeen = localStorage.getItem(`tutorials_opened_from_hub_${uid}`) === 'true';
     const challengesSeen = localStorage.getItem(`visited_challenges_v2_${uid}`) === 'true';
     const asesoriaSeen = ['trainer', 'admin'].includes(userProfile?.role) || localStorage.getItem(`visited_asesoria_${uid}`) === 'true';
+    const guiasSeen = localStorage.getItem(`visited_guias_${uid}`) === 'true';
     const christmasMissionSeen = !hasUnseenChristmasMission(userProfile, unlockedBadges);
-    return hubSeen && tutorialsSeen && challengesSeen && asesoriaSeen && christmasMissionSeen;
+    return hubSeen && tutorialsSeen && challengesSeen && asesoriaSeen && guiasSeen && christmasMissionSeen;
   }, [userProfile, unlockedBadges]);
 
   useEffect(() => {
@@ -570,8 +571,12 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
   }, [myStories, navigateInternal]);
 
   useEffect(() => {
-    if (view === 'hub' && userProfile?.id) {
+    if (!userProfile?.id) return;
+    if (view === 'hub') {
       localStorage.setItem(`visited_hub_${userProfile.id}`, 'true');
+      setVisitedHub(computeHasSeenAllHubHighlights());
+    } else if (view === 'guias') {
+      localStorage.setItem(`visited_guias_${userProfile.id}`, 'true');
       setVisitedHub(computeHasSeenAllHubHighlights());
     }
   }, [view, userProfile?.id, computeHasSeenAllHubHighlights]);

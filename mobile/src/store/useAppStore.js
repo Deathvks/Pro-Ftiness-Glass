@@ -271,6 +271,70 @@ const useAppStore = create((set, get) => ({
             }
         } catch {}
     },
+    hubHighlights: {
+        userId: null,
+        guiasSeen: true,
+        tutorialsSeen: true,
+        asesoriaSeen: true,
+        challengesSeen: true,
+    },
+    syncHubHighlights: async (userId) => {
+        if (!userId) return;
+        try {
+            const [guiasVal, tutorialsVal, asesoriaVal, challengesVal] = await Promise.all([
+                AsyncStorage.getItem(`visited_guias_${userId}`),
+                AsyncStorage.getItem(`tutorials_opened_from_hub_${userId}`),
+                AsyncStorage.getItem(`visited_asesoria_${userId}`),
+                AsyncStorage.getItem(`visited_challenges_v2_${userId}`),
+            ]);
+            set((state) => {
+                const prev = state.hubHighlights;
+                const sameUser = prev?.userId === userId;
+                return {
+                    hubHighlights: {
+                        userId,
+                        guiasSeen: guiasVal === 'true' || (sameUser && prev.guiasSeen === true && prev._markedGuias === true),
+                        tutorialsSeen: tutorialsVal === 'true' || (sameUser && prev.tutorialsSeen === true && prev._markedTutorials === true),
+                        asesoriaSeen: asesoriaVal === 'true' || (sameUser && prev.asesoriaSeen === true && prev._markedAsesoria === true),
+                        challengesSeen: challengesVal === 'true' || (sameUser && prev.challengesSeen === true && prev._markedChallenges === true),
+                        _markedGuias: sameUser ? Boolean(prev._markedGuias) : false,
+                        _markedTutorials: sameUser ? Boolean(prev._markedTutorials) : false,
+                        _markedAsesoria: sameUser ? Boolean(prev._markedAsesoria) : false,
+                        _markedChallenges: sameUser ? Boolean(prev._markedChallenges) : false,
+                    },
+                };
+            });
+        } catch {}
+    },
+    markHubHighlightSeen: (userId, key) => {
+        const keyMap = {
+            guias: { storage: 'visited_guias_', field: 'guiasSeen', mark: '_markedGuias' },
+            tutorials: { storage: 'tutorials_opened_from_hub_', field: 'tutorialsSeen', mark: '_markedTutorials' },
+            asesoria: { storage: 'visited_asesoria_', field: 'asesoriaSeen', mark: '_markedAsesoria' },
+            challenges: { storage: 'visited_challenges_v2_', field: 'challengesSeen', mark: '_markedChallenges' },
+        };
+        const meta = keyMap[key];
+        if (!meta || !userId) return;
+        set((state) => {
+            const prev = state.hubHighlights?.userId === userId
+                ? state.hubHighlights
+                : { userId, guiasSeen: true, tutorialsSeen: true, asesoriaSeen: true, challengesSeen: true };
+            return {
+                hubHighlights: {
+                    ...prev,
+                    userId,
+                    [meta.field]: true,
+                    [meta.mark]: true,
+                },
+            };
+        });
+        AsyncStorage.setItem(`${meta.storage}${userId}`, 'true').catch(() => {});
+        try {
+            if (typeof localStorage !== 'undefined') {
+                localStorage.setItem(`${meta.storage}${userId}`, 'true');
+            }
+        } catch {}
+    },
     ...createAuthSlice(set, get),
     ...createDataSlice(set, get),
     ...createWorkoutSlice(set, get),

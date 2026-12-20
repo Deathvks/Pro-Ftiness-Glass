@@ -66,7 +66,11 @@ export function AdminIndexContent({ embedded = false }: { embedded?: boolean }) 
               <View style={styles.trailing}>
                 {id === 'reports' && <ReportCount dark={dark} />}
                 {id === 'security' && hasSecurityAlert && (
-                  <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.tint }} />
+                  <View
+                    accessible
+                    accessibilityLabel="Aviso de seguridad pendiente"
+                    style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: '#ef4444' }}
+                  />
                 )}
                 <ChevronRight size={17} color={colors.textSecondary} style={{ opacity: 0.55 }} />
               </View>

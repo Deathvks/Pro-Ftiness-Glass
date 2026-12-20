@@ -4,7 +4,7 @@ export default function MobileSectionList({ id, label, sections, onSelect, tutor
   return (
     <nav id={id} aria-label={label} className="md:hidden w-full">
       <ul className="glass overflow-hidden rounded-2xl divide-y divide-glass-border" style={disableShadow ? { boxShadow: 'none' } : undefined}>
-        {sections.map(({ id: section, label: title, icon: Icon, danger, count }) => (
+        {sections.map(({ id: section, label: title, icon: Icon, danger, count, badge }) => (
           <li key={section}>
             <button
               type="button"
@@ -16,7 +16,14 @@ export default function MobileSectionList({ id, label, sections, onSelect, tutor
                 <Icon size={16} aria-hidden="true" />
               </span>
               <span className="flex-1 min-w-0 truncate text-sm font-bold leading-snug">{title}</span>
-              {count > 0 && <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-bold text-red-500">{count > 99 ? '99+' : count}</span>}
+              {count > 0 ? (
+                <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-bold text-red-500">{count > 99 ? '99+' : count}</span>
+              ) : badge ? (
+                <span className="relative inline-flex size-2.5 shrink-0" aria-label="Aviso pendiente">
+                  <span className={`absolute inset-0 rounded-full animate-ping opacity-75 ${danger ? 'bg-red-500' : 'bg-accent'}`} />
+                  <span className={`relative inline-flex size-2.5 rounded-full ${danger ? 'bg-red-500' : 'bg-accent'}`} />
+                </span>
+              ) : null}
               <ChevronRight size={18} className="shrink-0 text-text-muted" aria-hidden="true" />
             </button>
           </li>

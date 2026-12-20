@@ -811,6 +811,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
     setUserProfile,
     setGamificationData,
     adminReportsCount,
+    adminSecurityAlertCount,
+    notifications,
     setAdminReportsCount,
     fetchAdminReportsCount,
   } = useAppStore(useShallow(state => ({
@@ -819,9 +821,19 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
     setUserProfile: state.setUserProfile,
     setGamificationData: state.setGamificationData,
     adminReportsCount: state.adminReportsCount || 0,
+    adminSecurityAlertCount: state.adminSecurityAlertCount || 0,
+    notifications: state.notifications || [],
     setAdminReportsCount: state.setAdminReportsCount,
     fetchAdminReportsCount: state.fetchAdminReportsCount,
   })));
+
+  const hasAdminSecurityAlert = useMemo(
+    () =>
+      userProfile?.role === 'admin' &&
+      (adminSecurityAlertCount > 0 ||
+        (notifications || []).some(n => !n.is_read && n.type === 'security')),
+    [userProfile?.role, adminSecurityAlertCount, notifications]
+  );
 
   const { appMode } = useAppMode(userProfile);
   const visibleAdminSections = useMemo(
@@ -1689,7 +1701,15 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         <MobileSectionList
           id="tutorial-admin-tabs"
           label="Apartados del panel Admin"
-          sections={visibleAdminSections.map(tab => tab.id === 'reports' ? { ...tab, count: activeTab === 'reports' ? reports.length : adminReportsCount } : tab)}
+          sections={visibleAdminSections.map(tab => {
+            if (tab.id === 'reports') {
+              return { ...tab, count: activeTab === 'reports' ? reports.length : adminReportsCount };
+            }
+            if (tab.id === 'security') {
+              return { ...tab, badge: hasAdminSecurityAlert };
+            }
+            return tab;
+          })}
           onSelect={setActiveTab}
         />
       )}
@@ -1702,11 +1722,17 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
             ariaLabel="Apartados del panel Admin"
             value={activeTab}
             onChange={setActiveTab}
-            items={visibleAdminSections.map(({ id, label, icon }) => ({
+            items={visibleAdminSections.map(({ id, label, icon, danger }) => ({
               value: id,
               label,
               icon,
-              badge: id === 'reports' ? (activeTab === 'reports' ? reports.length : adminReportsCount) : undefined,
+              badge:
+                id === 'reports'
+                  ? (activeTab === 'reports' ? reports.length : adminReportsCount)
+                  : id === 'security'
+                    ? hasAdminSecurityAlert
+                    : undefined,
+              badgeTone: danger ? 'danger' : undefined,
             }))}
           />
         </nav>

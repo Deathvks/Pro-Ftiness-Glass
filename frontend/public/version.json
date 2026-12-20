@@ -1,9 +1,9 @@
 {
-  "version": "7.21.0",
-  "releaseNotes": "Actualización v7.21.0: ahora puedes editar series, pesos, repeticiones, RIR, calentamiento y dropsets en entrenamientos ya guardados (web, Capacitor y móvil nativo) con recálculo automático de volumen, 1RM y récords personales.",
+  "version": "7.21.1",
+  "releaseNotes": "Actualización v7.21.1: corrección de avisos en Guías Científicas (se limpian al entrar), indicador rojo de alertas de Ciberseguridad dentro del Panel Admin móvil/escritorio y sincronización completa de puntos entre Hub, barra de navegación y sidebar.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.21.0)",
-    "subtitle": "Edita series y pesos de entrenamientos guardados, blindaje de registros sin duplicados y mejoras en analítica.",
+    "title": "Novedades Pro Fitness Glass (v7.21.1)",
+    "subtitle": "Avisos sincronizados en toda la app, edición de entrenamientos guardados y mejoras en analítica.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {

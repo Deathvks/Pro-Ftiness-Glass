@@ -310,15 +310,8 @@ export default function ChallengesScreen() {
 
   useEffect(() => {
     if (userProfile?.id) {
-      AsyncStorage.setItem(`visited_challenges_v2_${userProfile.id}`, 'true').catch(() => {});
+      (useAppStore.getState() as any).markHubHighlightSeen?.(userProfile.id, 'challenges');
       syncChristmasMissionSeen?.(userProfile.id);
-    }
-    if (
-      userProfile?.id &&
-      typeof localStorage !== 'undefined' &&
-      localStorage.getItem(`visited_challenges_v2_${userProfile.id}`) !== 'true'
-    ) {
-      localStorage.setItem(`visited_challenges_v2_${userProfile.id}`, 'true');
     }
     fetchChallenges();
   }, [userProfile?.id, fetchChallenges, syncChristmasMissionSeen]);

@@ -183,6 +183,9 @@ function NativeAppTabs() {
 
   const unlockedBadges = useAppStore(state => state.gamification?.unlockedBadges || []);
   const christmasMissionSeen = useAppStore(state => Boolean((state as any).christmasMissionSeen));
+  const hubHighlights = useAppStore(state => (state as any).hubHighlights);
+  const syncHubHighlights = useAppStore(state => (state as any).syncHubHighlights);
+  const syncChristmasMissionSeen = useAppStore(state => (state as any).syncChristmasMissionSeen);
   const unreadChats = useAppStore(state => state.unreadChats);
   const adminReportsCount = useAppStore(state => (state as any).adminReportsCount || 0);
   const adminSecurityAlertCount = useAppStore(state => (state as any).adminSecurityAlertCount || 0);
@@ -203,6 +206,20 @@ function NativeAppTabs() {
       }).hasUnseen,
     [token, userProfile, storyViewerId, storiesState, myStoriesState]
   );
+  useEffect(() => {
+    if (userProfile?.id) {
+      syncHubHighlights?.(userProfile.id);
+      syncChristmasMissionSeen?.(userProfile.id);
+    }
+  }, [userProfile?.id, syncHubHighlights, syncChristmasMissionSeen]);
+
+  const isTrainerOrAdmin = ['trainer', 'admin'].includes(userProfile?.role);
+  const hasUnseenHubItem =
+    hubHighlights?.userId === userProfile?.id &&
+    (hubHighlights.guiasSeen === false ||
+      hubHighlights.tutorialsSeen === false ||
+      hubHighlights.challengesSeen === false ||
+      (!isTrainerOrAdmin && hubHighlights.asesoriaSeen === false));
   const showAdminSecurityBadge =
     userProfile?.role === 'admin' &&
     (adminSecurityAlertCount > 0 || notifications.some((n: any) => !n.is_read && n.type === 'security'));
@@ -210,6 +227,7 @@ function NativeAppTabs() {
   const showHubBadge =
     Number(unreadChats) > 0 ||
     (appMode !== 'admin' && (showAdminSecurityBadge || showAdminPanelBadge)) ||
+    hasUnseenHubItem ||
     hasUnseenChristmasMission(userProfile, unlockedBadges, christmasMissionSeen);
   const showSocialBadge =
     Boolean(hasUnseenStories) || (socialRequests?.received?.length || 0) > 0;

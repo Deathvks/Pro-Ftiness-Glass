@@ -286,7 +286,7 @@ export default function GlassSegmentedTabs({
                 </span>
               )}
               {hasDotBadge && !isActive && (
-                <span className="w-2 h-2 rounded-full bg-accent shrink-0 animate-pulse" />
+                <span className={`w-2 h-2 rounded-full shrink-0 animate-pulse ${item.badgeTone === 'danger' ? 'bg-red-500' : 'bg-accent'}`} />
               )}
             </span>
           ),

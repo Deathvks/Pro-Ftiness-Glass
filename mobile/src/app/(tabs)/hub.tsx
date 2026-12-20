@@ -257,12 +257,17 @@ export default function Hub() {
   const unlockedBadges = useAppStore(state => state.gamification?.unlockedBadges || []);
   const christmasMissionSeen = useAppStore(state => Boolean((state as any).christmasMissionSeen));
   const syncChristmasMissionSeen = useAppStore(state => (state as any).syncChristmasMissionSeen);
+  const hubHighlights = useAppStore(state => (state as any).hubHighlights);
+  const syncHubHighlights = useAppStore(state => (state as any).syncHubHighlights);
+  const markHubHighlightSeen = useAppStore(state => (state as any).markHubHighlightSeen);
   const showTutorialsCenter = useAppStore((state: any) => state.showTutorialsCenter);
   const setShowTutorialsCenter = useAppStore((state: any) => state.setShowTutorialsCenter);
   const startPageTutorial = useAppStore((state: any) => state.startPageTutorial);
-  const [visitedAsesoria, setVisitedAsesoria] = useState(true);
-  const [visitedChallenges, setVisitedChallenges] = useState(true);
-  const [hasOpenedTutorials, setHasOpenedTutorials] = useState(true);
+  const highlightsReady = Boolean(userProfile?.id && hubHighlights?.userId === userProfile.id);
+  const visitedAsesoria = highlightsReady ? Boolean(hubHighlights.asesoriaSeen) : true;
+  const visitedChallenges = highlightsReady ? Boolean(hubHighlights.challengesSeen) : true;
+  const hasOpenedTutorials = highlightsReady ? Boolean(hubHighlights.tutorialsSeen) : true;
+  const visitedGuias = highlightsReady ? Boolean(hubHighlights.guiasSeen) : true;
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [showModeSwitcher, setShowModeSwitcher] = useState(false);
   const { appMode, allowedModes, setAppMode } = useAppMode(userProfile);
@@ -273,26 +278,16 @@ export default function Hub() {
 
   useEffect(() => {
     if (userProfile?.id) {
-      AsyncStorage.getItem(`visited_asesoria_${userProfile.id}`).then(val => {
-        setVisitedAsesoria(val === 'true');
-      });
-      AsyncStorage.getItem(`visited_challenges_v2_${userProfile.id}`).then(val => {
-        setVisitedChallenges(val === 'true');
-      });
-      AsyncStorage.getItem(`tutorials_opened_from_hub_${userProfile.id}`).then(val => {
-        setHasOpenedTutorials(val === 'true');
-      });
+      syncHubHighlights?.(userProfile.id);
       syncChristmasMissionSeen?.(userProfile.id);
       fetchUnreadChats?.();
     }
-  }, [userProfile?.id, fetchUnreadChats, syncChristmasMissionSeen]);
+  }, [userProfile?.id, fetchUnreadChats, syncChristmasMissionSeen, syncHubHighlights]);
 
   useFocusEffect(
     useCallback(() => {
       if (userProfile?.id) {
-        AsyncStorage.getItem(`visited_challenges_v2_${userProfile.id}`).then(val => {
-          setVisitedChallenges(val === 'true');
-        });
+        syncHubHighlights?.(userProfile.id);
         syncChristmasMissionSeen?.(userProfile.id);
       }
       try {
@@ -301,14 +296,13 @@ export default function Hub() {
           setShowTutorialsCenter(true);
         }
       } catch {}
-    }, [setShowTutorialsCenter, userProfile?.id, syncChristmasMissionSeen]),
+    }, [setShowTutorialsCenter, userProfile?.id, syncChristmasMissionSeen, syncHubHighlights]),
   );
 
   const handleOpenTutorials = () => {
     if (userProfile?.id) {
-      AsyncStorage.setItem(`tutorials_opened_from_hub_${userProfile.id}`, 'true').catch(() => {});
+      markHubHighlightSeen?.(userProfile.id, 'tutorials');
     }
-    setHasOpenedTutorials(true);
     setShowTutorialsCenter(true);
   };
 
@@ -491,8 +485,7 @@ export default function Hub() {
                 badge={Boolean(!visitedAsesoria || (Number(unreadChats) > 0))}
                 onPress={() => {
                   if (userProfile?.id) {
-                    AsyncStorage.setItem(`visited_asesoria_${userProfile.id}`, 'true');
-                    setVisitedAsesoria(true);
+                    markHubHighlightSeen?.(userProfile.id, 'asesoria');
                   }
                   router.push('/asesoria' as any);
                 }}
@@ -507,7 +500,12 @@ export default function Hub() {
                 colors={colors}
                 iosBadgeColor="#FF9F0A"
                 badge={showChallengesBadge}
-                onPress={() => router.push('/challenges' as any)}
+                onPress={() => {
+                  if (userProfile?.id) {
+                    markHubHighlightSeen?.(userProfile.id, 'challenges');
+                  }
+                  router.push('/challenges' as any);
+                }}
               />
             </TourTarget>
 
@@ -579,8 +577,13 @@ export default function Hub() {
               description="Protocolo cafeína (-50%), creatina y descansos"
               colors={colors}
               iosBadgeColor="#f59e0b"
-              badge={true}
-              onPress={() => router.push('/guias' as any)}
+              badge={!visitedGuias}
+              onPress={() => {
+                if (userProfile?.id) {
+                  markHubHighlightSeen?.(userProfile.id, 'guias');
+                }
+                router.push('/guias' as any);
+              }}
             />
 
             <HubButton
@@ -624,6 +627,7 @@ export default function Hub() {
                       description="Gestión de clientes y cuestionarios"
                       colors={colors}
                       iosBadgeColor="#5E5CE6"
+                      badge={Number(unreadChats) > 0}
                       isLast={!showAdminButton}
                       onPress={() => router.push('/trainerPanel')}
                     />
