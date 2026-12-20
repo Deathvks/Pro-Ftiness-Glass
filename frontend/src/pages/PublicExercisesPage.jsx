@@ -1,4 +1,3 @@
-import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import PublicPageFooter from '../components/PublicPageFooter';
 import PublicToolsNavBar from '../components/PublicToolsNavBar';
 /* frontend/src/pages/PublicExercisesPage.jsx */
@@ -163,7 +162,6 @@ export default function PublicExercisesPage({ onBack }) {
               )}
             </div>
           </div>
-          <MaintenanceNoticeBanner className="rounded-2xl" />
 
           <PublicToolsNavBar active="ejercicios" />
         </nav>

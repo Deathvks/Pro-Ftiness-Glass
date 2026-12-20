@@ -1479,7 +1479,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
       return true;
     });
 
-    return [...list].sort((a, b) => {
+    return list.toSorted((a, b) => {
       if (reportSortBy === 'priority_desc') {
         const rankA = REPORT_PRIORITY_META[getReportPriority(a)]?.rank || 2;
         const rankB = REPORT_PRIORITY_META[getReportPriority(b)]?.rank || 2;

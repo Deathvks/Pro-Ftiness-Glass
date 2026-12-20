@@ -2,7 +2,6 @@
 import React, { useState, useEffect } from 'react';
 import { Smartphone, Download } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
-import GlassCard from './GlassCard';
 import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.profitnessglass.app&hl=es';
@@ -100,7 +99,14 @@ const AndroidDownloadPrompt = () => {
 
     return (
         <div className="fixed top-4 left-4 right-4 z-[10000] animate-[slide-in-down_0.5s_ease-out] flex justify-center pointer-events-none">
-            <GlassCard className="glass pointer-events-auto border border-glass-border shadow-2xl rounded-[28px] p-5 w-full max-w-md relative overflow-hidden">
+            <div
+                className="pointer-events-auto border border-black/10 dark:border-white/15 shadow-2xl rounded-[28px] p-5 w-full max-w-md relative overflow-hidden"
+                style={{
+                    backgroundColor: 'rgba(var(--bg-primary-rgb, 15, 23, 42), 0.94)',
+                    backdropFilter: 'blur(24px) saturate(140%)',
+                    WebkitBackdropFilter: 'blur(24px) saturate(140%)',
+                }}
+            >
 
                 <LiquidGlassCloseButton
                     onClick={handleDismiss}
@@ -109,7 +115,7 @@ const AndroidDownloadPrompt = () => {
                     className="absolute top-3 right-3"
                 />
 
-                <div className="flex gap-4 items-start pr-7 mb-4">
+                <div className="flex gap-4 items-start pr-9 mb-4">
                     <div className="w-12 h-12 bg-accent/15 rounded-[16px] flex items-center justify-center shrink-0 text-accent">
                         <Smartphone size={24} />
                     </div>
@@ -120,7 +126,7 @@ const AndroidDownloadPrompt = () => {
                         </h4>
                         <p className="text-sm text-text-secondary leading-relaxed">
                             Descarga nuestra App en <strong className="text-text-primary">Google Play Store</strong> para una mejor experiencia.
-                            <span className="block mt-1 text-xs opacity-75">
+                            <span className="block mt-1 text-xs text-text-muted">
                                 (Siempre puedes descargarla más tarde desde Ajustes)
                             </span>
                         </p>
@@ -131,7 +137,7 @@ const AndroidDownloadPrompt = () => {
                     <a
                         href={downloadUrl}
                         onClick={handleDownload}
-                        className="flex-auto min-w-[140px] flex items-center justify-center gap-1.5 py-2.5 px-4 bg-accent text-accent-contrast rounded-2xl font-bold text-sm hover:scale-[1.02] active:scale-95 transition-all shadow-md shadow-accent/20 no-underline"
+                        className="flex-auto min-w-[140px] flex items-center justify-center gap-1.5 py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-2xl font-bold text-sm hover:scale-[1.02] active:scale-95 transition-all shadow-md shadow-emerald-900/25 no-underline"
                     >
                         <Download size={16} className="shrink-0" /> Play Store
                     </a>
@@ -143,7 +149,7 @@ const AndroidDownloadPrompt = () => {
                         Ahora no
                     </button>
                 </div>
-            </GlassCard>
+            </div>
         </div>
     );
 };

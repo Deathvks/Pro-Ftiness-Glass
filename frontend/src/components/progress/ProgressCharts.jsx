@@ -384,7 +384,7 @@ export const BodyWeightChart = ({ data, axisColor, compactHeading = false }) => 
 
     const sortedData = useMemo(() => {
         if (!data || !data.length) return [];
-        return [...data].sort((a, b) => {
+        return data.toSorted((a, b) => {
             const timeA = typeof a.timestamp === 'number' ? a.timestamp : new Date(a.timestamp).getTime() || 0;
             const timeB = typeof b.timestamp === 'number' ? b.timestamp : new Date(b.timestamp).getTime() || 0;
             return timeA - timeB;
@@ -567,7 +567,7 @@ export const ExerciseChart = ({ data, axisColor, exerciseName, rawExerciseName, 
 
     const sortedData = useMemo(() => {
         if (!data || !data.length) return [];
-        return [...data].sort((a, b) => {
+        return data.toSorted((a, b) => {
             const timeA = typeof a.date === 'number' ? a.date : new Date(a.date).getTime() || 0;
             const timeB = typeof b.date === 'number' ? b.date : new Date(b.date).getTime() || 0;
             return timeA - timeB;
@@ -1123,7 +1123,7 @@ export const MeasurementChart = ({ data, axisColor, measureLabel }) => {
 
     const sortedData = useMemo(() => {
         if (!data || !data.length) return [];
-        return [...data].sort((a, b) => {
+        return data.toSorted((a, b) => {
             const timeA = typeof a.timestamp === 'number' ? a.timestamp : new Date(a.timestamp).getTime() || 0;
             const timeB = typeof b.timestamp === 'number' ? b.timestamp : new Date(b.timestamp).getTime() || 0;
             return timeA - timeB;

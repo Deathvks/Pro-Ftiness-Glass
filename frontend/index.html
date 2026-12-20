@@ -219,7 +219,7 @@
   </script>
 
   <meta name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
   <meta name="theme-color" content="#0f172a" id="dynamic-theme-color" />
   <meta name="color-scheme" content="dark light" />
@@ -766,6 +766,11 @@
           if (effectiveTheme === 'desert-dark' || effectiveTheme === 'ocean-dark') {
             root.classList.add('dark');
           }
+        }
+
+        var metaColorScheme = document.querySelector('meta[name="color-scheme"]');
+        if (metaColorScheme) {
+          metaColorScheme.setAttribute('content', savedTheme === 'system' ? 'dark light' : (isLightTheme ? 'light' : 'dark'));
         }
 
         var metaColor = document.getElementById('dynamic-theme-color');

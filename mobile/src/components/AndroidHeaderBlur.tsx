@@ -1,13 +1,13 @@
 import type { ComponentRef, ReactNode, RefObject } from 'react';
-import { Platform, type View } from 'react-native';
-import { BlurTargetView } from 'expo-blur';
+import type { View } from 'react-native';
 
 export type HeaderBlurRef = RefObject<ComponentRef<typeof View> | null>;
 
-export const androidHeaderBlurAvailable = Platform.OS === 'android' && Number(Platform.Version) >= 31;
+// En Android desactivamos BlurTargetView/dimezisBlurViewSdk31Plus porque monta un buffer GPU
+// a pantalla completa por cada pestaña (alto coste de RAM/RenderThread al cambiar de tab)
+// para un desenfoque casi oculto bajo el gradiente de GlobalHeader.
+export const androidHeaderBlurAvailable = false;
 
-export function AndroidHeaderBlurTarget({ target, children }: { target: HeaderBlurRef; children: ReactNode }) {
-    if (!androidHeaderBlurAvailable) return <>{children}</>;
-
-    return <BlurTargetView ref={target} style={{ flex: 1 }}>{children}</BlurTargetView>;
+export function AndroidHeaderBlurTarget({ children }: { target: HeaderBlurRef; children: ReactNode }) {
+    return <>{children}</>;
 }

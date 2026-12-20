@@ -8,6 +8,7 @@ import { Button, Checkbox, Input } from 'glisse';
 import GlassCard from '../components/GlassCard';
 import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import AuthSplitLayout from '../components/AuthSplitLayout';
+import AuthWaveHero from '../components/AuthWaveHero';
 import Spinner from '../components/Spinner';
 import useAppStore from '../store/useAppStore';
 import { useToast } from '../hooks/useToast';
@@ -579,29 +580,28 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
     return (
         <>
             <SEOHead title="Iniciar Sesión | Pro Fitness Glass" description="Inicia sesión en Pro Fitness Glass para acceder a tus rutinas de gimnasio, diario de entrenamiento, seguimiento de macros y récords personales." route="login" />
-            <AuthSplitLayout mode="login">
+            <AuthSplitLayout
+                mode="login"
+                mobileHero={
+                    <AuthWaveHero
+                        variant="login"
+                        title="Bienvenido de nuevo"
+                        subtitle="Retoma tu progreso donde lo dejaste."
+                    />
+                }
+            >
 
-                <div className="pfg-motion-rise" style={{ '--pfg-delay': '30ms' }}>
+                <div className="pfg-motion-rise hidden lg:block" style={{ '--pfg-delay': '30ms' }}>
                     <img src="/logo.webp" alt="Pro Fitness Glass Logo" className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-3 object-contain drop-shadow-md transition-transform duration-500 hover:scale-105" />
                 </div>
 
-                <div className="pfg-motion-rise flex justify-center w-full mb-3 mt-1 lg:hidden" style={{ '--pfg-delay': '60ms' }}>
-                    <div className="app-lg-auth-surface px-4 py-1.5 rounded-full flex items-center justify-center gap-1.5 whitespace-nowrap">
-                        <Sparkles className="text-accent shrink-0" size={14} />
-                        <span className="text-[11px] sm:text-xs font-black text-accent uppercase tracking-[0.14em]">
-                            Gratis y Sin Anuncios
-                        </span>
-                    </div>
-                </div>
-
-                <div className="pfg-motion-rise text-center mb-4" style={{ '--pfg-delay': '90ms' }}>
-                    <h1 className="text-2xl sm:text-3xl font-black text-text-primary mb-1 hidden lg:block tracking-tight">Bienvenido de nuevo</h1>
-                    <h1 className="text-2xl sm:text-3xl font-black text-text-primary mb-1 lg:hidden tracking-tight">Pro Fitness Glass</h1>
+                <div className="pfg-motion-rise text-center mb-4 hidden lg:block" style={{ '--pfg-delay': '90ms' }}>
+                    <h1 className="text-2xl sm:text-3xl font-black text-text-primary mb-1 tracking-tight">Bienvenido de nuevo</h1>
                     <p className="text-text-secondary text-xs sm:text-sm font-medium">Inicia sesión para continuar con tu progreso.</p>
                 </div>
 
                 {/* Deslizante Glisse 120 FPS entre Login y Registro */}
-                <div className="pfg-motion-rise mb-5 w-full" style={{ '--pfg-delay': '120ms' }}>
+                <div className="pfg-motion-rise mb-4 lg:mb-5 w-full" style={{ '--pfg-delay': '100ms' }}>
                     <GlassSegmentedTabs
                         id="auth-mode-switcher"
                         fullWidth
@@ -616,7 +616,7 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
                     />
                 </div>
 
-                <GlassCard data-glisse-refraction="off" className="pfg-motion-rise app-lg-auth-card p-6 sm:p-9 relative rounded-[32px] transition-colors duration-300" style={{ '--pfg-delay': '160ms' }}>
+                <GlassCard data-glisse-refraction="off" className="pfg-motion-rise auth-wave-sheet app-lg-auth-card p-6 sm:p-9 relative rounded-[32px] transition-colors duration-300" style={{ '--pfg-delay': '140ms' }}>
                     <form onSubmit={handleSubmit} className="flex flex-col gap-4 relative z-10" noValidate>
                         {maintenanceMode && (
                             <div className="bg-yellow-500/20 border border-yellow-500/40 rounded-2xl p-4 text-center">

@@ -11,14 +11,20 @@ import StatCard from '../components/StatCard';
 import Spinner from '../components/Spinner';
 import useAppStore from '../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
-const WaterLogModal = React.lazy(() => import('../components/WaterLogModal'));
-const NutritionLogModal = React.lazy(() => import('../components/NutritionLogModal'));
+const loadWaterLogModal = () => import('../components/WaterLogModal');
+const loadNutritionLogModal = () => import('../components/NutritionLogModal');
+const loadCreatinaTracker = () => import('../components/CreatinaTracker');
+const loadCaffeineProtocolModal = () => import('../components/CaffeineProtocolModal');
+const loadSugarTargetModal = () => import('../components/SugarTargetModal');
+const loadSmartNutritionCoachModal = () => import('../components/nutrition/SmartNutritionCoachModal');
+const WaterLogModal = React.lazy(loadWaterLogModal);
+const NutritionLogModal = React.lazy(loadNutritionLogModal);
 import ConfirmationModal from '../components/ConfirmationModal';
-const CreatinaTracker = React.lazy(() => import('../components/CreatinaTracker'));
-const CaffeineProtocolModal = React.lazy(() => import('../components/CaffeineProtocolModal'));
-const SugarTargetModal = React.lazy(() => import('../components/SugarTargetModal'));
+const CreatinaTracker = React.lazy(loadCreatinaTracker);
+const CaffeineProtocolModal = React.lazy(loadCaffeineProtocolModal);
+const SugarTargetModal = React.lazy(loadSugarTargetModal);
 const NutritionTourGuide = React.lazy(() => import('../components/NutritionTourGuide'));
-const SmartNutritionCoachModal = React.lazy(() => import('../components/nutrition/SmartNutritionCoachModal'));
+const SmartNutritionCoachModal = React.lazy(loadSmartNutritionCoachModal);
 import { generateSmartNutritionCoachPlan } from '../utils/smartNutritionCoach';
 import { useToast } from '../hooks/useToast';
 import { Capacitor } from '@capacitor/core';
@@ -277,6 +283,20 @@ const Nutrition = ({ setView, navParams }) => {
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
+    // Precargar en segundo plano todos los modales lazy de Nutrición para apertura instantánea
+    useEffect(() => {
+        const preloadAll = () => {
+            void loadNutritionLogModal();
+            void loadWaterLogModal();
+            void loadCreatinaTracker();
+            void loadSugarTargetModal();
+            void loadCaffeineProtocolModal();
+            void loadSmartNutritionCoachModal();
+        };
+        const timer = window.setTimeout(preloadAll, 250);
+        return () => window.clearTimeout(timer);
+    }, []);
+
     const processGamificationEvents = (events) => {
         if (!events || !Array.isArray(events)) return;
         events.forEach(event => {
@@ -315,7 +335,7 @@ const Nutrition = ({ setView, navParams }) => {
 
     const latestWeight = useMemo(() => {
         if (!bodyWeightLog || bodyWeightLog.length === 0) return userProfile?.weight || null;
-        const sortedLog = [...bodyWeightLog].sort((a, b) => new Date(b.log_date) - new Date(a.log_date));
+        const sortedLog = bodyWeightLog.toSorted((a, b) => new Date(b.log_date) - new Date(a.log_date));
         return parseFloat(sortedLog[0].weight_kg);
     }, [bodyWeightLog, userProfile]);
 

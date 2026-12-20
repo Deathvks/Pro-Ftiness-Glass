@@ -100,20 +100,20 @@ export function SwipeableSheetModal({
     }
     closingRef.current = false;
     draggingRef.current = false;
-    translateY.setValue(screenHeight * 0.65);
+    translateY.setValue(screenHeight * 0.42);
     backdropOpacity.setValue(0);
     Animated.parallel([
       Animated.timing(backdropOpacity, {
         toValue: 1,
-        duration: 200,
+        duration: 130,
         useNativeDriver: true,
       }),
       Animated.spring(translateY, {
         toValue: 0,
         useNativeDriver: true,
-        damping: 26,
-        stiffness: 260,
-        mass: 0.85,
+        damping: 32,
+        stiffness: 400,
+        mass: 0.68,
       }),
     ]).start();
 

@@ -76,7 +76,7 @@ const DashboardInsights = ({ setView }) => {
   // Peso más reciente para cálculos nutricionales
   const latestWeight = useMemo(() => {
     if (Array.isArray(bodyWeightLog) && bodyWeightLog.length > 0) {
-      const sorted = [...bodyWeightLog].sort(
+      const sorted = bodyWeightLog.toSorted(
         (a, b) => new Date(b.log_date) - new Date(a.log_date)
       );
       const parsed = parseFloat(sorted[0]?.weight_kg);
@@ -454,7 +454,7 @@ const DashboardInsights = ({ setView }) => {
       });
 
       const allMarks = Array.from(marksMap.values());
-      const primaryMark = [...allMarks].sort((a, b) => (b.sortScore || 0) - (a.sortScore || 0))[0] || null;
+      const primaryMark = allMarks.toSorted((a, b) => (b.sortScore || 0) - (a.sortScore || 0))[0] || null;
       const showCalibrationCard =
         completedSessions < 3 || (totalProgressingCount === 0 && totalWarningCount === 0);
 

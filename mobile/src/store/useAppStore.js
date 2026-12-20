@@ -258,7 +258,10 @@ const useAppStore = create((set, get) => ({
         if (!userId) return;
         try {
             const val = await AsyncStorage.getItem(`${CHRISTMAS_MISSION_SEEN_PREFIX}${userId}`);
-            set({ christmasMissionSeen: val === 'true' });
+            const next = val === 'true';
+            if (get().christmasMissionSeen !== next) {
+                set({ christmasMissionSeen: next });
+            }
         } catch {}
     },
     markChristmasMissionSeen: (userId) => {
@@ -290,13 +293,26 @@ const useAppStore = create((set, get) => ({
             set((state) => {
                 const prev = state.hubHighlights;
                 const sameUser = prev?.userId === userId;
+                const nextGuias = guiasVal === 'true' || (sameUser && prev.guiasSeen === true && prev._markedGuias === true);
+                const nextTutorials = tutorialsVal === 'true' || (sameUser && prev.tutorialsSeen === true && prev._markedTutorials === true);
+                const nextAsesoria = asesoriaVal === 'true' || (sameUser && prev.asesoriaSeen === true && prev._markedAsesoria === true);
+                const nextChallenges = challengesVal === 'true' || (sameUser && prev.challengesSeen === true && prev._markedChallenges === true);
+                if (
+                    sameUser &&
+                    prev.guiasSeen === nextGuias &&
+                    prev.tutorialsSeen === nextTutorials &&
+                    prev.asesoriaSeen === nextAsesoria &&
+                    prev.challengesSeen === nextChallenges
+                ) {
+                    return state;
+                }
                 return {
                     hubHighlights: {
                         userId,
-                        guiasSeen: guiasVal === 'true' || (sameUser && prev.guiasSeen === true && prev._markedGuias === true),
-                        tutorialsSeen: tutorialsVal === 'true' || (sameUser && prev.tutorialsSeen === true && prev._markedTutorials === true),
-                        asesoriaSeen: asesoriaVal === 'true' || (sameUser && prev.asesoriaSeen === true && prev._markedAsesoria === true),
-                        challengesSeen: challengesVal === 'true' || (sameUser && prev.challengesSeen === true && prev._markedChallenges === true),
+                        guiasSeen: nextGuias,
+                        tutorialsSeen: nextTutorials,
+                        asesoriaSeen: nextAsesoria,
+                        challengesSeen: nextChallenges,
                         _markedGuias: sameUser ? Boolean(prev._markedGuias) : false,
                         _markedTutorials: sameUser ? Boolean(prev._markedTutorials) : false,
                         _markedAsesoria: sameUser ? Boolean(prev._markedAsesoria) : false,

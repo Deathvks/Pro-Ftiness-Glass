@@ -131,7 +131,7 @@ const CalendarView = ({ setDetailedLog, workouts, className = '' }) => {
         })).size;
 
         // Ordenar entrenamientos del mes cronológicamente descendente
-        const sortedLogs = [...logsInMonth].sort((a, b) => new Date(b.workout_date) - new Date(a.workout_date));
+        const sortedLogs = logsInMonth.toSorted((a, b) => new Date(b.workout_date) - new Date(a.workout_date));
 
         return {
             count: logsInMonth.length,

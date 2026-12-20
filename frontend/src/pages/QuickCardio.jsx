@@ -1050,7 +1050,7 @@ const QuickCardio = ({ onBack, setView, embedded = false }) => {
 
   const currentWeight = useMemo(() => {
     if (bodyWeightLog && bodyWeightLog.length > 0) {
-      const sorted = [...bodyWeightLog].sort((a, b) => new Date(b.log_date) - new Date(a.log_date));
+      const sorted = bodyWeightLog.toSorted((a, b) => new Date(b.log_date) - new Date(a.log_date));
       return parseFloat(sorted[0].weight_kg) || 75;
     }
     return userProfile?.weight || 75;

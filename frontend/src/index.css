@@ -16,6 +16,7 @@
 
 /* 2) VARIABLES (Modo oscuro por defecto - True Liquid Glass) */
 :root {
+  color-scheme: dark light;
   --bg-primary: #0f172a;
   --bg-secondary: #1e293b;
   --text-primary: #e5e7eb;
@@ -45,6 +46,14 @@
   --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
   --glass-saturation: 180%;
   --glass-brightness: 1.1;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
 }
 
 /* SAFE AREA ADAPTATIVA - Actualizado para iOS 27 beta 5 */
@@ -3365,6 +3374,67 @@ html.dark .app-lg-auth-input.lg-input {
 
 .app-lg-social-pill.lg-button:active {
   transform: scale(0.94);
+}
+
+/* Mobile Wave-Hero Auth Sheet (< lg): clean underline Glisse inputs & rounded-square social tiles */
+@media (max-width: 1023px) {
+  .auth-wave-sheet,
+  html.dark .auth-wave-sheet,
+  .auth-wave-sheet.app-lg-auth-card,
+  html.dark .auth-wave-sheet.app-lg-auth-card {
+    background: transparent !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0.25rem 0 0 !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+
+  .auth-wave-sheet::before,
+  html.dark .auth-wave-sheet::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  .auth-wave-sheet .app-lg-auth-input.lg-input {
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    --lg-field-glass: transparent !important;
+    --lg-field-glass-active: transparent !important;
+    --lg-field-outline: transparent !important;
+    --lg-field-shade: transparent !important;
+    --lg-field-inner: transparent !important;
+    --lg-field-shine: 0 !important;
+    border-bottom: 1.5px solid color-mix(in srgb, var(--text-primary, #94a3b8) 18%, transparent) !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .auth-wave-sheet .app-lg-auth-input.lg-input:has(input:focus) {
+    box-shadow: none !important;
+    border-bottom-color: var(--color-accent) !important;
+  }
+
+  .auth-wave-sheet .app-lg-auth-input--error.lg-input {
+    box-shadow: none !important;
+    border-bottom-color: rgba(239, 68, 68, 0.85) !important;
+  }
+
+  .auth-wave-sheet .app-lg-auth-input .lg-input-icon,
+  .auth-wave-sheet .app-lg-auth-input svg {
+    color: var(--color-accent);
+  }
+
+  .auth-wave-sheet .app-lg-social-pill.lg-button {
+    width: 54px !important;
+    min-width: 54px !important;
+    height: 48px !important;
+    border-radius: 14px !important;
+  }
 }
 
 /* Landing Navbar Glass Pill — borde limpio y blur ligero 60 FPS */

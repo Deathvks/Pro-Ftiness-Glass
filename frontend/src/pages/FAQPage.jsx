@@ -9,7 +9,6 @@ import {
   FaChevronDown, 
   FaCircleInfo
 } from 'react-icons/fa6';
-import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import PublicPageFooter from '../components/PublicPageFooter';
 import useAppStore from '../store/useAppStore';
 import { supportEmail } from '../config/mailContacts';
@@ -246,7 +245,6 @@ export default function FAQPage() {
       </Helmet>
 
       <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10" style={{ paddingTop: 'calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 1.5rem)' }}>
-        <MaintenanceNoticeBanner className="rounded-2xl mb-6" />
 
         {/* Navegación superior */}
         <nav aria-label="Navegación principal de FAQ" className="flex items-center justify-between mb-8 flex-wrap gap-4">

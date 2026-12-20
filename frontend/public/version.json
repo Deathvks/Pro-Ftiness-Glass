@@ -1,22 +1,22 @@
 {
-  "version": "7.21.1",
-  "releaseNotes": "Actualización v7.21.1: corrección de avisos en Guías Científicas (se limpian al entrar), indicador rojo de alertas de Ciberseguridad dentro del Panel Admin móvil/escritorio y sincronización completa de puntos entre Hub, barra de navegación y sidebar.",
+  "version": "7.22.0",
+  "releaseNotes": "Actualización v7.22.0: nuevo diseño wave-hero en Login y Registro, deslizantes Liquid Glass (Glisse) en el registro de comida y agua, modales de Nutrición mucho más rápidos, mejoras en creatina (decimales con '.' y sin '.00'), optimización de rendimiento móvil (-88% de peso inicial e imágenes WebP) y accesibilidad 100/100.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.21.1)",
-    "subtitle": "Avisos sincronizados en toda la app, edición de entrenamientos guardados y mejoras en analítica.",
+    "title": "Novedades Pro Fitness Glass (v7.22.0)",
+    "subtitle": "Mucho más rápida en móvil, nuevo diseño de acceso y controles Liquid Glass mejorados.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
-        "title": "Editar Series y Pesos en Entrenos Guardados",
-        "description": "Pulsa el icono de lápiz en el resumen de cualquier entrenamiento para corregir kg, reps, RIR, calentamiento o dropsets, y añadir o borrar series. Tu volumen, 1RM y récords personales (PR) se recalculan al instante."
+        "title": "Carga Ultrarrápida en Móvil",
+        "description": "Imágenes convertidas a WebP (-88% de peso inicial), división inteligente de código y accesibilidad 100/100 en móvil y escritorio."
       },
       {
-        "title": "Guardado Blindado y Sin Duplicados",
-        "description": "Protección extra contra envíos repetidos en conexiones inestables y topes seguros de repeticiones y 1RM para mantener tu historial y tus métricas siempre limpios."
+        "title": "Nuevo Login, Registro y Nutrición Glisse",
+        "description": "Acceso con diseño wave-hero adaptado a cada tema, nuevos deslizantes Liquid Glass en añadir comida y registro de agua, y modales de Nutrición instantáneos."
       },
       {
-        "title": "Analítica por Franjas con Glisse",
-        "description": "Nuevo selector deslizante Liquid Glass para filtrar por 24h, 3, 7, 14 y 30 días en el panel de noticias, todo unificado en profitnessglass.es."
+        "title": "Creatina y Fluidez en Android",
+        "description": "Registro de creatina en formato limpio (3g en vez de 3.00g) con soporte de decimales usando '.', y barra de navegación mucho más fluida y ligera en Android."
       }
     ]
   }

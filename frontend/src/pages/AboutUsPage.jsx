@@ -19,7 +19,6 @@ import {
   FaUsers,
   FaLaptopCode
 } from 'react-icons/fa6';
-import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import PublicPageFooter from '../components/PublicPageFooter';
 import useAppStore from '../store/useAppStore';
 
@@ -152,7 +151,6 @@ export default function AboutUsPage() {
       </Helmet>
 
       <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10" style={{ paddingTop: 'calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 1.5rem)' }}>
-        <MaintenanceNoticeBanner className="rounded-2xl mb-6" />
 
         {/* Barra superior de navegación */}
         <nav aria-label="Navegación principal de la página" className="flex items-center justify-between mb-8 flex-wrap gap-4">

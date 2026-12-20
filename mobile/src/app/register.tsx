@@ -16,10 +16,12 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { GlassView } from 'expo-glass-effect';
-import { Sparkles, UserPlus, ArrowRight, CheckCircle2, Eye, EyeOff, Mail, Check, Info } from 'lucide-react-native';
+import { Sparkles, UserPlus, ArrowRight, CheckCircle2, Eye, EyeOff, Mail, Check, Info, User, Lock, ShieldCheck } from 'lucide-react-native';
 import { FontAwesome5, FontAwesome6 } from '@expo/vector-icons';
 import { useAppColors } from '@/hooks/useAppColors';
 import { getContrastColor, getContrastTextColor } from '@/utils/colorUtils';
+import { getThemeBaseBackground } from '@/constants/theme';
+import { AuthWaveHero, getAuthHeroDeepColor } from '@/components/auth/AuthWaveHero';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -105,6 +107,9 @@ export default function Register() {
   const currentStoreTheme = useAppStore(state => state.theme);
   const twoFactorPending = useAppStore(state => state.twoFactorPending);
   const isDark = !['light', 'ocean', 'desert'].includes(currentStoreTheme);
+  const isIOS = Platform.OS === 'ios';
+  const baseBackground = getThemeBaseBackground(currentStoreTheme || 'oled');
+  const heroDeepColor = getAuthHeroDeepColor(theme.tint);
   const contrastColor = getContrastColor(theme.tint, currentStoreTheme);
   const buttonTextColor = getContrastTextColor(theme.tint);
   const colorScheme = useDeviceColorScheme();
@@ -329,167 +334,144 @@ export default function Register() {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={[styles.container, { backgroundColor: theme.background }]}
+      behavior={isIOS ? 'padding' : undefined}
+      style={[styles.container, { backgroundColor: baseBackground }]}
     >
-      <GlassView
-        pointerEvents="none"
-        glassEffectStyle="regular"
-        colorScheme={isDark ? 'dark' : 'light'}
-        style={StyleSheet.absoluteFill}
-      />
+      {!needsVerification && (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <View style={{ flex: 1, backgroundColor: heroDeepColor }} />
+          <View style={{ flex: 1, backgroundColor: baseBackground }} />
+        </View>
+      )}
 
       <ScrollView
-        style={{ flex: 1, width: '100%' }}
+        style={{ flex: 1, width: '100%', backgroundColor: 'transparent' }}
         contentContainerStyle={[
-          styles.contentWrapper,
+          !needsVerification ? styles.waveScrollContent : styles.contentWrapper,
           {
-            paddingTop: insets.top + 24,
-            paddingBottom: insets.bottom + 40,
+            paddingTop: !needsVerification ? 0 : insets.top + 24,
+            paddingBottom: !needsVerification ? 0 : insets.bottom + 40,
           },
         ]}
         showsVerticalScrollIndicator={false}
+        bounces={false}
+        alwaysBounceVertical={false}
+        overScrollMode="never"
         keyboardShouldPersistTaps="handled"
       >
         {!needsVerification ? (
-          <>
-            <Image
-              source={require('../../assets/images/logo.webp')}
-              style={{ width: 84, height: 84, alignSelf: 'center', marginBottom: 14 }}
-              resizeMode="contain"
+          <View style={styles.wavePage}>
+            <AuthWaveHero
+              variant="register"
+              accent={theme.tint}
+              sheetColor={baseBackground}
+              topInset={insets.top}
+              title="Crea tu cuenta"
+              subtitle="Empieza tu transformación hoy mismo."
+              onBack={() => (router.canGoBack() ? router.back() : router.replace('/login'))}
             />
 
-            {/* BADGE "100% Gratis y Sin Anuncios" */}
-            <View style={styles.badgeContainer}>
-              <View
-                style={[
-                  styles.badge,
-                  {
-                    backgroundColor: 'transparent',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.65)',
-                    borderWidth: 1,
-                    overflow: 'hidden',
-                  },
-                ]}
-              >
-                <GlassView
-                  glassEffectStyle="regular"
-                  colorScheme={isDark ? 'dark' : 'light'}
-                  style={[StyleSheet.absoluteFill, { borderRadius: 9999 }]}
-                />
-                <Sparkles color={theme.tint} size={15} style={{ marginRight: 6 }} />
-                <Text style={[styles.badgeText, { color: theme.text }]}>100% GRATIS Y SIN ANUNCIOS</Text>
-              </View>
-            </View>
-
-            {/* HEADER TEXTS */}
-            <View style={styles.headerTextContainer}>
-              <Text style={[styles.title, { color: theme.text }]}>Crea tu cuenta</Text>
-              <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-                Empieza tu transformación hoy mismo.
-              </Text>
-            </View>
-
-            <GlassView
-              glassEffectStyle="regular"
-              colorScheme={isDark ? 'dark' : 'light'}
-              style={[styles.glassCard, { borderColor: theme.border }]}
-            >
-              <View style={styles.form}>
+            <View style={[styles.waveSheet, { backgroundColor: baseBackground, paddingBottom: Math.max(insets.bottom + 32, 44) }]}>
+              <View style={styles.waveForm}>
                 {errors.api ? (
-                  <View style={[styles.errorBanner, { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}>
+                  <View style={[styles.errorBanner, { backgroundColor: 'rgba(239, 68, 68, 0.14)' }]}>
                     <Text style={{ color: '#ef4444', fontSize: 12, textAlign: 'center', fontWeight: '600' }}>
                       {errors.api}
                     </Text>
                   </View>
                 ) : null}
 
-                {/* USERNAME INPUT */}
+                {/* USERNAME UNDERLINE INPUT */}
                 <View style={styles.inputWrapper}>
-                  <TextInput
+                  <View
                     style={[
-                      styles.input,
+                      styles.underlineRow,
                       {
-                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-                        borderColor:
-                          errors.username
-                            ? '#ef4444'
-                            : focusedInput === 'username'
-                            ? theme.tint
-                            : isDark
-                            ? 'rgba(255, 255, 255, 0.12)'
-                            : 'rgba(0, 0, 0, 0.07)',
-                        color: theme.text,
+                        borderBottomColor: errors.username
+                          ? '#ef4444'
+                          : focusedInput === 'username'
+                          ? theme.tint
+                          : isDark
+                          ? 'rgba(255, 255, 255, 0.18)'
+                          : 'rgba(15, 23, 42, 0.14)',
                       },
                     ]}
-                    placeholder="Nombre de usuario"
-                    placeholderTextColor={theme.textSecondary}
-                    value={username}
-                    onChangeText={val => {
-                      setUsername(val);
-                      if (errors.username) setErrors(prev => ({ ...prev, username: '' }));
-                    }}
-                    onFocus={() => setFocusedInput('username')}
-                    onBlur={() => setFocusedInput(null)}
-                    autoCapitalize="none"
-                    maxLength={30}
-                  />
+                  >
+                    <User size={18} color={errors.username ? '#ef4444' : theme.tint} style={styles.leadingIcon} />
+                    <TextInput
+                      style={[styles.underlineInput, { color: theme.text }]}
+                      placeholder="Nombre de usuario"
+                      placeholderTextColor={theme.textSecondary}
+                      value={username}
+                      onChangeText={val => {
+                        setUsername(val);
+                        if (errors.username) setErrors(prev => ({ ...prev, username: '' }));
+                      }}
+                      onFocus={() => setFocusedInput('username')}
+                      onBlur={() => setFocusedInput(null)}
+                      autoCapitalize="none"
+                      maxLength={30}
+                      underlineColorAndroid="transparent"
+                    />
+                  </View>
                   {errors.username ? <Text style={styles.fieldErrorText}>{errors.username}</Text> : null}
                 </View>
 
-                {/* EMAIL INPUT */}
+                {/* EMAIL UNDERLINE INPUT */}
                 <View style={styles.inputWrapper}>
-                  <TextInput
+                  <View
                     style={[
-                      styles.input,
+                      styles.underlineRow,
                       {
-                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-                        borderColor:
-                          errors.email
-                            ? '#ef4444'
-                            : focusedInput === 'email'
-                            ? theme.tint
-                            : isDark
-                            ? 'rgba(255, 255, 255, 0.12)'
-                            : 'rgba(0, 0, 0, 0.07)',
-                        color: theme.text,
+                        borderBottomColor: errors.email
+                          ? '#ef4444'
+                          : focusedInput === 'email'
+                          ? theme.tint
+                          : isDark
+                          ? 'rgba(255, 255, 255, 0.18)'
+                          : 'rgba(15, 23, 42, 0.14)',
                       },
                     ]}
-                    placeholder="Correo electrónico"
-                    placeholderTextColor={theme.textSecondary}
-                    value={email}
-                    onChangeText={val => {
-                      setEmail(val);
-                      if (errors.email) setErrors(prev => ({ ...prev, email: '' }));
-                    }}
-                    onFocus={() => setFocusedInput('email')}
-                    onBlur={() => setFocusedInput(null)}
-                    autoCapitalize="none"
-                    keyboardType="email-address"
-                  />
+                  >
+                    <Mail size={18} color={errors.email ? '#ef4444' : theme.tint} style={styles.leadingIcon} />
+                    <TextInput
+                      style={[styles.underlineInput, { color: theme.text }]}
+                      placeholder="Correo electrónico"
+                      placeholderTextColor={theme.textSecondary}
+                      value={email}
+                      onChangeText={val => {
+                        setEmail(val);
+                        if (errors.email) setErrors(prev => ({ ...prev, email: '' }));
+                      }}
+                      onFocus={() => setFocusedInput('email')}
+                      onBlur={() => setFocusedInput(null)}
+                      autoCapitalize="none"
+                      keyboardType="email-address"
+                      underlineColorAndroid="transparent"
+                    />
+                  </View>
                   {errors.email ? <Text style={styles.fieldErrorText}>{errors.email}</Text> : null}
                 </View>
 
-                {/* PASSWORD INPUT */}
+                {/* PASSWORD UNDERLINE INPUT */}
                 <View style={styles.inputWrapper}>
-                  <View style={{ position: 'relative', justifyContent: 'center' }}>
+                  <View
+                    style={[
+                      styles.underlineRow,
+                      {
+                        borderBottomColor: errors.password
+                          ? '#ef4444'
+                          : focusedInput === 'password'
+                          ? theme.tint
+                          : isDark
+                          ? 'rgba(255, 255, 255, 0.18)'
+                          : 'rgba(15, 23, 42, 0.14)',
+                      },
+                    ]}
+                  >
+                    <Lock size={18} color={errors.password ? '#ef4444' : theme.tint} style={styles.leadingIcon} />
                     <TextInput
-                      style={[
-                        styles.input,
-                        {
-                          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-                          borderColor:
-                            errors.password
-                              ? '#ef4444'
-                              : focusedInput === 'password'
-                              ? theme.tint
-                              : isDark
-                              ? 'rgba(255, 255, 255, 0.12)'
-                              : 'rgba(0, 0, 0, 0.07)',
-                          color: theme.text,
-                          paddingRight: 44,
-                        },
-                      ]}
+                      style={[styles.underlineInput, { color: theme.text, paddingRight: 8 }]}
                       placeholder="Contraseña"
                       placeholderTextColor={theme.textSecondary}
                       value={password}
@@ -500,11 +482,12 @@ export default function Register() {
                       onFocus={() => setFocusedInput('password')}
                       onBlur={() => setFocusedInput(null)}
                       secureTextEntry={!showPassword}
+                      underlineColorAndroid="transparent"
                     />
                     <TouchableOpacity
                       onPress={() => setShowPassword(!showPassword)}
                       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                      style={{ position: 'absolute', right: 14 }}
+                      style={styles.eyeButton}
                     >
                       {showPassword ? <EyeOff size={19} color={theme.textSecondary} /> : <Eye size={19} color={theme.textSecondary} />}
                     </TouchableOpacity>
@@ -530,26 +513,25 @@ export default function Register() {
                   )}
                 </View>
 
-                {/* CONFIRM PASSWORD INPUT */}
+                {/* CONFIRM PASSWORD UNDERLINE INPUT */}
                 <View style={styles.inputWrapper}>
-                  <View style={{ position: 'relative', justifyContent: 'center' }}>
+                  <View
+                    style={[
+                      styles.underlineRow,
+                      {
+                        borderBottomColor: errors.confirmPassword
+                          ? '#ef4444'
+                          : focusedInput === 'confirm'
+                          ? theme.tint
+                          : isDark
+                          ? 'rgba(255, 255, 255, 0.18)'
+                          : 'rgba(15, 23, 42, 0.14)',
+                      },
+                    ]}
+                  >
+                    <ShieldCheck size={18} color={errors.confirmPassword ? '#ef4444' : theme.tint} style={styles.leadingIcon} />
                     <TextInput
-                      style={[
-                        styles.input,
-                        {
-                          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-                          borderColor:
-                            errors.confirmPassword
-                              ? '#ef4444'
-                              : focusedInput === 'confirm'
-                              ? theme.tint
-                              : isDark
-                              ? 'rgba(255, 255, 255, 0.12)'
-                              : 'rgba(0, 0, 0, 0.07)',
-                          color: theme.text,
-                          paddingRight: 44,
-                        },
-                      ]}
+                      style={[styles.underlineInput, { color: theme.text, paddingRight: 8 }]}
                       placeholder="Confirmar contraseña"
                       placeholderTextColor={theme.textSecondary}
                       value={confirmPassword}
@@ -560,11 +542,12 @@ export default function Register() {
                       onFocus={() => setFocusedInput('confirm')}
                       onBlur={() => setFocusedInput(null)}
                       secureTextEntry={!showConfirmPassword}
+                      underlineColorAndroid="transparent"
                     />
                     <TouchableOpacity
                       onPress={() => setShowConfirmPassword(!showConfirmPassword)}
                       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                      style={{ position: 'absolute', right: 14 }}
+                      style={styles.eyeButton}
                     >
                       {showConfirmPassword ? <EyeOff size={19} color={theme.textSecondary} /> : <Eye size={19} color={theme.textSecondary} />}
                     </TouchableOpacity>
@@ -572,7 +555,7 @@ export default function Register() {
                   {errors.confirmPassword ? <Text style={styles.fieldErrorText}>{errors.confirmPassword}</Text> : null}
 
                   {confirmPassword.length > 0 && (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, paddingHorizontal: 4 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, paddingHorizontal: 2 }}>
                       {isMatchingPassword ? (
                         <>
                           <CheckCircle2 size={12} color="#10B981" />
@@ -606,11 +589,11 @@ export default function Register() {
                         styles.customCheckbox,
                         {
                           borderColor: acceptedTerms ? theme.tint : isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.2)',
-                          backgroundColor: acceptedTerms ? theme.tint : isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
+                          backgroundColor: acceptedTerms ? theme.tint : 'transparent',
                         },
                       ]}
                     >
-                      {acceptedTerms && <Check size={13} color="#000" strokeWidth={3} />}
+                      {acceptedTerms && <Check size={12} color={buttonTextColor} strokeWidth={3} />}
                     </View>
 
                     <Text style={[styles.consentText, { color: theme.textSecondary }]}>
@@ -637,7 +620,7 @@ export default function Register() {
                 </View>
 
                 {/* CHECKBOXES OPCIONALES DE CORREOS */}
-                <View style={{ gap: 8, marginTop: 4 }}>
+                <View style={{ gap: 8 }}>
                   <TouchableOpacity
                     style={styles.checkboxRow}
                     activeOpacity={0.8}
@@ -648,11 +631,11 @@ export default function Register() {
                         styles.customCheckbox,
                         {
                           borderColor: marketingEmailConsent ? theme.tint : isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.2)',
-                          backgroundColor: marketingEmailConsent ? theme.tint : isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
+                          backgroundColor: marketingEmailConsent ? theme.tint : 'transparent',
                         },
                       ]}
                     >
-                      {marketingEmailConsent && <Check size={13} color="#000" strokeWidth={3} />}
+                      {marketingEmailConsent && <Check size={12} color={buttonTextColor} strokeWidth={3} />}
                     </View>
                     <Text style={[styles.consentText, { color: theme.textSecondary }]}>
                       {EMAIL_CONSENT_TEXT.training}
@@ -669,11 +652,11 @@ export default function Register() {
                         styles.customCheckbox,
                         {
                           borderColor: coachingEmailConsent ? theme.tint : isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.2)',
-                          backgroundColor: coachingEmailConsent ? theme.tint : isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
+                          backgroundColor: coachingEmailConsent ? theme.tint : 'transparent',
                         },
                       ]}
                     >
-                      {coachingEmailConsent && <Check size={13} color="#000" strokeWidth={3} />}
+                      {coachingEmailConsent && <Check size={12} color={buttonTextColor} strokeWidth={3} />}
                     </View>
                     <Text style={[styles.consentText, { color: theme.textSecondary }]}>
                       {EMAIL_CONSENT_TEXT.coaching}
@@ -681,45 +664,41 @@ export default function Register() {
                   </TouchableOpacity>
                 </View>
 
-                {/* SUBMIT BUTTON */}
+                {/* SUBMIT BUTTON (Liquid Glass en iOS, acento limpio en Android) */}
                 <TouchableOpacity
                   style={[
-                    styles.loginButton,
+                    styles.wavePrimaryButton,
                     {
-                      borderColor: isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.65)',
-                      borderWidth: 1,
-                      backgroundColor: 'transparent',
-                      overflow: 'hidden',
-                      marginTop: 10,
-                      opacity: isLoading || !isValidPassword || !isMatchingPassword || !acceptedTerms ? 0.6 : 1,
+                      backgroundColor: isIOS ? 'transparent' : theme.tint,
+                      borderColor: isIOS ? (isDark ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.65)') : 'transparent',
+                      borderWidth: isIOS ? 1 : 0,
+                      opacity: isLoading || !isValidPassword || !isMatchingPassword || !acceptedTerms ? 0.58 : 1,
                     },
                   ]}
                   onPress={handleRegisterSubmit}
                   disabled={isLoading || !isValidPassword || !isMatchingPassword || !acceptedTerms}
-                  activeOpacity={0.85}
+                  activeOpacity={0.86}
                 >
-                  <GlassView
-                    glassEffectStyle="regular"
-                    colorScheme={isDark ? 'dark' : 'light'}
-                    style={[StyleSheet.absoluteFill, { borderRadius: 16 }]}
-                  />
-                  <View
-                    pointerEvents="none"
-                    style={[
-                      StyleSheet.absoluteFill,
-                      {
-                        backgroundColor: theme.tint,
-                        opacity: isDark ? 0.32 : 0.22,
-                        borderRadius: 16,
-                      },
-                    ]}
-                  />
+                  {isIOS && (
+                    <>
+                      <GlassView
+                        pointerEvents="none"
+                        glassEffectStyle="regular"
+                        colorScheme={isDark ? 'dark' : 'light'}
+                        style={[StyleSheet.absoluteFill, { borderRadius: 16 }]}
+                      />
+                      <View
+                        pointerEvents="none"
+                        style={[StyleSheet.absoluteFill, { backgroundColor: theme.tint, opacity: isDark ? 0.78 : 0.88, borderRadius: 16 }]}
+                      />
+                    </>
+                  )}
                   {isLoading ? (
-                    <ActivityIndicator color={theme.tint} />
+                    <ActivityIndicator color={buttonTextColor} />
                   ) : (
                     <>
-                      <UserPlus color={theme.tint} size={18} style={{ marginRight: 8 }} />
-                      <Text style={[styles.loginButtonText, { color: theme.tint }]}>Registrarse</Text>
+                      <UserPlus color={buttonTextColor} size={18} style={{ marginRight: 8 }} />
+                      <Text style={[styles.wavePrimaryButtonText, { color: buttonTextColor }]}>Crear cuenta</Text>
                     </>
                   )}
                 </TouchableOpacity>
@@ -727,61 +706,46 @@ export default function Register() {
                 {/* O REGÍSTRATE CON */}
                 <View style={styles.dividerRow}>
                   <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
-                  <Text style={[styles.dividerText, { color: theme.textSecondary }]}>O regístrate con</Text>
+                  <Text style={[styles.dividerText, { color: theme.textSecondary }]}>o continúa con</Text>
                   <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
                 </View>
 
-                {/* SOCIAL BUTTONS */}
-                <View style={styles.socialContainer}>
-                  <TouchableOpacity
-                    onPress={() => handleOAuthPress('google', 'Google')}
-                    disabled={isLoading}
-                    style={[
-                      styles.socialButton,
-                      {
-                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.75)',
-                        borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
-                      },
-                    ]}
-                  >
-                    <GoogleIcon size={22} />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={() => handleOAuthPress('discord', 'Discord')}
-                    disabled={isLoading}
-                    style={[styles.socialButton, { backgroundColor: '#5865F2', borderColor: '#5865F2' }]}
-                  >
-                    <DiscordIcon size={22} color="#fff" />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={() => handleOAuthPress('x', 'X')}
-                    disabled={isLoading}
-                    style={[
-                      styles.socialButton,
-                      {
-                        backgroundColor: colorScheme === 'light' ? '#000' : '#fff',
-                        borderColor: colorScheme === 'light' ? '#000' : '#fff',
-                      },
-                    ]}
-                  >
-                    <FontAwesome6 name="x-twitter" size={18} color={colorScheme === 'light' ? '#fff' : '#000'} />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={() => handleOAuthPress('github', 'GitHub')}
-                    disabled={isLoading}
-                    style={[
-                      styles.socialButton,
-                      {
-                        backgroundColor: colorScheme === 'light' ? '#333' : '#fff',
-                        borderColor: colorScheme === 'light' ? '#333' : '#fff',
-                      },
-                    ]}
-                  >
-                    <FontAwesome5 name="github" size={22} color={colorScheme === 'light' ? '#fff' : '#333'} />
-                  </TouchableOpacity>
+                {/* SOCIAL BUTTONS (fila compacta redondeada) */}
+                <View style={styles.socialRow}>
+                  {[
+                    { key: 'google', onPress: () => handleOAuthPress('google', 'Google'), icon: <GoogleIcon size={21} /> },
+                    { key: 'discord', onPress: () => handleOAuthPress('discord', 'Discord'), icon: <DiscordIcon size={21} color="#5865F2" /> },
+                    { key: 'x', onPress: () => handleOAuthPress('x', 'X'), icon: <FontAwesome6 name="x-twitter" size={18} color={theme.text} /> },
+                    { key: 'github', onPress: () => handleOAuthPress('github', 'GitHub'), icon: <FontAwesome5 name="github" size={20} color={theme.text} /> },
+                  ].map(item => (
+                    <TouchableOpacity
+                      key={item.key}
+                      onPress={item.onPress}
+                      disabled={isLoading}
+                      activeOpacity={0.8}
+                      style={[
+                        styles.waveSocialTile,
+                        {
+                          backgroundColor: isIOS
+                            ? 'transparent'
+                            : isDark
+                            ? 'rgba(255, 255, 255, 0.06)'
+                            : 'rgba(15, 23, 42, 0.04)',
+                          borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.10)',
+                        },
+                      ]}
+                    >
+                      {isIOS && (
+                        <GlassView
+                          pointerEvents="none"
+                          glassEffectStyle="regular"
+                          colorScheme={isDark ? 'dark' : 'light'}
+                          style={[StyleSheet.absoluteFill, { borderRadius: 14 }]}
+                        />
+                      )}
+                      {item.icon}
+                    </TouchableOpacity>
+                  ))}
                 </View>
 
                 {/* TEST INTERACTIVO */}
@@ -855,11 +819,11 @@ export default function Register() {
 
                   <View style={styles.legalLinksRow}>
                     <TouchableOpacity onPress={() => openLegalModal('privacy')}>
-                      <Text style={[styles.legalLink, { color: colors.textSecondary }]}>Política de Privacidad</Text>
+                      <Text style={[styles.legalLink, { color: colors.textSecondary }]}>Privacidad</Text>
                     </TouchableOpacity>
                     <Text style={[styles.legalDot, { color: colors.textMuted }]}>•</Text>
                     <TouchableOpacity onPress={() => openLegalModal('terms')}>
-                      <Text style={[styles.legalLink, { color: colors.textSecondary }]}>Términos del Servicio</Text>
+                      <Text style={[styles.legalLink, { color: colors.textSecondary }]}>Términos</Text>
                     </TouchableOpacity>
                     <Text style={[styles.legalDot, { color: colors.textMuted }]}>•</Text>
                     <TouchableOpacity onPress={() => openLegalModal('legalNotice')}>
@@ -872,8 +836,8 @@ export default function Register() {
                   </View>
                 </View>
               </View>
-            </GlassView>
-          </>
+            </View>
+          </View>
         ) : (
           /* PANTALLA DE VERIFICACIÓN DE EMAIL */
           <View style={{ width: '100%', maxWidth: 440, alignItems: 'center' }}>
@@ -1109,6 +1073,84 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
   },
+  waveScrollContent: {
+    width: '100%',
+    flexGrow: 1,
+  },
+  wavePage: {
+    width: '100%',
+    flexGrow: 1,
+  },
+  waveSheet: {
+    width: '100%',
+    flexGrow: 1,
+    borderTopLeftRadius: 34,
+    borderTopRightRadius: 34,
+    marginTop: -34,
+    paddingHorizontal: 24,
+    paddingTop: 28,
+    paddingBottom: 24,
+    alignItems: 'center',
+    zIndex: 2,
+  },
+  waveForm: {
+    width: '100%',
+    maxWidth: 420,
+    flexGrow: 1,
+    gap: 17,
+  },
+  underlineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1.5,
+    minHeight: 46,
+    paddingVertical: 3,
+  },
+  leadingIcon: {
+    marginRight: 12,
+    flexShrink: 0,
+  },
+  underlineInput: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '500',
+    paddingVertical: 7,
+  },
+  eyeButton: {
+    paddingLeft: 8,
+    paddingVertical: 6,
+  },
+  wavePrimaryButton: {
+    width: '100%',
+    height: 54,
+    borderRadius: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    marginTop: 6,
+  },
+  wavePrimaryButtonText: {
+    fontSize: 15.5,
+    fontWeight: '800',
+    letterSpacing: -0.1,
+  },
+  socialRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
+  },
+  waveSocialTile: {
+    flex: 1,
+    maxWidth: 68,
+    height: 48,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
   badgeContainer: {
     marginBottom: 16,
     maxWidth: '100%',
@@ -1226,7 +1268,7 @@ const styles = StyleSheet.create({
   customCheckbox: {
     width: 18,
     height: 18,
-    borderRadius: 5,
+    borderRadius: 6,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',

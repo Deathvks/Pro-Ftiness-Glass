@@ -180,7 +180,7 @@ const ChallengesScreen = ({ setView }) => {
                                                 <img src="/assets/themes/desert.jpg" alt="Desierto" className="w-full h-full object-cover" />
                                             </span>
                                             <span className="w-6 h-6 rounded-full border border-white/50 overflow-hidden bg-sky-700 flex items-center justify-center">
-                                                <img src="/assets/themes/ocean.jpg" alt="Océano" className="w-full h-full object-cover" />
+                                                <img src="/assets/themes/ocean.webp" alt="Océano" className="w-full h-full object-cover" />
                                             </span>
                                         </span>
                                         <FaGift size={13} />

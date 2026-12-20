@@ -10,7 +10,7 @@ import { useNutritionModal } from '../hooks/useNutritionModal';
 import { useLocalNotifications } from '../hooks/useLocalNotifications';
 import { searchFoods } from '../services/nutritionService';
 
-import TabButton from './nutrition/logModal/TabButton';
+import GlassSegmentedTabs from './GlassSegmentedTabs';
 import ManualEntryForm from './nutrition/logModal/ManualEntryForm';
 import SelectedItem from './nutrition/logModal/SelectedItem';
 import FavoritesList from './nutrition/logModal/FavoritesList';
@@ -246,6 +246,22 @@ const NutritionLogModal = ({ mealType, onClose, onSave, logToEdit, isLoading }) 
 
   }
 
+  const isEditingAny = isEditingLog || editingFavorite || editingListItemId;
+  const tabItems = [];
+  if (addModeType !== 'manual' && !isEditingAny) {
+    tabItems.push(
+      { value: 'search', label: 'Buscar', icon: Search },
+      { value: 'favorites', label: 'Favoritas', icon: BookMarked },
+      { value: 'recent', label: 'Recientes', icon: Clock },
+    );
+  }
+  if (itemsToAdd.length === 0 && !isEditingAny) {
+    tabItems.push(
+      { value: 'manual', label: 'Manual', icon: Edit },
+      { value: 'scan', label: 'Escanear', icon: QrCode },
+    );
+  }
+
   return (
     <>
             <ModalPortal><div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-md animate-[fade-in_0.25s_ease-out]">
@@ -280,32 +296,24 @@ const NutritionLogModal = ({ mealType, onClose, onSave, logToEdit, isLoading }) 
                                     </div>
                 }
 
-                                <div className="flex flex-wrap items-center justify-center gap-2">
-                                    {addModeType !== 'manual' && !(isEditingLog || editingFavorite || editingListItemId) &&
-                  <>
-                                            <TabButton active={activeTab === 'search'} onClick={() => setActiveTab('search')}>
-                                                <Search size={16} /> Buscar
-                                            </TabButton>
-                                            <TabButton active={activeTab === 'favorites'} onClick={() => {setActiveTab('favorites');}}>
-                                                <BookMarked size={16} /> Favoritas
-                                            </TabButton>
-                                            <TabButton active={activeTab === 'recent'} onClick={() => {setActiveTab('recent');}}>
-                                                <Clock size={16} /> Recientes
-                                            </TabButton>
-                                        </>
-                  }
-
-                                    {itemsToAdd.length === 0 && !(isEditingLog || editingFavorite || editingListItemId) &&
-                  <>
-                                            <TabButton active={activeTab === 'manual'} onClick={() => {setActiveTab('manual');}} disabled={addModeType === 'list'}>
-                                                <Edit size={16} /> Manual
-                                            </TabButton>
-                                            <TabButton active={false} onClick={() => setShowScanner(true)} disabled={addModeType === 'list'}>
-                                                <QrCode size={16} /> Escanear
-                                            </TabButton>
-                                        </>
-                  }
-                                </div>
+                                {tabItems.length > 0 && (
+                                    <GlassSegmentedTabs
+                                        id="nutrition-log-modal-tabs"
+                                        preset="categories"
+                                        size="sm"
+                                        scrollable
+                                        ariaLabel="Modo para añadir alimento"
+                                        value={activeTab}
+                                        onChange={(next) => {
+                                            if (next === 'scan') {
+                                                setShowScanner(true);
+                                                return;
+                                            }
+                                            setActiveTab(next);
+                                        }}
+                                        items={tabItems}
+                                    />
+                                )}
                             </div>
               }
 

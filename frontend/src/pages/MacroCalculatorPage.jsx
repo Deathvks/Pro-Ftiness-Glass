@@ -1,4 +1,3 @@
-import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import PublicPageFooter from '../components/PublicPageFooter';
 import PublicToolsNavBar from '../components/PublicToolsNavBar';
 /* frontend/src/pages/MacroCalculatorPage.jsx */
@@ -268,7 +267,6 @@ export default function MacroCalculatorPage({ onBack }) {
               )}
             </div>
           </div>
-          <MaintenanceNoticeBanner className="rounded-2xl" />
 
           <PublicToolsNavBar active="macros" />
         </nav>

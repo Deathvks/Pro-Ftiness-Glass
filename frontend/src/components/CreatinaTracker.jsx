@@ -11,6 +11,24 @@ import ConfirmationModal from './ConfirmationModal';
 import useAppStore from '../store/useAppStore';
 import useModalLock from '../hooks/useModalLock';
 
+const formatCreatineGrams = (value) => {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return String(value ?? '');
+  return String(Number(num.toFixed(2)));
+};
+
+const sanitizeCreatineDecimalInput = (raw) => {
+  const hasComma = String(raw).includes(',');
+  const cleaned = String(raw)
+    .replace(/,/g, '')
+    .replace(/[^0-9.]/g, '');
+  const firstDot = cleaned.indexOf('.');
+  if (firstDot === -1) return { value: cleaned, blockedComma: hasComma };
+  const intPart = cleaned.slice(0, firstDot);
+  const decPart = cleaned.slice(firstDot + 1).replace(/\./g, '').slice(0, 2);
+  return { value: `${intPart}.${decPart}`, blockedComma: hasComma };
+};
+
 const CreatinaTracker = ({ onClose, selectedDate }) => {
 
   // --- Bloquear scroll del fondo y swipe entre páginas ---
@@ -25,6 +43,8 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
   const [creatinaLogs, setCreatinaLogs] = useState([]);
   const [dailyLogs, setDailyLogs] = useState([]);
   const [grams, setGrams] = useState('');
+  const [decimalHint, setDecimalHint] = useState('');
+  const [editDecimalHint, setEditDecimalHint] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingLog, setEditingLog] = useState(null);
@@ -147,7 +167,8 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
 
   const handleEditLog = (log) => {
     setEditingLog(log);
-    setEditGrams(log.grams.toString());
+    setEditGrams(formatCreatineGrams(log.grams));
+    setEditDecimalHint('');
     setShowEditModal(true);
   };
 
@@ -155,6 +176,7 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
     setShowEditModal(false);
     setEditingLog(null);
     setEditGrams('');
+    setEditDecimalHint('');
   };
 
   const handleSaveEdit = async (e) => {
@@ -223,10 +245,16 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
 
   return (
     <>
-            <ModalPortal><div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center p-4 z-[100] animate-[fade-in_0.2s_ease-out] !pt-[calc(1rem+var(--safe-top))] !pb-[calc(1rem+var(--safe-bottom))]">
-                <div className="bg-bg-primary rounded-[32px] ring-1 ring-black/5 dark:ring-white/10 max-w-5xl w-full max-h-[85vh] sm:max-h-[90vh] flex flex-col shadow-2xl animate-[slide-up_0.3s_ease-out]">
-                    
-                    <div className="flex-shrink-0 flex items-center justify-between p-6 sm:p-8 border-b border-black/5 dark:border-white/10 bg-black/5 dark:bg-white/5 rounded-t-[32px]">
+            <ModalPortal><div
+              onClick={onClose}
+              className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 z-[100] animate-[fade-in_0.2s_ease-out] !pt-[calc(0.5rem+var(--safe-top))] sm:!pt-[calc(1rem+var(--safe-top))] !pb-0 sm:!pb-[calc(1rem+var(--safe-bottom))]"
+            >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-bg-primary rounded-t-[32px] rounded-b-none sm:rounded-[32px] ring-1 ring-black/5 dark:ring-white/10 max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-[slide-up_0.25s_ease-out]"
+                >
+                    <div className="w-12 h-1.5 bg-black/15 dark:bg-white/25 rounded-full mx-auto mt-2.5 sm:hidden shrink-0" />
+                    <div className="flex-shrink-0 flex items-center justify-between p-5 sm:p-8 border-b border-black/5 dark:border-white/10 bg-black/5 dark:bg-white/5 rounded-t-[32px]">
                         <div className="flex items-center gap-4">
                             <div className="p-3 bg-accent/10 rounded-[16px] ring-1 ring-accent/30 text-accent shadow-sm">
                                 <Zap size={24} strokeWidth={2.5} />
@@ -253,7 +281,7 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
                                 </GlassCard>
                                 <GlassCard className="glass p-5 text-center rounded-[24px] border-none ring-1 ring-black/5 dark:ring-white/10 shadow-sm flex flex-col items-center justify-center gap-2">
                                     <Zap className="text-accent mb-1" size={28} strokeWidth={1.5} />
-                                    <p className="text-2xl sm:text-3xl font-black text-text-primary tracking-tight">{stats.averageGrams.toFixed(1)}<span className="text-lg">g</span></p>
+                                    <p className="text-2xl sm:text-3xl font-black text-text-primary tracking-tight">{formatCreatineGrams(stats.averageGrams || 0)}<span className="text-lg">g</span></p>
                                     <p className="text-[10px] sm:text-xs font-bold text-text-secondary uppercase tracking-widest">Promedio</p>
                                 </GlassCard>
                                 <GlassCard className="glass p-5 text-center rounded-[24px] border-none ring-1 ring-black/5 dark:ring-white/10 shadow-sm flex flex-col items-center justify-center gap-2">
@@ -282,10 +310,23 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
                           type="text"
                           inputMode="decimal"
                           value={grams}
-                          onChange={(e) => setGrams(e.target.value.replace(',', '.'))}
+                          onKeyDown={(e) => {
+                            if (e.key === ',') {
+                              e.preventDefault();
+                              setDecimalHint('Usa "." para decimales ("," está bloqueado).');
+                            }
+                          }}
+                          onChange={(e) => {
+                            const { value, blockedComma } = sanitizeCreatineDecimalInput(e.target.value);
+                            setGrams(value);
+                            setDecimalHint(blockedComma ? 'Usa "." para decimales ("," está bloqueado).' : '');
+                          }}
                           className="w-full px-5 py-4 bg-black/5 dark:bg-white/5 border-none ring-1 ring-black/5 dark:ring-white/10 rounded-[20px] focus:outline-none focus:ring-2 focus:ring-accent/50 text-text-primary font-bold placeholder:text-text-muted transition-all shadow-inner"
-                          placeholder="Ej: 5.0"
+                          placeholder="Ej: 3 o 3.5"
                           disabled={isSubmitting} />
+                                                <p className={`text-[11px] mt-2 px-1 font-medium ${decimalHint ? 'text-amber-500' : 'text-text-muted'}`}>
+                                                    {decimalHint || 'Puedes usar decimales con "." (no se permite ",").'}
+                                                </p>
                         
                                             </div>
                                             <div className="pt-2">
@@ -322,7 +363,7 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
                                                 {paginatedLogs.map((log) =>
                         <div key={log.id} className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-black/5 dark:bg-white/5 rounded-[20px] ring-1 ring-black/5 dark:ring-white/10 transition-all hover:shadow-sm">
                                                         <div className="flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center bg-accent/10 rounded-[16px]">
-                                                            <span className="font-black text-accent text-lg sm:text-xl font-mono">{log.grams}g</span>
+                                                            <span className="font-black text-accent text-lg sm:text-xl font-mono">{formatCreatineGrams(log.grams)}g</span>
                                                         </div>
                                                         <div className="min-w-0 flex-1 flex flex-col justify-center">
                                                             <p className="font-extrabold text-sm sm:text-base text-text-primary truncate">{formatDateToShort(log.log_date)}</p>
@@ -368,9 +409,15 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
 
             {/* Modal de Edición */}
             {showEditModal && editingLog && <ModalPortal>
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center p-4 z-[100] animate-[fade-in_0.2s_ease-out] !pt-[calc(1rem+var(--safe-top))] !pb-[calc(1rem+var(--safe-bottom))]">
-                    <div className="bg-bg-primary rounded-[32px] ring-1 ring-black/5 dark:ring-white/10 max-w-md w-full shadow-2xl animate-[slide-up_0.2s_ease-out]">
-                        
+        <div
+          onClick={handleCloseEditModal}
+          className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 z-[100] animate-[fade-in_0.2s_ease-out] !pt-[calc(0.5rem+var(--safe-top))] sm:!pt-[calc(1rem+var(--safe-top))] !pb-0 sm:!pb-[calc(1rem+var(--safe-bottom))]"
+        >
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="bg-bg-primary rounded-t-[32px] rounded-b-none sm:rounded-[32px] ring-1 ring-black/5 dark:ring-white/10 max-w-md w-full shadow-2xl animate-[slide-up_0.2s_ease-out] pb-[calc(0.5rem+var(--safe-bottom))] sm:pb-0"
+                    >
+                        <div className="w-12 h-1.5 bg-black/15 dark:bg-white/25 rounded-full mx-auto mt-2.5 sm:hidden shrink-0" />
                         <div className="flex items-center justify-between p-6 sm:p-8 pb-5 border-b border-black/5 dark:border-white/10 bg-black/5 dark:bg-white/5 rounded-t-[32px]">
                             <h3 className="text-xl font-extrabold text-text-primary tracking-tight">Editar Registro</h3>
                             <LiquidGlassCloseButton onClick={handleCloseEditModal} />
@@ -390,9 +437,23 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
                   type="text"
                   inputMode="decimal"
                   value={editGrams}
-                  onChange={(e) => setEditGrams(e.target.value.replace(',', '.'))}
+                  onKeyDown={(e) => {
+                    if (e.key === ',') {
+                      e.preventDefault();
+                      setEditDecimalHint('Usa "." para decimales ("," está bloqueado).');
+                    }
+                  }}
+                  onChange={(e) => {
+                    const { value, blockedComma } = sanitizeCreatineDecimalInput(e.target.value);
+                    setEditGrams(value);
+                    setEditDecimalHint(blockedComma ? 'Usa "." para decimales ("," está bloqueado).' : '');
+                  }}
+                  placeholder="Ej: 3 o 3.5"
                   className="w-full px-5 py-4 bg-black/5 dark:bg-white/5 border-none ring-1 ring-black/5 dark:ring-white/10 rounded-[20px] focus:outline-none focus:ring-2 focus:ring-accent/50 text-text-primary font-bold transition-all shadow-inner"
                   autoFocus />
+                                <p className={`text-[11px] mt-2 px-1 font-medium ${editDecimalHint ? 'text-amber-500' : 'text-text-muted'}`}>
+                                    {editDecimalHint || 'Puedes usar decimales con "." (no se permite ",").'}
+                                </p>
                 
                             </div>
                             
@@ -414,7 +475,7 @@ const CreatinaTracker = ({ onClose, selectedDate }) => {
             {/* Modal de Confirmación */}
             {logToDelete &&
       <ConfirmationModal
-        message={`¿Eliminar registro de ${logToDelete.grams}g?`}
+        message={`¿Eliminar registro de ${formatCreatineGrams(logToDelete.grams)}g?`}
         onConfirm={confirmDelete}
         onCancel={() => setLogToDelete(null)}
         isLoading={isSubmitting}

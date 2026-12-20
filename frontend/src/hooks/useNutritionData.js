@@ -34,8 +34,8 @@ export const useNutritionData = (
 
   const filteredFavorites = useMemo(
     () =>
-      [...favoriteMeals]
-        .sort((a, b) => a.name.localeCompare(b.name))
+      favoriteMeals
+        .toSorted((a, b) => a.name.localeCompare(b.name))
         .filter(
           (meal) =>
             meal.name &&

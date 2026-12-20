@@ -1,4 +1,3 @@
-import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 /* frontend/src/pages/NewsDetailPage.jsx */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -500,7 +499,6 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
             </Button>
           </div>
         </nav>
-        <MaintenanceNoticeBanner className="rounded-2xl mb-4" />
 
         {/* CABECERA EDITORIAL (TITULAR + ENTRADILLA) */}
         <header className="pt-2">

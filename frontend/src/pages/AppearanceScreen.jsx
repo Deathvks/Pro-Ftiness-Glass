@@ -1008,7 +1008,7 @@ export default function AppearanceScreen({ setView }) {
             {/* Vista previa real Océano */}
             <div className="relative h-28 sm:h-32 rounded-2xl overflow-hidden mb-3.5 ring-1 ring-white/15 bg-[#0c4a6e]">
               <img
-                src="/assets/themes/ocean.jpg"
+                src="/assets/themes/ocean.webp"
                 alt="Vista previa Tema Océano"
                 loading="lazy"
                 className="absolute inset-0 w-full h-full object-cover"

@@ -139,7 +139,11 @@ const ResetPasswordScreen = ({ showLogin }) => {
                         <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
                             <div>
                                 <input
+                                    id="reset-new-password"
+                                    name="new-password"
                                     type="password"
+                                    autoComplete="new-password"
+                                    enterKeyHint="next"
                                     placeholder="Nueva Contraseña"
                                     className="w-full px-5 py-4 bg-black/5 dark:bg-white/5 border-none ring-1 ring-black/5 dark:ring-white/10 rounded-[20px] focus:outline-none focus:ring-2 focus:ring-accent/50 text-text-primary font-bold placeholder:text-text-muted transition-all shadow-inner"
                                     value={password}
@@ -149,7 +153,11 @@ const ResetPasswordScreen = ({ showLogin }) => {
                             </div>
                             <div>
                                 <input
+                                    id="reset-confirm-password"
+                                    name="confirm-new-password"
                                     type="password"
+                                    autoComplete="new-password"
+                                    enterKeyHint="done"
                                     placeholder="Confirmar Nueva Contraseña"
                                     className="w-full px-5 py-4 bg-black/5 dark:bg-white/5 border-none ring-1 ring-black/5 dark:ring-white/10 rounded-[20px] focus:outline-none focus:ring-2 focus:ring-accent/50 text-text-primary font-bold placeholder:text-text-muted transition-all shadow-inner"
                                     value={confirmPassword}

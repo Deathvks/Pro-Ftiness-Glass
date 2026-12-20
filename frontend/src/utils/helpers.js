@@ -106,12 +106,10 @@ export const calculateRoutineEstimatedTime = (exercises, userGoal = 'maintenance
   let totalSeconds = 0;
 
   // Agrupamos por superserie para no duplicar los descansos
-  const groups = {};
-  exercises.forEach(ex => {
-    const groupId = ex.superset_group_id || `single_${ex.id || ex.tempId || Math.random()}`;
-    if (!groups[groupId]) groups[groupId] = [];
-    groups[groupId].push(ex);
-  });
+  const groups = Object.groupBy(
+    exercises,
+    (ex) => ex.superset_group_id || `single_${ex.id || ex.tempId || Math.random()}`
+  );
 
   Object.values(groups).forEach(group => {
     const maxSets = Math.max(...group.map(ex => parseInt(ex.sets, 10) || 0), 0);

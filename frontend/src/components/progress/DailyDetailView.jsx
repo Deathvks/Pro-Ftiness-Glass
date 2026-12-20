@@ -166,7 +166,7 @@ const DailyDetailView = ({ logs, onClose, isTrainerMode = false }) => {
 
   const latestWeight = useMemo(() => {
     if (!bodyWeightLog || bodyWeightLog.length === 0) return 75;
-    const sortedLog = [...bodyWeightLog].sort((a, b) => new Date(b.log_date) - new Date(a.log_date));
+    const sortedLog = bodyWeightLog.toSorted((a, b) => new Date(b.log_date) - new Date(a.log_date));
     return parseFloat(sortedLog[0].weight_kg);
   }, [bodyWeightLog]);
 

@@ -9,6 +9,7 @@ import { Button, Checkbox, Input, Progress } from 'glisse';
 import GlassCard from '../components/GlassCard';
 import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import AuthSplitLayout from '../components/AuthSplitLayout';
+import AuthWaveHero from '../components/AuthWaveHero';
 import Spinner from '../components/Spinner';
 import { useToast } from '../hooks/useToast';
 import { registerUser, signInWithGoogle, initGoogleAuth } from '../services/authService';
@@ -581,28 +582,29 @@ const RegisterScreen = ({ showLogin }) => {
         <>
             <SEOHead title="Crear Cuenta Gratis | Pro Fitness Glass" description="Regístrate gratis en Pro Fitness Glass y empieza a crear rutinas de entrenamiento, registrar series, calcular tu 1RM y controlar tus calorías y macros." route="register" />
 
-            <AuthSplitLayout mode="register" isRegister>
-                <div className="pfg-motion-rise" style={{ '--pfg-delay': '30ms' }}>
+            <AuthSplitLayout
+                mode="register"
+                isRegister
+                mobileHero={
+                    <AuthWaveHero
+                        variant="register"
+                        title="Crea tu cuenta"
+                        subtitle="Empieza tu transformación hoy mismo."
+                        onBack={() => handleAuthTabChange('login')}
+                    />
+                }
+            >
+                <div className="pfg-motion-rise hidden lg:block" style={{ '--pfg-delay': '30ms' }}>
                     <img src="/logo.webp" alt="Pro Fitness Glass Logo" className="w-16 h-16 sm:w-20 sm:h-20 lg:w-16 lg:h-16 mx-auto mb-2 sm:mb-3 lg:mb-2 object-contain drop-shadow-md transition-transform duration-500 hover:scale-105" />
                 </div>
 
-                <div className="pfg-motion-rise flex justify-center w-full mb-3 mt-1 lg:hidden" style={{ '--pfg-delay': '60ms' }}>
-                    <div className="app-lg-auth-surface px-4 py-1.5 rounded-full flex items-center justify-center gap-1.5 whitespace-nowrap">
-                        <Sparkles className="text-accent shrink-0" size={14} />
-                        <span className="text-[11px] sm:text-xs font-black text-accent uppercase tracking-[0.14em]">
-                            100% Gratis y Sin Anuncios
-                        </span>
-                    </div>
-                </div>
-
-                <div className="pfg-motion-rise text-center mb-4" style={{ '--pfg-delay': '90ms' }}>
-                    <h1 className="text-2xl sm:text-3xl font-black text-text-primary mb-1 hidden lg:block tracking-tight">Crea tu cuenta</h1>
-                    <h1 className="text-2xl sm:text-3xl font-black text-text-primary mb-1 lg:hidden tracking-tight">Pro Fitness Glass</h1>
+                <div className="pfg-motion-rise text-center mb-4 hidden lg:block" style={{ '--pfg-delay': '90ms' }}>
+                    <h1 className="text-2xl sm:text-3xl font-black text-text-primary mb-1 tracking-tight">Crea tu cuenta</h1>
                     <p className="text-text-secondary text-xs sm:text-sm font-medium">Empieza tu transformación hoy mismo.</p>
                 </div>
 
                 {/* Deslizante Glisse 120 FPS entre Login y Registro */}
-                <div className="pfg-motion-rise mb-4 w-full" style={{ '--pfg-delay': '120ms' }}>
+                <div className="pfg-motion-rise mb-4 w-full" style={{ '--pfg-delay': '100ms' }}>
                     <GlassSegmentedTabs
                         id="auth-mode-switcher"
                         fullWidth
@@ -617,7 +619,7 @@ const RegisterScreen = ({ showLogin }) => {
                     />
                 </div>
 
-                <GlassCard data-glisse-refraction="off" className="pfg-motion-rise app-lg-auth-card p-5 sm:p-8 lg:p-6 relative rounded-[28px] lg:rounded-[32px] transition-colors duration-300 w-full" style={{ '--pfg-delay': '155ms' }}>
+                <GlassCard data-glisse-refraction="off" className="pfg-motion-rise auth-wave-sheet app-lg-auth-card p-5 sm:p-8 lg:p-6 relative rounded-[28px] lg:rounded-[32px] transition-colors duration-300 w-full" style={{ '--pfg-delay': '140ms' }}>
                     <form onSubmit={handleRegister} className="flex flex-col gap-3.5 sm:gap-4 relative z-10" noValidate>
                         {errors.api && <p className="text-center text-red text-xs font-medium">{errors.api}</p>}
 

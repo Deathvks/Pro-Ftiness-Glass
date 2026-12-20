@@ -1,4 +1,3 @@
-import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 /* frontend/src/pages/SharedRoutinePreview.jsx */
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -135,7 +134,7 @@ const SharedRoutinePreview = () => {
     if (!exercises) return [];
     const groups = [];
     let currentGroup = [];
-    const sorted = [...exercises].sort((a, b) => (a.exercise_order ?? 0) - (b.exercise_order ?? 0));
+    const sorted = exercises.toSorted((a, b) => (a.exercise_order ?? 0) - (b.exercise_order ?? 0));
 
     for (const ex of sorted) {
       if (currentGroup.length === 0) {
@@ -184,7 +183,6 @@ const SharedRoutinePreview = () => {
         </div>
         
         <div className="absolute top-0 left-0 w-full p-4 sm:p-6 z-10 flex flex-col gap-3">
-            <MaintenanceNoticeBanner className="rounded-2xl" />
             <div className="flex justify-between items-start">
             <button 
               onClick={() => navigate('/')}

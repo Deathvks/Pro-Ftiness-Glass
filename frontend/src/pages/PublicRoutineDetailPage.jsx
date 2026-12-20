@@ -15,7 +15,6 @@ import {
   FaArrowTrendUp,
   FaCircleQuestion,
 } from 'react-icons/fa6';
-import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import PublicPageFooter from '../components/PublicPageFooter';
 import { PUBLIC_ROUTINES, findExerciseBySlug, findRoutineBySlug } from '../data/fitnessCatalog';
 import useAppStore from '../store/useAppStore';
@@ -57,7 +56,6 @@ export default function PublicRoutineDetailPage() {
           <script type="application/ld+json">{JSON.stringify(collectionSchema)}</script>
         </Helmet>
         <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-12" style={{ paddingTop: 'calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 1.25rem)' }}>
-          <MaintenanceNoticeBanner className="rounded-2xl mb-4" />
           <nav className="flex items-center justify-between gap-2 pb-5">
             <Link to="/ejercicios" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs font-bold text-text-secondary hover:text-accent">
               <FaChevronLeft className="text-[11px] shrink-0" />
@@ -177,7 +175,6 @@ export default function PublicRoutineDetailPage() {
       </Helmet>
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 pb-12" style={{ paddingTop: 'calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 1.25rem)' }}>
-        <MaintenanceNoticeBanner className="rounded-2xl mb-4" />
 
         <nav className="flex items-center justify-between gap-2 pb-5">
           <Link to="/rutinas" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs font-bold text-text-secondary hover:text-accent">

@@ -18,7 +18,7 @@ const PhysicalProfileEditor = ({ onDone }) => {
 
   const latestWeightFromLog = useMemo(() => {
     if (!bodyWeightLog || bodyWeightLog.length === 0) return userProfile?.weight || null;
-    const sortedLog = [...bodyWeightLog].sort((a, b) => new Date(b.log_date) - new Date(a.log_date));
+    const sortedLog = bodyWeightLog.toSorted((a, b) => new Date(b.log_date) - new Date(a.log_date));
     return parseFloat(sortedLog[0].weight_kg);
   }, [bodyWeightLog, userProfile?.weight]);
 

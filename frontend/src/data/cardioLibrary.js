@@ -335,7 +335,7 @@ export function sortAndSplitCardioActivities(activities, appStats = null, workou
     const totalCommunitySessions = Number(appStats?.totalSessions || 0);
     const totalPersonalSessions = Object.values(personalCounts).reduce((a, b) => a + b, 0);
 
-    const scored = [...activities].sort((a, b) => {
+    const scored = activities.toSorted((a, b) => {
         const rankA = STATISTICAL_POPULARITY_ORDER.indexOf(a.id);
         const rankB = STATISTICAL_POPULARITY_ORDER.indexOf(b.id);
         const priorA = Math.max(0.5, (22 - (rankA === -1 ? 21 : rankA)) * 0.5);

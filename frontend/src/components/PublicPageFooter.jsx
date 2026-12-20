@@ -112,10 +112,10 @@ export default function PublicPageFooter({ className = '' }) {
           
           {/* Sección 1: Calculadoras y Ejercicios */}
           <div className="p-4 sm:p-0 rounded-2xl bg-black/5 sm:bg-transparent dark:bg-white/[0.02] sm:dark:bg-transparent border border-glass-border sm:border-0">
-            <h4 className="text-xs font-black uppercase tracking-wider text-text-primary mb-3 flex items-center gap-1.5">
+            <h3 className="text-xs font-black uppercase tracking-wider text-text-primary mb-3 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-accent" />
               <span>Herramientas Deportivas</span>
-            </h4>
+            </h3>
             <ul className="space-y-1 text-xs">
               <li>
                 <Link 
@@ -158,10 +158,10 @@ export default function PublicPageFooter({ className = '' }) {
 
           {/* Sección 2: Plataforma y Comunidad */}
           <div className="p-4 sm:p-0 rounded-2xl bg-black/5 sm:bg-transparent dark:bg-white/[0.02] sm:dark:bg-transparent border border-glass-border sm:border-0">
-            <h4 className="text-xs font-black uppercase tracking-wider text-text-primary mb-3 flex items-center gap-1.5">
+            <h3 className="text-xs font-black uppercase tracking-wider text-text-primary mb-3 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
               <span>Plataforma y Ciencia</span>
-            </h4>
+            </h3>
             <ul className="space-y-1 text-xs">
               <li>
                 <Link 
@@ -222,10 +222,10 @@ export default function PublicPageFooter({ className = '' }) {
 
           {/* Sección 3: Legal y Descarga */}
           <div className="p-4 sm:p-0 rounded-2xl bg-black/5 sm:bg-transparent dark:bg-white/[0.02] sm:dark:bg-transparent border border-glass-border sm:border-0">
-            <h4 className="text-xs font-black uppercase tracking-wider text-text-primary mb-3 flex items-center gap-1.5">
+            <h3 className="text-xs font-black uppercase tracking-wider text-text-primary mb-3 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               <span>Legal y Privacidad</span>
-            </h4>
+            </h3>
             <ul className="space-y-1 text-xs">
               <li>
                 <Link 

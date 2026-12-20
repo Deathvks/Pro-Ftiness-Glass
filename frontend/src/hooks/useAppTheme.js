@@ -70,6 +70,16 @@ const syncThemeDocumentClass = (themeName) => {
   if (!isLightTheme) root.classList.add('dark');
   root.setAttribute('data-theme', isLightTheme ? 'light' : 'dark');
 
+  let colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+  if (!colorSchemeMeta && document.head) {
+    colorSchemeMeta = document.createElement('meta');
+    colorSchemeMeta.setAttribute('name', 'color-scheme');
+    document.head.appendChild(colorSchemeMeta);
+  }
+  if (colorSchemeMeta) {
+    colorSchemeMeta.setAttribute('content', themeName === 'system' ? 'dark light' : (isLightTheme ? 'light' : 'dark'));
+  }
+
   // index.html fija estas variables inline para colorear el splash inicial.
   // Si permanecen inline, ganan a las variables de cada tema definidas en CSS.
   root.style.removeProperty('--bg-primary');

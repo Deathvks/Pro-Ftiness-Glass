@@ -286,16 +286,19 @@ export default function Hub() {
 
   useFocusEffect(
     useCallback(() => {
-      if (userProfile?.id) {
-        syncHubHighlights?.(userProfile.id);
-        syncChristmasMissionSeen?.(userProfile.id);
-      }
+      const timer = setTimeout(() => {
+        if (userProfile?.id) {
+          syncHubHighlights?.(userProfile.id);
+          syncChristmasMissionSeen?.(userProfile.id);
+        }
+      }, 300);
       try {
         if (typeof localStorage !== 'undefined' && localStorage.getItem('open_tutorials_on_hub') === 'true') {
           localStorage.removeItem('open_tutorials_on_hub');
           setShowTutorialsCenter(true);
         }
       } catch {}
+      return () => clearTimeout(timer);
     }, [setShowTutorialsCenter, userProfile?.id, syncChristmasMissionSeen, syncHubHighlights]),
   );
 

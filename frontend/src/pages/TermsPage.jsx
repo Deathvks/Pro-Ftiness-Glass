@@ -5,7 +5,6 @@ import {
   ArrowLeft, ShieldCheck, UserCheck, Scale, FileText, 
   AlertTriangle, HeartPulse, Dumbbell, ExternalLink, Lock 
 } from 'lucide-react';
-import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import GlassCard from '../components/GlassCard';
 import SEOHead from '../components/SEOHead';
 import { supportEmail } from '../config/mailContacts';
@@ -26,7 +25,6 @@ const TermsPage = ({ onBack }) => {
         className="w-full max-w-4xl mx-auto p-4 sm:p-6 lg:p-10 animate-[fade-in_0.5s_ease-out] sm:mt-0" 
         style={{ paddingTop: 'calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 1rem)' }}
       >
-        <MaintenanceNoticeBanner className="rounded-2xl mb-6" />
         
         {/* Botón de regreso adaptativo */}
         <button 

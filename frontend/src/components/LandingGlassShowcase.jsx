@@ -14,7 +14,7 @@ const SHOWCASE_BACKDROPS = {
   ocean: {
     id: 'ocean',
     label: 'Océano',
-    image: '/assets/themes/ocean.jpg',
+    image: '/assets/themes/ocean.webp',
     fallbackGradient: 'linear-gradient(135deg, #0ea5e9 0%, #0369a1 50%, #0f172a 100%)',
     accent: '#38bdf8',
     accentContrast: '#082f49',

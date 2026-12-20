@@ -17,7 +17,6 @@ import {
   FaCodeBranch,
   FaCircleQuestion,
 } from 'react-icons/fa6';
-import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import PublicPageFooter from '../components/PublicPageFooter';
 import { PUBLIC_EXERCISES, PUBLIC_ROUTINES, findExerciseBySlug } from '../data/fitnessCatalog';
 import useAppStore from '../store/useAppStore';
@@ -146,7 +145,6 @@ export default function PublicExerciseDetailPage() {
           paddingBottom: 'calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 2.5rem)',
         }}
       >
-        <MaintenanceNoticeBanner className="rounded-2xl mb-4" />
 
         <nav aria-label="Ruta de navegación" className="flex items-center justify-between gap-2 pb-5">
           <Link

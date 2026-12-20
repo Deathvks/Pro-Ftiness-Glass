@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Platform } from 'react-native';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { Tabs, useRouter, useSegments } from 'expo-router';
@@ -46,28 +46,6 @@ export default function AppTabs() {
   const visibleTabs = MODE_VISIBLE_TABS[appMode] || MODE_VISIBLE_TABS.normal;
   const visibleSet = useMemo(() => new Set(visibleTabs), [visibleTabs]);
   const lastRedirectKeyRef = useRef<string | null>(null);
-  const [prewarmedModes, setPrewarmedModes] = useState<Record<string, boolean>>({});
-  const isAndroidPrewarmed = Boolean(prewarmedModes[appMode]);
-
-  // En Android, pre-montar en segundo plano las pestañas visibles del modo activo tras el primer renderizado
-  // para que al tocar un icono la vista ya esté montada y cambie en el mismo frame que la gota.
-  useEffect(() => {
-    if (Platform.OS !== 'android' || isAndroidPrewarmed) return undefined;
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const rafId = requestAnimationFrame(() => {
-      timer = setTimeout(() => {
-        if (!cancelled) {
-          setPrewarmedModes(prev => (prev[appMode] ? prev : { ...prev, [appMode]: true }));
-        }
-      }, 220);
-    });
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(rafId);
-      if (timer !== null) clearTimeout(timer);
-    };
-  }, [appMode, isAndroidPrewarmed]);
 
   useEffect(() => {
     if (userId) {
@@ -127,7 +105,7 @@ export default function AppTabs() {
       <Tabs
         key={appMode}
         tabBar={renderFloatingTabBar}
-        detachInactiveScreens={false}
+        detachInactiveScreens={true}
         screenOptions={{
           headerShown: false,
           tabBarShowLabel: false,
@@ -161,7 +139,7 @@ export default function AppTabs() {
               options={{
                 title: tab.title,
                 href: isVisible ? undefined : null,
-                lazy: !isVisible || (!isAndroidPrewarmed && tab.name !== visibleTabs[0]),
+                lazy: true,
               }}
             />
           );

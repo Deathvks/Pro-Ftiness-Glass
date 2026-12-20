@@ -1,4 +1,3 @@
-import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import PublicPageFooter from '../components/PublicPageFooter';
 import PublicToolsNavBar from '../components/PublicToolsNavBar';
 /* frontend/src/pages/OneRMCalculatorPage.jsx */
@@ -247,7 +246,6 @@ export default function OneRMCalculatorPage({ onBack }) {
               )}
             </div>
           </div>
-          <MaintenanceNoticeBanner className="rounded-2xl" />
 
           <PublicToolsNavBar active="1rm" />
         </nav>

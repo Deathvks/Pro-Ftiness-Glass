@@ -1241,7 +1241,7 @@ export default function Feed({ setView, visibleStories = [], myStories = [] }) {
                                         </div>
 
                                         {Array.isArray(log.WorkoutLogDetails) && log.WorkoutLogDetails.length > 0 && (() => {
-                                            const routineExercises = (log.routine?.RoutineExercises || []).slice().sort((a, b) => {
+                                            const routineExercises = (log.routine?.RoutineExercises || []).toSorted((a, b) => {
                                                 const orderA = a.exercise_order !== undefined && a.exercise_order !== null ? Number(a.exercise_order) : 0;
                                                 const orderB = b.exercise_order !== undefined && b.exercise_order !== null ? Number(b.exercise_order) : 0;
                                                 return orderA - orderB;
@@ -1255,7 +1255,7 @@ export default function Feed({ setView, visibleStories = [], myStories = [] }) {
                                                     }
                                                 }
                                             });
-                                            const sortedDetails = [...log.WorkoutLogDetails].sort((a, b) => {
+                                            const sortedDetails = log.WorkoutLogDetails.toSorted((a, b) => {
                                                 const nameA = (a.exercise_name || '').toLowerCase().trim();
                                                 const nameB = (b.exercise_name || '').toLowerCase().trim();
                                                 const hasA = routineOrderMap.has(nameA);

@@ -267,12 +267,7 @@ const TemplateRoutines = ({ setView }) => {
     if (selectedCategory !== 'all') filtered = filtered.filter(r => r.category === selectedCategory);
     if (selectedDifficulty !== 'all') filtered = filtered.filter(r => r.difficulty === selectedDifficulty);
 
-    const grouped = {};
-    filtered.forEach(r => {
-      if (!grouped[r.category]) grouped[r.category] = [];
-      grouped[r.category].push(r);
-    });
-    return grouped;
+    return Object.groupBy(filtered, (r) => r.category);
   }, [templateRoutines, searchQuery, selectedCategory, selectedDifficulty]);
 
   const clearFilters = () => {

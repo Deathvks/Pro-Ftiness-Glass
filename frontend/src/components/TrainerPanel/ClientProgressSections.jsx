@@ -203,7 +203,7 @@ export function ClientBodyEvolutionSection({
   }, [measurementsByZone]);
 
   const recentWeightRows = useMemo(() => {
-    const desc = [...weightChartData].reverse();
+    const desc = weightChartData.toReversed();
     return showAllWeights ? desc : desc.slice(0, 6);
   }, [weightChartData, showAllWeights]);
 
@@ -700,7 +700,7 @@ export function ClientWorkoutsAndPRsSection({
   const { exerciseList, seriesByExercise, prSummaryList } = useMemo(() => {
     const map = {};
 
-    const chronologicalWorkouts = [...(workouts || [])].sort(
+    const chronologicalWorkouts = (workouts || []).toSorted(
       (a, b) => new Date(a.workout_date).getTime() - new Date(b.workout_date).getTime()
     );
 

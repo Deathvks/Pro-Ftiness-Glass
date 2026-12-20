@@ -346,7 +346,7 @@ const Dashboard = ({ setView }) => {
       return hasProgress + priorityScore + typeScore;
     };
 
-    return [...pending].sort((a, b) => scoreChallenge(a) - scoreChallenge(b))[0] || null;
+    return pending.toSorted((a, b) => scoreChallenge(a) - scoreChallenge(b))[0] || null;
   }, [microChallenges]);
 
   const [showWeightModal, setShowWeightModal] = useState(false);
@@ -539,7 +539,7 @@ const Dashboard = ({ setView }) => {
   }, [gamification]);
 
   const sortedWeightLog = useMemo(() =>
-    [...bodyWeightLog].sort((a, b) => new Date(b.log_date) - new Date(a.log_date)),
+    bodyWeightLog.toSorted((a, b) => new Date(b.log_date) - new Date(a.log_date)),
     [bodyWeightLog]
   );
 
@@ -591,7 +591,7 @@ const Dashboard = ({ setView }) => {
       const validRecords = personalRecords.filter(r => r && r.date);
       if (validRecords.length === 0) return [];
 
-      const sorted = [...validRecords].sort((a, b) => new Date(b.date) - new Date(a.date));
+      const sorted = validRecords.toSorted((a, b) => new Date(b.date) - new Date(a.date));
       const firstDateStr = String(sorted[0]?.date || '');
       const latestDate = firstDateStr.includes('T') ? firstDateStr.split('T')[0] : firstDateStr;
 
@@ -1367,7 +1367,7 @@ const Dashboard = ({ setView }) => {
                   onClick={() => setShowRewardsModal(true)}
                   className="relative h-14 sm:h-16 rounded-xl overflow-hidden ring-1 ring-white/15 text-left p-1.5 sm:p-2 flex items-end cursor-pointer bg-sky-900"
                 >
-                  <img src="/assets/themes/ocean.jpg" alt="Océano" className="absolute inset-0 w-full h-full object-cover" />
+                  <img src="/assets/themes/ocean.webp" alt="Océano" className="absolute inset-0 w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                   <span className="relative z-10 text-[10px] font-extrabold text-white flex items-center gap-1 truncate">
                     <FaUmbrellaBeach size={9} className="text-[#7dd3fc] shrink-0" /> Océano · 7

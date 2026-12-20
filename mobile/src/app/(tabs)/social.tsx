@@ -111,8 +111,13 @@ export default function SocialScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      void fetchFriendRequests?.();
-      void fetchStories?.();
+      // Esperar a que termine el deslizamiento de la gota (~280 ms) antes de refrescar
+      // historias y solicitudes para no provocar re-renders en mitad de la animación.
+      const timer = setTimeout(() => {
+        void fetchFriendRequests?.();
+        void fetchStories?.();
+      }, 300);
+      return () => clearTimeout(timer);
     }, [fetchFriendRequests, fetchStories])
   );
 

@@ -554,7 +554,10 @@ export default function CardioWorkspace({ mode = 'dashboard', setView }) {
                       value={goalDraft}
                       onChange={(e) => setGoalDraft(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') saveGoalDraft();
+                        if (e.key === 'Enter') {
+                          if (e.isComposing || e.keyCode === 229) return;
+                          saveGoalDraft();
+                        }
                       }}
                       placeholder={`Objetivo (${metricUnit})`}
                       className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-bg-primary/80 border border-black/10 dark:border-white/10 text-sm font-bold text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"

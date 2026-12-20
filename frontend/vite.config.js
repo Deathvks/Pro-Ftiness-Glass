@@ -213,15 +213,25 @@ export default defineConfig({
 
         // 1. Eliminar modulepreload pesados innecesarios en el arranque inicial
         let cleaned = html.replace(/<link\s+[^>]*rel=["']modulepreload["'][^>]*href=["'][^"']*vendor-recharts[^"']*["'][^>]*>\s*/gi, '');
-        // 2. Mover hojas de estilo y scripts de entrada al final de <body> (después de #root y .app-splash-screen)
-        // para que el navegador pinte el splash inline en 0ms sin pantalla blanca al recargar con Shift
+        // 2. Iniciar descarga inmediata desde <head> sin bloquear el splash inline en 0ms:
+        //    - modulepreload + script type="module" (diferido por spec) van en <head>
+        //    - CSS mantiene <link rel="stylesheet"> al final de <body> para pintar el splash al instante,
+        //      pero añade <link rel="preload" as="style"> en <head> para descargar en paralelo desde el byte 1
         const cssLinks = cleaned.match(/<link\s+[^>]*rel=["']stylesheet["'][^>]*>/gi) || [];
         const scriptTags = cleaned.match(/<script\s+type=["']module["'][^>]*><\/script>/gi) || [];
         const preloadLinks = cleaned.match(/<link\s+[^>]*rel=["']modulepreload["'][^>]*>/gi) || [];
         for (const tag of [...cssLinks, ...scriptTags, ...preloadLinks]) {
           cleaned = cleaned.replace(tag, '');
         }
-        const injectedAtBodyEnd = [...preloadLinks, ...cssLinks, storageBootstrap, ...scriptTags].join('\n  ');
+        const cssPreloads = cssLinks
+          .map((tag) => {
+            const hrefMatch = tag.match(/href=["']([^"']+)["']/i);
+            return hrefMatch ? `<link rel="preload" as="style" crossorigin href="${hrefMatch[1]}">` : '';
+          })
+          .filter(Boolean);
+        const injectedInHead = [...cssPreloads, ...preloadLinks, ...scriptTags].join('\n  ');
+        const injectedAtBodyEnd = [...cssLinks, storageBootstrap].join('\n  ');
+        cleaned = cleaned.replace('</head>', `  ${injectedInHead}\n</head>`);
         return cleaned.replace('</body>', `  ${injectedAtBodyEnd}\n</body>`);
       },
     },
@@ -238,7 +248,8 @@ export default defineConfig({
               id.includes('/react-dom/') ||
               id.includes('/scheduler/') ||
               id.includes('/react-router') ||
-              id.includes('/@remix-run/router')
+              id.includes('/@remix-run/router') ||
+              id.includes('/use-sync-external-store/')
             ) {
               return 'vendor-react';
             }

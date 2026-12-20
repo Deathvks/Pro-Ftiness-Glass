@@ -141,7 +141,7 @@ const Workout = ({ timer, setView, navParams }) => {
     const previousWorkoutNote = useMemo(() => {
         if (!activeWorkout || !Array.isArray(workoutLog) || workoutLog.length === 0) return null;
 
-        const sorted = [...workoutLog].sort((a, b) => new Date(b.workout_date).getTime() - new Date(a.workout_date).getTime());
+        const sorted = workoutLog.toSorted((a, b) => new Date(b.workout_date).getTime() - new Date(a.workout_date).getTime());
 
         const match = sorted.find(log => {
             const matchesRoutine = (

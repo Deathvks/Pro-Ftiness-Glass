@@ -25,32 +25,15 @@ import { getPushTarget } from './config/pushRoutes';
 import { hasUnseenChristmasMission } from './utils/christmasTheme';
 import './utils/reportTelemetry';
 
-import AuthScreens from './components/AuthScreens';
-import MainAppLayout from './components/MainAppLayout';
 import InitialLoadingSkeleton from './components/InitialLoadingSkeleton';
 import NewsLoadingSkeleton from './components/News/NewsLoadingSkeleton';
 import LandingLoadingSkeleton from './components/LandingLoadingSkeleton';
-import RestTimerModal from './components/RestTimerModal';
-import DynamicIslandTimer from './components/DynamicIslandTimer';
 import DomainMigrationModal from './components/DomainMigrationModal';
 import VersionUpdater from './components/VersionUpdater';
-import APKUpdater from './components/APKUpdater';
 import AndroidDownloadPrompt from './components/AndroidDownloadPrompt';
 import IosPwaInstallModal from './components/IosPwaInstallModal';
-import OfflineDownloadFloatingBar from './components/OfflineDownloadFloatingBar';
 import SEOHead from './components/SEOHead';
-import PermissionModal from './components/PermissionModal'; 
 import NotFoundPage from './pages/NotFoundPage';
-import NewsListPage from './pages/NewsListPage';
-import NewsDetailPage from './pages/NewsDetailPage';
-import OneRMCalculatorPage from './pages/OneRMCalculatorPage';
-import MacroCalculatorPage from './pages/MacroCalculatorPage';
-import PublicExercisesPage from './pages/PublicExercisesPage';
-import PublicExerciseDetailPage from './pages/PublicExerciseDetailPage';
-import PublicRoutineDetailPage from './pages/PublicRoutineDetailPage';
-import AboutUsPage from './pages/AboutUsPage';
-import FAQPage from './pages/FAQPage';
-import MaintenanceInfoPage from './pages/MaintenanceInfoPage';
 import { reloadAppWithoutStaleCache } from './utils/appRecovery';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import ViewErrorBoundary from './components/ViewErrorBoundary';
@@ -62,6 +45,23 @@ const SecurityDashboard = lazyWithRetry(() => import('./pages/SecurityDashboard'
 const PageTutorialPlayback = lazyWithRetry(() => import('./components/PageTutorialPlayback'), 'pageTutorial');
 const OnboardingScreen = lazyWithRetry(() => import('./pages/OnboardingScreen'), 'onboardingScreen');
 const LandingPage = lazyWithRetry(() => import('./pages/LandingPage'), 'landingPage');
+const AuthScreens = lazyWithRetry(() => import('./components/AuthScreens'), 'authScreens');
+const NewsListPage = lazyWithRetry(() => import('./pages/NewsListPage'), 'newsListPage');
+const NewsDetailPage = lazyWithRetry(() => import('./pages/NewsDetailPage'), 'newsDetailPage');
+const OneRMCalculatorPage = lazyWithRetry(() => import('./pages/OneRMCalculatorPage'), 'oneRMCalculatorPage');
+const MacroCalculatorPage = lazyWithRetry(() => import('./pages/MacroCalculatorPage'), 'macroCalculatorPage');
+const PublicExercisesPage = lazyWithRetry(() => import('./pages/PublicExercisesPage'), 'publicExercisesPage');
+const PublicExerciseDetailPage = lazyWithRetry(() => import('./pages/PublicExerciseDetailPage'), 'publicExerciseDetailPage');
+const PublicRoutineDetailPage = lazyWithRetry(() => import('./pages/PublicRoutineDetailPage'), 'publicRoutineDetailPage');
+const AboutUsPage = lazyWithRetry(() => import('./pages/AboutUsPage'), 'aboutUsPage');
+const FAQPage = lazyWithRetry(() => import('./pages/FAQPage'), 'faqPage');
+const MaintenanceInfoPage = lazyWithRetry(() => import('./pages/MaintenanceInfoPage'), 'maintenanceInfoPage');
+const MainAppLayout = lazyWithRetry(() => import('./components/MainAppLayout'), 'mainAppLayout');
+const RestTimerModal = lazyWithRetry(() => import('./components/RestTimerModal'), 'restTimerModal');
+const DynamicIslandTimer = lazyWithRetry(() => import('./components/DynamicIslandTimer'), 'dynamicIslandTimer');
+const APKUpdater = lazyWithRetry(() => import('./components/APKUpdater'), 'apkUpdater');
+const PermissionModal = lazyWithRetry(() => import('./components/PermissionModal'), 'permissionModal');
+const OfflineDownloadFloatingBar = lazyWithRetry(() => import('./components/OfflineDownloadFloatingBar'), 'offlineDownloadFloatingBar');
 
 const VIEW_CHUNK_LOADERS = {
   landingPage: () => import('./pages/LandingPage'),
@@ -99,15 +99,15 @@ const VIEW_CHUNK_LOADERS = {
   socialLinks: () => import('./pages/SocialLinksScreen'),
   challenges: () => import('./pages/ChallengesScreen'),
   asesoria: () => import('./pages/AsesoriaScreen'),
-  noticias: () => Promise.resolve({ default: NewsListPage }),
-  noticiaDetalle: () => Promise.resolve({ default: NewsDetailPage }),
-  calculadora1rm: () => Promise.resolve({ default: OneRMCalculatorPage }),
-  calculadoraMacros: () => Promise.resolve({ default: MacroCalculatorPage }),
-  ejercicios: () => Promise.resolve({ default: PublicExercisesPage }),
-  ejercicioDetalle: () => Promise.resolve({ default: PublicExerciseDetailPage }),
-  rutinas: () => Promise.resolve({ default: PublicRoutineDetailPage }),
-  sobreNosotros: () => Promise.resolve({ default: AboutUsPage }),
-  faq: () => Promise.resolve({ default: FAQPage }),
+  noticias: () => import('./pages/NewsListPage'),
+  noticiaDetalle: () => import('./pages/NewsDetailPage'),
+  calculadora1rm: () => import('./pages/OneRMCalculatorPage'),
+  calculadoraMacros: () => import('./pages/MacroCalculatorPage'),
+  ejercicios: () => import('./pages/PublicExercisesPage'),
+  ejercicioDetalle: () => import('./pages/PublicExerciseDetailPage'),
+  rutinas: () => import('./pages/PublicRoutineDetailPage'),
+  sobreNosotros: () => import('./pages/AboutUsPage'),
+  faq: () => import('./pages/FAQPage'),
   guias: () => import('./pages/GuidesPage'),
 };
 
@@ -639,8 +639,8 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
   const workoutTimer = view === 'workout' ? timer : 0;
 
   useEffect(() => {
-    if (view) preloadViewChunk(view);
-  }, [view]);
+    if (isAuthenticated && view) preloadViewChunk(view);
+  }, [isAuthenticated, view]);
 
   // Calentar de forma gradual las pantallas necesarias para entrenar sin conexión.
   // Solo se hace en una conexión razonable y cuando el usuario está inactivo.
@@ -975,32 +975,36 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
 
     return (
       <>
-        <MainAppLayout
-          view={view}
-          navigate={navigateInternal}
-          onBack={goBack}
-          navParams={navParams}
-          preloadView={preloadViewChunk}
-          mainContentRef={mainContentRef}
-          currentTitle={currentTitle}
-          currentViewComponent={currentViewComponent}
-          navItems={navItems}
-          handleLogoutClick={handleLogoutClick}
-          showLogoutConfirm={showLogoutConfirm}
-          confirmLogout={confirmLogout}
-          setShowLogoutConfirm={setShowLogoutConfirm}
-          handleShowPolicy={handleShowPolicy}
-          fetchInitialData={fetchInitialData}
-          {...verificationProps}
-          onHeaderAvatarClick={handleHeaderAvatarClick}
-          userProfile={userProfileWithStory}
-          profileImgSrc={profileImgSrc}
-        />
+        <Suspense fallback={<InitialLoadingSkeleton />}>
+          <MainAppLayout
+            view={view}
+            navigate={navigateInternal}
+            onBack={goBack}
+            navParams={navParams}
+            preloadView={preloadViewChunk}
+            mainContentRef={mainContentRef}
+            currentTitle={currentTitle}
+            currentViewComponent={currentViewComponent}
+            navItems={navItems}
+            handleLogoutClick={handleLogoutClick}
+            showLogoutConfirm={showLogoutConfirm}
+            confirmLogout={confirmLogout}
+            setShowLogoutConfirm={setShowLogoutConfirm}
+            handleShowPolicy={handleShowPolicy}
+            fetchInitialData={fetchInitialData}
+            {...verificationProps}
+            onHeaderAvatarClick={handleHeaderAvatarClick}
+            userProfile={userProfileWithStory}
+            profileImgSrc={profileImgSrc}
+          />
+        </Suspense>
         <Suspense fallback={null}>
           <PageTutorialPlayback view={view} navParams={navParams} setView={navigateInternal} />
         </Suspense>
         {isResting && (
-          restTimerMode === 'minimized' ? <DynamicIslandTimer /> : <RestTimerModal onNavigate={navigateInternal} />
+          <Suspense fallback={null}>
+            {restTimerMode === 'minimized' ? <DynamicIslandTimer /> : <RestTimerModal onNavigate={navigateInternal} />}
+          </Suspense>
         )}
         {show2FAPromo && (
           <Suspense fallback={null}>
@@ -1019,11 +1023,15 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
           </Suspense>
         )}
 
-        <PermissionModal 
-            isOpen={showGlobalPermissionModal} 
-            onClose={() => setShowGlobalPermissionModal(false)} 
-            permissionName={missingPermissionName} 
-        />
+        {showGlobalPermissionModal && (
+          <Suspense fallback={null}>
+            <PermissionModal 
+                isOpen={showGlobalPermissionModal} 
+                onClose={() => setShowGlobalPermissionModal(false)} 
+                permissionName={missingPermissionName} 
+            />
+          </Suspense>
+        )}
       </>
     );
   }, [
@@ -1088,10 +1096,18 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
     <>
       <DomainMigrationModal />
       <VersionUpdater />
-      <APKUpdater />
+      {Capacitor.getPlatform() === 'android' && (
+        <Suspense fallback={null}>
+          <APKUpdater />
+        </Suspense>
+      )}
       <AndroidDownloadPrompt />
       <IosPwaInstallModal />
-      <OfflineDownloadFloatingBar navigate={navigateInternal} />
+      {isAuthenticated && (
+        <Suspense fallback={null}>
+          <OfflineDownloadFloatingBar navigate={navigateInternal} />
+        </Suspense>
+      )}
 
       {((isInitialLoad && !isPublicRoute) || isCheckingLaunchUrl) ? (
         <InitialLoadingSkeleton />
@@ -1109,7 +1125,7 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
           <Helmet>
             <html lang="es" />
             <meta charSet="UTF-8" />
-            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, viewport-fit=cover" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
             <meta name="keywords" content="fitness, gym, entrenamiento, nutrición, rutinas, pesas, calorías, macros, salud, deporte, tracker" />
             <meta property="og:type" content="website" />
             {!location.pathname.startsWith('/noticias/') && !location.pathname.startsWith('/share/') && (
@@ -1303,7 +1319,9 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
 
         <Route path="/login" element={
             !isAuthenticated ? (
-                <AuthScreens authView="login" setAuthView={(v) => navigate(`/${v}`, { state: location.state })} onBack={() => { if (window.history.length > 1) navigate(-1); else navigate('/'); }} />
+                <Suspense fallback={<InitialLoadingSkeleton />}>
+                  <AuthScreens authView="login" setAuthView={(v) => navigate(`/${v}`, { state: location.state })} onBack={() => { if (window.history.length > 1) navigate(-1); else navigate('/'); }} />
+                </Suspense>
             ) : (
                 <Navigate to={location.state?.from || "/dashboard"} replace />
             )
@@ -1311,7 +1329,9 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
 
         <Route path="/register" element={
             !isAuthenticated ? (
-                <AuthScreens authView="register" setAuthView={(v) => navigate(`/${v}`, { state: location.state })} onBack={() => { if (window.history.length > 1) navigate(-1); else navigate('/'); }} />
+                <Suspense fallback={<InitialLoadingSkeleton />}>
+                  <AuthScreens authView="register" setAuthView={(v) => navigate(`/${v}`, { state: location.state })} onBack={() => { if (window.history.length > 1) navigate(-1); else navigate('/'); }} />
+                </Suspense>
             ) : (
                 <Navigate to={location.state?.from || "/dashboard"} replace />
             )
@@ -1319,7 +1339,9 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
 
         <Route path="/forgotPassword" element={
             !isAuthenticated ? (
-                <AuthScreens authView="forgotPassword" setAuthView={(v) => navigate(`/${v}`, { state: location.state })} onBack={() => { if (window.history.length > 1) navigate(-1); else navigate('/'); }} />
+                <Suspense fallback={<InitialLoadingSkeleton />}>
+                  <AuthScreens authView="forgotPassword" setAuthView={(v) => navigate(`/${v}`, { state: location.state })} onBack={() => { if (window.history.length > 1) navigate(-1); else navigate('/'); }} />
+                </Suspense>
             ) : (
                 <Navigate to={location.state?.from || "/dashboard"} replace />
             )

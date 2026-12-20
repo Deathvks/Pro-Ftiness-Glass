@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { Plus, Minus, GlassWater, Droplets } from 'lucide-react';
 import Spinner from './Spinner';
 import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
+import GlassSegmentedTabs from './GlassSegmentedTabs';
 import useModalLock from '../hooks/useModalLock';
 
 const WaterLogModal = ({ initialQuantity = 0, onSave, onClose, isLoading }) => {
@@ -20,10 +21,6 @@ const WaterLogModal = ({ initialQuantity = 0, onSave, onClose, isLoading }) => {
   const handleAdjustMl = (amount) => setQuantity((prev) => Math.max(0, prev + amount));
   const handleAdjustGlasses = (amount) => setQuantity((prev) => Math.max(0, prev + amount * glassSize));
   const handleSave = () => onSave(quantity);
-
-  const baseButtonClasses = "px-6 py-2.5 rounded-full font-bold text-sm transition-all duration-300 active:scale-95";
-  const activeModeClasses = "bg-accent text-accent-contrast shadow-lg shadow-accent/20";
-  const inactiveModeClasses = "bg-transparent text-text-secondary hover:text-text-primary";
 
   // Botones circulares con estilo Glass
   const circleButtonClass = "bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 hover:ring-accent hover:text-accent transition-all shadow-sm active:scale-90";
@@ -53,13 +50,20 @@ const WaterLogModal = ({ initialQuantity = 0, onSave, onClose, isLoading }) => {
         <h3 className="text-2xl font-extrabold mb-8 text-text-primary tracking-tight">Registro de Agua</h3>
 
         {/* Selector de Modo */}
-        <div className="flex items-center justify-center gap-1 mx-auto mb-10 p-1.5 rounded-full bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 w-fit">
-          <button onClick={() => setMode('ml')} className={`${baseButtonClasses} ${mode === 'ml' ? activeModeClasses : inactiveModeClasses}`}>
-            Mililitros
-          </button>
-          <button onClick={() => setMode('glasses')} className={`${baseButtonClasses} ${mode === 'glasses' ? activeModeClasses : inactiveModeClasses}`}>
-            Vasos
-          </button>
+        <div className="mb-10 max-w-[260px] mx-auto">
+          <GlassSegmentedTabs
+            id="water-log-mode-tabs"
+            preset="categories"
+            size="sm"
+            fullWidth
+            ariaLabel="Unidad de registro de agua"
+            value={mode}
+            onChange={setMode}
+            items={[
+              { value: 'ml', label: 'Mililitros', icon: Droplets },
+              { value: 'glasses', label: 'Vasos', icon: GlassWater },
+            ]}
+          />
         </div>
 
         {/* Control Principal */}

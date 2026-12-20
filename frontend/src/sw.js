@@ -57,24 +57,21 @@ registerRoute(
   async ({ request, url }) => {
     const isExplicitBust = url.searchParams.has('rescue') || url.searchParams.has('updated') || url.searchParams.has('reset') || url.searchParams.has('clean') || url.searchParams.has('pfg_fresh');
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3500);
       try {
         const cleanPath = url.pathname || '/';
         const fetchTarget = isExplicitBust ? `${cleanPath}${cleanPath.includes('?') ? '&' : '?'}_cb=${Date.now()}` : request;
         const networkResponse = await fetch(fetchTarget, {
-          signal: controller.signal,
+          signal: AbortSignal.timeout(3500),
           cache: 'no-store',
           headers: isExplicitBust
             ? { 'Cache-Control': 'no-cache, no-store, must-revalidate', Pragma: 'no-cache' }
             : undefined
         });
-        clearTimeout(timeoutId);
         if (networkResponse && networkResponse.ok) {
           return networkResponse;
         }
       } catch (_) {
-        clearTimeout(timeoutId);
+        // Fallback al index.html precacheado si la red falla o agota los 3.5s
       }
 
       // Si la red falla (modo sin conexión real), recurrir a index.html precacheado

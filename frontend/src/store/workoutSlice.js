@@ -329,9 +329,9 @@ export const createWorkoutSlice = (set, get) => ({
     const allExercises = await state.getOrFetchAllExercises();
     const workoutLog = state.workoutLog || [];
 
-    const sortedExercises = [
-      ...(routine.RoutineExercises || routine.TemplateRoutineExercises || []),
-    ].sort((a, b) => (a.exercise_order ?? 0) - (b.exercise_order ?? 0));
+    const sortedExercises = (routine.RoutineExercises || routine.TemplateRoutineExercises || []).toSorted(
+      (a, b) => (a.exercise_order ?? 0) - (b.exercise_order ?? 0)
+    );
 
     const exercises = sortedExercises.map((ex) => {
       const targetId = ex.exercise_list_id || ex.exercise_id;
@@ -454,7 +454,7 @@ export const createWorkoutSlice = (set, get) => ({
   updateActiveWorkoutSet: (exIndex, setIndex, field, value) => {
     const session = get().activeWorkout;
     if (!session) return;
-    const newExercises = JSON.parse(JSON.stringify(session.exercises));
+    const newExercises = structuredClone(session.exercises);
 
     newExercises[exIndex].setsDone[setIndex][field] = value;
 
@@ -469,7 +469,7 @@ export const createWorkoutSlice = (set, get) => ({
     const session = get().activeWorkout;
     if (!session || !session.exercises || !session.exercises[exIndex]) return;
 
-    const newExercises = JSON.parse(JSON.stringify(session.exercises));
+    const newExercises = structuredClone(session.exercises);
     const targetExercise = newExercises[exIndex];
     if (!targetExercise) return;
 
@@ -576,7 +576,7 @@ export const createWorkoutSlice = (set, get) => ({
   addDropset: (exIndex, setIndex) => {
     const session = get().activeWorkout;
     if (!session) return;
-    const newExercises = JSON.parse(JSON.stringify(session.exercises));
+    const newExercises = structuredClone(session.exercises);
     const targetExercise = newExercises[exIndex];
     const parentSet = targetExercise.setsDone[setIndex];
     
@@ -607,7 +607,7 @@ export const createWorkoutSlice = (set, get) => ({
   removeDropset: (exIndex, setIndex) => {
     const session = get().activeWorkout;
     if (!session) return;
-    const newExercises = JSON.parse(JSON.stringify(session.exercises));
+    const newExercises = structuredClone(session.exercises);
     if (newExercises[exIndex].setsDone[setIndex]?.is_dropset) {
       newExercises[exIndex].setsDone.splice(setIndex, 1);
     }
@@ -621,7 +621,7 @@ export const createWorkoutSlice = (set, get) => ({
   addWarmupSets: (exIndex, workingWeight) => {
     const session = get().activeWorkout;
     if (!session) return;
-    const newExercises = JSON.parse(JSON.stringify(session.exercises));
+    const newExercises = structuredClone(session.exercises);
     const targetExercise = newExercises[exIndex];
 
     const weight = parseFloat(workingWeight);
@@ -672,7 +672,7 @@ export const createWorkoutSlice = (set, get) => ({
     const state = get();
     const session = state.activeWorkout;
     if (!session) return;
-    const newExercises = JSON.parse(JSON.stringify(session.exercises));
+    const newExercises = structuredClone(session.exercises);
     const oldExercise = newExercises[exIndex];
     const workoutLog = state.workoutLog || [];
 
@@ -745,7 +745,7 @@ export const createWorkoutSlice = (set, get) => ({
     const session = get().activeWorkout;
     if (!session) return;
     
-    const newExercises = JSON.parse(JSON.stringify(session.exercises));
+    const newExercises = structuredClone(session.exercises);
     newExercises[exIndex].reminder = reminderText;
     newExercises[exIndex].reminderUpdated = true; // <--- FLAG PARA SABER QUE SE EDITÓ HOY
 

@@ -21,6 +21,7 @@ import {
   EyeOff,
   Check,
   Mail,
+  Lock,
   Smartphone,
   ArrowLeft,
   Wrench,
@@ -28,6 +29,7 @@ import {
 import { FontAwesome5, FontAwesome6 } from '@expo/vector-icons';
 import { useAppColors } from '@/hooks/useAppColors';
 import ThemeBackground from '@/components/ThemeBackground';
+import { AuthWaveHero, getAuthHeroDeepColor } from '@/components/auth/AuthWaveHero';
 import { getAppleCardSurfaceStyle, getThemeBaseBackground } from '@/constants/theme';
 import { getContrastTextColor } from '@/utils/colorUtils';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -91,6 +93,7 @@ export default function Login() {
   const isDark = !['light', 'ocean', 'desert'].includes(currentStoreTheme);
   const contrastColor = getContrastTextColor(theme.tint);
   const baseBackground = getThemeBaseBackground(currentStoreTheme);
+  const heroDeepColor = getAuthHeroDeepColor(theme.tint);
   const cardSurfaceStyle = getAppleCardSurfaceStyle(currentStoreTheme, 28);
   const isIOS = Platform.OS === 'ios';
   const colorScheme = useDeviceColorScheme();
@@ -333,18 +336,27 @@ export default function Login() {
       behavior={isIOS ? 'padding' : undefined}
       style={[styles.container, { backgroundColor: baseBackground }]}
     >
-      <ThemeBackground />
+      {(twoFactorPending || needsVerification) ? (
+        <ThemeBackground />
+      ) : (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <View style={{ flex: 1, backgroundColor: heroDeepColor }} />
+          <View style={{ flex: 1, backgroundColor: baseBackground }} />
+        </View>
+      )}
 
       <ScrollView
-        style={{ flex: 1, width: '100%' }}
+        style={{ flex: 1, width: '100%', backgroundColor: 'transparent' }}
         contentContainerStyle={[
-          styles.contentWrapper,
+          !twoFactorPending && !needsVerification ? styles.waveScrollContent : styles.contentWrapper,
           {
-            paddingTop: insets.top + 28,
-            paddingBottom: insets.bottom + 40,
+            paddingTop: !twoFactorPending && !needsVerification ? 0 : insets.top + 28,
+            paddingBottom: !twoFactorPending && !needsVerification ? 0 : insets.bottom + 40,
           },
         ]}
         showsVerticalScrollIndicator={false}
+        bounces={false}
+        alwaysBounceVertical={false}
         overScrollMode="never"
         removeClippedSubviews={false}
         keyboardShouldPersistTaps="handled"
@@ -611,52 +623,21 @@ export default function Login() {
             )}
           </View>
         ) : (
-          /* PANTALLA PRINCIPAL DE LOGIN */
-          <>
-            <Image
-              source={require('../../assets/images/logo.webp')}
-              style={{ width: 84, height: 84, alignSelf: 'center', marginBottom: 14 }}
-              resizeMode="contain"
-              fadeDuration={0}
+          /* PANTALLA PRINCIPAL DE LOGIN (WAVE HERO + SHEET MINIMALISTA) */
+          <View style={styles.wavePage}>
+            <AuthWaveHero
+              variant="login"
+              accent={theme.tint}
+              sheetColor={baseBackground}
+              topInset={insets.top}
+              title="Bienvenido de nuevo"
+              subtitle="Retoma tu progreso donde lo dejaste."
             />
 
-            {/* BADGE "Gratis y Sin Anuncios" */}
-            <View style={styles.badgeContainer}>
-              <View
-                style={[
-                  styles.badge,
-                  {
-                    backgroundColor: isIOS ? 'transparent' : colors.card,
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(0, 0, 0, 0.08)',
-                    borderWidth: 1,
-                    overflow: 'hidden',
-                  },
-                ]}
-              >
-                {isIOS && (
-                  <GlassView
-                    glassEffectStyle="regular"
-                    colorScheme={isDark ? 'dark' : 'light'}
-                    style={[StyleSheet.absoluteFill, { borderRadius: 9999 }]}
-                  />
-                )}
-                <Sparkles color={theme.tint} size={15} style={{ marginRight: 6 }} />
-                <Text style={[styles.badgeText, { color: theme.text }]}>GRATIS Y SIN ANUNCIOS</Text>
-              </View>
-            </View>
-
-            {/* HEADER TEXTS */}
-            <View style={styles.headerTextContainer}>
-              <Text style={[styles.title, { color: theme.text }]}>Bienvenido de nuevo</Text>
-              <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-                Inicia sesión para continuar con tu progreso.
-              </Text>
-            </View>
-
-            {renderAuthCard(
-              <View style={styles.form}>
+            <View style={[styles.waveSheet, { backgroundColor: baseBackground, paddingBottom: Math.max(insets.bottom + 32, 44) }]}>
+              <View style={styles.waveForm}>
                 {maintenanceMode && (
-                  <View style={[styles.maintenanceBanner, { backgroundColor: 'rgba(234, 179, 8, 0.15)', borderColor: 'rgba(234, 179, 8, 0.35)' }]}>
+                  <View style={[styles.maintenanceBanner, { backgroundColor: 'rgba(234, 179, 8, 0.14)', borderColor: 'rgba(234, 179, 8, 0.35)' }]}>
                     <Wrench size={16} color="#eab308" />
                     <View style={{ flex: 1 }}>
                       <Text style={{ color: '#eab308', fontSize: 12, fontWeight: '700' }}>Estamos en mantenimiento</Text>
@@ -668,67 +649,68 @@ export default function Login() {
                 )}
 
                 {errors.api ? (
-                  <View style={[styles.errorBanner, { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}>
+                  <View style={[styles.errorBanner, { backgroundColor: 'rgba(239, 68, 68, 0.14)' }]}>
                     <Text style={{ color: '#ef4444', fontSize: 12, textAlign: 'center', fontWeight: '600' }}>
                       {errors.api}
                     </Text>
                   </View>
                 ) : null}
 
-                {/* EMAIL / USERNAME INPUT */}
+                {/* EMAIL / USERNAME UNDERLINE INPUT */}
                 <View style={styles.inputWrapper}>
-                  <TextInput
+                  <View
                     style={[
-                      styles.input,
+                      styles.underlineRow,
                       {
-                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-                        borderColor:
-                          errors.email
-                            ? '#ef4444'
-                            : focusedInput === 'email'
-                            ? theme.tint
-                            : isDark
-                            ? 'rgba(255, 255, 255, 0.12)'
-                            : 'rgba(0, 0, 0, 0.07)',
-                        color: theme.text,
+                        borderBottomColor: errors.email
+                          ? '#ef4444'
+                          : focusedInput === 'email'
+                          ? theme.tint
+                          : isDark
+                          ? 'rgba(255, 255, 255, 0.18)'
+                          : 'rgba(15, 23, 42, 0.14)',
                       },
                     ]}
-                    placeholder="Email o nombre de usuario"
-                    placeholderTextColor={theme.textSecondary}
-                    value={email}
-                    onChangeText={val => {
-                      setEmail(val);
-                      if (errors.email) setErrors(prev => ({ ...prev, email: '' }));
-                    }}
-                    onFocus={() => setFocusedInput('email')}
-                    onBlur={() => setFocusedInput(null)}
-                    autoCapitalize="none"
-                    underlineColorAndroid="transparent"
-                    disableFullscreenUI
-                  />
+                  >
+                    <Mail size={18} color={errors.email ? '#ef4444' : theme.tint} style={styles.leadingIcon} />
+                    <TextInput
+                      style={[styles.underlineInput, { color: theme.text }]}
+                      placeholder="Email o nombre de usuario"
+                      placeholderTextColor={theme.textSecondary}
+                      value={email}
+                      onChangeText={val => {
+                        setEmail(val);
+                        if (errors.email) setErrors(prev => ({ ...prev, email: '' }));
+                      }}
+                      onFocus={() => setFocusedInput('email')}
+                      onBlur={() => setFocusedInput(null)}
+                      autoCapitalize="none"
+                      underlineColorAndroid="transparent"
+                      disableFullscreenUI
+                    />
+                  </View>
                   {errors.email ? <Text style={styles.fieldErrorText}>{errors.email}</Text> : null}
                 </View>
 
-                {/* PASSWORD INPUT */}
+                {/* PASSWORD UNDERLINE INPUT */}
                 <View style={styles.inputWrapper}>
-                  <View style={{ position: 'relative', justifyContent: 'center' }}>
+                  <View
+                    style={[
+                      styles.underlineRow,
+                      {
+                        borderBottomColor: errors.password
+                          ? '#ef4444'
+                          : focusedInput === 'password'
+                          ? theme.tint
+                          : isDark
+                          ? 'rgba(255, 255, 255, 0.18)'
+                          : 'rgba(15, 23, 42, 0.14)',
+                      },
+                    ]}
+                  >
+                    <Lock size={18} color={errors.password ? '#ef4444' : theme.tint} style={styles.leadingIcon} />
                     <TextInput
-                      style={[
-                        styles.input,
-                        {
-                          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-                          borderColor:
-                            errors.password
-                              ? '#ef4444'
-                              : focusedInput === 'password'
-                              ? theme.tint
-                              : isDark
-                              ? 'rgba(255, 255, 255, 0.12)'
-                              : 'rgba(0, 0, 0, 0.07)',
-                          color: theme.text,
-                          paddingRight: 44,
-                        },
-                      ]}
+                      style={[styles.underlineInput, { color: theme.text, paddingRight: 8 }]}
                       placeholder="Contraseña"
                       placeholderTextColor={theme.textSecondary}
                       value={password}
@@ -745,7 +727,7 @@ export default function Login() {
                     <TouchableOpacity
                       onPress={() => setShowPassword(!showPassword)}
                       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                      style={{ position: 'absolute', right: 14 }}
+                      style={styles.eyeButton}
                     >
                       {showPassword ? <EyeOff size={19} color={theme.textSecondary} /> : <Eye size={19} color={theme.textSecondary} />}
                     </TouchableOpacity>
@@ -765,7 +747,7 @@ export default function Login() {
                         styles.customCheckbox,
                         {
                           borderColor: rememberMe ? theme.tint : isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.2)',
-                          backgroundColor: rememberMe ? theme.tint : isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
+                          backgroundColor: rememberMe ? theme.tint : 'transparent',
                         },
                       ]}
                     >
@@ -778,51 +760,45 @@ export default function Login() {
                     onPress={() => router.push('/forgot-password')}
                     hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                   >
-                    <Text style={[styles.forgotText, { color: theme.textSecondary }]}>¿Olvidaste tu contraseña?</Text>
+                    <Text style={[styles.forgotText, { color: theme.tint }]}>¿Olvidaste tu contraseña?</Text>
                   </TouchableOpacity>
                 </View>
 
-                {/* SUBMIT BUTTON */}
+                {/* SUBMIT BUTTON (Liquid Glass en iOS, acento limpio en Android) */}
                 <TouchableOpacity
                   style={[
-                    styles.loginButton,
+                    styles.wavePrimaryButton,
                     {
-                      borderColor: isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.65)',
-                      borderWidth: 1,
-                      backgroundColor: 'transparent',
-                      overflow: 'hidden',
-                      marginTop: 4,
-                      opacity: isLoading ? 0.7 : 1,
+                      backgroundColor: isIOS ? 'transparent' : theme.tint,
+                      borderColor: isIOS ? (isDark ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.65)') : 'transparent',
+                      borderWidth: isIOS ? 1 : 0,
+                      opacity: isLoading ? 0.72 : 1,
                     },
                   ]}
                   onPress={handleLoginSubmit}
                   disabled={isLoading}
-                  activeOpacity={0.85}
+                  activeOpacity={0.86}
                 >
                   {isIOS && (
-                    <GlassView
-                      glassEffectStyle="regular"
-                      colorScheme={isDark ? 'dark' : 'light'}
-                      style={[StyleSheet.absoluteFill, { borderRadius: 16 }]}
-                    />
+                    <>
+                      <GlassView
+                        pointerEvents="none"
+                        glassEffectStyle="regular"
+                        colorScheme={isDark ? 'dark' : 'light'}
+                        style={[StyleSheet.absoluteFill, { borderRadius: 16 }]}
+                      />
+                      <View
+                        pointerEvents="none"
+                        style={[StyleSheet.absoluteFill, { backgroundColor: theme.tint, opacity: isDark ? 0.78 : 0.88, borderRadius: 16 }]}
+                      />
+                    </>
                   )}
-                  <View
-                    pointerEvents="none"
-                    style={[
-                      StyleSheet.absoluteFill,
-                      {
-                        backgroundColor: theme.tint,
-                        opacity: isDark ? 0.32 : 0.22,
-                        borderRadius: 16,
-                      },
-                    ]}
-                  />
                   {isLoading ? (
-                    <ActivityIndicator color={theme.tint} />
+                    <ActivityIndicator color={contrastColor} />
                   ) : (
                     <>
-                      <LogIn color={theme.tint} size={18} style={{ marginRight: 8 }} />
-                      <Text style={[styles.loginButtonText, { color: theme.tint }]}>Iniciar Sesión</Text>
+                      <LogIn color={contrastColor} size={18} style={{ marginRight: 8 }} />
+                      <Text style={[styles.wavePrimaryButtonText, { color: contrastColor }]}>Iniciar sesión</Text>
                     </>
                   )}
                 </TouchableOpacity>
@@ -830,71 +806,56 @@ export default function Login() {
                 {/* O CONTINÚA CON */}
                 <View style={styles.dividerRow}>
                   <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
-                  <Text style={[styles.dividerText, { color: theme.textSecondary }]}>O continúa con</Text>
+                  <Text style={[styles.dividerText, { color: theme.textSecondary }]}>o continúa con</Text>
                   <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
                 </View>
 
-                {/* SOCIAL BUTTONS */}
-                <View style={styles.socialContainer}>
-                  <TouchableOpacity
-                    onPress={() => handleOAuthPress('google', 'Google')}
-                    disabled={isLoading}
-                    style={[
-                      styles.socialButton,
-                      {
-                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.75)',
-                        borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
-                      },
-                    ]}
-                  >
-                    <GoogleIcon size={22} />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={() => handleOAuthPress('discord', 'Discord')}
-                    disabled={isLoading}
-                    style={[styles.socialButton, { backgroundColor: '#5865F2', borderColor: '#5865F2' }]}
-                  >
-                    <DiscordIcon size={22} color="#fff" />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={() => handleOAuthPress('x', 'X')}
-                    disabled={isLoading}
-                    style={[
-                      styles.socialButton,
-                      {
-                        backgroundColor: colorScheme === 'light' ? '#000' : '#fff',
-                        borderColor: colorScheme === 'light' ? '#000' : '#fff',
-                      },
-                    ]}
-                  >
-                    <FontAwesome6 name="x-twitter" size={18} color={colorScheme === 'light' ? '#fff' : '#000'} />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={() => handleOAuthPress('github', 'GitHub')}
-                    disabled={isLoading}
-                    style={[
-                      styles.socialButton,
-                      {
-                        backgroundColor: colorScheme === 'light' ? '#333' : '#fff',
-                        borderColor: colorScheme === 'light' ? '#333' : '#fff',
-                      },
-                    ]}
-                  >
-                    <FontAwesome5 name="github" size={22} color={colorScheme === 'light' ? '#fff' : '#333'} />
-                  </TouchableOpacity>
+                {/* SOCIAL BUTTONS (fila compacta redondeada) */}
+                <View style={styles.socialRow}>
+                  {[
+                    { key: 'google', onPress: () => handleOAuthPress('google', 'Google'), icon: <GoogleIcon size={21} /> },
+                    { key: 'discord', onPress: () => handleOAuthPress('discord', 'Discord'), icon: <DiscordIcon size={21} color="#5865F2" /> },
+                    { key: 'x', onPress: () => handleOAuthPress('x', 'X'), icon: <FontAwesome6 name="x-twitter" size={18} color={theme.text} /> },
+                    { key: 'github', onPress: () => handleOAuthPress('github', 'GitHub'), icon: <FontAwesome5 name="github" size={20} color={theme.text} /> },
+                  ].map(item => (
+                    <TouchableOpacity
+                      key={item.key}
+                      onPress={item.onPress}
+                      disabled={isLoading}
+                      activeOpacity={0.8}
+                      style={[
+                        styles.waveSocialTile,
+                        {
+                          backgroundColor: isIOS
+                            ? 'transparent'
+                            : isDark
+                            ? 'rgba(255, 255, 255, 0.06)'
+                            : 'rgba(15, 23, 42, 0.04)',
+                          borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.10)',
+                        },
+                      ]}
+                    >
+                      {isIOS && (
+                        <GlassView
+                          pointerEvents="none"
+                          glassEffectStyle="regular"
+                          colorScheme={isDark ? 'dark' : 'light'}
+                          style={[StyleSheet.absoluteFill, { borderRadius: 14 }]}
+                        />
+                      )}
+                      {item.icon}
+                    </TouchableOpacity>
+                  ))}
                 </View>
 
                 {/* FOOTER */}
                 <View style={styles.footer}>
-                  <Text style={[styles.footerText, { color: theme.textSecondary }]}>¿Aún no tienes cuenta? </Text>
+                  <Text style={[styles.footerText, { color: theme.textSecondary }]}>¿Primera vez aquí? </Text>
                   <TouchableOpacity
                     onPress={() => router.push('/register')}
                     hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
                   >
-                    <Text style={[styles.registerText, { color: theme.tint }]}>Regístrate ahora</Text>
+                    <Text style={[styles.registerText, { color: theme.tint }]}>Regístrate</Text>
                   </TouchableOpacity>
                 </View>
 
@@ -914,11 +875,11 @@ export default function Login() {
 
                   <View style={styles.legalLinksRow}>
                     <TouchableOpacity onPress={() => openLegalModal('privacy')}>
-                      <Text style={[styles.legalLink, { color: colors.textSecondary }]}>Política de Privacidad</Text>
+                      <Text style={[styles.legalLink, { color: colors.textSecondary }]}>Privacidad</Text>
                     </TouchableOpacity>
                     <Text style={[styles.legalDot, { color: colors.textMuted }]}>•</Text>
                     <TouchableOpacity onPress={() => openLegalModal('terms')}>
-                      <Text style={[styles.legalLink, { color: colors.textSecondary }]}>Términos del Servicio</Text>
+                      <Text style={[styles.legalLink, { color: colors.textSecondary }]}>Términos</Text>
                     </TouchableOpacity>
                     <Text style={[styles.legalDot, { color: colors.textMuted }]}>•</Text>
                     <TouchableOpacity onPress={() => openLegalModal('legalNotice')}>
@@ -931,8 +892,8 @@ export default function Login() {
                   </View>
                 </View>
               </View>
-            )}
-          </>
+            </View>
+          </View>
         )}
       </ScrollView>
 
@@ -964,6 +925,82 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     paddingHorizontal: 16,
+  },
+  waveScrollContent: {
+    width: '100%',
+    flexGrow: 1,
+  },
+  wavePage: {
+    width: '100%',
+    flexGrow: 1,
+  },
+  waveSheet: {
+    width: '100%',
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingTop: 22,
+    paddingBottom: 24,
+    marginTop: -2,
+    alignItems: 'center',
+  },
+  waveForm: {
+    width: '100%',
+    maxWidth: 420,
+    flexGrow: 1,
+    justifyContent: 'center',
+    gap: 20,
+  },
+  underlineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1.5,
+    minHeight: 48,
+    paddingVertical: 4,
+  },
+  leadingIcon: {
+    marginRight: 12,
+    flexShrink: 0,
+  },
+  underlineInput: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '500',
+    paddingVertical: 8,
+  },
+  eyeButton: {
+    paddingLeft: 8,
+    paddingVertical: 6,
+  },
+  wavePrimaryButton: {
+    width: '100%',
+    height: 54,
+    borderRadius: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    marginTop: 4,
+  },
+  wavePrimaryButtonText: {
+    fontSize: 15.5,
+    fontWeight: '800',
+    letterSpacing: -0.1,
+  },
+  socialRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
+  },
+  waveSocialTile: {
+    flex: 1,
+    maxWidth: 68,
+    height: 48,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   badgeContainer: {
     marginBottom: 16,

@@ -72,7 +72,7 @@ const REWARDS = [
     icon: FaUmbrellaBeach,
     accentHex: '#0ea5e9',
     captionColorClass: 'text-[#0369a1] dark:text-[#bae6fd]',
-    imageUrl: '/assets/themes/ocean.jpg',
+    imageUrl: '/assets/themes/ocean.webp',
     variants: [
       { id: 'ocean', label: 'Claro', testLabel: 'Probar Claro' },
       { id: 'ocean-dark', label: 'Oscuro', testLabel: 'Probar Oscuro' },

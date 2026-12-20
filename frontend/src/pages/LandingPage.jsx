@@ -12,7 +12,6 @@ import { Helmet } from 'react-helmet-async';
 
 import packageJson from '../../package.json';
 import socialService from '../services/socialService';
-import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import PublicPageFooter from '../components/PublicPageFooter';
 const LandingGlassShowcase = React.lazy(() => import('../components/LandingGlassShowcase'));
 
@@ -243,18 +242,49 @@ const BentoCard = ({ children, className = "", delay = 0, bgIcon: BgIcon, bgIcon
     </ScrollRevealCard>
 );
 
+const DeferredLandingSection = ({ children, minHeight = 420 }) => {
+    const [shouldMount, setShouldMount] = useState(false);
+    const holderRef = useRef(null);
+
+    useEffect(() => {
+        if (shouldMount) return undefined;
+        const node = holderRef.current;
+        if (!node || typeof IntersectionObserver === 'undefined') {
+            setShouldMount(true);
+            return undefined;
+        }
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) {
+                    setShouldMount(true);
+                    observer.disconnect();
+                }
+            },
+            { rootMargin: '250px 0px' }
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [shouldMount]);
+
+    return (
+        <div ref={holderRef} className="w-full" style={shouldMount ? undefined : { minHeight }}>
+            {shouldMount ? children : null}
+        </div>
+    );
+};
+
 const MockupGallery = () => {
     const scrollRef = useRef(null);
     const images = [
-        { src: '/mockups/01_dashboard.png', alt: 'Panel de inicio y resumen diario de progreso en Pro Fitness Glass' },
-        { src: '/mockups/02_entrenamiento.png', alt: 'Registro de entrenamientos, sobrecarga progresiva y avisos inteligentes en el gimnasio' },
-        { src: '/mockups/03_nutricion.png', alt: 'Seguimiento nutricional de calorías, proteínas, carbohidratos, grasas e hidratación con IA' },
-        { src: '/mockups/04_mapa_muscular.png', alt: 'Mapa térmico anatómico de fatiga y recuperación muscular' },
-        { src: '/mockups/05_rutinas.png', alt: 'Rutinas de gimnasio y volumen muscular semanal' },
-        { src: '/mockups/06_gps_cardio.png', alt: 'Ruta GPS y seguimiento de cardio en directo' },
-        { src: '/mockups/07_progreso.png', alt: 'Gráficas de evolución de fuerza, volumen y 1RM' },
-        { src: '/mockups/08_comunidad.png', alt: 'Comunidad fitness, ranking de amigos, rachas y retos semanales' },
-        { src: '/mockups/09_apariencia.png', alt: 'Personalización de temas visuales Liquid Glass, Galaxia, OLED y acentos dinámicos' }
+        { src: '/mockups/01_dashboard.webp', alt: 'Panel de inicio y resumen diario de progreso en Pro Fitness Glass' },
+        { src: '/mockups/02_entrenamiento.webp', alt: 'Registro de entrenamientos, sobrecarga progresiva y avisos inteligentes en el gimnasio' },
+        { src: '/mockups/03_nutricion.webp', alt: 'Seguimiento nutricional de calorías, proteínas, carbohidratos, grasas e hidratación con IA' },
+        { src: '/mockups/04_mapa_muscular.webp', alt: 'Mapa térmico anatómico de fatiga y recuperación muscular' },
+        { src: '/mockups/05_rutinas.webp', alt: 'Rutinas de gimnasio y volumen muscular semanal' },
+        { src: '/mockups/06_gps_cardio.webp', alt: 'Ruta GPS y seguimiento de cardio en directo' },
+        { src: '/mockups/07_progreso.webp', alt: 'Gráficas de evolución de fuerza, volumen y 1RM' },
+        { src: '/mockups/08_comunidad.webp', alt: 'Comunidad fitness, ranking de amigos, rachas y retos semanales' },
+        { src: '/mockups/09_apariencia.webp', alt: 'Personalización de temas visuales Liquid Glass, Galaxia, OLED y acentos dinámicos' }
     ];
 
     const scroll = (direction) => {
@@ -307,6 +337,8 @@ const MockupGallery = () => {
                             <img
                                 src={img.src}
                                 alt={img.alt}
+                                width={600}
+                                height={1067}
                                 className="w-full h-auto object-contain rounded-[1.65rem] sm:rounded-[1.95rem]"
                                 loading="lazy"
                                 decoding="async"
@@ -598,15 +630,12 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 </Button>
                             </div>
                         </div>
-                        <div className="pointer-events-auto">
-                            <MaintenanceNoticeBanner />
-                        </div>
                     </nav>
 
                     {/* --- HERO SECTION --- */}
                     <main 
                         className="flex-grow flex flex-col items-center px-4 pb-24 text-center w-full max-w-7xl mx-auto overflow-x-hidden relative z-10"
-                        style={{ paddingTop: 'calc(var(--safe-top, 0px) + 7.75rem)' }}
+                        style={{ paddingTop: 'calc(var(--safe-top, 0px) + 5.75rem)' }}
                     >
                         {/* Resplandores radiales ligeros (sin filter:blur) detrás del Hero */}
                         <div
@@ -630,7 +659,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                             </div>
                         </div>
 
-                        <div className="pfg-motion-rise space-y-6 max-w-5xl mx-auto" style={{ '--pfg-delay': '110ms' }}>
+                        <div className="space-y-6 max-w-5xl mx-auto">
                             <h1 className="text-5xl sm:text-7xl md:text-8xl font-black tracking-tighter leading-[1] mb-8 drop-shadow-sm z-20 relative">
                                 Tu Cuerpo, <br className="md:hidden" />
                                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent via-purple-400 to-accent">
@@ -723,14 +752,16 @@ const LandingPage = ({ onLogin, onRegister }) => {
                         </div>
 
                         {/* --- MOCKUPS GALLERY --- */}
-                        {isVisible && <MockupGallery />}
+                        <DeferredLandingSection minHeight={480}>
+                            <MockupGallery />
+                        </DeferredLandingSection>
 
                         {/* --- EJEMPLO INTERACTIVO DE LIQUID GLASS --- */}
-                        {isVisible && (
+                        <DeferredLandingSection minHeight={520}>
                             <React.Suspense fallback={null}>
                                 <LandingGlassShowcase />
                             </React.Suspense>
-                        )}
+                        </DeferredLandingSection>
 
                         {/* --- SECCIÓN 1: BENTO GRID --- */}
                         <div className="w-full mt-16 relative z-10">

@@ -66,7 +66,7 @@ const TabProgressIcon = ({ size = 13 }) => <FaChartLine size={size} className="s
  * Contenedor compartido Liquid Glass + Motion Design para Login y Registro.
  * Incluye panel izquierdo interactivo con Glisse en escritorio/tablet y scroll fluido en móvil.
  */
-export default function AuthSplitLayout({ children, mode = 'login', isRegister = false }) {
+export default function AuthSplitLayout({ children, mode = 'login', isRegister = false, mobileHero = null }) {
   const [previewTab, setPreviewTab] = useState(isRegister || mode === 'register' ? 'progress' : 'workout');
 
   const activePreview = SHOWCASE_MODES[previewTab] || SHOWCASE_MODES.workout;
@@ -221,19 +221,36 @@ export default function AuthSplitLayout({ children, mode = 'login', isRegister =
       <div
         className="flex-1 min-h-0 w-full lg:w-[60%] xl:w-[62%] h-full overflow-y-auto overscroll-y-contain relative z-10 bg-bg-primary custom-scrollbar"
         style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
-        {/* Resplandor radial ligero sin filter:blur detrás de la tarjeta de autenticación */}
+        {/* Resplandor radial ligero sin filter:blur detrás de la tarjeta de autenticación (solo desktop si hay mobileHero) */}
         <div
-          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] sm:w-[680px] h-80 rounded-full opacity-25"
+          className={`pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] sm:w-[680px] h-80 rounded-full opacity-25 ${
+            mobileHero ? 'hidden lg:block' : ''
+          }`}
           style={{ background: 'radial-gradient(ellipse at center, var(--color-accent) 0%, transparent 70%)' }}
           aria-hidden="true"
         />
 
+        {mobileHero}
+
         <div
-          className="flex flex-col w-full px-4 sm:px-6 lg:px-8 justify-start items-center"
-          style={{
-            paddingTop: 'calc(1rem + var(--safe-top, env(safe-area-inset-top, 0px)))',
-            paddingBottom: 'calc(4.25rem + var(--safe-bottom, env(safe-area-inset-bottom, 0px)))',
-          }}>
+          className={`flex flex-col w-full px-5 sm:px-6 lg:px-8 justify-start items-center ${
+            mobileHero
+              ? `relative z-20 bg-bg-primary ${
+                  isRegister || mode === 'register' ? 'rounded-t-[34px] -mt-8 pt-6' : '-mt-[2px] pt-2'
+                } lg:rounded-none lg:mt-0 lg:bg-transparent`
+              : ''
+          }`}
+          style={
+            mobileHero
+              ? {
+                  paddingBottom: 'calc(4.25rem + var(--safe-bottom, env(safe-area-inset-bottom, 0px)))',
+                }
+              : {
+                  paddingTop: 'calc(1rem + var(--safe-top, env(safe-area-inset-top, 0px)))',
+                  paddingBottom: 'calc(4.25rem + var(--safe-bottom, env(safe-area-inset-bottom, 0px)))',
+                }
+          }
+        >
           <div className="mx-auto w-full max-w-md md:max-w-lg lg:max-w-md text-center relative z-10 pb-2">
             {children}
 

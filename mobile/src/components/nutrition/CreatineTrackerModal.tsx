@@ -48,6 +48,22 @@ interface CreatineTrackerModalProps {
   onRefresh: () => void;
 }
 
+const formatCreatineGrams = (value: unknown): string => {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return String(value ?? '');
+  return String(Number(num.toFixed(2)));
+};
+
+const sanitizeCreatineDecimalInput = (raw: string): { value: string; blockedComma: boolean } => {
+  const blockedComma = raw.includes(',');
+  const cleaned = raw.replace(/,/g, '').replace(/[^0-9.]/g, '');
+  const firstDot = cleaned.indexOf('.');
+  if (firstDot === -1) return { value: cleaned, blockedComma };
+  const intPart = cleaned.slice(0, firstDot);
+  const decPart = cleaned.slice(firstDot + 1).replace(/\./g, '').slice(0, 2);
+  return { value: `${intPart}.${decPart}`, blockedComma };
+};
+
 export const CreatineTrackerModal: React.FC<CreatineTrackerModalProps> = ({
   visible,
   selectedDate,
@@ -64,7 +80,9 @@ export const CreatineTrackerModal: React.FC<CreatineTrackerModalProps> = ({
   const fetchInitialData = useAppStore(state => state.fetchInitialData);
 
   // States
-  const [grams, setGrams] = useState(String(creatineTarget || '5'));
+  const [grams, setGrams] = useState(formatCreatineGrams(creatineTarget || '5'));
+  const [decimalHint, setDecimalHint] = useState('');
+  const [editDecimalHint, setEditDecimalHint] = useState('');
   const [dailyLogs, setDailyLogs] = useState<any[]>([]);
   const [creatinaLogs, setCreatinaLogs] = useState<any[]>([]);
   const [stats, setStats] = useState<{
@@ -99,10 +117,14 @@ export const CreatineTrackerModal: React.FC<CreatineTrackerModalProps> = ({
   }, [creatinaLogs, currentPage]);
 
   useEffect(() => {
-    if (visible) {
-      loadCreatineData();
-      setGrams(String(creatineTarget || '5'));
-    }
+    if (!visible) return undefined;
+    setGrams(formatCreatineGrams(creatineTarget || '5'));
+    setDecimalHint('');
+    // Esperar 1 frame para que el bottom sheet arranque fluido antes de lanzar las 3 peticiones
+    const rafId = requestAnimationFrame(() => {
+      void loadCreatineData();
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [visible, selectedDate]);
 
   const loadCreatineData = async () => {
@@ -186,7 +208,8 @@ export const CreatineTrackerModal: React.FC<CreatineTrackerModalProps> = ({
       Haptics.selectionAsync();
     } catch {}
     setEditingLog(log);
-    setEditGrams(String(log.grams));
+    setEditGrams(formatCreatineGrams(log.grams));
+    setEditDecimalHint('');
     setShowEditModal(true);
   };
 
@@ -194,6 +217,7 @@ export const CreatineTrackerModal: React.FC<CreatineTrackerModalProps> = ({
     setShowEditModal(false);
     setEditingLog(null);
     setEditGrams('');
+    setEditDecimalHint('');
   };
 
   const handleSaveEdit = async () => {
@@ -234,7 +258,7 @@ export const CreatineTrackerModal: React.FC<CreatineTrackerModalProps> = ({
   const handleDeleteLog = (log: any) => {
     Alert.alert(
       'Eliminar toma',
-      `¿Deseas eliminar el registro de ${log.grams}g?`,
+      `¿Deseas eliminar el registro de ${formatCreatineGrams(log.grams)}g?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -372,7 +396,7 @@ export const CreatineTrackerModal: React.FC<CreatineTrackerModalProps> = ({
                   minimumFontScale={0.75}
                   style={[styles.statValue, { color: colors.text }]}
                 >
-                  {stats.averageGrams ? stats.averageGrams.toFixed(1) : '0.0'}
+                  {stats.averageGrams ? formatCreatineGrams(stats.averageGrams) : '0'}
                   <Text style={{ fontSize: 14 }}>g</Text>
                 </Text>
                 <Text numberOfLines={1} style={[styles.statLabel, { color: colors.textSecondary }]}>
@@ -421,10 +445,14 @@ export const CreatineTrackerModal: React.FC<CreatineTrackerModalProps> = ({
                         >
                           <TextInput
                             value={grams}
-                            onChangeText={setGrams}
-                            keyboardType="numeric"
+                            onChangeText={(text) => {
+                              const { value, blockedComma } = sanitizeCreatineDecimalInput(text);
+                              setGrams(value);
+                              setDecimalHint(blockedComma ? 'Usa "." para decimales ("," está bloqueado).' : '');
+                            }}
+                            keyboardType="decimal-pad"
                             style={[styles.input, { color: colors.text }]}
-                            placeholder="Ej: 5.0"
+                            placeholder="Ej: 3 o 3.5"
                             placeholderTextColor={colors.textMuted}
                             editable={!isSubmitting}
                           />
@@ -435,6 +463,9 @@ export const CreatineTrackerModal: React.FC<CreatineTrackerModalProps> = ({
                             gramos
                           </Text>
                         </View>
+                        <Text style={{ fontSize: 11, fontWeight: '600', color: decimalHint ? '#f59e0b' : colors.textMuted, marginTop: -6, paddingHorizontal: 4 }}>
+                          {decimalHint || 'Puedes usar decimales con "." (no se permite ",").'}
+                        </Text>
 
                         {/* Presets Chips Liquid Glass */}
                         <View style={styles.presetsRow}>
@@ -583,10 +614,7 @@ export const CreatineTrackerModal: React.FC<CreatineTrackerModalProps> = ({
                                 minimumFontScale={0.75}
                                 style={[styles.gramsBadgeText, { color: isDark ? '#c084fc' : '#9333ea' }]}
                               >
-                                {Number.isFinite(Number(log.grams))
-                                  ? parseFloat(Number(log.grams).toFixed(2))
-                                  : log.grams}
-                                g
+                                {formatCreatineGrams(log.grams)}g
                               </Text>
                             </View>
 
@@ -790,14 +818,23 @@ export const CreatineTrackerModal: React.FC<CreatineTrackerModalProps> = ({
                       >
                         <TextInput
                           value={editGrams}
-                          onChangeText={setEditGrams}
-                          keyboardType="numeric"
+                          onChangeText={(text) => {
+                            const { value, blockedComma } = sanitizeCreatineDecimalInput(text);
+                            setEditGrams(value);
+                            setEditDecimalHint(blockedComma ? 'Usa "." para decimales ("," está bloqueado).' : '');
+                          }}
+                          keyboardType="decimal-pad"
+                          placeholder="Ej: 3 o 3.5"
+                          placeholderTextColor={colors.textMuted}
                           style={[styles.input, { color: colors.text }]}
                           autoFocus
                           editable={!isSubmitting}
                         />
                         <Text style={[styles.inputUnit, { color: colors.textSecondary }]}>gramos</Text>
                       </View>
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: editDecimalHint ? '#f59e0b' : colors.textMuted, paddingHorizontal: 4 }}>
+                        {editDecimalHint || 'Puedes usar decimales con "." (no se permite ",").'}
+                      </Text>
                     </View>
 
                     {/* Action Buttons */}

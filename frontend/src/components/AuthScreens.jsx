@@ -2,9 +2,14 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
+import { GoogleOAuthProvider } from '@react-oauth/google';
 import Spinner from './Spinner';
-import MaintenanceNoticeBanner from './MaintenanceNoticeBanner';
 import { preloadViewChunk } from '../App';
+
+const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+if (!googleClientId && typeof window !== 'undefined') {
+  console.error("Falta la variable VITE_GOOGLE_CLIENT_ID en el archivo .env del frontend");
+}
 
 // Lazy loading con precarga inmediata cuando no hay sesión activa para evitar esperas en /login y /register
 const hasActiveToken = typeof window !== 'undefined' && Boolean(localStorage.getItem('pro_fitness_token'));
@@ -44,7 +49,11 @@ const AuthScreens = ({ authView, setAuthView }) => {
   const renderContent = () => {
     switch (authView) {
       case 'register':
-        return <RegisterScreen showLogin={showLogin} />;
+        return (
+          <GoogleOAuthProvider clientId={googleClientId}>
+            <RegisterScreen showLogin={showLogin} />
+          </GoogleOAuthProvider>
+        );
 
       case 'forgotPassword':
         return <ForgotPasswordScreen showLogin={showLogin} />;
@@ -55,10 +64,12 @@ const AuthScreens = ({ authView, setAuthView }) => {
       case 'login':
       default:
         return (
-          <LoginScreen
-            showRegister={showRegister}
-            showForgotPassword={showForgotPassword}
-          />
+          <GoogleOAuthProvider clientId={googleClientId}>
+            <LoginScreen
+              showRegister={showRegister}
+              showForgotPassword={showForgotPassword}
+            />
+          </GoogleOAuthProvider>
         );
     }
   };
@@ -67,7 +78,6 @@ const AuthScreens = ({ authView, setAuthView }) => {
 
   return (
     <div className="fixed inset-0 flex flex-col w-full h-full bg-bg-primary overflow-hidden animate-fade-in">
-      <MaintenanceNoticeBanner withSafeArea />
       {!['login', 'register'].includes(authView) && (
         <Helmet>
           <meta name="robots" content="noindex, nofollow" />

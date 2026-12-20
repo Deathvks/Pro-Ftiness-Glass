@@ -864,27 +864,31 @@ export default function NutritionScreen() {
       {/* MODALS */}
 
       {/* 1. Smart Nutrition Coach Modal */}
-      <SmartNutritionCoachModal
-        visible={showNutritionCoachModal}
-        plan={nutritionPlan}
-        latestWeight={latestWeight}
-        onClose={() => setShowNutritionCoachModal(false)}
-        onNavigateAsesoria={() => router.push('/asesoria' as any)}
-      />
+      {showNutritionCoachModal && (
+        <SmartNutritionCoachModal
+          visible={true}
+          plan={nutritionPlan}
+          latestWeight={latestWeight}
+          onClose={() => setShowNutritionCoachModal(false)}
+          onNavigateAsesoria={() => router.push('/asesoria' as any)}
+        />
+      )}
 
       {/* 2. Meal Copy Modal */}
-      <MealCopyModal
-        visible={Boolean(mealCopy)}
-        destinationMealType={mealCopy?.destinationMealType || 'breakfast'}
-        destinationDate={selectedDate}
-        currentDayLogs={visibleNutritionLog}
-        onClose={() => setMealCopy(null)}
-        onCopySuccess={async () => {
-          await fetchDataForDate(selectedDate);
-          if (fetchNotifications) fetchNotifications();
-          if (fetchInitialData) fetchInitialData();
-        }}
-      />
+      {Boolean(mealCopy) && (
+        <MealCopyModal
+          visible={true}
+          destinationMealType={mealCopy?.destinationMealType || 'breakfast'}
+          destinationDate={selectedDate}
+          currentDayLogs={visibleNutritionLog}
+          onClose={() => setMealCopy(null)}
+          onCopySuccess={async () => {
+            await fetchDataForDate(selectedDate);
+            if (fetchNotifications) fetchNotifications();
+            if (fetchInitialData) fetchInitialData();
+          }}
+        />
+      )}
 
       {/* 3. Water Log Modal */}
       {modal.type === 'water' && (
@@ -898,21 +902,25 @@ export default function NutritionScreen() {
       )}
 
       {/* 4. Creatine Tracker Modal */}
-      <CreatineTrackerModal
-        visible={showCreatineModal}
-        selectedDate={selectedDate}
-        creatineTarget={creatineTarget}
-        onClose={() => setShowCreatineModal(false)}
-        onRefresh={() => fetchDataForDate(selectedDate)}
-      />
+      {showCreatineModal && (
+        <CreatineTrackerModal
+          visible={true}
+          selectedDate={selectedDate}
+          creatineTarget={creatineTarget}
+          onClose={() => setShowCreatineModal(false)}
+          onRefresh={() => fetchDataForDate(selectedDate)}
+        />
+      )}
 
       {/* 4b. Caffeine Protocol Guide Modal */}
-      <CaffeineGuideModal
-        visible={showCaffeineGuide}
-        onClose={() => setShowCaffeineGuide(false)}
-        onOpenAllGuides={() => router.push('/guias' as any)}
-        onOpenArticle={slug => router.push({ pathname: '/noticias/[slug]', params: { slug } } as any)}
-      />
+      {showCaffeineGuide && (
+        <CaffeineGuideModal
+          visible={true}
+          onClose={() => setShowCaffeineGuide(false)}
+          onOpenAllGuides={() => router.push('/guias' as any)}
+          onOpenArticle={slug => router.push({ pathname: '/noticias/[slug]', params: { slug } } as any)}
+        />
+      )}
 
       {/* 5. Sugar Target Modal */}
       {modal.type === 'sugar' && (
@@ -938,11 +946,13 @@ export default function NutritionScreen() {
       )}
 
       {/* 7. Food Detail View Modal */}
-      <FoodDetailModal
-        visible={Boolean(viewingLog)}
-        food={viewingLog}
-        onClose={() => setViewingLog(null)}
-      />
+      {Boolean(viewingLog) && (
+        <FoodDetailModal
+          visible={true}
+          food={viewingLog}
+          onClose={() => setViewingLog(null)}
+        />
+      )}
 
       {/* 8. Delete Food Confirmation */}
       <ConfirmationModal

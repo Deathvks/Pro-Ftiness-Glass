@@ -295,6 +295,7 @@ const ExerciseSearchInput = ({ onExerciseSelect, initialQuery = '', className = 
             updateDropdownPos();
           }} 
           onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) return;
             if (e.key === 'Enter' || e.key === 'Tab') {
               const currentVal = inputValue.trim();
               const initialVal = String(initialQuery || '').trim();

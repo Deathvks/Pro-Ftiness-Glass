@@ -30,7 +30,6 @@ import PRToast from './PRToast';
 import AndroidDownloadPrompt from './AndroidDownloadPrompt';
 import APKUpdater from './APKUpdater';
 import UserAvatar from './UserAvatar';
-import MaintenanceNoticeBanner from './MaintenanceNoticeBanner';
 import AppModeSwitcherModal, { AppModePill } from './AppModeSwitcherModal';
 import { getHomeViewForMode, readStoredAppMode, useAppMode } from '../utils/appMode';
 import { Button, TabBar } from 'glisse';
@@ -1627,7 +1626,6 @@ export default function MainAppLayout({
 
             </div>
           </div>
-          <MaintenanceNoticeBanner />
         </header>
 
         <main
@@ -1646,9 +1644,7 @@ export default function MainAppLayout({
           onTouchEnd={handleContentTouchEnd}
           onTouchCancel={handleContentTouchEnd}
         >
-          <div className="hidden md:block w-full shrink-0">
-            <MaintenanceNoticeBanner />
-          </div>
+          <div className="hidden md:block w-full shrink-0" />
           {['appearance', 'support', 'socialLinks', 'emotional-onboarding'].includes(view) && (
             <div className={`hidden md:flex items-center pt-2 pb-2 w-full mx-auto ${
               view === 'appearance' 

@@ -223,7 +223,7 @@ export const getCachedPublicNews = ({ page = 1, limit = 12, category = '', searc
       list = cachedNewsList.filter((art) => (art.category || '').toLowerCase() === category.toLowerCase());
     }
     if (list.length > 0) {
-      const sortedByViews = [...cachedNewsList].sort((a, b) => (b.views_count || 0) - (a.views_count || 0));
+      const sortedByViews = cachedNewsList.toSorted((a, b) => (b.views_count || 0) - (a.views_count || 0));
       return {
         news: list.slice(0, limit),
         popularNews: sortedByViews.slice(0, 4),

@@ -18,7 +18,6 @@ import {
 import GlassCard from '../components/GlassCard';
 import PublicPageFooter from '../components/PublicPageFooter';
 import PublicToolsNavBar from '../components/PublicToolsNavBar';
-import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 import useAppStore from '../store/useAppStore';
 import {
   CAFFEINE_PRESETS,
@@ -185,7 +184,6 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
             </div>
           </div>
 
-          <MaintenanceNoticeBanner className="rounded-2xl" />
 
           <PublicToolsNavBar active="guias" className="max-w-2xl" />
         </header>

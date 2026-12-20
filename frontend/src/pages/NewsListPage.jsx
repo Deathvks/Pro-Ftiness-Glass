@@ -1,4 +1,3 @@
-import MaintenanceNoticeBanner from '../components/MaintenanceNoticeBanner';
 /* frontend/src/pages/NewsListPage.jsx */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
@@ -513,7 +512,6 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
               )}
             </div>
           </div>
-          <MaintenanceNoticeBanner className="rounded-2xl" />
 
           {/* Segmented Tool Switcher Pill + Buscador de artículos */}
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
