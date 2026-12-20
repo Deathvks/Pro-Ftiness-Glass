@@ -1,8 +1,8 @@
 {
-  "version": "7.22.4",
-  "releaseNotes": "Actualización v7.22.4: botón de añadir/editar peso en el Dashboard adaptado a Liquid Glass Glisse para igualar el resto de controles de la app.",
+  "version": "7.22.5",
+  "releaseNotes": "Actualización v7.22.5: corregido el recorte de la etiqueta NUEVA en el botón de Google Play de la landing para que se muestre correctamente por fuera.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.22.4)",
+    "title": "Novedades Pro Fitness Glass (v7.22.5)",
     "subtitle": "Mucho más rápida en móvil, nuevo diseño de acceso y controles Liquid Glass mejorados.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [

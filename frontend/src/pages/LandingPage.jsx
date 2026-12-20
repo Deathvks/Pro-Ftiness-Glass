@@ -714,26 +714,26 @@ const LandingPage = ({ onLogin, onRegister }) => {
                             </div>
 
                             {/* GOOGLE PLAY BADGE PROMO */}
-                            <div className="relative group inline-block z-20 mt-1">
+                            <div className="relative group inline-block z-20 mt-1 transition-transform duration-200 hover:scale-[1.03] active:scale-95">
                                 <a
                                     href="https://play.google.com/store/apps/details?id=com.profitnessglass.app&hl=es_419"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="app-lg-specular-card relative flex items-center justify-center gap-5 px-8 py-3.5 bg-black/95 border border-white/15 text-white rounded-[24px] font-bold transition-transform duration-200 hover:scale-[1.03] active:scale-95 shadow-xl"
+                                    className="app-lg-specular-card relative flex items-center justify-center gap-5 px-8 py-3.5 bg-black/95 border border-white/15 text-white rounded-[24px] font-bold shadow-xl"
                                 >
                                     <FaGooglePlay style={{ fill: 'url(#play-grad-vibrant)' }} className="text-3xl" />
                                     <div className="flex flex-col text-left leading-none">
                                         <span className="text-[10px] text-gray-400 font-bold tracking-widest mb-1">CONSIGUELA EN</span>
                                         <span className="text-xl font-black tracking-tight text-white">Google Play</span>
                                     </div>
-
-                                    <span
-                                        className="absolute -top-3 -right-3 flex items-center gap-1.5 px-3 py-1 rounded-full z-30 shadow-lg bg-slate-900/90 border border-white/25"
-                                    >
-                                        <span className="w-1.5 h-1.5 bg-accent rounded-full"></span>
-                                        <span className="text-[9px] font-black tracking-widest uppercase text-white">NUEVA</span>
-                                    </span>
                                 </a>
+
+                                <span
+                                    className="pointer-events-none absolute -top-2.5 -right-2.5 flex items-center gap-1.5 px-3 py-1 rounded-full z-30 shadow-lg bg-slate-900/95 border border-white/25"
+                                >
+                                    <span className="w-1.5 h-1.5 bg-accent rounded-full"></span>
+                                    <span className="text-[9px] font-black tracking-widest uppercase text-white">NUEVA</span>
+                                </span>
                             </div>
 
                             {apkDownloadUrl && (
