@@ -67,6 +67,12 @@
         }
     }
 
+    # Devolver 404 directo para directorios internos y /src/* (evita 200 + noindex del fallback SPA)
+    @internalDirs {
+        path /src /src/* /assets /assets/
+    }
+    respond @internalDirs 404
+
     # Si se solicita un asset en /assets/* que NO existe físicamente en disco, devolver 404 inmediato.
     # Evita que chunks obsoletos devuelvan index.html con código 200 y se guarden en caché como JS roto.
     @missingAsset {

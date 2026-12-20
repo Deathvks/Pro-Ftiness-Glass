@@ -321,7 +321,7 @@ export default function NewsDetailPage({ onBack, navigate: customNavigate }) {
       >
         <Helmet>
           <title>{isNotFound ? 'Artículo no encontrado | Pro Fitness Glass' : 'Problema de conexión | Pro Fitness Glass'}</title>
-          <meta name="robots" content="noindex, nofollow" />
+          {isNotFound && <meta name="robots" content="noindex, nofollow" />}
         </Helmet>
         <div className={`w-16 h-16 rounded-3xl flex items-center justify-center ${isNotFound ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20' : 'bg-red-500/10 text-red-500 border border-red-500/20'}`}>
           {isNotFound ? <FaBookOpen className="text-3xl" /> : <FaWifi className="text-3xl" />}

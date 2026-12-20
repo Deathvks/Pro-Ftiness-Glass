@@ -197,7 +197,6 @@ export function buildNewsArticleSchema({
  * Construye el Schema.org BreadcrumbList del artículo.
  */
 export function buildNewsBreadcrumbSchema({ article = {}, canonicalUrl }) {
-  const category = article.category || 'Artículo';
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -217,12 +216,6 @@ export function buildNewsBreadcrumbSchema({ article = {}, canonicalUrl }) {
       {
         '@type': 'ListItem',
         'position': 3,
-        'name': category,
-        'item': `${NEWS_BASE_URL}/noticias?category=${encodeURIComponent(category)}`,
-      },
-      {
-        '@type': 'ListItem',
-        'position': 4,
         'name': article.title || 'Artículo',
         'item': canonicalUrl,
       },
