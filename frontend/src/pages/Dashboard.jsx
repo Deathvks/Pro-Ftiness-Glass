@@ -1635,9 +1635,17 @@ const Dashboard = ({ setView }) => {
                 <FaWeightScale size={22} className="text-accent" />
                 <h2 className="text-xl font-bold">{t('Peso', { defaultValue: 'Peso' })}</h2>
               </div>
-              <button onClick={() => setShowWeightModal(true)} className="p-2 rounded-[20px] bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-secondary hover:text-accent transition-colors">
-                {todaysWeightLog ? <Edit size={20} /> : <Plus size={20} />}
-              </button>
+              <Button
+                type="button"
+                variant="glass"
+                size="md"
+                data-glisse-refraction="off"
+                onClick={() => setShowWeightModal(true)}
+                aria-label={todaysWeightLog ? t('Editar peso', { defaultValue: 'Editar peso' }) : t('Registrar peso', { defaultValue: 'Registrar peso' })}
+                title={todaysWeightLog ? t('Editar peso', { defaultValue: 'Editar peso' }) : t('Registrar peso', { defaultValue: 'Registrar peso' })}
+                icon={todaysWeightLog ? <Edit size={18} strokeWidth={2.3} /> : <Plus size={20} strokeWidth={2.5} />}
+                className="app-lg-back-btn shrink-0"
+              />
             </div>
 
             <GlassCard className="glass p-6 rounded-[32px] relative overflow-hidden group hover:-translate-y-1 hover:shadow-xl transition-all duration-300">
