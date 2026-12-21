@@ -1,22 +1,22 @@
 {
-  "version": "7.22.8",
-  "releaseNotes": "Actualización v7.22.8: refuerzo de seguridad en registro (rate limit estricto, filtro de dominios de prueba/temporales y honeypot web), blindaje de cuotas de IA persistidas en base de datos, restricción de escáner de fotos IA solo a admin y límite JSON global ajustado a 2 MB.",
+  "version": "7.22.9",
+  "releaseNotes": "Actualización v7.22.9: límite automático de 5 dispositivos push por usuario con limpieza de tokens inactivos (>60 días), limpieza de tokens FCM acumulados en cuenta de pruebas y diseño responsive móvil para Resumen semanal y resto de plantillas de correo.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.22.8)",
-    "subtitle": "Más seguridad, entrenos más inteligentes y mejor rendimiento.",
+    "title": "Novedades Pro Fitness Glass (v7.22.9)",
+    "subtitle": "Notificaciones más limpias, correos adaptados a móvil y seguridad reforzada.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
+        "title": "Correos Responsive en Móvil",
+        "description": "El Resumen semanal y el resto de correos ahora se adaptan automáticamente a 1 columna en móvil y 2×2 en escritorio sin recortes."
+      },
+      {
+        "title": "Notificaciones Push Más Limpias",
+        "description": "Control automático de dispositivos activos y limpieza de tokens antiguos para evitar envíos duplicados."
+      },
+      {
         "title": "Seguridad Reforzada en Registro e IA",
         "description": "Protección anti-spam en el registro, límites diarios de IA persistentes en servidor y mayor protección frente a payloads excesivos."
-      },
-      {
-        "title": "Recordatorios y Descanso Inteligentes",
-        "description": "Los avisos diarios ahora eligen la rutina según tu día habitual e historial, y el fin de descanso llega como notificación push en segundo plano en PWA iPhone."
-      },
-      {
-        "title": "Búsqueda Inteligente en Nutrición",
-        "description": "Encuentra alimentos aunque te falte una tilde o bailes alguna letra en API, Favoritos y Recientes tanto en web como en la app nativa."
       }
     ]
   }
