@@ -847,10 +847,18 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
   const [reportStatusFilter, setReportStatusFilter] = useState(() =>
     readStoredAdminPref('admin_report_status_filter', 'pending', ['pending', 'open', 'in_progress', 'resolved', 'dismissed', 'all'])
   );
-  const [reportCategoryFilter, setReportCategoryFilter] = useState('all');
-  const [reportPriorityFilter, setReportPriorityFilter] = useState('all');
-  const [reportPlatformFilter, setReportPlatformFilter] = useState('all');
-  const [reportSortBy, setReportSortBy] = useState('newest');
+  const [reportCategoryFilter, setReportCategoryFilter] = useState(() =>
+    readStoredAdminPref('admin_report_category_filter', 'all')
+  );
+  const [reportPriorityFilter, setReportPriorityFilter] = useState(() =>
+    readStoredAdminPref('admin_report_priority_filter', 'all')
+  );
+  const [reportPlatformFilter, setReportPlatformFilter] = useState(() =>
+    readStoredAdminPref('admin_report_platform_filter', 'all')
+  );
+  const [reportSortBy, setReportSortBy] = useState(() =>
+    readStoredAdminPref('admin_report_sort_by', 'newest')
+  );
   const [reportSearchQuery, setReportSearchQuery] = useState('');
   const REPORTS_PER_PAGE = 20;
 
@@ -1023,8 +1031,13 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
       localStorage.setItem('admin_filter_consent', consentFilter);
       localStorage.setItem('admin_filter_christmas', christmasFilter);
       localStorage.setItem('admin_filter_verification', verificationFilter);
+      localStorage.setItem('admin_report_status_filter', reportStatusFilter);
+      localStorage.setItem('admin_report_category_filter', reportCategoryFilter);
+      localStorage.setItem('admin_report_priority_filter', reportPriorityFilter);
+      localStorage.setItem('admin_report_platform_filter', reportPlatformFilter);
+      localStorage.setItem('admin_report_sort_by', reportSortBy);
     } catch {}
-  }, [roleFilter, platformFilter, versionFilter, levelFilter, funnelRange, funnelStageFilter, consentFilter, christmasFilter, verificationFilter]);
+  }, [roleFilter, platformFilter, versionFilter, levelFilter, funnelRange, funnelStageFilter, consentFilter, christmasFilter, verificationFilter, reportStatusFilter, reportCategoryFilter, reportPriorityFilter, reportPlatformFilter, reportSortBy]);
 
   useEffect(() => {
     void fetchAdminReportsCount?.();

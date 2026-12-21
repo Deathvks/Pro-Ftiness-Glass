@@ -149,10 +149,26 @@ export default function AdminRetentionRescue() {
   const [isSendingBatch, setIsSendingBatch] = useState(false);
   const [sendingUserId, setSendingUserId] = useState(null);
 
-  const [subTab, setSubTab] = useState('inactive'); // 'inactive' | 'channels' | 'history' | 'upcoming'
-  const [cohortFilter, setCohortFilter] = useState('pending'); // 'all' | 'pending' | 'sent' | 'early_14d' | 'veteran'
-  const [historyFilter, setHistoryFilter] = useState('all'); // 'all' | 'success' | 'error' | 'recovered'
-  const [channelFilter, setChannelFilter] = useState('all'); // 'all' | 'automated' | 'messaging' | 'mobile_local' | 'in_app'
+  const readPref = (key, fallback, allowed) => {
+    try {
+      const val = localStorage.getItem(key);
+      return val && allowed.includes(val) ? val : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  const [subTab, setSubTab] = useState(() => readPref('admin_retention_subtab', 'inactive', ['inactive', 'channels', 'history', 'upcoming']));
+  const [cohortFilter, setCohortFilter] = useState(() => readPref('admin_retention_cohort', 'pending', ['all', 'pending', 'sent', 'early_14d', 'veteran']));
+  const [historyFilter, setHistoryFilter] = useState(() => readPref('admin_retention_history', 'all', ['all', 'success', 'error', 'recovered']));
+  const [channelFilter, setChannelFilter] = useState(() => readPref('admin_retention_channel', 'all', ['all', 'automated', 'messaging', 'mobile_local', 'in_app']));
+  useEffect(() => {
+    try {
+      localStorage.setItem('admin_retention_subtab', subTab);
+      localStorage.setItem('admin_retention_cohort', cohortFilter);
+      localStorage.setItem('admin_retention_history', historyFilter);
+      localStorage.setItem('admin_retention_channel', channelFilter);
+    } catch {}
+  }, [subTab, cohortFilter, historyFilter, channelFilter]);
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
 

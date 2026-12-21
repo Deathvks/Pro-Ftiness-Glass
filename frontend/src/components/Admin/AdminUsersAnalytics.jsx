@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -67,7 +67,17 @@ const AnalyticsTooltip = ({ active, payload, label, suffix = '' }) => {
 };
 
 export default function AdminUsersAnalytics({ analytics, isLoading = false, usersFallback = [] }) {
-  const [timeframe, setTimeframe] = useState('weekly'); // 'weekly' | 'daily'
+  const [timeframe, setTimeframe] = useState(() => {
+    try {
+      const saved = localStorage.getItem('admin_users_analytics_timeframe');
+      return saved === 'daily' || saved === 'weekly' ? saved : 'weekly';
+    } catch {
+      return 'weekly';
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('admin_users_analytics_timeframe', timeframe); } catch {}
+  }, [timeframe]);
   const [showGuide, setShowGuide] = useState(false);
 
   useModalLock(showGuide);

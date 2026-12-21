@@ -38,8 +38,18 @@ export default function AdminTrainersPanel() {
   const [selectedTrainerId, setSelectedTrainerId] = useState(null);
   const [trainerPanel, setTrainerPanel] = useState(null);
   const [loadingPanel, setLoadingPanel] = useState(false);
-  const [panelTab, setPanelTab] = useState('clients'); // 'clients' | 'routines'
-  const [clientFilter, setClientFilter] = useState('active'); // 'active' | 'alerts' | 'past'
+  const [panelTab, setPanelTab] = useState(() => {
+    try {
+      const saved = localStorage.getItem('admin_trainers_paneltab');
+      return saved === 'clients' || saved === 'routines' ? saved : 'clients';
+    } catch { return 'clients'; }
+  });
+  const [clientFilter, setClientFilter] = useState(() => {
+    try {
+      const saved = localStorage.getItem('admin_trainers_clientfilter');
+      return ['active', 'alerts', 'past'].includes(saved) ? saved : 'active';
+    } catch { return 'active'; }
+  });
   const [clientSearch, setClientSearch] = useState('');
 
   // Client supervision detail modal
@@ -54,7 +64,19 @@ export default function AdminTrainersPanel() {
   const [reassigning, setReassigning] = useState(false);
 
   // Auto-router queue & audit log
-  const [mainTab, setMainTab] = useState('trainers'); // 'trainers' | 'router'
+  const [mainTab, setMainTab] = useState(() => {
+    try {
+      const saved = localStorage.getItem('admin_trainers_maintab');
+      return saved === 'trainers' || saved === 'router' ? saved : 'trainers';
+    } catch { return 'trainers'; }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('admin_trainers_maintab', mainTab);
+      localStorage.setItem('admin_trainers_paneltab', panelTab);
+      localStorage.setItem('admin_trainers_clientfilter', clientFilter);
+    } catch {}
+  }, [mainTab, panelTab, clientFilter]);
   const [leadRouterData, setLeadRouterData] = useState({ queue: [], nextTrainer: null, logs: [] });
   const [loadingRouter, setLoadingRouter] = useState(false);
   const [togglingCoachId, setTogglingCoachId] = useState(null);

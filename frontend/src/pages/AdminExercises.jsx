@@ -332,7 +332,12 @@ const AdminExercises = ({ isTrainerMode = false }) => {
     return true;
   });
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedGroupFilter, setSelectedGroupFilter] = useState('all');
+  const [selectedGroupFilter, setSelectedGroupFilter] = useState(() => {
+    try { return localStorage.getItem('admin_exercises_group_filter') || 'all'; } catch { return 'all'; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('admin_exercises_group_filter', selectedGroupFilter); } catch {}
+  }, [selectedGroupFilter]);
   
   // YouTube Import State
   const [playlistId, setPlaylistId] = useState('');

@@ -74,10 +74,22 @@ const AdminEmails = () => {
   // Vista previa de plantillas
   const [previews, setPreviews] = useState(() => cachedEmailPreviews || []);
   const [loadingPreviews, setLoadingPreviews] = useState(false);
-  const [previewCategory, setPreviewCategory] = useState('all');
+  const [previewCategory, setPreviewCategory] = useState(() => {
+    try { return localStorage.getItem('admin_email_preview_category') || 'all'; } catch { return 'all'; }
+  });
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
-  const [previewViewport, setPreviewViewport] = useState('desktop');
-  const [previewFormat, setPreviewFormat] = useState('visual');
+  const [previewViewport, setPreviewViewport] = useState(() => {
+    try {
+      const saved = localStorage.getItem('admin_email_preview_viewport');
+      return saved === 'mobile' || saved === 'desktop' ? saved : 'desktop';
+    } catch { return 'desktop'; }
+  });
+  const [previewFormat, setPreviewFormat] = useState(() => {
+    try {
+      const saved = localStorage.getItem('admin_email_preview_format');
+      return saved === 'html' || saved === 'visual' ? saved : 'visual';
+    } catch { return 'visual'; }
+  });
   const [iframeHeight, setIframeHeight] = useState(460);
   const iframeRef = useRef(null);
 
@@ -86,8 +98,11 @@ const AdminEmails = () => {
       localStorage.setItem('admin_email_subtab', subTab);
       localStorage.setItem('admin_email_status', filterStatus);
       localStorage.setItem('admin_email_range', String(filterRange));
+      localStorage.setItem('admin_email_preview_category', previewCategory);
+      localStorage.setItem('admin_email_preview_viewport', previewViewport);
+      localStorage.setItem('admin_email_preview_format', previewFormat);
     } catch {}
-  }, [subTab, filterStatus, filterRange]);
+  }, [subTab, filterStatus, filterRange, previewCategory, previewViewport, previewFormat]);
 
   useEffect(() => {
     if (subTab !== 'history') return undefined;

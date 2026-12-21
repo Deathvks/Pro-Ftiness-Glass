@@ -187,14 +187,44 @@ export default function AdminNewsTracker() {
     topArticles: []
   });
 
+  const readPref = (key, fallback, allowed = null) => {
+    try {
+      const val = localStorage.getItem(key);
+      if (val === null) return fallback;
+      return allowed && !allowed.includes(val) ? fallback : val;
+    } catch {
+      return fallback;
+    }
+  };
+
   const [visits, setVisits] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [periodFilter, setPeriodFilter] = useState('all'); // '24h' | '3d' | '7d' | '14d' | '30d' | 'all'
-  const [modeFilter, setModeFilter] = useState('all'); // 'all' | 'real' | 'articles' | 'catalog' | 'test'
+  const [periodFilter, setPeriodFilter] = useState(() =>
+    readPref('admin_news_tracker_period', 'all', ['24h', '3d', '7d', '14d', '30d', 'all'])
+  );
+  const [modeFilter, setModeFilter] = useState(() =>
+    readPref('admin_news_tracker_mode', 'all', ['all', 'real', 'articles', 'catalog', 'test'])
+  );
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [sort, setSort] = useState('newest');
+  const [pageSize, setPageSize] = useState(() => {
+    try {
+      const n = parseInt(localStorage.getItem('admin_news_tracker_page_size') || '10', 10);
+      return [10, 20, 50, 100].includes(n) ? n : 10;
+    } catch {
+      return 10;
+    }
+  });
+  const [sort, setSort] = useState(() => readPref('admin_news_tracker_sort', 'newest'));
   const [pagination, setPagination] = useState({ page: 1, pageSize: 10, total: 0, totalPages: 0 });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('admin_news_tracker_period', periodFilter);
+      localStorage.setItem('admin_news_tracker_mode', modeFilter);
+      localStorage.setItem('admin_news_tracker_page_size', String(pageSize));
+      localStorage.setItem('admin_news_tracker_sort', sort);
+    } catch {}
+  }, [periodFilter, modeFilter, pageSize, sort]);
 
   // Modal de inspección técnica profunda
   const [inspectedVisit, setInspectedVisit] = useState(null);

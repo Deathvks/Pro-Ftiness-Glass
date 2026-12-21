@@ -56,8 +56,20 @@ export default function AdminNewsManager() {
   const [total, setTotal] = useState(() => cachedAdminNewsTotal);
   const [isLoading, setIsLoading] = useState(() => !cachedAdminNews || cachedAdminNews.length === 0);
 
-  // Modos de vista: 'list' | 'editor' | 'ai' | 'automation'
-  const [viewMode, setViewMode] = useState('list');
+  // Modos de vista: 'list' | 'editor' | 'ai' | 'automation' | 'tracker'
+  const [viewMode, setViewMode] = useState(() => {
+    try {
+      const saved = localStorage.getItem('admin_news_manager_tab');
+      return ['list', 'ai', 'automation', 'tracker'].includes(saved) ? saved : 'list';
+    } catch {
+      return 'list';
+    }
+  });
+  useEffect(() => {
+    if (['list', 'ai', 'automation', 'tracker'].includes(viewMode)) {
+      try { localStorage.setItem('admin_news_manager_tab', viewMode); } catch {}
+    }
+  }, [viewMode]);
   const [editingArticle, setEditingArticle] = useState(null);
   const [isCustomCategory, setIsCustomCategory] = useState(false);
   const [isCustomAiCategory, setIsCustomAiCategory] = useState(false);
