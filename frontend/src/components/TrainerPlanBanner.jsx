@@ -36,7 +36,7 @@ export default function TrainerPlanBanner({ compact = false, onOpenRoutines }) {
     <div className={`w-full rounded-[24px] bg-bg-secondary/85 border border-glass-border shadow-sm ${compact ? 'p-4 mb-5' : 'p-4 sm:p-5 mb-6'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-2xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-2xl bg-accent-transparent text-accent flex items-center justify-center shrink-0">
             <CalendarDays size={18} />
           </div>
           <div className="min-w-0">
@@ -54,7 +54,7 @@ export default function TrainerPlanBanner({ compact = false, onOpenRoutines }) {
             trainedToday
               ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25'
               : isTrainingDayToday
-              ? 'bg-accent/15 text-accent border border-accent/30'
+              ? 'bg-accent-transparent text-accent border border-accent-border'
               : 'bg-black/5 dark:bg-white/5 text-text-secondary border border-glass-border'
           }`}
         >
@@ -89,7 +89,7 @@ export default function TrainerPlanBanner({ compact = false, onOpenRoutines }) {
                   : isPlanned && isToday
                   ? 'bg-accent text-accent-contrast border-accent shadow-sm font-black'
                   : isPlanned
-                  ? 'bg-accent/12 border-accent/35 text-accent font-extrabold'
+                  ? 'bg-accent-transparent border-accent-border text-accent font-extrabold'
                   : isToday
                   ? 'bg-bg-primary border-text-muted/40 text-text-primary font-bold'
                   : 'bg-bg-primary/60 border-glass-border text-text-muted font-semibold'
@@ -108,7 +108,7 @@ export default function TrainerPlanBanner({ compact = false, onOpenRoutines }) {
         <button
           type="button"
           onClick={onOpenRoutines}
-          className="mt-3 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-accent/15 text-accent text-xs font-bold hover:bg-accent/25 transition-colors"
+          className="mt-3 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-accent-transparent border border-accent-border text-accent text-xs font-bold hover:brightness-110 transition-all"
         >
           <Dumbbell size={14} />
           <span>Ir a mis rutinas de hoy</span>

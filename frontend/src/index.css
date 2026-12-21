@@ -5,12 +5,27 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tailwind's reset gives every border a light gray default. In dark themes,
-   use a low contrast default while allowing explicit border color utilities. */
+/* Tailwind's reset gives every border a light gray default (#e5e7eb). Set a low-contrast
+   theme-matched default in both dark and light themes while explicit utilities override it. */
 @layer base {
   html.dark,
   html.dark * {
     border-color: rgba(255, 255, 255, 0.05);
+  }
+
+  html.light-theme,
+  html.light-theme * {
+    border-color: rgba(15, 23, 42, 0.08);
+  }
+
+  html.ocean-theme:not(.dark),
+  html.ocean-theme:not(.dark) * {
+    border-color: rgba(8, 47, 73, 0.10);
+  }
+
+  html.desert-theme:not(.dark),
+  html.desert-theme:not(.dark) * {
+    border-color: rgba(92, 64, 51, 0.10);
   }
 }
 

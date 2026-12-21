@@ -1014,7 +1014,7 @@ const Dashboard = ({ setView }) => {
             {/* BANNER DE ENTRENAMIENTO EN CURSO */}
       {activeWorkout && (
         <div className="mb-8">
-          <GlassCard className="glass relative p-5 sm:p-6 rounded-[28px] overflow-hidden border-2 border-accent/40 bg-accent/5 shadow-xl shadow-accent/10">
+          <GlassCard className="glass relative p-5 sm:p-6 rounded-[28px] overflow-hidden border-2 border-accent-border bg-accent-transparent shadow-xl">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0">
                 <div className="w-12 h-12 rounded-[20px] bg-accent text-accent-contrast flex items-center justify-center shrink-0 shadow-lg shadow-accent/30 animate-pulse">
@@ -1048,7 +1048,7 @@ const Dashboard = ({ setView }) => {
                 <button
                   type="button"
                   onClick={() => setShowDiscardWorkoutModal(true)}
-                  className="px-4 py-2.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-500 font-bold text-sm hover:bg-red-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2.5 rounded-2xl bg-red-500/10 border border-rose-500/20 text-red-500 font-bold text-sm hover:bg-red-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   title={t('Descartar entrenamiento', { defaultValue: 'Descartar entrenamiento' })}
                 >
                   <Trash2 size={16} />
@@ -1061,7 +1061,7 @@ const Dashboard = ({ setView }) => {
       )}
 
       {(!workoutLog || workoutLog.length === 0) && !activeWorkout ? (
-        <GlassCard className="glass relative p-5 sm:p-7 rounded-[28px] overflow-hidden border border-accent/25 bg-gradient-to-br from-accent/15 via-accent/5 to-transparent shadow-lg mb-8">
+        <GlassCard className="glass relative p-5 sm:p-7 rounded-[28px] overflow-hidden border border-accent-border bg-accent-transparent shadow-lg mb-8">
           <div className="flex flex-col gap-5">
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-[20px] bg-accent text-accent-contrast flex items-center justify-center shrink-0 shadow-lg shadow-accent/25">

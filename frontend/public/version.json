@@ -1,22 +1,22 @@
 {
-  "version": "7.22.9",
-  "releaseNotes": "Actualización v7.22.9: límite automático de 5 dispositivos push por usuario con limpieza de tokens inactivos (>60 días), limpieza de tokens FCM acumulados en cuenta de pruebas y diseño responsive móvil para Resumen semanal y resto de plantillas de correo.",
+  "version": "7.22.10",
+  "releaseNotes": "Actualización v7.22.10: corrección de bordes blancos en el Dashboard en modo Océano claro (y resto de temas claros), uso correcto de colores de acento en tarjetas y etiquetas, y persistencia de filtros/pestañas.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.22.9)",
-    "subtitle": "Notificaciones más limpias, correos adaptados a móvil y seguridad reforzada.",
+    "title": "Novedades Pro Fitness Glass (v7.22.10)",
+    "subtitle": "Acabado visual más limpio en temas claros y mejoras de usabilidad.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
-        "title": "Correos Responsive en Móvil",
-        "description": "El Resumen semanal y el resto de correos ahora se adaptan automáticamente a 1 columna en móvil y 2×2 en escritorio sin recortes."
+        "title": "Dashboard Más Limpio en Modo Claro",
+        "description": "Corregidos los bordes blancos en Océano claro, Desierto claro y Claro para integrarse con el estilo Liquid Glass de cada tema."
       },
       {
-        "title": "Notificaciones Push Más Limpias",
-        "description": "Control automático de dispositivos activos y limpieza de tokens antiguos para evitar envíos duplicados."
+        "title": "Etiquetas y Banners con Color de Acento",
+        "description": "La etiqueta de Entrenamiento y Nutrición, el icono de seguimiento y los banners del Dashboard muestran ahora su borde y fondo tintado correctamente."
       },
       {
-        "title": "Seguridad Reforzada en Registro e IA",
-        "description": "Protección anti-spam en el registro, límites diarios de IA persistentes en servidor y mayor protección frente a payloads excesivos."
+        "title": "Filtros y Preferencias Persistentes",
+        "description": "Los selectores de periodo y filtros conservan tu última elección al recargar la página."
       }
     ]
   }

@@ -507,7 +507,7 @@ const DashboardInsights = ({ setView }) => {
     <div className="w-full flex flex-col gap-3.5">
       <div className="flex items-center justify-between gap-2 mb-1 px-1">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-accent/15 border border-accent/25 flex items-center justify-center text-accent shrink-0 shadow-sm">
+          <div className="w-8 h-8 rounded-xl bg-accent-transparent border border-accent-border flex items-center justify-center text-accent shrink-0 shadow-sm">
             <Lightbulb size={18} strokeWidth={2.5} />
           </div>
           <div className="min-w-0">
@@ -515,7 +515,7 @@ const DashboardInsights = ({ setView }) => {
               <h3 className="text-lg sm:text-xl font-extrabold text-text-primary tracking-tight">
                 Seguimiento y Progreso
               </h3>
-              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent/10 text-accent border border-accent/20">
+              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent-transparent text-accent border border-accent-border">
                 Entrenamiento y Nutrición
               </span>
             </div>
@@ -560,7 +560,7 @@ const DashboardInsights = ({ setView }) => {
                 ? 'ring-amber-500/40 bg-amber-500/10'
                 : hasGreenProgress
                 ? 'ring-emerald-500/35 bg-emerald-500/10'
-                : 'ring-accent/35 bg-accent/10'
+                : 'ring-accent-border bg-accent-transparent'
             }`}
           >
             <div className="flex items-center justify-between gap-3">
@@ -571,7 +571,7 @@ const DashboardInsights = ({ setView }) => {
                       ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 ring-amber-500/30'
                       : hasGreenProgress
                       ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 ring-emerald-500/30'
-                      : 'bg-accent/20 text-accent ring-accent/30'
+                      : 'bg-accent-transparent text-accent ring-accent-border'
                   }`}
                 >
                   {totalWarningCount > 0 || (nutritionPlan?.isWarning && hasAnyNutritionActivity) ? (
@@ -645,7 +645,7 @@ const DashboardInsights = ({ setView }) => {
 
               {showWelcomeCard && (
                 <>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-accent/15 ring-1 ring-accent/30 text-accent text-[11px] font-extrabold">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-accent-transparent ring-1 ring-accent-border text-accent text-[11px] font-extrabold">
                     <Dumbbell size={12} className="shrink-0" />
                     <span>
                       {calibrationSummary.step === 0
@@ -1137,7 +1137,7 @@ const DashboardInsights = ({ setView }) => {
                         done
                           ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
                           : isNext
-                          ? 'bg-accent/20 border-accent/40 text-accent'
+                          ? 'bg-accent-transparent border-accent-border text-accent'
                           : 'bg-black/5 dark:bg-white/5 border-glass-border text-text-muted'
                       }`}
                     >
@@ -1170,7 +1170,7 @@ const DashboardInsights = ({ setView }) => {
               )}
 
               {calibrationSummary.primaryNextTarget && calibrationSummary.step > 0 && calibrationSummary.step < 3 && (
-                <div className="p-3 rounded-2xl bg-black/5 dark:bg-white/5 border border-accent/25 flex items-center justify-between gap-2">
+                <div className="p-3 rounded-2xl bg-black/5 dark:bg-white/5 border border-accent-border flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <span className="text-[10px] font-black uppercase tracking-wider text-accent block">
                       Objetivo concreto para tu próxima sesión
@@ -1195,7 +1195,7 @@ const DashboardInsights = ({ setView }) => {
               </p>
             </div>
 
-            <div className="pt-2.5 border-t border-accent/20 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="pt-2.5 border-t border-accent-border flex flex-wrap items-center justify-between gap-2.5">
               <span className="text-[11px] font-semibold text-text-secondary">
                 {calibrationSummary.step > 0
                   ? 'Revisa tu mapa muscular o inicia tu siguiente sesión:'
