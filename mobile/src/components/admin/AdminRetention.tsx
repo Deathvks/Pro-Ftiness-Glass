@@ -1,5 +1,5 @@
 /* mobile/src/components/admin/AdminRetention.tsx */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import {
   AlertTriangle,
@@ -220,12 +220,37 @@ const formatEstimatedAt = (iso?: string | null, timeZone?: string) => {
   }
 };
 
+const readStoredOption = <T extends string>(key: string, allowed: readonly T[], fallback: T): T => {
+  try {
+    const val = localStorage.getItem(key) as T | null;
+    return val && allowed.includes(val) ? val : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
 export function AdminRetention() {
   const colors = useAppColors();
-  const [tab, setTab] = useState<'inactive' | 'history' | 'upcoming' | 'channels'>('inactive');
-  const [cohortFilter, setCohortFilter] = useState<'pending' | 'all' | 'early_14d' | 'veteran' | 'sent'>('pending');
-  const [historyFilter, setHistoryFilter] = useState<'all' | 'success' | 'error' | 'recovered'>('all');
-  const [channelFilter, setChannelFilter] = useState<'all' | 'automated' | 'messaging' | 'mobile_local' | 'in_app'>('all');
+  const [tab, setTab] = useState<'inactive' | 'history' | 'upcoming' | 'channels'>(() =>
+    readStoredOption('pfg_admin_retention_tab', ['inactive', 'history', 'upcoming', 'channels'] as const, 'inactive')
+  );
+  const [cohortFilter, setCohortFilter] = useState<'pending' | 'all' | 'early_14d' | 'veteran' | 'sent'>(() =>
+    readStoredOption('pfg_admin_retention_cohort', ['pending', 'all', 'early_14d', 'veteran', 'sent'] as const, 'pending')
+  );
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'success' | 'error' | 'recovered'>(() =>
+    readStoredOption('pfg_admin_retention_history', ['all', 'success', 'error', 'recovered'] as const, 'all')
+  );
+  const [channelFilter, setChannelFilter] = useState<'all' | 'automated' | 'messaging' | 'mobile_local' | 'in_app'>(() =>
+    readStoredOption('pfg_admin_retention_channel', ['all', 'automated', 'messaging', 'mobile_local', 'in_app'] as const, 'all')
+  );
+  useEffect(() => {
+    try {
+      localStorage.setItem('pfg_admin_retention_tab', tab);
+      localStorage.setItem('pfg_admin_retention_cohort', cohortFilter);
+      localStorage.setItem('pfg_admin_retention_history', historyFilter);
+      localStorage.setItem('pfg_admin_retention_channel', channelFilter);
+    } catch {}
+  }, [tab, cohortFilter, historyFilter, channelFilter]);
   const [search, setSearch] = useState('');
   const { busy, run } = useAdminAction();
 

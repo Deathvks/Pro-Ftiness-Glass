@@ -123,7 +123,17 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
   const [consentFilter, setConsentFilter] = useState('all');
   const [christmasFilter, setChristmasFilter] = useState<'all' | 'has' | 'claimed' | 'none'>('all');
   const [verificationFilter, setVerificationFilter] = useState<'all' | 'verified' | 'unverified'>('all');
-  const [timeframe, setTimeframe] = useState<'weekly' | 'daily'>('weekly');
+  const [timeframe, setTimeframe] = useState<'weekly' | 'daily'>(() => {
+    try {
+      const saved = localStorage.getItem('pfg_admin_analytics_timeframe');
+      return saved === 'daily' || saved === 'weekly' ? saved : 'weekly';
+    } catch {
+      return 'weekly';
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('pfg_admin_analytics_timeframe', timeframe); } catch {}
+  }, [timeframe]);
   const [chartSelectedIdx, setChartSelectedIdx] = useState<number | null>(null);
   const [showFunnel, setShowFunnel] = useState(false);
   const [showConsents, setShowConsents] = useState(false);

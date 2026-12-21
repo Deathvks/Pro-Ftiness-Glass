@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowRightLeft, ChevronRight, Dumbbell, Lock, RefreshCw, Users } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { AdminBadge, AdminIconButton, AdminSegments, AdminSelect } from '@/components/admin/AdminControls';
@@ -113,9 +113,23 @@ type AdminLeadRouterData = {
   logs: AdminLeadLogItem[];
 };
 
+const readStoredOption = <T extends string>(key: string, allowed: readonly T[], fallback: T): T => {
+  try {
+    const val = localStorage.getItem(key) as T | null;
+    return val && allowed.includes(val) ? val : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
 export default function AdminTrainers() {
   const colors = useAppColors();
-  const [mainTab, setMainTab] = useState<'trainers' | 'router'>('trainers');
+  const [mainTab, setMainTab] = useState<'trainers' | 'router'>(() =>
+    readStoredOption('pfg_admin_trainers_main_tab', ['trainers', 'router'] as const, 'trainers')
+  );
+  useEffect(() => {
+    try { localStorage.setItem('pfg_admin_trainers_main_tab', mainTab); } catch {}
+  }, [mainTab]);
   const [search, setSearch] = useState('');
   const [selectedTrainerId, setSelectedTrainerId] = useState<number | null>(null);
 
@@ -416,8 +430,18 @@ function TrainerSupervisionView({
   onBack: () => void;
   onChanged: () => void;
 }) {
-  const [panelTab, setPanelTab] = useState<'clients' | 'routines'>('clients');
-  const [clientFilter, setClientFilter] = useState<'active' | 'alerts' | 'past'>('active');
+  const [panelTab, setPanelTab] = useState<'clients' | 'routines'>(() =>
+    readStoredOption('pfg_admin_trainers_panel_tab', ['clients', 'routines'] as const, 'clients')
+  );
+  const [clientFilter, setClientFilter] = useState<'active' | 'alerts' | 'past'>(() =>
+    readStoredOption('pfg_admin_trainers_client_filter', ['active', 'alerts', 'past'] as const, 'active')
+  );
+  useEffect(() => {
+    try {
+      localStorage.setItem('pfg_admin_trainers_panel_tab', panelTab);
+      localStorage.setItem('pfg_admin_trainers_client_filter', clientFilter);
+    } catch {}
+  }, [panelTab, clientFilter]);
   const [search, setSearch] = useState('');
   const [inspectedClient, setInspectedClient] = useState<TrainerClient | null>(null);
   const [reassignTarget, setReassignTarget] = useState<TrainerClient | null>(null);

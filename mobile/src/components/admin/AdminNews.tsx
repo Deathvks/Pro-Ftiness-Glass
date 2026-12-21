@@ -130,8 +130,15 @@ const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
   { id: 'link', label: 'Enlace', apply: s => `[${s.trim() || 'texto del enlace'}](https://profitnessglass.es)` },
 ];
 
+const readStoredStr = (key: string, fallback: string) => {
+  try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+};
+
 export default function AdminNews() {
-  const [tab, setTab] = useState('articles');
+  const [tab, setTab] = useState(() => readStoredStr('pfg_admin_news_tab', 'articles'));
+  useEffect(() => {
+    try { localStorage.setItem('pfg_admin_news_tab', tab); } catch {}
+  }, [tab]);
   return (
     <>
       <AdminSegments
@@ -148,7 +155,10 @@ export default function AdminNews() {
 
 function Publications() {
   const router = useRouter();
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState(() => readStoredStr('pfg_admin_news_filter', 'all'));
+  useEffect(() => {
+    try { localStorage.setItem('pfg_admin_news_filter', filter); } catch {}
+  }, [filter]);
   const [search, setSearch] = useState('');
   const [editor, setEditor] = useState<{ article?: Article } | null>(null);
   const { busy, run } = useAdminAction();

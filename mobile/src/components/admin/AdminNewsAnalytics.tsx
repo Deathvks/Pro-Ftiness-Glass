@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -156,12 +156,33 @@ function getPageMeta(visit: Visit) {
   };
 }
 
+const readStoredStr = (key: string, fallback: string) => {
+  try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+};
+
+const readStoredInt = (key: string, fallback: number) => {
+  try {
+    const val = parseInt(localStorage.getItem(key) || String(fallback), 10);
+    return Number.isFinite(val) && val > 0 ? val : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
 export function NewsAnalytics() {
   const router = useRouter();
-  const [period, setPeriod] = useState('7d');
-  const [mode, setMode] = useState('all');
-  const [sort, setSort] = useState('newest');
-  const [pageSize, setPageSize] = useState(20);
+  const [period, setPeriod] = useState(() => readStoredStr('pfg_admin_news_period', '7d'));
+  const [mode, setMode] = useState(() => readStoredStr('pfg_admin_news_mode', 'all'));
+  const [sort, setSort] = useState(() => readStoredStr('pfg_admin_news_sort', 'newest'));
+  const [pageSize, setPageSize] = useState(() => readStoredInt('pfg_admin_news_page_size', 20));
+  useEffect(() => {
+    try {
+      localStorage.setItem('pfg_admin_news_period', period);
+      localStorage.setItem('pfg_admin_news_mode', mode);
+      localStorage.setItem('pfg_admin_news_sort', sort);
+      localStorage.setItem('pfg_admin_news_page_size', String(pageSize));
+    } catch {}
+  }, [period, mode, sort, pageSize]);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
