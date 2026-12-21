@@ -2,6 +2,7 @@
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import authenticateToken from '../middleware/authenticateToken.js';
+import authorizeAdmin from '../middleware/authorizeAdmin.js';
 import { askAI, scanFood } from '../controllers/aiController.js';
 
 const router = express.Router();
@@ -16,6 +17,7 @@ const aiRateLimiter = rateLimit({
 });
 
 router.post('/ask', authenticateToken, aiRateLimiter, askAI);
-router.post('/scan-food', authenticateToken, aiRateLimiter, scanFood);
+// Escáner nutricional por foto deshabilitado para usuarios (solo admin hasta su lanzamiento)
+router.post('/scan-food', authenticateToken, authorizeAdmin, express.json({ limit: '10mb' }), aiRateLimiter, scanFood);
 
 export default router;

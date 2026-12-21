@@ -180,8 +180,13 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: '15mb' }));
-app.use(express.urlencoded({ extended: true, limit: '15mb' }));
+const defaultJsonParser = express.json({ limit: '2mb' });
+app.use((req, res, next) => {
+  // Permitir payloads JSON grandes (base64) únicamente en /api/ai/scan-food
+  if (req.path === '/api/ai/scan-food') return next();
+  return defaultJsonParser(req, res, next);
+});
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 // --- ARCHIVOS ESTÁTICOS (con caché para ahorrar tráfico) ---
 // Las capturas de reportes de bugs nunca deben servirse sin autenticación de administrador
