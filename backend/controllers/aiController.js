@@ -1,4 +1,5 @@
 /* backend/controllers/aiController.js */
+import { Op } from 'sequelize';
 import User from '../models/userModel.js';
 import AiActivityLog from '../models/aiActivityLogModel.js';
 import { getTrainerAdvice, MODEL_ADMIN, MODEL_USER } from '../services/aiService.js';
@@ -89,6 +90,16 @@ const recordAiActivity = async (payload) => {
 };
 
 const DAILY_LIMIT = 5;
+const SCAN_FOOD_DAILY_LIMIT = 10;
+const MAX_IMAGE_BASE64_LENGTH = 8 * 1024 * 1024; // ~6 MB de imagen real
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+]);
 
 // Cooldown anti-spam por usuario: impide que un usuario consuma sus 5 preguntas en ráfaga (máximo 2 consultas por minuto por usuario)
 const userLastRequestTimes = new Map();
@@ -242,8 +253,12 @@ export const scanFood = async (req, res) => {
     const { imageBase64, mimeType } = req.body;
     const userId = req.user?.id || req.user?.userId;
 
-    if (!imageBase64 || !mimeType) {
+    if (!imageBase64 || typeof imageBase64 !== 'string' || !mimeType || typeof mimeType !== 'string') {
       return res.status(400).json({ error: 'Se requiere una imagen en base64 y su mimeType.' });
+    }
+    const normalizedMime = mimeType.toLowerCase().trim();
+    if (!ALLOWED_IMAGE_MIME_TYPES.has(normalizedMime)) {
+      return res.status(400).json({ error: 'Formato de imagen no permitido. Usa JPG, PNG, WebP o HEIC.' });
     }
     if (!userId) {
       return res.status(401).json({ error: 'No autenticado.' });
@@ -255,7 +270,12 @@ export const scanFood = async (req, res) => {
       if (user?.role === 'admin') isAdmin = true;
     }
 
-    // Cooldown para escáner de fotos (8 segundos entre fotos)
+    if (!isAdmin && imageBase64.length > MAX_IMAGE_BASE64_LENGTH) {
+      return res.status(413).json({ error: 'La imagen es demasiado grande. Usa una foto de máximo 6 MB.' });
+    }
+
+    // Cooldown para escáner de fotos (15 segundos entre fotos) + cuota diaria persistida en MySQL
+    let usedScansToday = 0;
     if (!isAdmin) {
       const now = Date.now();
       const lastFoodTime = userLastRequestTimes.get(`food_${userId}`) || 0;
@@ -267,10 +287,26 @@ export const scanFood = async (req, res) => {
           retryAfter: waitSeconds
         });
       }
+
+      const utcDayStart = new Date(`${new Date(now).toISOString().slice(0, 10)}T00:00:00.000Z`);
+      usedScansToday = await AiActivityLog.count({
+        where: {
+          user_id: userId,
+          action_type: 'food_scan',
+          created_at: { [Op.gte]: utcDayStart },
+        },
+      });
+      if (usedScansToday >= SCAN_FOOD_DAILY_LIMIT) {
+        return res.status(429).json({
+          error: 'Has agotado tus escaneos de comida con IA hoy. Vuelve mañana.',
+          remaining: 0,
+          limit: SCAN_FOOD_DAILY_LIMIT,
+        });
+      }
     }
 
     const { analyzeFoodImage } = await import('../services/aiService.js');
-    const foodData = await analyzeFoodImage(imageBase64, mimeType, { isAdmin });
+    const foodData = await analyzeFoodImage(imageBase64, normalizedMime, { isAdmin });
 
     if (!isAdmin) {
       userLastRequestTimes.set(`food_${userId}`, Date.now());
@@ -295,7 +331,13 @@ export const scanFood = async (req, res) => {
       status: 'success',
     });
 
-    return res.json({ success: true, data: foodData, isAdmin });
+    return res.json({
+      success: true,
+      data: foodData,
+      remaining: isAdmin ? 999 : Math.max(0, SCAN_FOOD_DAILY_LIMIT - (usedScansToday + 1)),
+      limit: isAdmin ? 999 : SCAN_FOOD_DAILY_LIMIT,
+      isAdmin,
+    });
   } catch (error) {
     console.error('Error en scanFood:', error);
     if (error.message && error.message.includes('Límite')) {

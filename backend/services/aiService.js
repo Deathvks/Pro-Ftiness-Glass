@@ -1,5 +1,7 @@
 /* backend/services/aiService.js */
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { Op } from 'sequelize';
+import AiActivityLog from '../models/aiActivityLogModel.js';
 
 // Modelos Gemini configurados por rol:
 // - Administradores y redacción/adaptación: Gemini 3.6 Flash (máxima calidad)
@@ -18,27 +20,60 @@ const getGenAI = () => {
 // Límites de seguridad para usuarios regulares (colchón de seguridad de 12 RPM frente a las 15 RPM de Google)
 const LIMITS = { RPM: 12, RPD: 450, TPM: 240000 };
 
-// Estado actual (se reinicia si el servidor se reinicia)
+// Estado actual (RPM/TPM en memoria; RPD sincronizado con MySQL para persistir tras reinicios de PM2)
 let usage = { reqMinute: 0, reqDay: 0, tokensMinute: 0 };
 let lastMinute = Date.now();
-let lastDay = Date.now();
+let lastDayKey = '';
+let lastDbSyncMs = 0;
 
-const checkAndIterateLimits = (estimatedTokens, isAdmin = false) => {
+const getUtcDayKey = (date = new Date()) => date.toISOString().slice(0, 10);
+const getUtcDayStart = (dayKey) => new Date(`${dayKey}T00:00:00.000Z`);
+
+const syncDailyUsageFromDb = async (dayKey) => {
+  const now = Date.now();
+  if (dayKey !== lastDayKey) {
+    usage.reqDay = 0;
+    lastDayKey = dayKey;
+    lastDbSyncMs = 0;
+  }
+  if (now - lastDbSyncMs < 20000) return;
+
+  try {
+    const count = await AiActivityLog.count({
+      where: {
+        model_used: MODEL_USER,
+        created_at: { [Op.gte]: getUtcDayStart(dayKey) },
+      },
+    });
+    usage.reqDay = Math.max(usage.reqDay, count);
+    lastDbSyncMs = now;
+  } catch (err) {
+    console.warn('[AI Service] No se pudo sincronizar cuota diaria desde MySQL:', err?.message || err);
+  }
+};
+
+const checkAndIterateLimits = async (estimatedTokens, isAdmin = false) => {
   if (isAdmin) {
     // El administrador tiene acceso prioritario sin bloqueo por cuota de usuario
     return;
   }
 
   const now = Date.now();
-  
+  const dayKey = getUtcDayKey(new Date(now));
+
   // Reinicios de tiempo
-  if (now - lastMinute > 60000) { usage.reqMinute = 0; usage.tokensMinute = 0; lastMinute = now; }
-  if (now - lastDay > 86400000) { usage.reqDay = 0; lastDay = now; }
+  if (now - lastMinute > 60000) {
+    usage.reqMinute = 0;
+    usage.tokensMinute = 0;
+    lastMinute = now;
+  }
+
+  await syncDailyUsageFromDb(dayKey);
 
   // Comprobación
   if (
-    usage.reqMinute >= LIMITS.RPM || 
-    usage.reqDay >= LIMITS.RPD || 
+    usage.reqMinute >= LIMITS.RPM ||
+    usage.reqDay >= LIMITS.RPD ||
     (usage.tokensMinute + estimatedTokens) > LIMITS.TPM
   ) {
     throw new Error('Límite de IA alcanzado por seguridad (gratuito). Intenta más tarde.');
@@ -92,7 +127,7 @@ export const getTrainerAdvice = async (prompt, userContext = '', options = {}) =
 
     // Estimación rápida de tokens (1 token ≈ 4 caracteres)
     const estimatedTokens = Math.ceil((systemPrompt.length + prompt.length) / 4);
-    checkAndIterateLimits(estimatedTokens, isAdmin);
+    await checkAndIterateLimits(estimatedTokens, isAdmin);
 
     return await executeWithModelFallback({
       preferredModel,
@@ -133,7 +168,7 @@ Debes devolver la respuesta estrictamente en formato JSON, sin texto adicional, 
 Haz una estimación razonable para una "ración normal" si no hay referencias de tamaño exactas.`;
 
     // Asumimos ~500 tokens para la imagen
-    checkAndIterateLimits(500, isAdmin);
+    await checkAndIterateLimits(500, isAdmin);
 
     return await executeWithModelFallback({
       preferredModel,
