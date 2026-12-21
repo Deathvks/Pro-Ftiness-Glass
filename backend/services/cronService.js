@@ -1063,6 +1063,12 @@ export const startCronJobs = () => {
     try {
       const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
       await db.PushDeliveryLog.destroy({ where: { created_at: { [Op.lt]: cutoff } } });
+      // Eliminar suscripciones push sin renovar en más de 60 días
+      const staleSubCutoff = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
+      const removedSubs = await db.PushSubscription.destroy({ where: { updated_at: { [Op.lt]: staleSubCutoff } } });
+      if (removedSubs > 0) {
+        console.log(`[Push] Eliminadas ${removedSubs} suscripciones push inactivas (>60 días).`);
+      }
     } catch (error) {
       console.error('[Push] Error limpiando los registros de entrega:', error.name);
     }

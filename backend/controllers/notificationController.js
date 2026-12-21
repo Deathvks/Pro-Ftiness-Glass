@@ -100,6 +100,18 @@ const subscribe = [
 
       await PushSubscription.upsert({ user_id: userId, endpoint, keys, updated_at: new Date() });
 
+      // Limitar dispositivos activos por usuario para evitar acumulación de tokens antiguos/emuladores
+      const MAX_PUSH_SUBS_PER_USER = 5;
+      const userSubs = await PushSubscription.findAll({
+        where: { user_id: userId },
+        attributes: ['id'],
+        order: [['updated_at', 'DESC'], ['id', 'DESC']],
+      });
+      if (userSubs.length > MAX_PUSH_SUBS_PER_USER) {
+        const idsToRemove = userSubs.slice(MAX_PUSH_SUBS_PER_USER).map(s => s.id);
+        await PushSubscription.destroy({ where: { id: idsToRemove } });
+      }
+
       return res.status(201).json({ message: 'Suscripción guardada correctamente.' });
 
     } catch (error) {
