@@ -187,11 +187,11 @@ const buildVerificationEmailContent = (code, baseUrl = getFrontendBaseUrl()) => 
   return {
     subject: 'Código de verificación - Pro Fitness Glass',
     html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #4F46E5;">¡Bienvenido a Pro Fitness Glass!</h2>
-        <p>Tu código de verificación es:</p>
-        <div style="background: #F3F4F6; padding: 20px; text-align: center; margin: 20px 0;">
-          <h1 style="color: #1F2937; font-size: 32px; margin: 0;">${escapeEmailHtml(code)}</h1>
+      <div style="font-family: Arial, sans-serif; width: 100%; max-width: 600px; margin: 0 auto; box-sizing: border-box;">
+        <h2 style="color: #4F46E5; margin: 0 0 12px; font-size: 22px; line-height: 1.3;">¡Bienvenido a Pro Fitness Glass!</h2>
+        <p style="margin: 0 0 12px; line-height: 1.55;">Tu código de verificación es:</p>
+        <div style="background: #F3F4F6; padding: 18px 14px; text-align: center; margin: 20px 0; border-radius: 10px; box-sizing: border-box;">
+          <h1 style="color: #1F2937; font-size: 30px; letter-spacing: 0.08em; margin: 0; word-break: break-word;">${escapeEmailHtml(code)}</h1>
         </div>
         <p>Este código expira en 10 minutos.</p>
         <p>Si no solicitaste este código, puedes ignorar este email.</p>
@@ -231,13 +231,13 @@ const buildPasswordResetEmailContent = (token, baseUrl = getFrontendBaseUrl()) =
   return {
     subject: 'Restablecimiento de Contraseña - Pro Fitness Glass',
     html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #4F46E5;">Restablecimiento de Contraseña</h2>
-        <p>Has solicitado restablecer tu contraseña. Haz clic en el siguiente enlace para continuar:</p>
-        <div style="text-align: center; margin: 20px 0;">
+      <div style="font-family: Arial, sans-serif; width: 100%; max-width: 600px; margin: 0 auto; box-sizing: border-box;">
+        <h2 style="color: #4F46E5; font-size: 22px; line-height: 1.3;">Restablecimiento de Contraseña</h2>
+        <p style="line-height: 1.55;">Has solicitado restablecer tu contraseña. Haz clic en el siguiente enlace para continuar:</p>
+        <div style="text-align: center; margin: 24px 0;">
           <a 
             href="${resetUrl}" 
-            style="background-color: #4F46E5; color: white; padding: 15px 25px; text-decoration: none; border-radius: 8px; font-weight: bold;"
+            style="background-color: #4F46E5; color: white; padding: 14px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block; max-width: 100%; box-sizing: border-box;"
           >
             Restablecer Contraseña
           </a>
@@ -270,11 +270,11 @@ const buildLoginAlertEmailContent = ({ ip, userAgent, token, dateText = new Date
   return {
     subject: 'Alerta de seguridad: Nuevo inicio de sesión - Pro Fitness Glass',
     html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #4F46E5;">Nuevo inicio de sesión detectado</h2>
-        <p>Se ha iniciado sesión correctamente en tu cuenta con Autenticación en Dos Pasos.</p>
+      <div style="font-family: Arial, sans-serif; width: 100%; max-width: 600px; margin: 0 auto; box-sizing: border-box;">
+        <h2 style="color: #4F46E5; font-size: 22px; line-height: 1.3;">Nuevo inicio de sesión detectado</h2>
+        <p style="line-height: 1.55;">Se ha iniciado sesión correctamente en tu cuenta con Autenticación en Dos Pasos.</p>
         
-        <div style="background: #F9FAFB; padding: 15px; border-left: 4px solid #4F46E5; margin: 20px 0;">
+        <div style="background: #F9FAFB; padding: 14px 16px; border-left: 4px solid #4F46E5; border-radius: 8px; margin: 20px 0; overflow-wrap: anywhere; word-break: break-word; box-sizing: border-box;">
           <p style="margin: 5px 0;"><strong>Dispositivo/Navegador:</strong> ${escapeEmailHtml(userAgent)}</p>
           <p style="margin: 5px 0;"><strong>Dirección IP:</strong> ${escapeEmailHtml(ip)}</p>
           <p style="margin: 5px 0;"><strong>Fecha:</strong> ${escapeEmailHtml(dateText)}</p>
@@ -286,8 +286,8 @@ const buildLoginAlertEmailContent = ({ ip, userAgent, token, dateText = new Date
         
         <p style="color: #DC2626; font-weight: bold;">¿No has sido tú?</p>
         <p>Alguien podría tener acceso a tu contraseña y a tus códigos de verificación.</p>
-        <p>
-          <a href="${changePasswordUrl}" style="background-color: #DC2626; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+        <p style="margin: 18px 0;">
+          <a href="${changePasswordUrl}" style="background-color: #DC2626; color: white; padding: 12px 22px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block; max-width: 100%; box-sizing: border-box;">
             Cambiar contraseña ahora
           </a>
         </p>
@@ -436,12 +436,12 @@ const buildBotReminderEmailContent = (userName, level, baseUrl = getFrontendBase
   return {
     subject: 'Aviso de asesoría: ' + safeTitle,
     html: `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: #6366f1;">${safeTitle}</h2>
-      <p>Hola ${escapeEmailHtml(userName)},</p>
-      <p>${safeText}</p>
-      <p style="margin-top: 30px;">
-        <a href="${baseUrl}/social" style="background-color: #6366f1; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+    <div style="font-family: Arial, sans-serif; width: 100%; max-width: 600px; margin: 0 auto; box-sizing: border-box;">
+      <h2 style="color: #6366f1; font-size: 22px; line-height: 1.3;">${safeTitle}</h2>
+      <p style="line-height: 1.55;">Hola ${escapeEmailHtml(userName)},</p>
+      <p style="line-height: 1.55;">${safeText}</p>
+      <p style="margin-top: 24px;">
+        <a href="${baseUrl}/social" style="background-color: #6366f1; color: white; padding: 12px 22px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block; max-width: 100%; box-sizing: border-box;">
           Ir al chat
         </a>
       </p>
@@ -553,15 +553,15 @@ const wrapBrandEmailCard = ({
   bodyHtml,
   cardFooterText = ''
 }) => `
-  <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff; color: #0f172a; border-radius: 22px; overflow: hidden; border: 1px solid #cbd5e1; border-top: 6px solid ${accentColor};">
-    <div style="padding: 32px 26px; text-align: ${align}; background-color: #ffffff; color: #0f172a;">
-      <div style="display: inline-block; padding: 7px 14px; border-radius: 999px; background-color: ${badgeBg}; border: 1px solid ${badgeBorder}; color: ${badgeColor}; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 18px;">
+  <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; width: 100%; max-width: 600px; margin: 0 auto; box-sizing: border-box; background-color: #ffffff; color: #0f172a; border-radius: 20px; overflow: hidden; border: 1px solid #cbd5e1; border-top: 6px solid ${accentColor};">
+    <div style="padding: 26px 20px; text-align: ${align}; background-color: #ffffff; color: #0f172a; box-sizing: border-box;">
+      <div style="display: inline-block; max-width: 100%; box-sizing: border-box; padding: 6px 12px; border-radius: 999px; background-color: ${badgeBg}; border: 1px solid ${badgeBorder}; color: ${badgeColor}; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 16px; line-height: 1.35; overflow-wrap: break-word;">
         ${badgeText}
       </div>
       ${bodyHtml}
     </div>
     ${cardFooterText ? `
-      <div style="padding: 14px 26px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center; font-size: 12px; color: #475569; line-height: 1.5;">
+      <div style="padding: 14px 20px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center; font-size: 12px; color: #475569; line-height: 1.5; box-sizing: border-box;">
         ${cardFooterText}
       </div>
     ` : ''}
@@ -647,13 +647,14 @@ const buildWeeklyRecapEmailContent = ({ userName, stats = {} }, baseUrl = getFro
   const ctaText = workouts > 0 ? 'Planificar mi próxima semana' : 'Empezar hoy en 1 clic';
   const ctaUrl = workouts > 0 ? `${baseUrl}/progress` : `${baseUrl}/routines`;
 
-  const statCell = (label, valueHtml) => `
-    <td style="width: 50%; padding: 6px; vertical-align: top;">
-      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 14px;">
-        <div style="font-size: 11px; color: #475569; font-weight: 700; text-transform: uppercase;">${label}</div>
-        <div style="font-size: 22px; color: #0f172a; font-weight: 900; margin-top: 4px;">${valueHtml}</div>
+  // Layout híbrido fluido + media query: 2x2 en PC (>= 520px) y 1 columna a ancho completo en móvil
+  const statCard = (label, valueHtml) => `
+    <div class="pfg-stat-col" style="display: inline-block; width: 100%; max-width: 268px; vertical-align: top; box-sizing: border-box; padding: 5px; text-align: left;">
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 14px; box-sizing: border-box; width: 100%;">
+        <div style="font-size: 11px; color: #475569; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; line-height: 1.35; overflow-wrap: break-word;">${label}</div>
+        <div style="font-size: 22px; color: #0f172a; font-weight: 900; margin-top: 6px; line-height: 1.25; overflow-wrap: break-word;">${valueHtml}</div>
       </div>
-    </td>
+    </div>
   `;
 
   const html = wrapBrandEmailCard({
@@ -663,24 +664,21 @@ const buildWeeklyRecapEmailContent = ({ userName, stats = {} }, baseUrl = getFro
     badgeColor: '#166534',
     badgeText: 'PRO FITNESS GLASS · RESUMEN SEMANAL',
     bodyHtml: `
-      <h2 style="color: #0f172a; font-size: 22px; font-weight: 800; margin: 0 0 12px; line-height: 1.3;">
+      <style>@media only screen and (max-width: 520px){.pfg-stat-col{max-width:100%!important;display:block!important;}}</style>
+      <h2 style="color: #0f172a; font-size: 21px; font-weight: 800; margin: 0 0 12px; line-height: 1.3; overflow-wrap: break-word;">
         ${headline}
       </h2>
-      <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 20px;">
+      <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 18px;">
         Hola <strong style="color: #0f172a;">${safeName}</strong>, aquí tienes tu resumen de los últimos 7 días:
       </p>
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse: collapse; margin-bottom: 20px;">
-        <tr>
-          ${statCell('Entrenamientos', `${workouts} <span style="font-size: 12px; color: #64748b; font-weight: 600;">/ ${targetDays} meta</span>`)}
-          ${statCell('Tiempo activo', `${totalMinutes} min`)}
-        </tr>
-        <tr>
-          ${statCell('Días con nutrición', `${nutritionDays} días`)}
-          ${statCell('Nuevos Récords (PR)', `<span style="color: #15803d;">${prsCount}</span>`)}
-        </tr>
-      </table>
-      <div style="text-align: center; margin: 20px 0 6px;">
-        <a href="${ctaUrl}" style="background-color: #16a34a; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 999px; font-weight: 800; font-size: 15px; display: inline-block;">
+      <div style="margin: 0 -5px 18px; font-size: 0; text-align: center;">
+        ${statCard('Entrenamientos', `${workouts} <span style="font-size: 12px; color: #64748b; font-weight: 600; white-space: nowrap;">/ ${targetDays} meta</span>`)}
+        ${statCard('Tiempo activo', `${totalMinutes} min`)}
+        ${statCard('Días con nutrición', `${nutritionDays} días`)}
+        ${statCard('Nuevos Récords (PR)', `<span style="color: #15803d;">${prsCount}</span>`)}
+      </div>
+      <div style="text-align: center; margin: 18px 0 6px;">
+        <a href="${ctaUrl}" style="background-color: #16a34a; color: #ffffff; padding: 14px 24px; text-decoration: none; border-radius: 999px; font-weight: 800; font-size: 15px; display: inline-block; max-width: 100%; box-sizing: border-box;">
           ${ctaText}
         </a>
       </div>
@@ -719,7 +717,7 @@ const buildChristmasPromoEmailContent = ({ userName }, baseUrl = getFrontendBase
     badgeText: '❄️ EDICIÓN NAVIDAD 2026 · TEMA GRATIS',
     align: 'center',
     bodyHtml: `
-      <h2 style="color: #0f172a; font-size: 25px; font-weight: 900; margin: 0 0 14px; line-height: 1.25;">
+      <h2 style="color: #0f172a; font-size: 22px; font-weight: 900; margin: 0 0 14px; line-height: 1.28; overflow-wrap: break-word;">
         Desbloquea el tema Edición Navidad gratis para siempre 🎄
       </h2>
       <p style="color: #334155; font-size: 15px; line-height: 1.65; margin: 0 0 22px;">
@@ -736,7 +734,7 @@ const buildChristmasPromoEmailContent = ({ userName }, baseUrl = getFrontendBase
         </p>
       </div>
       <div style="text-align: center; margin: 10px 0 6px;">
-        <a href="${claimUrl}" style="background-color: #be123c; color: #ffffff; padding: 15px 32px; text-decoration: none; border-radius: 999px; font-weight: 800; font-size: 15px; display: inline-block;">
+        <a href="${claimUrl}" style="background-color: #be123c; color: #ffffff; padding: 14px 26px; text-decoration: none; border-radius: 999px; font-weight: 800; font-size: 15px; display: inline-block; max-width: 100%; box-sizing: border-box;">
           Reclamar tema gratis
         </a>
       </div>
@@ -776,13 +774,13 @@ const buildTrainerTrainingDayEmailContent = ({ userName, trainerName, dayLabel, 
     : '';
 
   const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1f2937;">
-      <h2 style="color: #4F46E5; margin-bottom: 8px;">Hoy toca entrenar (${safeDay})</h2>
+    <div style="font-family: Arial, sans-serif; width: 100%; max-width: 600px; margin: 0 auto; color: #1f2937; box-sizing: border-box;">
+      <h2 style="color: #4F46E5; margin-bottom: 8px; font-size: 22px; line-height: 1.3;">Hoy toca entrenar (${safeDay})</h2>
       <p>Hola <strong>${safeName}</strong>,</p>
       <p>Según el plan semanal configurado por <strong>${safeTrainer}</strong>, hoy <strong>${safeDay}</strong> es día de entrenamiento.</p>
       ${routinesListHtml}
       <div style="text-align: center; margin: 28px 0;">
-        <a href="${routinesUrl}" style="background: #4F46E5; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: bold; display: inline-block;">
+        <a href="${routinesUrl}" style="background: #4F46E5; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: bold; display: inline-block; max-width: 100%; box-sizing: border-box;">
           Ver mis rutinas
         </a>
       </div>
