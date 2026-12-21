@@ -60,6 +60,7 @@ const RegisterScreen = ({ showLogin }) => {
     const [acceptedTerms, setAcceptedTerms] = useState(false);
     const [marketingEmailConsent, setMarketingEmailConsent] = useState(false);
     const [coachingEmailConsent, setCoachingEmailConsent] = useState(false);
+    const [website, setWebsite] = useState('');
     const [authTab, setAuthTab] = useState('register');
 
     useEffect(() => {
@@ -505,7 +506,8 @@ const RegisterScreen = ({ showLogin }) => {
                 marketingEmailConsent,
                 coachingEmailConsent,
                 emailConsentVersion: EMAIL_CONSENT_VERSION,
-                referralCode: currentRef
+                referralCode: currentRef,
+                website
             });
 
             addToast(response.message, 'success');
@@ -621,6 +623,29 @@ const RegisterScreen = ({ showLogin }) => {
 
                 <GlassCard data-glisse-refraction="off" className="pfg-motion-rise auth-wave-sheet app-lg-auth-card p-5 sm:p-8 lg:p-6 relative rounded-[28px] lg:rounded-[32px] transition-colors duration-300 w-full" style={{ '--pfg-delay': '140ms' }}>
                     <form onSubmit={handleRegister} className="flex flex-col gap-3.5 sm:gap-4 relative z-10" noValidate>
+                        <div
+                            aria-hidden="true"
+                            style={{
+                                position: 'absolute',
+                                left: '-9999px',
+                                width: '1px',
+                                height: '1px',
+                                overflow: 'hidden',
+                                opacity: 0,
+                                pointerEvents: 'none',
+                            }}
+                        >
+                            <label htmlFor="register-website">No rellenar este campo</label>
+                            <input
+                                id="register-website"
+                                name="website"
+                                type="text"
+                                tabIndex={-1}
+                                autoComplete="off"
+                                value={website}
+                                onChange={(e) => setWebsite(e.target.value)}
+                            />
+                        </div>
                         {errors.api && <p className="text-center text-red text-xs font-medium">{errors.api}</p>}
 
                         <div className="text-left">

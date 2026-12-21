@@ -10,7 +10,15 @@ const router = express.Router();
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
-  message: 'Demasiados intentos desde esta IP, por favor intente de nuevo después de 15 minutos',
+  message: { error: 'Demasiados intentos desde esta IP, por favor intente de nuevo después de 15 minutos' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const registerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { error: 'Demasiados intentos de registro desde esta IP. Por favor, espera 15 minutos.' },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -18,7 +26,7 @@ const authLimiter = rateLimit({
 // Validador reutilizable para el código de referido (acepta null o vacío)
 const referralValidator = body('referralCode').optional({ nullable: true, checkFalsy: true }).isString().trim();
 
-router.post('/register', authLimiter, [
+router.post('/register', registerLimiter, [
   body('username', 'El nombre de usuario es requerido')
     .not().isEmpty()
     .trim()
@@ -36,7 +44,7 @@ router.post('/verify-email', authLimiter, [
   body('code', 'El código de verificación debe tener seis dígitos').isString().trim().matches(/^\d{6}$/)
 ], authController.verifyEmail);
 
-router.post('/resend-verification', [
+router.post('/resend-verification', authLimiter, [
   body('email', 'Por favor, incluye un email válido').isEmail().toLowerCase().trim()
 ], authController.resendVerificationEmail);
 
