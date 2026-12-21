@@ -161,6 +161,8 @@ export const trackChallenge = async (userId, challengeKey, increment = 1, opts =
         let xpResult = null;
         let unlockedBadge = null;
 
+        let pendingAfterCommit = null;
+
         if (userChallenge.progress >= challengeDef.target) {
             userChallenge.completed = true;
             userChallenge.last_completed_at = new Date();
@@ -171,21 +173,6 @@ export const trackChallenge = async (userId, challengeKey, increment = 1, opts =
                 skipXpNotification: true,
             });
             const awardedXp = xpResult?.xpAdded ?? challengeDef.xp;
-
-            // Enviar Push único de Reto Completado (ya incluye los XP ganados)
-            try {
-                const { createNotification } = await import('./notificationService.js');
-                await createNotification(userId, {
-                    type: 'success',
-                    title: '¡Reto Completado!',
-                    message: awardedXp > 0
-                        ? `Has completado el reto: ${challengeDef.title} (+${awardedXp} XP)`
-                        : `Has completado el reto: ${challengeDef.title}`,
-                    data: { type: 'challenge', challengeId: challengeDef.id, xp: awardedXp }
-                });
-            } catch (err) {
-                console.error("Error enviando push de reto:", err);
-            }
 
             // Otorgar insignia exclusiva de evento si corresponde
             if (challengeDef.badgeId) {
@@ -209,29 +196,52 @@ export const trackChallenge = async (userId, challengeKey, increment = 1, opts =
                 }
             }
 
-            // Emitir evento por WebSocket si está disponible
-            try {
-                const { io } = await import('../server.js');
-                if (io) {
-                    io.to(userId.toString()).emit('GAMIFICATION_EVENT', {
-                        type: 'challenge_completed',
+            // Deferir notificación y evento WebSocket hasta DESPUÉS del commit para evitar deadlocks en InnoDB
+            pendingAfterCommit = async () => {
+                try {
+                    const { createNotification } = await import('./notificationService.js');
+                    await createNotification(userId, {
+                        type: 'success',
                         title: '¡Reto Completado!',
-                        message: challengeDef.title,
-                        xpAdded: awardedXp,
-                        leveledUp: xpResult?.leveledUp,
-                        newLevel: xpResult?.level,
-                        xpBoost: xpResult?.xpBoost ?? null,
-                        badgeUnlocked: unlockedBadge || undefined,
+                        message: awardedXp > 0
+                            ? `Has completado el reto: ${challengeDef.title} (+${awardedXp} XP)`
+                            : `Has completado el reto: ${challengeDef.title}`,
+                        data: { type: 'challenge', challengeId: challengeKey, xp: awardedXp }
                     });
+                } catch (err) {
+                    console.error("Error enviando push de reto:", err);
                 }
-            } catch (err) {
-                console.error("Error emitiendo evento gamification:", err);
-            }
+
+                try {
+                    const { io } = await import('../server.js');
+                    if (io) {
+                        io.to(userId.toString()).emit('GAMIFICATION_EVENT', {
+                            type: 'challenge_completed',
+                            title: '¡Reto Completado!',
+                            message: challengeDef.title,
+                            xpAdded: awardedXp,
+                            leveledUp: xpResult?.leveledUp,
+                            newLevel: xpResult?.level,
+                            xpBoost: xpResult?.xpBoost ?? null,
+                            badgeUnlocked: unlockedBadge || undefined,
+                        });
+                    }
+                } catch (err) {
+                    console.error("Error emitiendo evento gamification:", err);
+                }
+            };
         }
 
         await userChallenge.save({ transaction: t });
 
-        if (!opts.transaction) await t.commit();
+        if (!opts.transaction) {
+            await t.commit();
+            if (pendingAfterCommit) await pendingAfterCommit();
+        } else if (pendingAfterCommit && typeof opts.transaction.afterCommit === 'function') {
+            opts.transaction.afterCommit(() => {
+                void pendingAfterCommit();
+            });
+        }
 
         return { 
             success: true, 

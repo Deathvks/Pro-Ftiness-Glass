@@ -169,6 +169,14 @@ export const addXp = async (userId, amount, reason = 'Actividad completada', opt
         // Ahora sí guardamos, con XP, Level y Boost actualizados simultáneamente
         await user.save({ transaction });
 
+        const runAfterCommit = (fn) => {
+            if (transaction && typeof transaction.afterCommit === 'function') {
+                transaction.afterCommit(fn);
+            } else {
+                fn();
+            }
+        };
+
         if (leveledUp) {
             let extraMsg = '';
             if (newLevel === 5) extraMsg += '\n¡Desbloqueas 5 nuevos colores pastel para la app!';
@@ -176,31 +184,34 @@ export const addXp = async (userId, amount, reason = 'Actividad completada', opt
             if (boostActivated) {
                 extraMsg += `\n¡Boost semanal ${formatXpMultiplierLabel(boostActivated.multiplier)} activo durante 7 días!`;
             }
-            createNotification(userId, {
-                type: 'success',
-                title: '¡Subida de Nivel!',
-                message: `¡Felicidades! Has alcanzado el Nivel ${newLevel}.${extraMsg}`,
-                data: { type: 'level_up', newLevel, xpBoost: currentBoostAfter }
-            });
+            const levelMsg = `¡Felicidades! Has alcanzado el Nivel ${newLevel}.${extraMsg}`;
+            runAfterCommit(() => {
+                void createNotification(userId, {
+                    type: 'success',
+                    title: '¡Subida de Nivel!',
+                    message: levelMsg,
+                    data: { type: 'level_up', newLevel, xpBoost: currentBoostAfter }
+                });
 
-            // Emitir evento socket para el Toast global en tiempo real
-            if (process.env.NODE_ENV !== 'test') {
-                try {
-                    import('../server.js').then(({ io }) => {
-                        if (io) {
-                            io.to(userId.toString()).emit('GAMIFICATION_EVENT', {
-                                type: 'level_up',
-                                newLevel: newLevel,
-                                leveledUp: true,
-                                xpBoost: currentBoostAfter,
-                                boostActivated,
-                            });
-                        }
-                    });
-                } catch (err) {
-                    console.error("Error emitiendo level_up socket:", err);
+                // Emitir evento socket para el Toast global en tiempo real
+                if (process.env.NODE_ENV !== 'test') {
+                    try {
+                        import('../server.js').then(({ io }) => {
+                            if (io) {
+                                io.to(userId.toString()).emit('GAMIFICATION_EVENT', {
+                                    type: 'level_up',
+                                    newLevel: newLevel,
+                                    leveledUp: true,
+                                    xpBoost: currentBoostAfter,
+                                    boostActivated,
+                                });
+                            }
+                        });
+                    } catch (err) {
+                        console.error("Error emitiendo level_up socket:", err);
+                    }
                 }
-            }
+            });
         }
 
         if (effectiveAmount !== 0) {
@@ -215,17 +226,19 @@ export const addXp = async (userId, amount, reason = 'Actividad completada', opt
 
         if (effectiveAmount > 0 && !skipXpNotification) {
             const boostLabel = appliedMultiplier > 1 ? ` (${formatXpMultiplierLabel(appliedMultiplier)})` : '';
-            createNotification(userId, {
-                type: 'success',
-                title: `+${effectiveAmount} XP${appliedMultiplier > 1 ? ` · ${formatXpMultiplierLabel(appliedMultiplier)}` : ''}`,
-                message: `Has ganado ${effectiveAmount} XP por ${formatXpReason(reason)}${boostLabel}.`,
-                data: {
-                    type: 'xp',
-                    amount: effectiveAmount,
-                    baseAmount: amount,
-                    multiplier: appliedMultiplier,
-                    reason,
-                }
+            runAfterCommit(() => {
+                void createNotification(userId, {
+                    type: 'success',
+                    title: `+${effectiveAmount} XP${appliedMultiplier > 1 ? ` · ${formatXpMultiplierLabel(appliedMultiplier)}` : ''}`,
+                    message: `Has ganado ${effectiveAmount} XP por ${formatXpReason(reason)}${boostLabel}.`,
+                    data: {
+                        type: 'xp',
+                        amount: effectiveAmount,
+                        baseAmount: amount,
+                        multiplier: appliedMultiplier,
+                        reason,
+                    }
+                });
             });
         }
 

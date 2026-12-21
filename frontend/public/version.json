@@ -1,22 +1,22 @@
 {
-  "version": "7.22.10",
-  "releaseNotes": "Actualización v7.22.10: corrección de bordes blancos en el Dashboard en modo Océano claro (y resto de temas claros), uso correcto de colores de acento en tarjetas y etiquetas, y persistencia de filtros/pestañas.",
+  "version": "7.22.11",
+  "releaseNotes": "Actualización v7.22.11: corrección crítica al añadir comidas desde Recientes (evita reutilizar IDs antiguos), Repetir ayer / Copiar comida en una sola transacción idempotente sin duplicados y eliminación del bloqueo (lock wait timeout) en retos y notificaciones.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.22.10)",
-    "subtitle": "Acabado visual más limpio en temas claros y mejoras de usabilidad.",
+    "title": "Novedades Pro Fitness Glass (v7.22.11)",
+    "subtitle": "Registro de comidas mucho más rápido, fiable y sin duplicados.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
-        "title": "Dashboard Más Limpio en Modo Claro",
-        "description": "Corregidos los bordes blancos en Océano claro, Desierto claro y Claro para integrarse con el estilo Liquid Glass de cada tema."
+        "title": "Recientes 100% Fiable",
+        "description": "Añadir alimentos desde Recientes ahora crea siempre un registro nuevo para el día seleccionado y suma correctamente en tus totales."
       },
       {
-        "title": "Etiquetas y Banners con Color de Acento",
-        "description": "La etiqueta de Entrenamiento y Nutrición, el icono de seguimiento y los banners del Dashboard muestran ahora su borde y fondo tintado correctamente."
+        "title": "Repetir Ayer Sin Duplicados",
+        "description": "Copiar comidas o repetir el día anterior ahora se guarda en una sola operación atómica, con bloqueo de doble toque y soporte offline."
       },
       {
-        "title": "Filtros y Preferencias Persistentes",
-        "description": "Los selectores de periodo y filtros conservan tu última elección al recargar la página."
+        "title": "Guardado Más Rápido en Servidor",
+        "description": "Eliminados los bloqueos internos de base de datos en retos y notificaciones para evitar errores y esperas al registrar comidas."
       }
     ]
   }

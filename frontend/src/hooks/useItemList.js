@@ -1,5 +1,6 @@
 /* frontend/src/hooks/useItemList.js */
 import { useState, useEffect } from 'react';
+import { v4 as uuidv4 } from 'uuid';
 import { useToast } from './useToast';
 // Ya no importamos 'initialManualFormState' ni 'resetManualForm'
 
@@ -25,8 +26,18 @@ export const useItemList = ({
     const baseWeight =
       parseFloat(item.weight_g) ||
       (origin === 'manual' ? 0 : description ? 100 : 0);
+    const {
+      id: _oldId,
+      client_request_id: _oldClientRequestId,
+      log_date: _oldLogDate,
+      created_at: _oldCreatedAt,
+      updated_at: _oldUpdatedAt,
+      user_id: _oldUserId,
+      ...cleanItem
+    } = item || {};
     const newItem = {
-      ...item,
+      ...cleanItem,
+      client_request_id: uuidv4(),
       tempId: `item-${Date.now()}-${Math.random()}`,
       description: description,
       name: description,

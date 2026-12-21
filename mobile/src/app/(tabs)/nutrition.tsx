@@ -434,7 +434,14 @@ export default function NutritionScreen() {
             }
           }
         }
-        const addedRes = await nutritionService.addFoodLogsBulk(foodData.map((item: any) => ({
+        const addedRes = await nutritionService.addFoodLogsBulk(foodData.map(({
+            id: _oldId,
+            created_at: _oldCreatedAt,
+            updated_at: _oldUpdatedAt,
+            user_id: _oldUserId,
+            log_date: _oldLogDate,
+            ...item
+          }: any) => ({
             ...item,
             description: item.description || item.name,
             log_date: selectedDate,
@@ -476,11 +483,19 @@ export default function NutritionScreen() {
           }
         } else {
           // Add new food
+          const {
+            id: _oldId,
+            created_at: _oldCreatedAt,
+            updated_at: _oldUpdatedAt,
+            user_id: _oldUserId,
+            log_date: _oldLogDate,
+            ...cleanFoodData
+          } = foodData || {};
           const addedRes = await nutritionService.addFoodLog({
-            ...foodData,
-            description: foodData.description || foodData.name,
+            ...cleanFoodData,
+            description: cleanFoodData.description || cleanFoodData.name,
             log_date: selectedDate,
-            meal_type: modal.data?.mealType || foodData.meal_type,
+            meal_type: modal.data?.mealType || cleanFoodData.meal_type,
           });
           appendNutritionLogsImmediately(addedRes ? [addedRes] : []);
           const events = addedRes?.gamification || addedRes?.gamificationEvents;

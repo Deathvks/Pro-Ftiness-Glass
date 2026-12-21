@@ -405,6 +405,8 @@ const Nutrition = ({ setView, navParams }) => {
     };
 
     const foodSaveLockRef = React.useRef(false);
+    const repeatYesterdayLockRef = React.useRef(false);
+    const copyMealLockRef = React.useRef(false);
 
     useEffect(() => {
         const handleSynced = () => {
@@ -494,7 +496,14 @@ const Nutrition = ({ setView, navParams }) => {
                 addToast('Comida actualizada.', 'success');
             } else {
                 const foodsToAdd = isArray ? formDataOrArray : [formDataOrArray];
-                const payloads = foodsToAdd.map(food => ({
+                const payloads = foodsToAdd.map(({
+                    id: _oldId,
+                    created_at: _oldCreatedAt,
+                    updated_at: _oldUpdatedAt,
+                    user_id: _oldUserId,
+                    log_date: _oldLogDate,
+                    ...food
+                }) => ({
                     ...food,
                     log_date: selectedDate,
                     meal_type: modal.data.mealType,
@@ -505,7 +514,11 @@ const Nutrition = ({ setView, navParams }) => {
                     if (Array.isArray(bulkRes?.gamification) && bulkRes.gamification.length > 0) {
                         processGamificationEvents(bulkRes.gamification);
                     }
-                    addToast(`${payloads.length} comidas añadidas.`, 'success');
+                    const addedCount = Number.isFinite(bulkRes?.createdCount) ? bulkRes.createdCount : payloads.length;
+                    addToast(
+                        addedCount === 1 ? 'Comida añadida.' : `${addedCount} comidas añadidas.`,
+                        addedCount > 0 ? 'success' : 'info'
+                    );
                 } else {
                     const res = await nutritionService.addFoodLog(payloads[0]);
                     if (res && res.gamification) {
@@ -590,42 +603,41 @@ const Nutrition = ({ setView, navParams }) => {
     };
 
     const cloneFoodLogsToSelectedDate = async (logsToCopy, overrideMealType = null) => {
-        const responses = await Promise.allSettled(
-            logsToCopy.map((log) =>
-                nutritionService.addFoodLog({
-                    description: log.description,
-                    calories: log.calories,
-                    protein_g: log.protein_g,
-                    carbs_g: log.carbs_g,
-                    fats_g: log.fats_g,
-                    sugars_g: log.sugars_g ?? log.sugar_g,
-                    weight_g: log.weight_g,
-                    image_url: log.image_url,
-                    micronutrients: log.micronutrients,
-                    calories_per_100g: log.calories_per_100g,
-                    protein_per_100g: log.protein_per_100g,
-                    carbs_per_100g: log.carbs_per_100g,
-                    fat_per_100g: log.fat_per_100g,
-                    sugars_per_100g: log.sugars_per_100g,
-                    log_date: selectedDate,
-                    meal_type: overrideMealType || log.meal_type
-                })
-            )
-        );
-        responses.forEach((result) => {
-            if (result.status === 'fulfilled' && result.value?.gamification) {
-                processGamificationEvents(result.value.gamification);
-            }
-        });
-        const copiedCount = responses.filter((result) => result.status === 'fulfilled').length;
-        if (copiedCount > 0) {
+        const payloads = logsToCopy.map((log) => ({
+            description: log.description,
+            calories: log.calories,
+            protein_g: log.protein_g,
+            carbs_g: log.carbs_g,
+            fats_g: log.fats_g,
+            sugars_g: log.sugars_g ?? log.sugar_g,
+            weight_g: log.weight_g,
+            image_url: log.image_url,
+            micronutrients: log.micronutrients,
+            calories_per_100g: log.calories_per_100g,
+            protein_per_100g: log.protein_per_100g,
+            carbs_per_100g: log.carbs_per_100g,
+            fat_per_100g: log.fat_per_100g,
+            sugars_per_100g: log.sugars_per_100g,
+            log_date: selectedDate,
+            meal_type: overrideMealType || log.meal_type
+        }));
+
+        const response = await nutritionService.addFoodLogsBulk(payloads);
+        if (Array.isArray(response?.gamification) && response.gamification.length > 0) {
+            processGamificationEvents(response.gamification);
+        }
+        const copiedCount = Number.isFinite(response?.createdCount)
+            ? response.createdCount
+            : (Array.isArray(response?.nutrition) ? response.nutrition.length : 0);
+        if (copiedCount > 0 || (Array.isArray(response?.nutrition) && response.nutrition.length > 0)) {
             await fetchDataForDate(selectedDate, { force: true });
         }
         return copiedCount;
     };
 
     const handleCopyMeal = async () => {
-        if (!mealCopy || mealCopySourceLogs.length === 0 || isCopyingMeal) return;
+        if (!mealCopy || mealCopySourceLogs.length === 0 || isCopyingMeal || copyMealLockRef.current) return;
+        copyMealLockRef.current = true;
         setIsCopyingMeal(true);
 
         try {
@@ -642,15 +654,22 @@ const Nutrition = ({ setView, navParams }) => {
                 addToast('No se pudieron copiar los alimentos.', 'error');
             }
         } catch (error) {
-            addToast(error.message || 'No se pudieron copiar los alimentos.', 'error');
+            if (error?.isQueued) {
+                addToast('Conexión inestable. Copia guardada localmente; se sincronizará al recuperar conexión.', 'info');
+                setMealCopy(null);
+            } else {
+                addToast(error.message || 'No se pudieron copiar los alimentos.', 'error');
+            }
         } finally {
+            copyMealLockRef.current = false;
             setIsCopyingMeal(false);
         }
     };
 
     const handleQuickRepeatYesterday = async (mealType = null) => {
         const sourceLogs = mealType ? (yesterdaySummary.byMeal[mealType] || []) : yesterdayLogs;
-        if (sourceLogs.length === 0 || isRepeatingYesterday || isCopyingMeal) return;
+        if (sourceLogs.length === 0 || isRepeatingYesterday || isCopyingMeal || repeatYesterdayLockRef.current) return;
+        repeatYesterdayLockRef.current = true;
         setIsRepeatingYesterday(true);
         try {
             const copiedCount = await cloneFoodLogsToSelectedDate(sourceLogs, mealType);
@@ -669,8 +688,13 @@ const Nutrition = ({ setView, navParams }) => {
                 addToast('No se pudieron copiar los alimentos de ayer.', 'error');
             }
         } catch (error) {
-            addToast(error.message || 'Error al repetir la comida de ayer.', 'error');
+            if (error?.isQueued) {
+                addToast('Conexión inestable. Repetición de ayer guardada localmente; se sincronizará al recuperar conexión.', 'info');
+            } else {
+                addToast(error.message || 'Error al repetir la comida de ayer.', 'error');
+            }
         } finally {
+            repeatYesterdayLockRef.current = false;
             setIsRepeatingYesterday(false);
         }
     };

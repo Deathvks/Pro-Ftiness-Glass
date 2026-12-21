@@ -281,6 +281,7 @@ const getRecentMeals = async (req, res, next) => {
 
     const recentLogs = await NutritionLog.findAll({
       where: { user_id: userId },
+      attributes: { exclude: ['client_request_id'] },
       limit: 50,
       order: [['id', 'DESC']],
       raw: true
@@ -432,27 +433,31 @@ const addFoodLog = async (req, res, next) => {
           NutritionLog.sum('protein_g', { where: { user_id: userId, log_date } }),
         ]);
 
-        const challengePromises = [trackChallenge(userId, 'daily_5_meals', 1).then((r) => ({ r, reason: 'Reto: 5 comidas diarias' }))];
+        // Ejecutar retos secuencialmente para evitar bloqueos concurrentes sobre la fila del usuario
+        const challengeTasks = [
+          { key: 'daily_5_meals', opts: {}, reason: 'Reto: 5 comidas diarias' },
+        ];
         if (distinctDaysThisWeek > 0) {
-          challengePromises.push(
-            trackChallenge(userId, 'nutri_3_days_week', 1, { setProgress: distinctDaysThisWeek })
-              .then((r) => ({ r, reason: 'Reto semanal: Ritmo Nutricional' }))
-          );
+          challengeTasks.push({
+            key: 'nutri_3_days_week',
+            opts: { setProgress: distinctDaysThisWeek },
+            reason: 'Reto semanal: Ritmo Nutricional',
+          });
         }
         if (save_as_favorite) {
-          challengePromises.push(trackChallenge(userId, 'nutri_save_favorite', 1).then((r) => ({ r, reason: 'Reto: Comida en Favoritos' })));
+          challengeTasks.push({ key: 'nutri_save_favorite', opts: {}, reason: 'Reto: Comida en Favoritos' });
         }
         if (user && user.target_calories > 0 && (totalCalories || 0) >= user.target_calories) {
-          challengePromises.push(trackChallenge(userId, 'daily_calories', 1).then((r) => ({ r, reason: 'Reto: Calorías diarias' })));
+          challengeTasks.push({ key: 'daily_calories', opts: {}, reason: 'Reto: Calorías diarias' });
         }
         if (user && user.target_protein > 0 && (totalProtein || 0) >= user.target_protein) {
-          challengePromises.push(trackChallenge(userId, 'daily_protein', 1).then((r) => ({ r, reason: 'Reto: Proteína diaria' })));
+          challengeTasks.push({ key: 'daily_protein', opts: {}, reason: 'Reto: Proteína diaria' });
         }
 
-        const results = await Promise.all(challengePromises);
-        for (const { r, reason } of results) {
+        for (const task of challengeTasks) {
+          const r = await trackChallenge(userId, task.key, 1, task.opts);
           if (r?.completedNow && r?.xpResult) {
-            gamificationEvents.push({ type: 'xp', amount: r.xpResult.xpAdded, reason });
+            gamificationEvents.push({ type: 'xp', amount: r.xpResult.xpAdded, reason: task.reason });
           }
         }
       } catch (gError) {
