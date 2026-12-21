@@ -1,8 +1,8 @@
 {
-  "version": "7.22.6",
-  "releaseNotes": "Actualización v7.22.6: recordatorios diarios inteligentes según tu historial de entreno, corrección de la barra flotante Glisse en entrenamientos, aviso push de descanso en segundo plano para PWA iPhone, ajuste del modal de subida de nivel, búsqueda inteligente tolerante a tildes y erratas en Nutrición (web, API y nativo) y optimización del panel Admin > Usuarios.",
+  "version": "7.22.7",
+  "releaseNotes": "Actualización v7.22.7: añadido filtro de verificación (Verificados / No verificados) en Admin > Usuarios en web y app nativa, y desempate por fecha de registro al ordenar por última actividad.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.22.6)",
+    "title": "Novedades Pro Fitness Glass (v7.22.7)",
     "subtitle": "Entrenos más inteligentes, búsqueda de alimentos mejorada y rendimiento optimizado.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
@@ -16,7 +16,7 @@
       },
       {
         "title": "Barra Glisse, Nivel y Admin más Fluidos",
-        "description": "Corregida la barra flotante del entrenamiento y el margen inferior del modal de subida de nivel, y eliminados los tirones en Admin > Usuarios con paginación y memoización."
+        "description": "Corregida la barra flotante del entrenamiento y el margen inferior del modal de subida de nivel, y optimización en Admin > Usuarios con paginación y filtro de verificación."
       }
     ]
   }

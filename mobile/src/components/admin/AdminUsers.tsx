@@ -122,6 +122,7 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
   const [stage, setStage] = useState('all');
   const [consentFilter, setConsentFilter] = useState('all');
   const [christmasFilter, setChristmasFilter] = useState<'all' | 'has' | 'claimed' | 'none'>('all');
+  const [verificationFilter, setVerificationFilter] = useState<'all' | 'verified' | 'unverified'>('all');
   const [timeframe, setTimeframe] = useState<'weekly' | 'daily'>('weekly');
   const [chartSelectedIdx, setChartSelectedIdx] = useState<number | null>(null);
   const [showFunnel, setShowFunnel] = useState(false);
@@ -235,6 +236,16 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
     return { christmasUsersCount: xmas, christmasClaimedCount: claimed, unlockCounts: counts };
   }, [users]);
 
+  const { verifiedUsersCount, unverifiedUsersCount } = useMemo(() => {
+    let verified = 0;
+    let unverified = 0;
+    for (const u of users) {
+      if (u.is_verified) verified += 1;
+      else unverified += 1;
+    }
+    return { verifiedUsersCount: verified, unverifiedUsersCount: unverified };
+  }, [users]);
+
   const filtered = useMemo(() => users.filter(user => {
     const platform = user.latest_device || 'web';
     const deviceGroup = ['app', 'pwa'].includes(platform) ? 'app' : platform === 'mobile' ? 'mobile' : 'web';
@@ -267,18 +278,24 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
       (christmasFilter === 'has' && hasChristmas) ||
       (christmasFilter === 'claimed' && Boolean(user.hasChristmasBadge)) ||
       (christmasFilter === 'none' && !hasChristmas);
+    const matchesVerification =
+      verificationFilter === 'all' ||
+      (verificationFilter === 'verified' && Boolean(user.is_verified)) ||
+      (verificationFilter === 'unverified' && !user.is_verified);
     return (role === 'all' || userRole === role) && (device === 'all' || deviceGroup === device) &&
       matchesVersion &&
       (!level || (userLevel >= level && (level === 41 || userLevel < level + 10))) &&
       (stage === 'all' || (funnelUsers.has(user.id) && stages[stage](user))) &&
       matchesConsent &&
       matchesChristmas &&
+      matchesVerification &&
       adminSearch(deferredSearch, user.username, user.name, user.email);
   }).sort((a, b) => {
     if (sort === 'name') return getName(a).localeCompare(getName(b), 'es');
     if (sort === 'date') return dateValue(b.createdAt) - dateValue(a.createdAt);
-    return dateValue(b.lastSeen) - dateValue(a.lastSeen);
-  }), [users, role, device, versionFilter, level, stage, funnelUsers, stages, consentFilter, christmasFilter, deferredSearch, sort]);
+    const diff = dateValue(b.lastSeen) - dateValue(a.lastSeen);
+    return diff !== 0 ? diff : dateValue(b.createdAt) - dateValue(a.createdAt);
+  }), [users, role, device, versionFilter, level, stage, funnelUsers, stages, consentFilter, christmasFilter, verificationFilter, deferredSearch, sort]);
 
   const liveUsersList = liveWorkoutsOverride?.users ?? analytics?.liveWorkouts ?? [];
   const liveUserMap = useMemo(
@@ -286,8 +303,8 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
     [liveUsersList]
   );
   const recordsKey = useMemo(
-    () => JSON.stringify([deferredSearch, role, device, versionFilter, level, stage, consentFilter, christmasFilter, period, sort]),
-    [deferredSearch, role, device, versionFilter, level, stage, consentFilter, christmasFilter, period, sort]
+    () => JSON.stringify([deferredSearch, role, device, versionFilter, level, stage, consentFilter, christmasFilter, verificationFilter, period, sort]),
+    [deferredSearch, role, device, versionFilter, level, stage, consentFilter, christmasFilter, verificationFilter, period, sort]
   );
   const summary = useMemo(() => ({
     ...(analytics?.summary ?? {
@@ -615,6 +632,7 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
             />
           </View>
           <View style={filterField}><AdminSelect label="Nivel" options={[[0, 'Todos'], [1, '1–10'], [11, '11–20'], [21, '21–30'], [31, '31–40'], [41, '41+']]} value={level} onChange={setLevel} /></View>
+          <View style={filterField}><AdminSelect label="Verificación" options={[['all', 'Todos'], ['verified', `Verificados (${verifiedUsersCount})`], ['unverified', `No verificados (${unverifiedUsersCount})`]]} value={verificationFilter} onChange={setVerificationFilter} /></View>
           <View style={filterField}><AdminSelect label="Orden" options={[[ 'activity', 'Última actividad'], ['date', 'Registro'], ['name', 'Nombre']]} value={sort} onChange={setSort} /></View>
         </View>
         <AdminBadge>{filtered.length} resultados</AdminBadge>

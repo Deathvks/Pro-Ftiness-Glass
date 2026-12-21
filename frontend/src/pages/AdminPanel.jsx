@@ -865,6 +865,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
   const [funnelStageFilter, setFunnelStageFilter] = useState(() => readStoredAdminPref('admin_filter_funnel_stage', 'ALL'));
   const [consentFilter, setConsentFilter] = useState(() => readStoredAdminPref('admin_filter_consent', 'ALL'));
   const [christmasFilter, setChristmasFilter] = useState(() => readStoredAdminPref('admin_filter_christmas', 'ALL'));
+  const [verificationFilter, setVerificationFilter] = useState(() => readStoredAdminPref('admin_filter_verification', 'ALL', ['ALL', 'VERIFIED', 'UNVERIFIED']));
   const [searchQuery, setSearchQuery] = useState('');
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [usersPage, setUsersPage] = useState(1);
@@ -1021,8 +1022,9 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
       localStorage.setItem('admin_filter_funnel_stage', funnelStageFilter);
       localStorage.setItem('admin_filter_consent', consentFilter);
       localStorage.setItem('admin_filter_christmas', christmasFilter);
+      localStorage.setItem('admin_filter_verification', verificationFilter);
     } catch {}
-  }, [roleFilter, platformFilter, versionFilter, levelFilter, funnelRange, funnelStageFilter, consentFilter, christmasFilter]);
+  }, [roleFilter, platformFilter, versionFilter, levelFilter, funnelRange, funnelStageFilter, consentFilter, christmasFilter, verificationFilter]);
 
   useEffect(() => {
     void fetchAdminReportsCount?.();
@@ -1404,6 +1406,12 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         return true;
       });
     }
+
+    if (verificationFilter !== 'ALL') {
+      filtered = filtered.filter(u =>
+        verificationFilter === 'VERIFIED' ? Boolean(u.is_verified) : !u.is_verified
+      );
+    }
     
     switch (sortBy) {
       case 'date':
@@ -1413,13 +1421,26 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         return filtered.sort((a, b) => (a.username || a.name || '').localeCompare(b.username || b.name || ''));
       case 'default':
       default:
-        return filtered.sort((a, b) => getTime(b.lastSeen) - getTime(a.lastSeen));
+        return filtered.sort((a, b) => {
+          const diff = getTime(b.lastSeen) - getTime(a.lastSeen);
+          return diff !== 0 ? diff : getTime(getUserDate(b)) - getTime(getUserDate(a));
+        });
     }
-  }, [users, sortBy, deferredSearchQuery, roleFilter, platformFilter, versionFilter, levelFilter, funnelStageFilter, funnelRange, consentFilter, christmasFilter]);
+  }, [users, sortBy, deferredSearchQuery, roleFilter, platformFilter, versionFilter, levelFilter, funnelStageFilter, funnelRange, consentFilter, christmasFilter, verificationFilter]);
 
   useEffect(() => {
     setUsersPage(1);
-  }, [deferredSearchQuery, roleFilter, platformFilter, versionFilter, levelFilter, funnelStageFilter, funnelRange, consentFilter, christmasFilter, sortBy]);
+  }, [deferredSearchQuery, roleFilter, platformFilter, versionFilter, levelFilter, funnelStageFilter, funnelRange, consentFilter, christmasFilter, verificationFilter, sortBy]);
+
+  const verificationStats = useMemo(() => {
+    let verified = 0;
+    let unverified = 0;
+    for (const u of users) {
+      if (u.is_verified) verified += 1;
+      else unverified += 1;
+    }
+    return { verified, unverified };
+  }, [users]);
 
   const totalUserPages = Math.max(1, Math.ceil(filteredAndSortedUsers.length / USERS_PER_PAGE));
   const safeUsersPage = Math.min(Math.max(1, usersPage), totalUserPages);
@@ -2235,7 +2256,7 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
               </div>
 
               {/* Controles de Filtrado en Grid para mejor ajuste */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 w-full">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7 gap-3 w-full">
                 
                 {/* Filtro: Rol */}
                 <div className="w-full z-40">
@@ -2313,6 +2334,20 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
                       { value: 'HAS_CHRISTMAS', label: `Con Navidad (${christmasUsersCount})` },
                       { value: 'CLAIMED', label: `Reclamado (${christmasClaimedCount})` },
                       { value: 'NO_CHRISTMAS', label: `Sin Navidad (${Math.max(0, users.length - christmasUsersCount)})` },
+                    ]}
+                    className="w-full text-sm font-bold"
+                  />
+                </div>
+
+                {/* Filtro: Verificación */}
+                <div className="w-full z-20">
+                  <CustomSelect
+                    value={verificationFilter}
+                    onChange={setVerificationFilter}
+                    options={[
+                      { value: 'ALL', label: 'Verificación: Todos' },
+                      { value: 'VERIFIED', label: `Verificados (${verificationStats.verified})` },
+                      { value: 'UNVERIFIED', label: `No verificados (${verificationStats.unverified})` },
                     ]}
                     className="w-full text-sm font-bold"
                   />
