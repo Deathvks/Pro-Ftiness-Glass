@@ -1,11 +1,15 @@
 {
-  "version": "7.22.7",
-  "releaseNotes": "Actualización v7.22.7: añadido filtro de verificación (Verificados / No verificados) en Admin > Usuarios en web y app nativa, y desempate por fecha de registro al ordenar por última actividad.",
+  "version": "7.22.8",
+  "releaseNotes": "Actualización v7.22.8: refuerzo de seguridad en registro (rate limit estricto, filtro de dominios de prueba/temporales y honeypot web), blindaje de cuotas de IA persistidas en base de datos, restricción de escáner de fotos IA solo a admin y límite JSON global ajustado a 2 MB.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.22.7)",
-    "subtitle": "Entrenos más inteligentes, búsqueda de alimentos mejorada y rendimiento optimizado.",
+    "title": "Novedades Pro Fitness Glass (v7.22.8)",
+    "subtitle": "Más seguridad, entrenos más inteligentes y mejor rendimiento.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
+      {
+        "title": "Seguridad Reforzada en Registro e IA",
+        "description": "Protección anti-spam en el registro, límites diarios de IA persistentes en servidor y mayor protección frente a payloads excesivos."
+      },
       {
         "title": "Recordatorios y Descanso Inteligentes",
         "description": "Los avisos diarios ahora eligen la rutina según tu día habitual e historial, y el fin de descanso llega como notificación push en segundo plano en PWA iPhone."
@@ -13,10 +17,6 @@
       {
         "title": "Búsqueda Inteligente en Nutrición",
         "description": "Encuentra alimentos aunque te falte una tilde o bailes alguna letra en API, Favoritos y Recientes tanto en web como en la app nativa."
-      },
-      {
-        "title": "Barra Glisse, Nivel y Admin más Fluidos",
-        "description": "Corregida la barra flotante del entrenamiento y el margen inferior del modal de subida de nivel, y optimización en Admin > Usuarios con paginación y filtro de verificación."
       }
     ]
   }
