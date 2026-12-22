@@ -56,7 +56,7 @@ import { getContrastTextColor } from '@/utils/routineHelpers';
 
 export default function RoutinesScreen() {
   const router = useRouter();
-  const { tab, openImport } = useLocalSearchParams<{ tab?: string; openImport?: string }>();
+  const { tab, openImport, openAI } = useLocalSearchParams<{ tab?: string; openImport?: string; openAI?: string }>();
   const theme = useAppStore((state) => state.theme);
   const colors = useAppColors();
   const isDark = !['light', 'ocean', 'desert'].includes(theme);
@@ -87,10 +87,18 @@ export default function RoutinesScreen() {
 
   // Modals state
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
-  const [showAIGenerator, setShowAIGenerator] = useState(false);
+  const [showAIGenerator, setShowAIGenerator] = useState(() => openAI === '1' || openAI === 'true');
   const [showDataTransferModal, setShowDataTransferModal] = useState(
     () => openImport === '1' || openImport === 'true'
   );
+
+  useEffect(() => {
+    if (openAI !== '1' && openAI !== 'true') return undefined;
+    const t = setTimeout(() => {
+      setShowAIGenerator(true);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [openAI]);
 
   useEffect(() => {
     if (openImport !== '1' && openImport !== 'true') return undefined;

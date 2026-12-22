@@ -29,3 +29,76 @@ export const askTrainerAI = async (prompt, context = '') => {
     throw error;
   }
 };
+
+export const generateRoutineWithAI = async (params = {}) => {
+  try {
+    const response = await apiClient('/ai/generate-routine', {
+      method: 'POST',
+      body: params,
+    });
+    const data = response.data || response;
+    if (data && data.remaining !== undefined) {
+      localStorage.setItem('ai_remaining_uses', data.remaining.toString());
+      localStorage.setItem('ai_daily_limit', (data.limit || 5).toString());
+      const todayStr = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+      localStorage.setItem('ai_last_date', todayStr);
+      window.dispatchEvent(new Event('ai_limit_updated'));
+    }
+    return data;
+  } catch (error) {
+    console.error('Error en generateRoutineWithAI:', error);
+    throw error;
+  }
+};
+
+export const analyzeRoutineWithAI = async (payload = {}) => {
+  try {
+    const response = await apiClient('/ai/analyze-routine', {
+      method: 'POST',
+      body: payload,
+    });
+    const data = response.data || response;
+    if (data && data.remaining !== undefined) {
+      localStorage.setItem('ai_remaining_uses', data.remaining.toString());
+      localStorage.setItem('ai_daily_limit', (data.limit || 5).toString());
+      const todayStr = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+      localStorage.setItem('ai_last_date', todayStr);
+      window.dispatchEvent(new Event('ai_limit_updated'));
+    }
+    return data;
+  } catch (error) {
+    console.error('Error en analyzeRoutineWithAI:', error);
+    throw error;
+  }
+};
+
+const syncRemainingWeb = (data) => {
+  if (data && data.remaining !== undefined) {
+    localStorage.setItem('ai_remaining_uses', data.remaining.toString());
+    localStorage.setItem('ai_daily_limit', (data.limit || 5).toString());
+    const todayStr = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+    localStorage.setItem('ai_last_date', todayStr);
+    window.dispatchEvent(new Event('ai_limit_updated'));
+  }
+};
+
+export const swapExerciseWithAI = async (payload = {}) => {
+  const response = await apiClient('/ai/swap-exercise', { method: 'POST', body: payload });
+  const data = response.data || response;
+  syncRemainingWeb(data);
+  return data;
+};
+
+export const parseMealTextWithAI = async (text) => {
+  const response = await apiClient('/ai/parse-meal-text', { method: 'POST', body: { text } });
+  const data = response.data || response;
+  syncRemainingWeb(data);
+  return data;
+};
+
+export const suggestMealWithAI = async (payload = {}) => {
+  const response = await apiClient('/ai/suggest-meal', { method: 'POST', body: payload });
+  const data = response.data || response;
+  syncRemainingWeb(data);
+  return data;
+};

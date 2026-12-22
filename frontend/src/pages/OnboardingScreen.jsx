@@ -9,9 +9,7 @@ import useAppStore from '../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useToast } from '../hooks/useToast';
 import Spinner from '../components/Spinner';
-import { createRoutine } from '../services/routineService';
-// import { getTemplateRoutines } from '../services/templateRoutineService'; 
-import { getExerciseList } from '../services/exerciseService';
+import { createRoutine, generateStarterPlan } from '../services/routineService';
 import { setStoredAppMode, setStoredCardioDiscipline } from '../utils/appMode';
 
 // --- ESTILOS (Animaciones) ---
@@ -40,89 +38,8 @@ const styles = `
   .delay-500 { animation-delay: 500ms; opacity: 0; animation-fill-mode: forwards; }
 `;
 
-// --- CONFIGURACIÓN DE RUTINAS DIVIDIDAS (3 DÍAS) ---
-const SPLIT_ROUTINES_CONFIG = {
-  lose: [
-    {
-      name: 'Día 1: Circuito Metabólico A',
-      description: 'Alta intensidad enfocada en tren inferior y cardio.',
-      keywords: ['Squat', 'Sentadilla', 'Zancada', 'Lunge', 'Burpee', 'Jumping', 'Comba'],
-      sets: 4, reps: '15-20'
-    },
-    {
-      name: 'Día 2: Circuito Metabólico B',
-      description: 'Enfoque en tren superior y core para quemar calorías.',
-      keywords: ['Push Up', 'Flexiones', 'Plank', 'Plancha', 'Row', 'Remo', 'Mountain', 'Escalador'],
-      sets: 4, reps: '12-15'
-    },
-    {
-      name: 'Día 3: Full Body Burn',
-      description: 'Rutina de cuerpo completo para maximizar el gasto energético semanal.',
-      keywords: ['Deadlift', 'Peso Muerto', 'Press', 'Thruster', 'Swing', 'Kettlebell', 'Cardio'],
-      sets: 3, reps: '15'
-    }
-  ],
-  gain: [
-    {
-      name: 'Día 1: Empuje (Push)',
-      description: 'Pecho, Hombros y Tríceps. Enfoque en fuerza e hipertrofia.',
-      keywords: ['Bench Press', 'Press de Banca', 'Overhead', 'Militar', 'Push Up', 'Flexiones', 'Triceps', 'Lateral', 'Aperturas', 'Fly'],
-      sets: 3, reps: '8-12'
-    },
-    {
-      name: 'Día 2: Tracción (Pull)',
-      description: 'Espalda y Bíceps. Construcción de la cadena posterior.',
-      keywords: ['Pull Up', 'Dominada', 'Row', 'Remo', 'Deadlift', 'Peso Muerto', 'Curl', 'Jalón', 'Lat'],
-      sets: 3, reps: '8-12'
-    },
-    {
-      name: 'Día 3: Pierna (Legs)',
-      description: 'Entrenamiento completo de tren inferior.',
-      keywords: ['Squat', 'Sentadilla', 'Leg Press', 'Prensa', 'Lunge', 'Zancada', 'Extension', 'Curl Femoral', 'Calf', 'Gemelo'],
-      sets: 4, reps: '10-12'
-    }
-  ],
-  recomp: [
-    {
-      name: 'Día 1: Torso Pesado',
-      description: 'Fuerza para la parte superior del cuerpo.',
-      keywords: ['Press de Banca', 'Bench', 'Row', 'Remo', 'Militar', 'Overhead', 'Pull Up', 'Dominada'],
-      sets: 4, reps: '6-8'
-    },
-    {
-      name: 'Día 2: Pierna Pesada',
-      description: 'Fuerza y potencia para el tren inferior.',
-      keywords: ['Squat', 'Sentadilla', 'Deadlift', 'Peso Muerto', 'Prensa', 'Leg Press', 'Hip Thrust'],
-      sets: 4, reps: '6-8'
-    },
-    {
-      name: 'Día 3: Full Body Hipertrofia',
-      description: 'Volumen y bombeo para todo el cuerpo.',
-      keywords: ['Curl', 'Extension', 'Lateral', 'Fly', 'Aperturas', 'Zancada', 'Lunge', 'Face Pull'],
-      sets: 3, reps: '12-15'
-    }
-  ],
-  maintain: [
-    {
-      name: 'Día 1: Full Body A',
-      description: 'Ejercicios compuestos básicos.',
-      keywords: ['Squat', 'Sentadilla', 'Bench', 'Press de Banca', 'Row', 'Remo'],
-      sets: 3, reps: '10'
-    },
-    {
-      name: 'Día 2: Movilidad y Core',
-      description: 'Recuperación activa, abdominales y estabilidad.',
-      keywords: ['Plank', 'Plancha', 'Crunch', 'Abdominal', 'Stretch', 'Estiramiento', 'Yoga', 'Bird Dog'],
-      sets: 3, reps: '15'
-    },
-    {
-      name: 'Día 3: Full Body B',
-      description: 'Variaciones de ejercicios compuestos.',
-      keywords: ['Deadlift', 'Peso Muerto', 'Militar', 'Press', 'Lunge', 'Zancada', 'Dominada', 'Pull Up'],
-      sets: 3, reps: '10'
-    }
-  ]
-};
+// Los planes iniciales curados de 3 días (con vídeos, imágenes y descansos reales)
+// viven en backend/utils/starterPlans.js y se crean vía POST /api/routines/generate-starter.
 
 // --- COMPONENTES UI ---
 
@@ -332,81 +249,22 @@ const OnboardingScreen = () => {
 
       if (existingRoutines.length === 0) {
         try {
-          setLoadingText('Diseñando plan de 3 días...');
-
-          // 1. OBTENER LISTA DE EJERCICIOS
-          const allExercises = await getExerciseList();
-
-          // 2. SELECCIONAR CONFIGURACIÓN SEGÚN OBJETIVO (O FALLBACK)
-          const routinesToCreate = SPLIT_ROUTINES_CONFIG[formData.goal] || SPLIT_ROUTINES_CONFIG.maintain;
-          let createdCount = 0;
-
-          // 3. GENERAR LAS 3 RUTINAS SECUENCIALMENTE
-          if (allExercises && allExercises.length > 0) {
-            for (const routineConfig of routinesToCreate) {
-              setLoadingText(`Creando ${routineConfig.name}...`);
-
-              const dayExercises = [];
-              const foundIds = new Set();
-
-              routineConfig.keywords.forEach(keyword => {
-                const matches = allExercises.filter(ex =>
-                  ex.name.toLowerCase().includes(keyword.toLowerCase()) &&
-                  !foundIds.has(ex.id)
-                );
-
-                if (matches.length > 0) {
-                  const match = matches[0];
-                  foundIds.add(match.id);
-                  dayExercises.push({
-                    exercise_id: match.id,
-                    name: match.name,
-                    sets: routineConfig.sets,
-                    reps: routineConfig.reps,
-                    weight: 0,
-                    rest_seconds: 60
-                  });
-                }
-              });
-
-              if (dayExercises.length > 0) {
-                const limitedExercises = dayExercises.slice(0, 7);
-
-                try {
-                  await createRoutine({
-                    name: routineConfig.name,
-                    description: routineConfig.description,
-                    folder: 'Plan Inicial',
-                    exercises: limitedExercises,
-                    is_public: false
-                  });
-                  createdCount++;
-                } catch (routineErr) {
-                  if (routineErr?.status === 409) {
-                    createdCount++;
-                  } else {
-                    console.warn('No se pudo crear rutina inicial:', routineErr);
-                  }
-                }
-              }
-            }
-          }
+          setLoadingText('Diseñando tu plan curado de 3 días...');
+          const result = await generateStarterPlan(formData.goal || 'maintain');
+          const createdCount = Number(result?.count || 0);
 
           if (createdCount > 0) {
-            addToast(`¡Plan de entrenamiento de ${createdCount} días generado!`, 'success');
+            await useAppStore.getState().refreshRoutines?.().catch?.(() => {});
+            addToast(`¡Plan de entrenamiento de ${createdCount} días creado con vídeos y descansos reales!`, 'success');
           } else {
-            try {
-              await createRoutine({
-                name: `Plan Base: ${getGoalLabel(formData.goal)}`,
-                description: "Rutina inicial. ¡Añade tus ejercicios favoritos!",
-                folder: 'Plan Inicial',
-                exercises: [],
-                is_public: false
-              });
-              addToast('Rutina base creada. ¡Personalízala ahora!', 'info');
-            } catch (fallbackErr) {
-              console.warn('No se pudo crear rutina base:', fallbackErr);
-            }
+            await createRoutine({
+              name: `Plan Base: ${getGoalLabel(formData.goal)}`,
+              description: "Rutina inicial. ¡Añade tus ejercicios favoritos!",
+              folder: 'Plan Inicial',
+              exercises: [],
+              is_public: false
+            });
+            addToast('Rutina base creada. ¡Personalízala ahora!', 'info');
           }
         } catch (planErr) {
           console.warn('Error generando plan inicial en onboarding:', planErr);

@@ -401,7 +401,29 @@ const Routines = ({ setView, mainContentRef, navParams }) => {
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showDeleteAllModal, setShowDeleteAllModal] = useState(false);
-  const [showAIGenerator, setShowAIGenerator] = useState(false);
+  const [showAIGenerator, setShowAIGenerator] = useState(() => {
+    try {
+      if (sessionStorage.getItem('routinesOpenAI') === '1') {
+        sessionStorage.removeItem('routinesOpenAI');
+        return true;
+      }
+    } catch {}
+    return false;
+  });
+
+  useEffect(() => {
+    const openIfRequested = () => {
+      try {
+        if (sessionStorage.getItem('routinesOpenAI') === '1') {
+          sessionStorage.removeItem('routinesOpenAI');
+          setShowAIGenerator(true);
+        }
+      } catch {}
+    };
+    openIfRequested();
+    window.addEventListener('pfg-open-ai-routine', openIfRequested);
+    return () => window.removeEventListener('pfg-open-ai-routine', openIfRequested);
+  }, []);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [showDataTransferModal, setShowDataTransferModal] = useState(false);
   const [routineToDelete, setRoutineToDelete] = useState(null);

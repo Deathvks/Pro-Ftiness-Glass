@@ -66,20 +66,9 @@ const AI_CHALLENGE_META = {
   ai_explain_exercise: { label: 'Explicaciones de ejercicios con IA', kind: 'exercise_explain' },
 };
 
-const STARTER_ROUTINE_NAMES = new Set([
-  'día 1: circuito metabólico a',
-  'día 2: circuito metabólico b',
-  'día 3: full body burn',
-  'día 1: empuje (push)',
-  'día 2: tracción (pull)',
-  'día 3: pierna (legs)',
-  'día 1: torso pesado',
-  'día 2: pierna pesada',
-  'día 3: full body hipertrofia',
-  'día 1: full body a',
-  'día 2: movilidad y core',
-  'día 3: full body b',
-]);
+import { ALL_STARTER_NAMES } from '../utils/starterPlans.js';
+
+const STARTER_ROUTINE_NAMES = ALL_STARTER_NAMES;
 
 const TEMPLATE_ROUTINE_NAMES = new Set([
   'full body (mancuernas)',

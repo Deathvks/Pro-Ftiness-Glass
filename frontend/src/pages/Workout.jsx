@@ -13,6 +13,7 @@ import ConfirmationModal from '../components/ConfirmationModal';
 import CalorieInputModal from '../components/CalorieInputModal';
 import WorkoutSummaryModal from '../components/WorkoutSummaryModal';
 import ExerciseSearch from '../components/RoutineEditor/ExerciseSearch';
+const SwapExerciseModal = React.lazy(() => import('../components/Workout/SwapExerciseModal'));
 import WorkoutExerciseDetailModal from './WorkoutExerciseDetailModal';
 import PlateCalculatorModal from '../components/PlateCalculatorModal';
 import ExerciseHistoryModal from './ExerciseHistoryModal';
@@ -85,6 +86,7 @@ const Workout = ({ timer, setView, navParams }) => {
     const [showReviewModal, setShowReviewModal] = useState(false);
     const [finalCalories, setFinalCalories] = useState(0); 
     const [exerciseToReplace, setExerciseToReplace] = useState(null);
+    const [showManualReplaceSearch, setShowManualReplaceSearch] = useState(false);
     const [showWorkoutSummaryModal, setShowWorkoutSummaryModal] = useState(false);
     const [completedWorkoutData, setCompletedWorkoutData] = useState(null);
     const [selectedExercise, setSelectedExercise] = useState(null);
@@ -643,16 +645,39 @@ const Workout = ({ timer, setView, navParams }) => {
                 />
             )}
 
-            {exerciseToReplace !== null && (
+            {exerciseToReplace !== null && !showManualReplaceSearch && (
+                <React.Suspense fallback={null}>
+                    <SwapExerciseModal
+                        exercise={activeWorkout?.exercises?.[exerciseToReplace] || null}
+                        onClose={() => {
+                            setExerciseToReplace(null);
+                            setShowManualReplaceSearch(false);
+                        }}
+                        onSelectAlternative={(alt) => {
+                            replaceExercise(exerciseToReplace, alt);
+                            setExerciseToReplace(null);
+                            setShowManualReplaceSearch(false);
+                        }}
+                        onOpenManualSearch={() => setShowManualReplaceSearch(true)}
+                    />
+                </React.Suspense>
+            )}
+
+            {exerciseToReplace !== null && showManualReplaceSearch && (
                 <ExerciseSearch
                     isReplacing={true}
-                    onClose={() => setExerciseToReplace(null)}
+                    onClose={() => {
+                        setShowManualReplaceSearch(false);
+                        setExerciseToReplace(null);
+                    }}
                     onExerciseSelectForReplace={(ex) => {
                         replaceExercise(exerciseToReplace, ex);
+                        setShowManualReplaceSearch(false);
                         setExerciseToReplace(null);
                     }}
                     onAddCustomExercise={(manualEx) => {
                         replaceExercise(exerciseToReplace, manualEx);
+                        setShowManualReplaceSearch(false);
                         setExerciseToReplace(null);
                     }}
                 />

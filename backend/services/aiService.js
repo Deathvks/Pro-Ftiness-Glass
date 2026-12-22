@@ -207,3 +207,39 @@ Haz una estimación razonable para una "ración normal" si no hay referencias de
     throw new Error('No se pudo analizar la imagen. La IA no está disponible o hubo un error.');
   }
 };
+
+export const generateStructuredJson = async (systemPrompt, userPrompt, options = {}) => {
+  const isAdmin = !!options.isAdmin;
+  const preferredModel = isAdmin ? MODEL_ADMIN : MODEL_USER;
+  const temperature = typeof options.temperature === 'number' ? options.temperature : 0.4;
+
+  try {
+    const genAI = getGenAI();
+    const estimatedTokens = Math.ceil((String(systemPrompt).length + String(userPrompt).length) / 4);
+    await checkAndIterateLimits(estimatedTokens, isAdmin);
+
+    return await executeWithModelFallback({
+      preferredModel,
+      fallbackModel: MODEL_USER,
+      getModel: (modelName) =>
+        genAI.getGenerativeModel({
+          model: modelName,
+          systemInstruction: systemPrompt,
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature,
+          },
+        }),
+      generateFn: async (model, usedModel) => {
+        const result = await model.generateContent(userPrompt);
+        const rawText = result.response.text();
+        const cleaned = String(rawText || '').replace(/```json/gi, '').replace(/```/g, '').trim();
+        return { parsed: JSON.parse(cleaned), modelUsed: usedModel };
+      },
+    });
+  } catch (error) {
+    console.error(`Error AI Structured JSON (${preferredModel}):`, error);
+    if (error.message && error.message.includes('Límite de IA alcanzado')) throw error;
+    throw new Error('El Entrenador IA no está disponible en este momento.');
+  }
+};

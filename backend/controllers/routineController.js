@@ -6,6 +6,11 @@ import { addXp } from '../services/gamificationService.js';
 import { deleteFile } from '../services/imageService.js';
 import { emitToAdminsThrottled } from '../services/socketBus.js';
 import { sanitizePlainText } from '../utils/sanitizer.js';
+import {
+  generateStarterRoutinesForUser,
+  getStarterUpgradeStatus as fetchStarterUpgradeStatus,
+  ackStarterUpgrade as markStarterUpgradeAccepted,
+} from '../services/starterPlanService.js';
 
 const {
   sequelize,
@@ -200,9 +205,11 @@ const processAndSaveExercises = async (
 
   const exercisesToCreate = await Promise.all(
     exercises.map(async (ex) => {
-      let exerciseListId = ex.exercise_list_id;
+      let exerciseListId = ex.exercise_list_id ?? ex.exercise_id;
       let exerciseName = ex.name;
       let muscleGroup = ex.muscle_group;
+      let imageUrlStart = ex.image_url_start || null;
+      let videoUrl = ex.video_url || null;
 
       const isManual =
         ex.is_manual ||
@@ -227,6 +234,8 @@ const processAndSaveExercises = async (
             exerciseListId = exerciseFromList.id; 
             exerciseName = exerciseFromList.name;
             muscleGroup = exerciseFromList.muscle_group;
+            if (!imageUrlStart && exerciseFromList.image_url_start) imageUrlStart = exerciseFromList.image_url_start;
+            if (!videoUrl && exerciseFromList.video_url) videoUrl = exerciseFromList.video_url;
           } else {
             console.warn(`Ejercicio '${exerciseName}' no encontrado en la biblioteca bajo el ID ${exerciseListId}.`);
             exerciseListId = null; 
@@ -250,8 +259,8 @@ const processAndSaveExercises = async (
         sets: ex.sets,
         reps: ex.reps,
         rest_seconds: ex.rest_seconds,
-        image_url_start: ex.image_url_start || null,
-        video_url: ex.video_url || null,
+        image_url_start: imageUrlStart,
+        video_url: videoUrl,
         exercise_list_id: exerciseListId ? parseInt(exerciseListId) : null,
         routine_id: routineId,
         superset_group_id: ex.superset_group_id,
@@ -820,6 +829,37 @@ export const downloadRoutine = async (req, res, next) => {
   }
 };
 
+export const generateStarterPlan = async (req, res, next) => {
+  try {
+    const userId = req.user.userId || req.user.id;
+    const { goal } = req.body || {};
+    const result = await generateStarterRoutinesForUser(userId, goal);
+    res.json({ success: true, ...result });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getStarterUpgradeStatus = async (req, res, next) => {
+  try {
+    const userId = req.user.userId || req.user.id;
+    const status = await fetchStarterUpgradeStatus(userId);
+    res.json(status);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const ackStarterUpgradeNotice = async (req, res, next) => {
+  try {
+    const userId = req.user.userId || req.user.id;
+    const result = await markStarterUpgradeAccepted(userId);
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
 const routineController = {
   getAllRoutines,
   getRoutineById,
@@ -830,7 +870,10 @@ const routineController = {
   togglePublicStatus,
   getPublicRoutines,
   getPublicRoutineById,
-  downloadRoutine
+  downloadRoutine,
+  generateStarterPlan,
+  getStarterUpgradeStatus,
+  ackStarterUpgradeNotice
 };
 
 export default routineController;

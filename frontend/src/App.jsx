@@ -54,6 +54,8 @@ const PublicExercisesPage = lazyWithRetry(() => import('./pages/PublicExercisesP
 const PublicExerciseDetailPage = lazyWithRetry(() => import('./pages/PublicExerciseDetailPage'), 'publicExerciseDetailPage');
 const PublicRoutineDetailPage = lazyWithRetry(() => import('./pages/PublicRoutineDetailPage'), 'publicRoutineDetailPage');
 const AboutUsPage = lazyWithRetry(() => import('./pages/AboutUsPage'), 'aboutUsPage');
+const TrainersPartnerPage = lazyWithRetry(() => import('./pages/TrainersPartnerPage'), 'trainersPartnerPage');
+const NutritionPartnersPage = lazyWithRetry(() => import('./pages/NutritionPartnersPage'), 'nutritionPartnersPage');
 const FAQPage = lazyWithRetry(() => import('./pages/FAQPage'), 'faqPage');
 const MaintenanceInfoPage = lazyWithRetry(() => import('./pages/MaintenanceInfoPage'), 'maintenanceInfoPage');
 const MainAppLayout = lazyWithRetry(() => import('./components/MainAppLayout'), 'mainAppLayout');
@@ -107,6 +109,8 @@ const VIEW_CHUNK_LOADERS = {
   ejercicioDetalle: () => import('./pages/PublicExerciseDetailPage'),
   rutinas: () => import('./pages/PublicRoutineDetailPage'),
   sobreNosotros: () => import('./pages/AboutUsPage'),
+  entrenadores: () => import('./pages/TrainersPartnerPage'),
+  tiendasNutricion: () => import('./pages/NutritionPartnersPage'),
   faq: () => import('./pages/FAQPage'),
   guias: () => import('./pages/GuidesPage'),
 };
@@ -144,6 +148,8 @@ if (typeof window !== 'undefined' && window.location) {
   else if (initialPath.startsWith('/ejercicios/')) preloadViewChunk('ejercicioDetalle');
   else if (initialPath === '/rutinas' || initialPath.startsWith('/rutinas/')) preloadViewChunk('rutinas');
   else if (initialPath === '/sobre-nosotros') preloadViewChunk('sobreNosotros');
+  else if (initialPath === '/entrenadores') preloadViewChunk('entrenadores');
+  else if (initialPath === '/tiendas-nutricion') preloadViewChunk('tiendasNutricion');
   else if (initialPath === '/faq') preloadViewChunk('faq');
   else if (initialPath === '/guias') preloadViewChunk('guias');
   else if (initialPath === '/noticias') preloadViewChunk('noticias');
@@ -1078,6 +1084,8 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
     location.pathname === '/rutinas' ||
     location.pathname.startsWith('/rutinas/') ||
     location.pathname === '/sobre-nosotros' ||
+    location.pathname === '/entrenadores' ||
+    location.pathname === '/tiendas-nutricion' ||
     location.pathname === '/faq' ||
     location.pathname === '/mantenimiento' ||
     location.pathname === '/migracion' ||
@@ -1279,6 +1287,16 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
         <Route path="/sobre-nosotros" element={
             <Suspense fallback={<NewsLoadingSkeleton />}>
                 <AboutUsPage />
+            </Suspense>
+        } />
+        <Route path="/entrenadores" element={
+            <Suspense fallback={<NewsLoadingSkeleton />}>
+                <TrainersPartnerPage />
+            </Suspense>
+        } />
+        <Route path="/tiendas-nutricion" element={
+            <Suspense fallback={<NewsLoadingSkeleton />}>
+                <NutritionPartnersPage />
             </Suspense>
         } />
         <Route path="/faq" element={

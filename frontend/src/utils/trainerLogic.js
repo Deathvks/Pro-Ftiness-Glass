@@ -19,10 +19,14 @@ export const analyzeRoutine = (exercises = [], answers = {}) => {
       : String(ex.muscle_group || ex.target || '').split(',');
     muscles = [...new Set(muscles.map(muscle => String(muscle).trim().toLowerCase()).filter(Boolean))];
     const inferredPrimary = ex.name ? inferMuscleFromName(ex.name) : 'unknown';
-    if ((!muscles.length || muscles.every(muscle => ['other', 'unknown'].includes(muscle))) && inferredPrimary !== 'unknown') {
+    const cleanMuscles = muscles.filter(m => !['other', 'otro', 'unknown', 'varios', 'sin clasificar'].includes(m));
+    if (cleanMuscles.length > 0) {
+      muscles = cleanMuscles;
+    } else if (inferredPrimary !== 'unknown' && inferredPrimary !== 'other') {
       muscles = [inferredPrimary];
+    } else {
+      muscles = ['unknown'];
     }
-    if (!muscles.length) muscles = ['unknown'];
 
     // Damos prioridad al músculo principal del ejercicio y un peso menor a los secundarios/sinergistas
     const primaryMuscle = (inferredPrimary !== 'unknown' && inferredPrimary !== 'other')
@@ -234,14 +238,17 @@ export const checkStagnation = (history = []) => {
 const inferMuscleFromName = (name) => {
   if (!name) return 'unknown';
   const n = name.toLowerCase();
+  if (n.includes('femoral') || n.includes('isquio') || n.includes('peso muerto rumano') || n.includes('nórdico') || n.includes('nordico')) return 'hamstrings';
+  if (n.includes('abductor') || n.includes('glúte') || n.includes('glute') || n.includes('hip thrust') || n.includes('patada de glúteo') || n.includes('puente de glúteo')) return 'glutes';
+  if (n.includes('aductor') || n.includes('sentadilla') || n.includes('squat') || n.includes('prensa') || n.includes('hacka') || n.includes('lunge') || n.includes('zancada') || n.includes('extensión de cuádriceps') || n.includes('extension de cuadriceps')) return 'quads';
+  if (n.includes('gemelo') || n.includes('pantorrilla') || n.includes('calf')) return 'calves';
+  if (n.includes('abdominal') || n.includes('abdomen') || n.includes('abs') || n.includes('crunch') || n.includes('plancha') || n.includes('sit up') || n.includes('escalador') || n.includes('hiperextension') || n.includes('hiperextensión')) return 'core';
+  if (n.includes('press francés') || n.includes('press frances') || n.includes('tríceps') || n.includes('triceps') || n.includes('skull') || n.includes('copa') || n.includes('kickback') || n.includes('fondos') || n.includes('dippings')) return 'triceps';
   if (n.includes('biceps') || n.includes('bíceps') || n.includes('curl')) return 'biceps';
-  if (n.includes('triceps') || n.includes('tríceps') || n.includes('francés') || n.includes('skull') || n.includes('copa') || n.includes('kickback') || n.includes('fondos') || n.includes('dippings')) return 'triceps';
-  if (n.includes('pecho') || n.includes('chest') || n.includes('press') || n.includes('aperturas') || n.includes('fly') || n.includes('pec')) return 'chest';
-  if (n.includes('espalda') || n.includes('back') || n.includes('remo') || n.includes('jalón') || n.includes('dominada') || n.includes('pull') || n.includes('row')) return 'back';
-  if (n.includes('hombro') || n.includes('shoulder') || n.includes('militar') || n.includes('lateral') || n.includes('pájaro') || n.includes('front')) return 'shoulders';
-  if (n.includes('pierna') || n.includes('leg') || n.includes('sentadilla') || n.includes('squat') || n.includes('prensa') || n.includes('lunge') || n.includes('zancada') || n.includes('extensión') || n.includes('curl femoral')) return 'legs';
-  if (n.includes('glute') || n.includes('glúteo') || n.includes('hip')) return 'glutes';
-  if (n.includes('abs') || n.includes('crunch') || n.includes('plancha') || n.includes('elevación')) return 'core';
+  if (n.includes('militar') || n.includes('hombro') || n.includes('shoulder') || n.includes('lateral') || n.includes('pájaro') || n.includes('pajaro') || n.includes('facepull') || n.includes('face pull') || n.includes('front')) return 'shoulders';
+  if (n.includes('pecho') || n.includes('chest') || n.includes('press') || n.includes('aperturas') || n.includes('fly') || n.includes('pec') || n.includes('flexiones')) return 'chest';
+  if (n.includes('espalda') || n.includes('back') || n.includes('remo') || n.includes('jalón') || n.includes('jalon') || n.includes('dominada') || n.includes('pull') || n.includes('row')) return 'back';
+  if (n.includes('pierna') || n.includes('leg')) return 'legs';
   return 'other';
 };
 
@@ -250,7 +257,7 @@ const getGroupFromMuscle = (muscle) => {
   const m = muscle.toLowerCase();
   if (['chest', 'pecho', 'pectoral', 'shoulders', 'hombros', 'deltoides', 'triceps', 'tríceps', 'push'].some(x => m.includes(x))) return 'push';
   if (['back', 'espalda', 'dorsal', 'lats', 'traps', 'trapecio', 'biceps', 'bíceps', 'pull', 'forearm', 'antebrazo'].some(x => m.includes(x))) return 'pull';
-  if (['legs', 'pierna', 'quads', 'cuádriceps', 'cuadriceps', 'hamstrings', 'femoral', 'isquios', 'glutes', 'glúteo', 'gluteo', 'calves', 'gemelos', 'pantorrilla'].some(x => m.includes(x))) return 'legs';
-  if (['abs', 'core', 'abdominales', 'lumbar'].some(x => m.includes(x))) return 'core';
+  if (['legs', 'pierna', 'quads', 'cuádriceps', 'cuadriceps', 'hamstrings', 'femoral', 'isquios', 'glutes', 'glúteo', 'gluteo', 'abductor', 'aductor', 'calves', 'gemelos', 'pantorrilla'].some(x => m.includes(x))) return 'legs';
+  if (['abs', 'abdomen', 'abdominal', 'core', 'lumbar'].some(x => m.includes(x))) return 'core';
   return null;
 };

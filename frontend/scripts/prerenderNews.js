@@ -1288,6 +1288,62 @@ async function main() {
   fs.writeFileSync(path.join(sobreNosotrosDir, 'index.html'), sobreNosotrosHtml, 'utf8');
   console.log('[Prerender] Generada página Sobre Nosotros en dist/sobre-nosotros/index.html.');
 
+  // PRERENDER: /entrenadores (Entrenadores Personales y Gimnasios)
+  const entrenadoresDir = path.join(distDir, 'entrenadores');
+  fs.mkdirSync(entrenadoresDir, { recursive: true });
+  const entrenadoresBody = `
+  <main style="max-width: 960px; margin: 0 auto; padding: 3rem 1.25rem; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #f8fafc;">
+    <h1 style="font-size: 2.25rem; font-weight: 900; margin-bottom: 1rem;">Entrenadores Personales y Gimnasios — Pro Fitness Glass</h1>
+    <p style="font-size: 1.1rem; color: #cbd5e1; line-height: 1.7; margin-bottom: 2rem;">
+      Escala tu asesoría de entrenamiento online o presencial en una app multiplataforma (Web, Android, iOS/PWA) fácil para tus clientes, comprometida con la técnica y pensada para crecer sin PDFs ni hojas de cálculo.
+    </p>
+    <h2 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 0.75rem;">Tu misión dentro de Pro Fitness Glass</h2>
+    <ul style="color: #cbd5e1; line-height: 1.8; margin-bottom: 2rem;">
+      <li>Diseña y asigna rutinas con vídeos HD, descansos reales y notas técnicas.</li>
+      <li>Supervisa pesos, repeticiones, PRs y constancia semanal de cada alumno.</li>
+      <li>Acompaña de cerca desde el chat integrado de Asesoría.</li>
+    </ul>
+    <p><a href="/tiendas-nutricion" style="color: #34d399; font-weight: 700;">Ver también: Tiendas de Nutrición y Nutricionistas</a></p>
+  </main>`;
+  let entrenadoresHtml = injectMeta(baseHtml, {
+    title: 'Entrenadores Personales y Gimnasios | Pro Fitness Glass',
+    description: 'Colabora con Pro Fitness Glass como entrenador personal o gimnasio. Gestiona clientes, asigna rutinas con vídeo, controla su progreso y escala tu asesoría.',
+    image: `${BASE_URL}/og-preview.jpg`,
+    url: `${BASE_URL}/entrenadores`,
+    type: 'website'
+  });
+  entrenadoresHtml = injectPrerenderBody(entrenadoresHtml, entrenadoresBody, 'TrainersPartnerPage');
+  fs.writeFileSync(path.join(entrenadoresDir, 'index.html'), entrenadoresHtml, 'utf8');
+  console.log('[Prerender] Generada página /entrenadores en dist/entrenadores/index.html.');
+
+  // PRERENDER: /tiendas-nutricion (Tiendas de Nutrición y Nutricionistas)
+  const tiendasDir = path.join(distDir, 'tiendas-nutricion');
+  fs.mkdirSync(tiendasDir, { recursive: true });
+  const tiendasBody = `
+  <main style="max-width: 960px; margin: 0 auto; padding: 3rem 1.25rem; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #f8fafc;">
+    <h1 style="font-size: 2.25rem; font-weight: 900; margin-bottom: 1rem;">Tiendas de Nutrición y Nutricionistas — Pro Fitness Glass</h1>
+    <p style="font-size: 1.1rem; color: #cbd5e1; line-height: 1.7; margin-bottom: 2rem;">
+      Conecta tu tienda de suplementos, marca o consulta de nutrición con atletas reales que registran sus comidas, macros, agua y creatina cada día.
+    </p>
+    <h2 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 0.75rem;">Cómo colaboramos</h2>
+    <ul style="color: #cbd5e1; line-height: 1.8; margin-bottom: 2rem;">
+      <li>Programas de códigos de referido y descuentos exclusivos para la comunidad.</li>
+      <li>Visibilidad honesta alineada con el hábito diario y objetivos reales del usuario.</li>
+      <li>Alianzas escalables para tiendas físicas, online, marcas y nutricionistas.</li>
+    </ul>
+    <p><a href="/entrenadores" style="color: #34d399; font-weight: 700;">Ver también: Entrenadores Personales y Gimnasios</a></p>
+  </main>`;
+  let tiendasHtml = injectMeta(baseHtml, {
+    title: 'Tiendas de Nutrición y Nutricionistas | Pro Fitness Glass',
+    description: 'Alíate con Pro Fitness Glass: códigos de referido, visibilidad ante atletas activos y colaboraciones escalables para tiendas de nutrición, marcas y nutricionistas.',
+    image: `${BASE_URL}/og-preview.jpg`,
+    url: `${BASE_URL}/tiendas-nutricion`,
+    type: 'website'
+  });
+  tiendasHtml = injectPrerenderBody(tiendasHtml, tiendasBody, 'NutritionPartnersPage');
+  fs.writeFileSync(path.join(tiendasDir, 'index.html'), tiendasHtml, 'utf8');
+  console.log('[Prerender] Generada página /tiendas-nutricion en dist/tiendas-nutricion/index.html.');
+
   // PRERENDER: /guias (Protocolo de Cafeína, Creatina y Descansos)
   const guiasDir = path.join(distDir, 'guias');
   if (!fs.existsSync(guiasDir)) fs.mkdirSync(guiasDir, { recursive: true });
@@ -1665,6 +1721,8 @@ async function main() {
     { loc: `${BASE_URL}/guias`, lastmod: todayIso, changefreq: 'weekly', priority: '0.92' },
     { loc: `${BASE_URL}/noticias`, lastmod: todayIso, changefreq: 'daily', priority: '0.9' },
     { loc: `${BASE_URL}/sobre-nosotros`, lastmod: todayIso, changefreq: 'monthly', priority: '0.8' },
+    { loc: `${BASE_URL}/entrenadores`, lastmod: todayIso, changefreq: 'monthly', priority: '0.88' },
+    { loc: `${BASE_URL}/tiendas-nutricion`, lastmod: todayIso, changefreq: 'monthly', priority: '0.88' },
     { loc: `${BASE_URL}/faq`, lastmod: todayIso, changefreq: 'monthly', priority: '0.8' },
     { loc: `${BASE_URL}/login`, lastmod: todayIso, changefreq: 'monthly', priority: '0.75' },
     { loc: `${BASE_URL}/register`, lastmod: todayIso, changefreq: 'monthly', priority: '0.75' },

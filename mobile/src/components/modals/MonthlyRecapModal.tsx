@@ -15,14 +15,18 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import * as Haptics from 'expo-haptics';
+import { FontAwesome5 } from '@expo/vector-icons';
 import {
   CalendarCheck,
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Dumbbell,
   Flame,
   Quote,
   Share2,
-  Sparkles,
   TrendingUp,
   Trophy,
   User,
@@ -42,6 +46,15 @@ interface MonthlyRecapModalProps {
   onClose: () => void;
 }
 
+const SHORT_MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+const parseMonthKey = (key?: string) => {
+  const [yStr, mStr] = String(key || '').split('-');
+  const year = parseInt(yStr, 10) || new Date().getFullYear();
+  const monthIdx = Math.max(0, Math.min(11, (parseInt(mStr, 10) || 1) - 1));
+  return { year, monthIdx, short: SHORT_MONTHS[monthIdx] };
+};
+
 const formatDuration = (seconds = 0) => {
   const mins = Math.floor(seconds / 60);
   if (mins < 60) return `${mins} min`;
@@ -60,6 +73,7 @@ export function MonthlyRecapModal({ visible, onClose }: MonthlyRecapModalProps) 
 
   const cardRef = useRef<any>(null);
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
+  const [showMonthGrid, setShowMonthGrid] = useState(false);
   const [recap, setRecap] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -134,6 +148,27 @@ export function MonthlyRecapModal({ visible, onClose }: MonthlyRecapModalProps) 
     ? recap.availableMonths
     : [];
 
+  const activeMonthKey = selectedMonth || recap?.monthKey || months[0]?.key;
+  const activeMonthIdx = Math.max(0, months.findIndex((m) => m.key === activeMonthKey));
+  const activeMonth = months[activeMonthIdx] || months[0];
+  const canGoPrev = activeMonthIdx < months.length - 1;
+  const canGoNext = activeMonthIdx > 0;
+
+  const groupedByYear = useMemo(() => {
+    const map = new Map<number, Array<{ key: string; label: string; monthIdx: number; short: string }>>();
+    for (const m of months) {
+      const { year, monthIdx, short } = parseMonthKey(m.key);
+      if (!map.has(year)) map.set(year, []);
+      map.get(year)!.push({ ...m, monthIdx, short });
+    }
+    return [...map.entries()]
+      .sort((a, b) => b[0] - a[0])
+      .map(([year, items]) => ({
+        year,
+        items: items.sort((a, b) => a.monthIdx - b.monthIdx),
+      }));
+  }, [months]);
+
   return (
     <SwipeableBottomSheet
       visible={visible}
@@ -145,7 +180,7 @@ export function MonthlyRecapModal({ visible, onClose }: MonthlyRecapModalProps) 
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <View style={[styles.headerIcon, { backgroundColor: colors.tint + '1c' }]}>
-            <Sparkles size={19} color={colors.tint} />
+            <FontAwesome5 name="chart-bar" size={17} color={colors.tint} solid />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.headerTitle, { color: colors.text }]}>Wrapped Mensual</Text>
@@ -166,42 +201,131 @@ export function MonthlyRecapModal({ visible, onClose }: MonthlyRecapModalProps) 
         contentContainerStyle={styles.scrollBody}
         showsVerticalScrollIndicator={false}
       >
-        {months.length > 1 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.monthStrip}
-          >
-            {months.map((m) => {
-              const active = (selectedMonth || recap?.monthKey) === m.key;
-              return (
-                <TouchableOpacity
-                  key={m.key}
-                  onPress={() => setSelectedMonth(m.key)}
-                  style={[
-                    styles.monthChip,
-                    {
-                      backgroundColor: active
-                        ? colors.tint
-                        : isDark
-                        ? 'rgba(255,255,255,0.08)'
-                        : 'rgba(0,0,0,0.05)',
-                      borderColor: active ? colors.tint : colors.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.monthChipText,
-                      { color: active ? contrastText : colors.text },
-                    ]}
-                  >
-                    {m.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
+        {months.length > 1 && activeMonth && (
+          <View style={{ width: cardWidth, marginBottom: 14, gap: 10 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: 4,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
+              }}
+            >
+              <TouchableOpacity
+                disabled={!canGoPrev}
+                onPress={() => {
+                  const target = months[activeMonthIdx + 1];
+                  if (target) setSelectedMonth(target.key);
+                }}
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: canGoPrev ? 1 : 0.3,
+                }}
+              >
+                <ChevronLeft size={18} color={colors.text} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => setShowMonthGrid((v) => !v)}
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  height: 34,
+                  paddingHorizontal: 10,
+                }}
+              >
+                <CalendarDays size={14} color={colors.tint} />
+                <Text numberOfLines={1} style={{ color: colors.text, fontSize: 12.5, fontWeight: '800', letterSpacing: 0.4 }}>
+                  {activeMonth.label}
+                </Text>
+                <ChevronDown
+                  size={15}
+                  color={colors.textSecondary}
+                  style={{ transform: [{ rotate: showMonthGrid ? '180deg' : '0deg' }] }}
+                />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                disabled={!canGoNext}
+                onPress={() => {
+                  const target = months[activeMonthIdx - 1];
+                  if (target) setSelectedMonth(target.key);
+                }}
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: canGoNext ? 1 : 0.3,
+                }}
+              >
+                <ChevronRight size={18} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+
+            {showMonthGrid && (
+              <View
+                style={{
+                  borderRadius: 18,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)',
+                  padding: 12,
+                  gap: 10,
+                }}
+              >
+                {groupedByYear.map(({ year, items }) => (
+                  <View key={year} style={{ gap: 6 }}>
+                    <Text style={{ color: colors.textSecondary, fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>
+                      {year}
+                    </Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                      {items.map((m) => {
+                        const active = m.key === activeMonthKey;
+                        return (
+                          <TouchableOpacity
+                            key={m.key}
+                            onPress={() => {
+                              setSelectedMonth(m.key);
+                              setShowMonthGrid(false);
+                            }}
+                            style={{
+                              width: '23%',
+                              paddingVertical: 8,
+                              borderRadius: 10,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              backgroundColor: active
+                                ? colors.tint
+                                : isDark
+                                ? 'rgba(255,255,255,0.08)'
+                                : 'rgba(0,0,0,0.05)',
+                            }}
+                          >
+                            <Text style={{ color: active ? contrastText : colors.text, fontSize: 12, fontWeight: '800' }}>
+                              {m.short}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
         )}
 
         {loading && !recap ? (

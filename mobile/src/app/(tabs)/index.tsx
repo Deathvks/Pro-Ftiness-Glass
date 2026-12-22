@@ -1071,7 +1071,7 @@ export default function Dashboard() {
                 justifyContent: 'center',
               }}
             >
-              <Sparkles size={20} color="#fff" />
+              <FontAwesome5 name="chart-bar" size={18} color="#fff" solid />
             </LinearGradient>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[styles.cardTitleSm, { color: colors.text }]}>

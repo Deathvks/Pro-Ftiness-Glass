@@ -107,6 +107,10 @@ router.post(
     }
 );
 
+router.post('/generate-starter', routineController.generateStarterPlan);
+router.get('/starter-upgrade-status', routineController.getStarterUpgradeStatus);
+router.post('/starter-upgrade-ack', routineController.ackStarterUpgradeNotice);
+
 router.post('/:id/download', routineController.downloadRoutine);
 router.post('/:id/fork', routineController.downloadRoutine);
 router.put('/:id/toggle-public', routineController.togglePublicStatus);

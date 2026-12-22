@@ -10,7 +10,7 @@ import {
   MapPin, Trash2, ShieldCheck, Sparkles, FileSpreadsheet
 } from 'lucide-react';
 const ConfirmationModal = lazy(() => import('../components/ConfirmationModal'));
-import { FaChartPie, FaTrophy, FaInstagram } from 'react-icons/fa';
+import { FaChartBar, FaChartPie, FaTrophy, FaInstagram } from 'react-icons/fa';
 import { 
   FaMeteor, 
   FaWeightScale, 
@@ -62,6 +62,7 @@ import SEOHead from '../components/SEOHead';
 
 const WeeklyRecapCard = lazy(() => import('../components/WeeklyRecapCard'));
 const MonthlyRecapCard = lazy(() => import('../components/MonthlyRecapCard'));
+import WrappedMonthPicker from '../components/WrappedMonthPicker';
 const PRShareCard = lazy(() => import('../components/PRShareCard'));
 import DashboardInsights from '../components/Dashboard/DashboardInsights';
 import ActivationSection from '../components/Dashboard/ActivationSection';
@@ -1136,7 +1137,7 @@ const Dashboard = ({ setView }) => {
 
           <div className="relative z-10 flex items-center gap-4 w-full">
             <div className="w-12 h-12 shrink-0 rounded-[20px] flex items-center justify-center text-white shadow-lg bg-gradient-to-tr from-indigo-500 to-emerald-500 group-hover:scale-110 transition-transform duration-300">
-              <Sparkles size={20} />
+              <FaChartBar size={20} />
             </div>
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-text-primary leading-tight mb-1">
@@ -1721,24 +1722,12 @@ const Dashboard = ({ setView }) => {
           </div>
           <div className="relative w-full max-w-xl h-full py-6 flex flex-col items-center justify-between gap-3" onClick={(e) => e.stopPropagation()}>
             {Array.isArray(monthlyRecapData?.availableMonths) && monthlyRecapData.availableMonths.length > 1 && (
-              <div className="flex flex-wrap justify-center gap-2 shrink-0 px-8">
-                {monthlyRecapData.availableMonths.map((m) => {
-                  const active = (monthlyRecapMonth || monthlyRecapData?.monthKey) === m.key;
-                  return (
-                    <button
-                      key={m.key}
-                      type="button"
-                      onClick={() => setMonthlyRecapMonth(m.key)}
-                      className={`px-3 py-1.5 rounded-full text-[11px] font-black transition-all cursor-pointer ${
-                        active
-                          ? 'bg-white text-slate-950 shadow-md'
-                          : 'bg-white/10 text-white/80 hover:bg-white/20'
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  );
-                })}
+              <div className="px-10">
+                <WrappedMonthPicker
+                  months={monthlyRecapData.availableMonths}
+                  activeKey={monthlyRecapMonth || monthlyRecapData?.monthKey}
+                  onSelect={(key) => setMonthlyRecapMonth(key)}
+                />
               </div>
             )}
 

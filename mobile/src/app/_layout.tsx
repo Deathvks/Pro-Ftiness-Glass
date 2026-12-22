@@ -41,6 +41,7 @@ import { ForcePasswordResetModal } from '@/components/modals/ForcePasswordResetM
 import { EmailVerificationModal } from '@/components/modals/EmailVerificationModal';
 import { TwoFactorPromoModal } from '@/components/modals/TwoFactorPromoModal';
 import { MilestoneLevelUpModal } from '@/components/modals/MilestoneLevelUpModal';
+import { StarterPlanUpgradeModal } from '@/components/modals/StarterPlanUpgradeModal';
 import { ChristmasUnlockModal } from '@/components/modals/ChristmasUnlockModal';
 import { ChristmasRetroBonusModal } from '@/components/modals/ChristmasRetroBonusModal';
 
@@ -953,6 +954,9 @@ export default function RootLayout() {
             }
             setMilestoneLevel(null);
           }}
+        />
+        <StarterPlanUpgradeModal
+          blocked={welcomeVisible || forceResetVisible || emailVerifyVisible || twoFactorVisible || milestoneVisible}
         />
         <TourOverlay />
         <ToastContainer />

@@ -1,7 +1,7 @@
 /* frontend/src/pages/Nutrition.jsx */
 import React, { useState, useMemo, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { ChevronLeft, ChevronRight, Plus, Droplet, Flame, Beef, Wheat, Salad, Edit, Trash2, Zap, Scale, Image as ImageIcon, IceCream, AlertTriangle, Check, CheckCircle2, Target, PieChart, LayoutGrid, Copy, Coffee, ArrowRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Droplet, Flame, Beef, Wheat, Salad, Edit, Trash2, Zap, Scale, Image as ImageIcon, IceCream, AlertTriangle, Check, CheckCircle2, Target, PieChart, LayoutGrid, Copy, Coffee, ArrowRight, Sparkles } from 'lucide-react';
 import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import { Button } from 'glisse';
 import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
@@ -32,6 +32,7 @@ import * as nutritionService from '../services/nutritionService';
 import { trackRetentionEvent } from '../services/notificationService';
 import PromoBanner from '../components/PromoBanner';
 import QuickHabitsBar from '../components/nutrition/QuickHabitsBar';
+const MealTextAIModal = React.lazy(() => import('../components/nutrition/MealTextAIModal'));
 import CustomSelect from '../components/CustomSelect';
 import DatePicker from '../components/DatePicker';
 
@@ -174,6 +175,7 @@ const Nutrition = ({ setView, navParams }) => {
     const [logToDelete, setLogToDelete] = useState(null);
     const [mealGroupToDelete, setMealGroupToDelete] = useState(null);
     const [mealCopy, setMealCopy] = useState(null);
+    const [showMealTextAI, setShowMealTextAI] = useState(false);
     const [mealCopySourceLogs, setMealCopySourceLogs] = useState([]);
     const [isLoadingMealCopySource, setIsLoadingMealCopySource] = useState(false);
     const [isCopyingMeal, setIsCopyingMeal] = useState(false);
@@ -1283,6 +1285,23 @@ const Nutrition = ({ setView, navParams }) => {
                         </GlassCard>
                     )}
 
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-text-secondary">
+                            Registro rápido
+                        </span>
+                        <Button
+                            type="button"
+                            variant="glass"
+                            size="sm"
+                            data-glisse-refraction="off"
+                            onClick={() => setShowMealTextAI(true)}
+                            icon={<Sparkles size={13} className="text-accent" />}
+                            className="!rounded-full !px-3.5 !py-1.5 !text-xs !font-extrabold !text-accent whitespace-nowrap"
+                        >
+                            Texto / ¿Qué como?
+                        </Button>
+                    </div>
+
                     <QuickHabitsBar
                         userId={userProfile?.id}
                         nutritionLog={nutritionLog}
@@ -1585,6 +1604,54 @@ const Nutrition = ({ setView, navParams }) => {
                         mealType={modal.data?.mealType}
                         logToEdit={modal.data?.id ? modal.data : null}
                         isLoading={isSubmitting}
+                    />
+                </React.Suspense>
+            )}
+
+            {showMealTextAI && (
+                <React.Suspense fallback={null}>
+                    <MealTextAIModal
+                        isOpen={showMealTextAI}
+                        onClose={() => setShowMealTextAI(false)}
+                        defaultMealType={(() => {
+                            const h = new Date().getHours();
+                            if (h < 11) return 'breakfast';
+                            if (h < 16) return 'lunch';
+                            if (h < 20) return 'snack';
+                            return 'dinner';
+                        })()}
+                        remainingMacros={{
+                            calories: Math.max(0, (calorieTarget || 0) - (totals?.calories || 0)),
+                            protein_g: Math.max(0, (proteinTarget || 0) - (totals?.protein || 0)),
+                            carbs_g: Math.max(0, (carbsTarget || 0) - (totals?.carbs || 0)),
+                            fats_g: Math.max(0, (fatsTarget || 0) - (totals?.fats || 0)),
+                        }}
+                        onAddFoods={async (items, mealType) => {
+                            let added = 0;
+                            for (const item of items) {
+                                try {
+                                    await nutritionService.addFoodLog({
+                                        ...item,
+                                        log_date: selectedDate,
+                                        meal_type: mealType,
+                                        client_request_id: (crypto?.randomUUID?.() || `ai_${Date.now()}_${Math.random()}`),
+                                    });
+                                    added++;
+                                } catch (err) {
+                                    console.error('Error añadiendo comida IA:', err);
+                                }
+                            }
+                            if (added > 0) {
+                                addToast(
+                                    `${added} ${added === 1 ? 'alimento añadido' : 'alimentos añadidos'} a ${MEAL_TYPE_LABELS[mealType] || 'comida'}.`,
+                                    'success'
+                                );
+                                await fetchDataForDate(selectedDate, { force: true });
+                                if (fetchNotifications) fetchNotifications();
+                            } else {
+                                addToast('No se pudieron guardar los alimentos.', 'error');
+                            }
+                        }}
                     />
                 </React.Suspense>
             )}

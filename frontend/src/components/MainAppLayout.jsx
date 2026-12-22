@@ -47,6 +47,7 @@ const EmailVerification = lazy(() => import('./EmailVerification'));
 const CookieConsentBanner = lazy(() => import('./CookieConsentBanner'));
 import AIInfoModal from './AIInfoModal';
 const MilestoneLevelUpModal = lazy(() => import('./MilestoneLevelUpModal'));
+const StarterPlanUpgradeModal = lazy(() => import('./StarterPlanUpgradeModal'));
 const ReferralSuccessAnimation = lazy(() => import('./ReferralSuccessAnimation'));
 const ChristmasUnlockModal = lazy(() => import('./ChristmasUnlockModal'));
 const ChristmasRetroBonusModal = lazy(() => import('./ChristmasRetroBonusModal'));
@@ -1733,6 +1734,19 @@ export default function MainAppLayout({
         {showAIModal && (
           <AIInfoModal onClose={() => setShowAIModal(false)} />
         )}
+
+        <StarterPlanUpgradeModal
+          blocked={Boolean(pendingMilestone || showWelcomeModal || cookieConsent === null || show2FAPromo || tourActive || showAIModal || (view === 'workout' && activeWorkout))}
+          onNavigateRoutines={() => handleNavClick('routines')}
+          onOpenAI={() => {
+            try { sessionStorage.setItem('routinesOpenAI', '1'); } catch {}
+            handleNavClick('routines');
+            setTimeout(() => {
+              try { window.dispatchEvent(new Event('pfg-open-ai-routine')); } catch {}
+            }, 60);
+          }}
+          onNavigateAsesoria={() => handleNavClick('asesoria')}
+        />
 
         {cookieConsent === null && view !== 'privacyPolicy' && (
           <CookieConsentBanner 

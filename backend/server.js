@@ -46,6 +46,7 @@ import trainerRoutes from './routes/trainerRoutes.js';
 import chatRoutes from './routes/chat.js';
 import securityRoutes from './routes/securityRoutes.js';
 import newsRoutes from './routes/news.js';
+import publicRoutes from './routes/publicRoutes.js';
 import emailPreferencesRoutes from './routes/emailPreferences.js';
 import { seedInitialNewsIfEmpty, getSitemapNews, getRSSNews, serveDynamicNewsHtml } from './controllers/newsController.js';
 import { scheduleNewsPrerender } from './services/newsPrerenderService.js';
@@ -238,6 +239,7 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/trainer', trainerRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/news', newsRoutes);
+app.use('/api/public', publicRoutes);
 
 // Helper para escapar caracteres especiales reservados en XML/RSS
 const escapeXml = (unsafe = '') => {

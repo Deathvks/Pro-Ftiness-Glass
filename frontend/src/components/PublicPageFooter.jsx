@@ -174,6 +174,24 @@ export default function PublicPageFooter({ className = '' }) {
               </li>
               <li>
                 <Link 
+                  to="/entrenadores" 
+                  className="flex items-center gap-2 py-2 px-2.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 hover:text-accent transition-colors"
+                >
+                  <FaDumbbell size={13} className="text-emerald-400 shrink-0" />
+                  <span className="font-semibold">Para Entrenadores y Gimnasios</span>
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  to="/tiendas-nutricion" 
+                  className="flex items-center gap-2 py-2 px-2.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 hover:text-accent transition-colors"
+                >
+                  <FaFire size={13} className="text-amber-400 shrink-0" />
+                  <span className="font-semibold">Tiendas y Nutricionistas</span>
+                </Link>
+              </li>
+              <li>
+                <Link 
                   to="/faq" 
                   className="flex items-center gap-2 py-2 px-2.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 hover:text-accent transition-colors"
                 >

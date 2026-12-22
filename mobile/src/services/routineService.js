@@ -101,3 +101,18 @@ export const deleteAllRoutines = () => {
     return apiClient('/routines/all', { method: 'DELETE' });
 };
 
+export const generateStarterPlan = (goal) => {
+    return apiClient('/routines/generate-starter', {
+        method: 'POST',
+        body: { goal }
+    });
+};
+
+export const getStarterUpgradeStatus = () => {
+    return apiClient('/routines/starter-upgrade-status');
+};
+
+export const ackStarterUpgrade = () => {
+    return apiClient('/routines/starter-upgrade-ack', { method: 'POST' });
+};
+
