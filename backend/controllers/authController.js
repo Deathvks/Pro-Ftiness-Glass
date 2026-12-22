@@ -15,12 +15,14 @@ import { syncUserStreak, unlockBadge, addXp, DAILY_LOGIN_XP } from '../services/
 import { setAuthCookie, clearAuthCookie } from '../utils/authCookies.js';
 import { buildClientSessionFields } from '../utils/clientVersion.js';
 import { getCleanClientIp, resolveGeoFromIp, formatLocationLabel } from '../utils/ipGeo.js';
+import { checkPwnedPassword, formatPwnedPasswordError } from '../utils/pwnedPasswords.js';
 import { emitToAdminsThrottled } from '../services/socketBus.js';
 import {
   evaluateAndNotifyNewLogin,
   verifySecurityAlertToken,
   revokeUserSessions,
   issuePasswordResetTokenForUser,
+  notifySensitiveAccountAction,
 } from '../services/loginAlertService.js';
 
 const { User, UserSession } = models;
@@ -208,6 +210,21 @@ export const loginUser = async (req, res, next) => {
     }
 
     if (!user) {
+      void (async () => {
+        try {
+          const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
+          await logSecurityEvent({
+            eventType: 'LOGIN_FAILED',
+            ipAddress: getCleanClientIp(req),
+            userId: null,
+            userAgent: req.headers['user-agent'] || 'Dispositivo desconocido',
+            req,
+            details: `Intento de inicio de sesión para cuenta inexistente: ${identifier.slice(0, 100)}`
+          });
+        } catch (err) {
+          console.error('Error logging unknown account login attempt:', err);
+        }
+      })();
       return res.status(404).json({ error: 'La cuenta no existe.' });
     }
 
@@ -1458,6 +1475,14 @@ export const register = async (req, res, next) => {
     if (!/^[a-zA-Z0-9_.-]+$/.test(username)) return res.status(400).json({ error: 'Nombre de usuario solo puede contener letras, números, _, . y -' });
     if (username.length < 3 || username.length > 30) return res.status(400).json({ error: 'El nombre de usuario debe tener entre 3 y 30 caracteres.' });
 
+    const pwnedCheck = await checkPwnedPassword(password);
+    if (pwnedCheck.compromised) {
+      return res.status(400).json({
+        error: formatPwnedPasswordError(pwnedCheck.count),
+        code: 'PASSWORD_COMPROMISED',
+      });
+    }
+
     let existingUserByEmail = await User.findOne({ where: { email } });
     let existingUserByUsername = await User.findOne({ where: { username } });
 
@@ -1762,6 +1787,14 @@ export const resetPassword = async (req, res, next) => {
     const isSamePassword = await bcrypt.compare(password, user.password_hash);
     if (isSamePassword) return res.status(400).json({ error: 'La nueva contraseña no puede ser igual a la anterior.' });
 
+    const pwnedCheck = await checkPwnedPassword(password);
+    if (pwnedCheck.compromised) {
+      return res.status(400).json({
+        error: formatPwnedPasswordError(pwnedCheck.count),
+        code: 'PASSWORD_COMPROMISED',
+      });
+    }
+
     user.password_hash = password;
     user.password_reset_token = null;
     user.password_reset_expires_at = null;
@@ -1770,17 +1803,16 @@ export const resetPassword = async (req, res, next) => {
     // Revocar TODAS las sesiones activas al restablecer la contraseña
     const revokedCount = await revokeUserSessions({ userId: user.id, excludeSessionId: null, reason: 'password_reset' });
 
-    try {
-      const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
-      void logSecurityEvent({
-        eventType: 'PASSWORD_RESET',
-        ipAddress: getCleanClientIp(req),
-        userId: user.id,
-        userAgent: req.headers['user-agent'] || '',
-        req,
-        details: `Contraseña restablecida. Sesiones cerradas: ${revokedCount}.`
-      });
-    } catch {}
+    void notifySensitiveAccountAction({
+      user,
+      eventType: 'PASSWORD_RESET',
+      title: 'Contraseña restablecida',
+      summary: revokedCount > 0
+        ? `Tu contraseña se ha restablecido correctamente y se han cerrado ${revokedCount} sesiones activas.`
+        : 'Tu contraseña se ha restablecido correctamente.',
+      details: `Contraseña restablecida. Sesiones cerradas: ${revokedCount}.`,
+      req,
+    });
 
     createNotification(user.id, {
       type: 'security',
@@ -1816,6 +1848,14 @@ export const forceResetPassword = async (req, res, next) => {
 
     if (!user.force_password_reset) {
       return res.status(400).json({ error: 'El usuario no necesita forzar el cambio de contraseña.' });
+    }
+
+    const pwnedCheck = await checkPwnedPassword(newPassword);
+    if (pwnedCheck.compromised) {
+      return res.status(400).json({
+        error: formatPwnedPasswordError(pwnedCheck.count),
+        code: 'PASSWORD_COMPROMISED',
+      });
     }
 
     user.password_hash = newPassword; 

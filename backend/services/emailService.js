@@ -379,6 +379,64 @@ export const sendNewLoginAlertEmail = async (email, payload) => {
   }
 };
 
+const buildSensitiveActionAlertEmailContent = (
+  { name, title, actionDescription, ip, deviceName, location, dateText },
+  baseUrl = getFrontendBaseUrl()
+) => {
+  const settingsUrl = `${baseUrl}/settings`;
+  const greeting = name ? `Hola ${escapeEmailHtml(name)},` : 'Hola,';
+
+  return {
+    subject: `Aviso de seguridad: ${title} - Pro Fitness Glass`,
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; width: 100%; max-width: 600px; margin: 0 auto; color: #111827; box-sizing: border-box;">
+        <h2 style="color: #0F172A; font-size: 22px; line-height: 1.3; margin-bottom: 12px;">${escapeEmailHtml(title)}</h2>
+        <p style="line-height: 1.55; color: #374151;">${greeting}</p>
+        <p style="line-height: 1.55; color: #374151;">${escapeEmailHtml(actionDescription)}</p>
+
+        <div style="background: #F8FAFC; padding: 16px; border-left: 4px solid #3B82F6; border-radius: 10px; margin: 20px 0; overflow-wrap: anywhere; word-break: break-word; box-sizing: border-box;">
+          <p style="margin: 6px 0; font-size: 14px;"><strong>Dispositivo:</strong> ${escapeEmailHtml(deviceName || 'Desconocido')}</p>
+          <p style="margin: 6px 0; font-size: 14px;"><strong>Ubicación aprox.:</strong> ${escapeEmailHtml(location || 'No disponible')}</p>
+          <p style="margin: 6px 0; font-size: 14px;"><strong>Dirección IP:</strong> ${escapeEmailHtml(ip || 'Desconocida')}</p>
+          <p style="margin: 6px 0; font-size: 14px;"><strong>Fecha:</strong> ${escapeEmailHtml(dateText || new Date().toLocaleString('es-ES'))}</p>
+        </div>
+
+        <p style="line-height: 1.55; color: #374151;">Si has realizado este cambio tú, puedes ignorar este correo.</p>
+
+        <hr style="border: 0; border-top: 1px solid #E5E7EB; margin: 22px 0;">
+
+        <p style="color: #DC2626; font-weight: bold; margin-bottom: 8px;">¿No reconoces esta actividad?</p>
+        <p style="line-height: 1.55; color: #374151; margin-top: 0;">
+          Entra cuanto antes en tu cuenta para cambiar tu contraseña, cerrar otras sesiones y escribir a <a href="mailto:${escapeEmailHtml(supportContact)}" style="color: #2563EB;">${escapeEmailHtml(supportContact)}</a>.
+        </p>
+        <p style="margin: 20px 0;">
+          <a href="${settingsUrl}" style="background-color: #0F172A; color: #FFFFFF; padding: 12px 22px; text-decoration: none; border-radius: 10px; font-weight: bold; display: inline-block; max-width: 100%; box-sizing: border-box;">
+            Revisar seguridad de mi cuenta
+          </a>
+        </p>
+        <p style="font-size: 12px; color: #6B7280; line-height: 1.5;">
+          ${automaticEmailNotice}
+        </p>
+      </div>
+    `,
+  };
+};
+
+export const sendSensitiveActionAlertEmail = async (email, payload) => {
+  const mailOptions = {
+    to: email,
+    ...buildSensitiveActionAlertEmailContent(payload),
+  };
+
+  try {
+    await sendMailAndLog(mailOptions);
+    return { success: true };
+  } catch (error) {
+    console.error('Error enviando alerta de acción sensible:', error);
+    return { success: false };
+  }
+};
+
 const buildChatReplyEmailContent = (baseUrl = getFrontendBaseUrl()) => {
   const loginUrl = `${baseUrl}/login`;
   return {

@@ -107,7 +107,7 @@ export const logSecurityEvent = async ({ eventType, ipAddress, userId, userAgent
       city
     });
 
-    if (['AUTO_BAN', 'AUTO_BAN_SNIFFING', 'ADMIN_MANUAL_BLOCK', 'LOGIN_FAILED'].includes(eventType)) {
+    if (['AUTO_BAN', 'AUTO_BAN_SNIFFING', 'ADMIN_MANUAL_BLOCK', 'LOGIN_FAILED', 'CREDENTIAL_STUFFING', 'DISTRIBUTED_BRUTE_FORCE'].includes(eventType)) {
       emitToAdmins('admin_security_event', {
         eventType,
         ipAddress: targetIp,
@@ -125,7 +125,8 @@ export const logSecurityEvent = async ({ eventType, ipAddress, userId, userAgent
       const nowMs = Date.now();
       const oneMinuteAgo = new Date(nowMs - 60 * 1000);
       const fiveMinutesAgo = new Date(nowMs - 5 * 60 * 1000);
-      const [failedCount, failedCount5m] = await Promise.all([
+      const tenMinutesAgo = new Date(nowMs - 10 * 60 * 1000);
+      const [failedCount, failedCount5m, recentIpFailures, recentAccountFailures] = await Promise.all([
         SecurityLog.count({
           where: {
             ipAddress: targetIp,
@@ -140,12 +141,61 @@ export const logSecurityEvent = async ({ eventType, ipAddress, userId, userAgent
             createdAt: { [Op.gt]: fiveMinutesAgo }
           }
         }),
+        SecurityLog.findAll({
+          where: {
+            ipAddress: targetIp,
+            eventType: 'LOGIN_FAILED',
+            createdAt: { [Op.gt]: tenMinutesAgo }
+          },
+          attributes: ['userId', 'details'],
+          limit: 100,
+          raw: true,
+        }),
+        userId
+          ? SecurityLog.findAll({
+              where: {
+                userId,
+                eventType: 'LOGIN_FAILED',
+                createdAt: { [Op.gt]: tenMinutesAgo }
+              },
+              attributes: ['ipAddress'],
+              limit: 100,
+              raw: true,
+            })
+          : Promise.resolve([]),
       ]);
 
-      if (failedCount >= 10) {
-        // Bloquear por 24 horas
+      // Correlación 1: Credential Stuffing / Password Spray (1 IP → muchas cuentas distintas en 10 min)
+      const distinctTargets = new Set();
+      for (const row of recentIpFailures) {
+        if (row.userId !== null && row.userId !== undefined) {
+          distinctTargets.add(`user:${row.userId}`);
+        } else if (typeof row.details === 'string') {
+          const m = row.details.match(/(?:cuenta inexistente|usuario)\s*:?\s*([^\s]+)/i);
+          if (m && m[1]) {
+            distinctTargets.add(`id:${m[1].toLowerCase()}`);
+          }
+        }
+      }
+      const distinctAccountsCount = distinctTargets.size;
+
+      // Correlación 2: Fuerza bruta distribuida (muchas IPs → 1 misma cuenta en 10 min)
+      const distinctIpsOnAccount = new Set(
+        recentAccountFailures
+          .map(r => (typeof r.ipAddress === 'string' ? r.ipAddress.trim() : ''))
+          .filter(Boolean)
+      );
+
+      const geoLabel = [city, country].filter(Boolean).join(', ');
+      let bannedNow = false;
+
+      if (failedCount >= 10 || distinctAccountsCount >= 5) {
+        bannedNow = true;
+        const isStuffing = distinctAccountsCount >= 5 && failedCount < 10;
         const expiresAt = new Date(nowMs + 24 * 60 * 60 * 1000);
-        const banReason = 'Autobloqueo: Múltiples intentos de inicio de sesión fallidos (Fuerza Bruta)';
+        const banReason = isStuffing
+          ? `Autobloqueo: Posible Credential Stuffing (${distinctAccountsCount} cuentas distintas en 10 min)`
+          : 'Autobloqueo: Múltiples intentos de inicio de sesión fallidos (Fuerza Bruta)';
         const [blockedIp, wasCreated] = await IpBlacklist.findOrCreate({
           where: { ipAddress: targetIp },
           defaults: {
@@ -159,32 +209,61 @@ export const logSecurityEvent = async ({ eventType, ipAddress, userId, userAgent
           await blockedIp.update({ reason: banReason, expiresAt });
         }
 
+        const banEventType = isStuffing ? 'CREDENTIAL_STUFFING' : 'AUTO_BAN';
+        const banDetails = isStuffing
+          ? `IP bloqueada automáticamente por probar ${distinctAccountsCount} cuentas distintas en menos de 10 minutos.`
+          : `IP bloqueada automáticamente tras ${failedCount} intentos fallidos en menos de 1 minuto.`;
+
         if (wasCreated || wasExpired) {
           void notifyAdminsOfIpBlock({ ipAddress: targetIp, reason: blockedIp.reason });
+          await SecurityLog.create({
+            eventType: banEventType,
+            ipAddress: targetIp,
+            userId: null,
+            userAgent: 'SYSTEM',
+            details: banDetails,
+            country,
+            city
+          });
+          if (isStuffing) {
+            emitToAdmins('admin_security_event', {
+              eventType: banEventType,
+              ipAddress: targetIp,
+              userId: null,
+              details: banDetails,
+              country,
+              city,
+              severity: 'high',
+              createdAt: new Date(nowMs).toISOString(),
+            });
+          }
         } else {
           void notifyAdminsOfSecurityAlert({
-            eventType: 'AUTO_BAN',
+            eventType: banEventType,
             ipAddress: targetIp,
-            title: `Bloqueo repetido (${targetIp})`,
-            message: `${failedCount} logins fallidos en 1 min desde ${targetIp}.`,
+            title: isStuffing ? `Credential Stuffing repetido (${targetIp})` : `Bloqueo repetido (${targetIp})`,
+            message: isStuffing
+              ? `${distinctAccountsCount} cuentas distintas probadas en 10 min desde ${targetIp}${geoLabel ? ` (${geoLabel})` : ''}.`
+              : `${failedCount} logins fallidos en 1 min desde ${targetIp}.`,
             reason: banReason,
             severity: 'high',
             cooldownMs: 10 * 60 * 1000,
           });
         }
 
-        console.log(`[SECURITY LOG] Auto-banning IP por fuerza bruta: ${targetIp}`);
-        await SecurityLog.create({
-          eventType: 'AUTO_BAN',
+        console.log(`[SECURITY LOG] Auto-banning IP (${banEventType}): ${targetIp}`);
+      } else if (distinctAccountsCount >= 3) {
+        void notifyAdminsOfSecurityAlert({
+          eventType: 'CREDENTIAL_STUFFING',
           ipAddress: targetIp,
-          userId: null,
-          userAgent: 'SYSTEM',
-          details: `IP bloqueada automáticamente tras ${failedCount} intentos fallidos en menos de 1 minuto.`,
-          country,
-          city
+          title: `Posible Credential Stuffing (${targetIp})`,
+          message: `La IP ${targetIp}${geoLabel ? ` (${geoLabel})` : ''} ha fallado en ${distinctAccountsCount} cuentas distintas en los últimos 10 min.`,
+          details: `${distinctAccountsCount} cuentas distintas en 10 min`,
+          severity: 'high',
+          cooldownMs: 10 * 60 * 1000,
+          sendTelegram: true,
         });
       } else if (failedCount5m >= 4) {
-        const geoLabel = [city, country].filter(Boolean).join(', ');
         void notifyAdminsOfSecurityAlert({
           eventType: 'LOGIN_FAILED',
           ipAddress: targetIp,
@@ -194,6 +273,49 @@ export const logSecurityEvent = async ({ eventType, ipAddress, userId, userAgent
           severity: 'high',
           cooldownMs: 10 * 60 * 1000,
         });
+      }
+
+      if (!bannedNow && userId && distinctIpsOnAccount.size >= 3) {
+        const recentDistributedCount = await SecurityLog.count({
+          where: {
+            userId,
+            eventType: 'DISTRIBUTED_BRUTE_FORCE',
+            createdAt: { [Op.gt]: tenMinutesAgo },
+          }
+        }).catch(() => 0);
+
+        if (recentDistributedCount === 0) {
+          const distDetails = `Ataque distribuido detectado: ${distinctIpsOnAccount.size} IPs distintas fallando en la cuenta ID ${userId} en 10 min.`;
+          await SecurityLog.create({
+            eventType: 'DISTRIBUTED_BRUTE_FORCE',
+            ipAddress: targetIp,
+            userId,
+            userAgent: 'SYSTEM',
+            details: distDetails,
+            country,
+            city,
+          });
+          emitToAdmins('admin_security_event', {
+            eventType: 'DISTRIBUTED_BRUTE_FORCE',
+            ipAddress: targetIp,
+            userId,
+            details: distDetails,
+            country,
+            city,
+            severity: 'high',
+            createdAt: new Date(nowMs).toISOString(),
+          });
+          void notifyAdminsOfSecurityAlert({
+            eventType: 'DISTRIBUTED_BRUTE_FORCE',
+            ipAddress: targetIp,
+            title: `Ataque distribuido a cuenta #${userId}`,
+            message: distDetails,
+            details: distDetails,
+            severity: 'high',
+            cooldownMs: 10 * 60 * 1000,
+            sendTelegram: true,
+          });
+        }
       }
     }
 

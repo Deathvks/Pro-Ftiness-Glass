@@ -10,7 +10,7 @@ import { createNotification } from '../services/notificationService.js';
 import { setAuthCookie } from '../utils/authCookies.js';
 import { buildClientSessionFields } from '../utils/clientVersion.js';
 import { getCleanClientIp, resolveGeoFromIp } from '../utils/ipGeo.js';
-import { evaluateAndNotifyNewLogin } from '../services/loginAlertService.js';
+import { evaluateAndNotifyNewLogin, notifySensitiveAccountAction } from '../services/loginAlertService.js';
 
 const { User, UserSession } = db;
 
@@ -76,17 +76,18 @@ export const verifyAndEnableApp = async (req, res, next) => {
       message: 'Has activado la autenticación en dos pasos mediante App Authenticator.'
     });
 
-    try {
-      const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
-      void logSecurityEvent({
+    const enabledUser = await User.findByPk(userId, { attributes: ['id', 'email', 'username', 'name', 'role'] });
+    if (enabledUser) {
+      void notifySensitiveAccountAction({
+        user: enabledUser,
         eventType: '2FA_ENABLED',
-        ipAddress: getCleanClientIp(req),
-        userId,
-        userAgent: req.headers['user-agent'] || '',
+        title: 'Verificación en dos pasos activada',
+        summary: 'Has activado la autenticación en dos pasos mediante App Authenticator en tu cuenta.',
+        details: 'Autenticación en dos pasos activada (App Authenticator).',
         req,
-        details: 'Autenticación en dos pasos activada (App Authenticator).'
+        createInAppNotification: false,
       });
-    } catch {}
+    }
 
     res.json({ message: 'Autenticación en dos pasos (App) habilitada correctamente.' });
   } catch (error) {
@@ -155,17 +156,15 @@ export const verifyAndEnableEmail = async (req, res, next) => {
       message: 'Has activado la autenticación en dos pasos por Email.'
     });
 
-    try {
-      const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
-      void logSecurityEvent({
-        eventType: '2FA_ENABLED',
-        ipAddress: getCleanClientIp(req),
-        userId,
-        userAgent: req.headers['user-agent'] || '',
-        req,
-        details: 'Autenticación en dos pasos activada (Email).'
-      });
-    } catch {}
+    void notifySensitiveAccountAction({
+      user,
+      eventType: '2FA_ENABLED',
+      title: 'Verificación en dos pasos activada',
+      summary: 'Has activado la autenticación en dos pasos por correo electrónico en tu cuenta.',
+      details: 'Autenticación en dos pasos activada (Email).',
+      req,
+      createInAppNotification: false,
+    });
 
     res.json({ message: 'Autenticación en dos pasos (Email) habilitada correctamente.' });
   } catch (error) {
@@ -179,19 +178,17 @@ export const verifyAndEnableEmail = async (req, res, next) => {
 export const disable2FA = async (req, res, next) => {
   const { userId } = req.user;
   try {
-    const account = await User.findByPk(userId, { attributes: ['id', 'role'], raw: true });
+    const account = await User.findByPk(userId, { attributes: ['id', 'email', 'username', 'name', 'role'] });
     if (account?.role === 'admin') {
-      try {
-        const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
-        void logSecurityEvent({
-          eventType: 'ADMIN_2FA_DISABLE_BLOCKED',
-          ipAddress: getCleanClientIp(req),
-          userId,
-          userAgent: req.headers['user-agent'] || '',
-          req,
-          details: 'Intento bloqueado de desactivar 2FA en cuenta de administrador.'
-        });
-      } catch {}
+      void notifySensitiveAccountAction({
+        user: account,
+        eventType: 'ADMIN_2FA_DISABLE_BLOCKED',
+        title: 'Intento bloqueado de desactivar 2FA',
+        summary: 'Se ha bloqueado un intento de desactivar la verificación en dos pasos en tu cuenta de administrador.',
+        details: 'Intento bloqueado de desactivar 2FA en cuenta de administrador.',
+        req,
+        sendTelegramForAdmin: true,
+      });
       return res.status(403).json({
         error: 'La verificación en dos pasos es obligatoria para cuentas de administrador y no se puede desactivar.',
         code: 'ADMIN_2FA_REQUIRED',
@@ -208,22 +205,23 @@ export const disable2FA = async (req, res, next) => {
       { where: { id: userId } }
     );
 
-    try {
-      const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
-      void logSecurityEvent({
+    if (account) {
+      void notifySensitiveAccountAction({
+        user: account,
         eventType: '2FA_DISABLED',
-        ipAddress: getCleanClientIp(req),
-        userId,
-        userAgent: req.headers['user-agent'] || '',
+        title: 'Verificación en dos pasos desactivada',
+        summary: 'Se ha desactivado la autenticación en dos pasos en tu cuenta. Tu cuenta ahora es menos segura.',
+        details: 'Autenticación en dos pasos desactivada por el usuario.',
         req,
-        details: 'Autenticación en dos pasos desactivada por el usuario.'
+        createInAppNotification: false,
       });
-    } catch {}
+    }
 
     createNotification(userId, {
-      type: 'warning',
+      type: 'security',
       title: '2FA Desactivado',
-      message: 'Has desactivado la autenticación en dos pasos. Tu cuenta es menos segura.'
+      message: 'Has desactivado la autenticación en dos pasos. Tu cuenta es menos segura.',
+      pushPurpose: 'service',
     });
 
     res.json({ message: 'Autenticación en dos pasos desactivada.' });

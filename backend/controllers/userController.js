@@ -12,7 +12,8 @@ import { sanitizePlainText } from '../utils/sanitizer.js';
 import { EMAIL_CONSENT_VERSION, updateEmailConsents } from '../services/emailConsentService.js';
 import { getWeeklyTrainingTarget } from '../utils/weeklyTraining.js';
 import { getCleanClientIp } from '../utils/ipGeo.js';
-import { revokeUserSessions } from '../services/loginAlertService.js';
+import { checkPwnedPassword, formatPwnedPasswordError } from '../utils/pwnedPasswords.js';
+import { revokeUserSessions, notifySensitiveAccountAction } from '../services/loginAlertService.js';
 
 const {
   User,
@@ -486,6 +487,14 @@ export const updateMyAccount = async (req, res, next) => {
           return res.status(403).json({ error: 'La contraseña actual es incorrecta.' });
         }
       }
+      const pwnedCheck = await checkPwnedPassword(newPassword);
+      if (pwnedCheck.compromised) {
+        if (newImagePath) await deleteFile(newImagePath);
+        return res.status(400).json({
+          error: formatPwnedPasswordError(pwnedCheck.count),
+          code: 'PASSWORD_COMPROMISED',
+        });
+      }
       fieldsToUpdate.password_hash = newPassword;
       changes.push('contraseña');
     }
@@ -498,6 +507,7 @@ export const updateMyAccount = async (req, res, next) => {
       fieldsToUpdate.username = sanitizePlainText(username).replace(/[^a-zA-Z0-9_.-]/g, '');
       changes.push(`usuario`);
     }
+    const oldEmail = user.email;
     if (email !== undefined && email !== user.email) {
       fieldsToUpdate.email = email;
       changes.push('email');
@@ -513,6 +523,19 @@ export const updateMyAccount = async (req, res, next) => {
           'profile_email_change'
         );
       }
+
+      if (fieldsToUpdate.email !== undefined) {
+        void notifySensitiveAccountAction({
+          user,
+          eventType: 'EMAIL_CHANGED',
+          title: 'Correo electrónico modificado',
+          summary: `Se ha cambiado el correo electrónico de tu cuenta de ${oldEmail} a ${fieldsToUpdate.email}.`,
+          details: `Email cambiado de ${oldEmail} a ${fieldsToUpdate.email}.`,
+          req,
+          emailTarget: oldEmail,
+          createInAppNotification: false,
+        });
+      }
       
       if (newImagePath && oldImageUrl) {
         await deleteFile(oldImageUrl);
@@ -525,17 +548,16 @@ export const updateMyAccount = async (req, res, next) => {
           excludeSessionId: req.userSessionId || null,
           reason: 'profile_password_change',
         });
-        try {
-          const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
-          void logSecurityEvent({
-            eventType: 'PASSWORD_CHANGED',
-            ipAddress: getCleanClientIp(req),
-            userId,
-            userAgent: req.headers['user-agent'] || '',
-            req,
-            details: `Contraseña cambiada desde perfil. Otras sesiones cerradas: ${revokedOtherSessions}.`,
-          });
-        } catch {}
+        void notifySensitiveAccountAction({
+          user,
+          eventType: 'PASSWORD_CHANGED',
+          title: 'Contraseña modificada',
+          summary: revokedOtherSessions > 0
+            ? `La contraseña de tu cuenta se ha cambiado desde tu perfil y se han cerrado ${revokedOtherSessions} sesiones en otros dispositivos.`
+            : 'La contraseña de tu cuenta se ha cambiado desde tu perfil.',
+          details: `Contraseña cambiada desde perfil. Otras sesiones cerradas: ${revokedOtherSessions}.`,
+          req,
+        });
       }
 
       const ip = getCleanClientIp(req) || 'IP desconocida';

@@ -2,11 +2,13 @@
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { Op } from 'sequelize';
+import { UAParser } from 'ua-parser-js';
 import models from '../models/index.js';
 import { createNotification } from './notificationService.js';
 import { notifyAdminsOfSecurityAlert } from './securityNotificationService.js';
-import { sendNewLoginAlertEmail } from './emailService.js';
-import { formatLocationLabel } from '../utils/ipGeo.js';
+import { sendNewLoginAlertEmail, sendSensitiveActionAlertEmail } from './emailService.js';
+import { formatLocationLabel, getCleanClientIp, resolveGeoFromIp } from '../utils/ipGeo.js';
+import { emitToAdmins } from './socketBus.js';
 
 const { User, UserSession, SecurityLog } = models;
 
@@ -313,4 +315,226 @@ export const issuePasswordResetTokenForUser = async (user) => {
   user.password_reset_expires_at = new Date(Date.now() + 60 * 60 * 1000);
   await user.save();
   return rawToken;
+};
+
+const escTelegram = (v) =>
+  String(v || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+const parseDeviceName = (userAgent = '') => {
+  const parser = new UAParser(userAgent);
+  const result = parser.getResult();
+  const browserName = result.browser.name || 'Navegador desconocido';
+  const osName = result.os.name || 'SO desconocido';
+  return `${browserName} en ${osName}`;
+};
+
+/**
+ * Audita y notifica acciones sensibles (cambio de email, contraseña, 2FA).
+ */
+export const notifySensitiveAccountAction = async ({
+  user,
+  eventType,
+  title,
+  summary,
+  req,
+  emailTarget = null,
+  details = null,
+  sendTelegramForAdmin = true,
+  createInAppNotification = false,
+  notificationMessage = null,
+}) => {
+  try {
+    const ip = getCleanClientIp(req) || 'IP desconocida';
+    const userAgent = req?.headers?.['user-agent'] || '';
+    const deviceName = parseDeviceName(userAgent);
+    const { country, city } = await resolveGeoFromIp(ip, req);
+    const locationLabel = formatLocationLabel(city, country) || 'No disponible';
+    const dateText = new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid' });
+    const recipientEmail = emailTarget || user?.email;
+    const isAdmin = user?.role === 'admin';
+
+    await SecurityLog.create({
+      eventType,
+      ipAddress: ip,
+      userId: user?.id || null,
+      userAgent,
+      details: details || summary,
+      country: country || null,
+      city: city || null,
+    }).catch(() => {});
+
+    if (createInAppNotification && user?.id) {
+      await createNotification(user.id, {
+        type: 'security',
+        title,
+        message: notificationMessage || summary,
+        data: { ip, deviceName, location: locationLabel, date: new Date().toISOString() },
+        pushPurpose: 'service',
+      }).catch(() => {});
+    }
+
+    if (recipientEmail && !isInternalPlaceholderEmail(recipientEmail)) {
+      void sendSensitiveActionAlertEmail(recipientEmail, {
+        name: user?.name || user?.username || '',
+        title,
+        actionDescription: summary,
+        ip,
+        deviceName,
+        location: locationLabel,
+        dateText,
+      });
+    }
+
+    if (isAdmin && sendTelegramForAdmin) {
+      const telegramHtml = [
+        `🛡️ <b>ACCIÓN SENSIBLE EN CUENTA ADMIN</b>`,
+        '',
+        `👤 <b>Usuario:</b> ${escTelegram(user?.username || user?.email)}`,
+        `⚠️ <b>Evento:</b> ${escTelegram(title)}`,
+        `📝 <b>Detalle:</b> ${escTelegram(details || summary)}`,
+        `💻 <b>Dispositivo:</b> ${escTelegram(deviceName)}`,
+        `📍 <b>Ubicación:</b> ${escTelegram(locationLabel)}`,
+        `🌐 <b>IP:</b> <code>${escTelegram(ip)}</code>`,
+        `📅 <b>Fecha:</b> ${escTelegram(dateText)}`,
+      ].join('\n');
+
+      void notifyAdminsOfSecurityAlert({
+        eventType,
+        ipAddress: ip,
+        title: `Admin: ${title}`,
+        message: `${user?.username || user?.email}: ${details || summary}`,
+        details: details || summary,
+        severity: 'high',
+        cooldownMs: 2 * 60 * 1000,
+        sendTelegram: true,
+        telegramHtml,
+        emitSocket: true,
+      });
+    }
+  } catch (err) {
+    console.error(`[Security] Error en notifySensitiveAccountAction (${eventType}):`, err.message);
+  }
+};
+
+// Caché en memoria de contextos admin ya validados (evita consultas extra en cada request del panel)
+const ADMIN_CONTEXT_CACHE_TTL_MS = 15 * 60 * 1000;
+const ADMIN_CONTEXT_CACHE_MAX = 500;
+const seenAdminContexts = new Map();
+
+/**
+ * Detecta si un token de administrador se está usando en /api/admin/* desde una IP
+ * o dispositivo no vistos previamente en sus sesiones o logins (p. ej. token JWT robado).
+ */
+export const monitorAdminRequestContext = async ({ userId, req }) => {
+  try {
+    if (!userId || !req) return;
+    const ip = getCleanClientIp(req) || 'IP desconocida';
+    const userAgent = req.headers?.['user-agent'] || '';
+    const deviceName = parseDeviceName(userAgent);
+    const cacheKey = `${userId}|${ip}|${deviceName.toLowerCase()}`;
+    const now = Date.now();
+
+    const cachedTs = seenAdminContexts.get(cacheKey);
+    if (cachedTs && now - cachedTs < ADMIN_CONTEXT_CACHE_TTL_MS) {
+      return;
+    }
+
+    if (seenAdminContexts.size >= ADMIN_CONTEXT_CACHE_MAX) {
+      const oldestKey = seenAdminContexts.keys().next().value;
+      if (oldestKey !== undefined) seenAdminContexts.delete(oldestKey);
+    }
+    seenAdminContexts.set(cacheKey, now);
+
+    const lookbackDate = new Date(now - HISTORY_LOOKBACK_DAYS * 24 * 60 * 60 * 1000);
+    const [knownLogCount, priorAlertCount] = await Promise.all([
+      SecurityLog.count({
+        where: {
+          userId,
+          eventType: { [Op.in]: ['LOGIN_SUCCESS', 'ADMIN_NEW_CONTEXT_ACCESS'] },
+          ipAddress: ip,
+          createdAt: { [Op.gte]: lookbackDate },
+        },
+      }).catch(() => 1),
+      SecurityLog.count({
+        where: {
+          userId,
+          eventType: 'ADMIN_NEW_CONTEXT_ACCESS',
+          ipAddress: ip,
+          createdAt: { [Op.gte]: new Date(now - 30 * 60 * 1000) },
+        },
+      }).catch(() => 1),
+    ]);
+
+    if (knownLogCount > 0 || priorAlertCount > 0) {
+      return;
+    }
+
+    // Confirmar que la cuenta tiene historial previo antes de disparar alerta
+    const totalHistory = await SecurityLog.count({
+      where: {
+        userId,
+        eventType: 'LOGIN_SUCCESS',
+        createdAt: { [Op.gte]: lookbackDate },
+      },
+    }).catch(() => 0);
+
+    if (totalHistory === 0) return;
+
+    const { country, city } = await resolveGeoFromIp(ip, req);
+    const locationLabel = formatLocationLabel(city, country) || 'No disponible';
+    const pathAccessed = String(req.originalUrl || req.url || '/api/admin').split('?')[0].slice(0, 120);
+    const dateText = new Date(now).toLocaleString('es-ES', { timeZone: 'Europe/Madrid' });
+    const details = `Acceso a ${pathAccessed} con token admin desde IP nueva ${ip} (${deviceName}, ${locationLabel}).`;
+
+    await SecurityLog.create({
+      eventType: 'ADMIN_NEW_CONTEXT_ACCESS',
+      ipAddress: ip,
+      userId,
+      userAgent,
+      details,
+      country: country || null,
+      city: city || null,
+    }).catch(() => {});
+
+    emitToAdmins('admin_security_event', {
+      eventType: 'ADMIN_NEW_CONTEXT_ACCESS',
+      ipAddress: ip,
+      userId,
+      details,
+      country: country || null,
+      city: city || null,
+      severity: 'high',
+      createdAt: new Date(now).toISOString(),
+    });
+
+    const telegramHtml = [
+      '🚨 <b>ACCESO ADMIN DESDE IP NUEVA</b>',
+      '',
+      `👤 <b>Admin ID:</b> ${userId}`,
+      `🛣️ <b>Ruta:</b> <code>${escTelegram(pathAccessed)}</code>`,
+      `💻 <b>Dispositivo:</b> ${escTelegram(deviceName)}`,
+      `📍 <b>Ubicación:</b> ${escTelegram(locationLabel)}`,
+      `🌐 <b>IP:</b> <code>${escTelegram(ip)}</code>`,
+      `📅 <b>Fecha:</b> ${escTelegram(dateText)}`,
+      '<i>(Si no has sido tú, cambia la contraseña o rota JWT_SECRET.)</i>',
+    ].join('\n');
+
+    void notifyAdminsOfSecurityAlert({
+      eventType: 'ADMIN_NEW_CONTEXT_ACCESS',
+      ipAddress: ip,
+      title: `Acceso admin desde IP nueva (${ip})`,
+      message: details,
+      details,
+      severity: 'high',
+      cooldownMs: 10 * 60 * 1000,
+      sendTelegram: true,
+      telegramHtml,
+      emitSocket: false,
+    });
+  } catch (err) {
+    console.error('[Security] Error en monitorAdminRequestContext:', err.message);
+  }
 };

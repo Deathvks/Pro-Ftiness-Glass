@@ -394,7 +394,8 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
                   <div className="flex justify-between items-start mb-2">
                     <span className={"text-[10px] font-black px-2 py-1 rounded-md uppercase tracking-wider " + (
                       log.eventType === 'LOGIN_SUCCESS' ? 'bg-green-500/20 text-green-500' :
-                      log.eventType === 'AUTO_BAN' || log.eventType === 'AUTO_BAN_SNIFFING' ? 'bg-orange-500/20 text-orange-500' :
+                      log.eventType === 'AUTO_BAN' || log.eventType === 'AUTO_BAN_SNIFFING' || log.eventType === 'CREDENTIAL_STUFFING' || log.eventType === 'DISTRIBUTED_BRUTE_FORCE' || log.eventType === 'ADMIN_NEW_CONTEXT_ACCESS' || log.eventType === 'ADMIN_2FA_DISABLE_BLOCKED' ? 'bg-orange-500/20 text-orange-500' :
+                      log.eventType === 'EMAIL_CHANGED' || log.eventType === 'PASSWORD_CHANGED' || log.eventType === 'PASSWORD_RESET' || log.eventType === '2FA_DISABLED' ? 'bg-amber-500/20 text-amber-500' :
                       'bg-red/20 text-red'
                     )}>
                       {log.eventType ? log.eventType.replace(/_/g, ' ') : 'EVENTO'}

@@ -1,4 +1,5 @@
 import models from '../models/index.js';
+import { monitorAdminRequestContext } from '../services/loginAlertService.js';
 
 const authorizeRoles = (roles, message) => async (req, res, next) => {
     try {
@@ -23,6 +24,11 @@ const authorizeRoles = (roles, message) => async (req, res, next) => {
 
         // A long-lived session can predate a promotion or a demotion.
         req.user.role = account.role;
+
+        if (account.role === 'admin') {
+            void monitorAdminRequestContext({ userId: req.user.userId, req });
+        }
+
         return next();
     } catch (error) {
         return next(error);
