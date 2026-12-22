@@ -44,6 +44,14 @@ const ModalPortal = ({ children, onClose, disableSwipeToClose = false }) => {
     if (canSwipe) {
       let el = e.target;
       while (el && el !== document.body) {
+        if (
+          el.matches?.(
+            'input, textarea, select, [contenteditable="true"], [role="tablist"], [role="tab"], [role="slider"], .app-glisse-segmented, .app-glisse-scroll-shell, .lg-tab-bar, .lg-tab, .lg-segmented, [data-no-modal-swipe]'
+          )
+        ) {
+          canSwipe = false;
+          break;
+        }
         const isScrollableClass = el.classList && (
                                   el.classList.contains('overflow-y-auto') || 
                                   el.classList.contains('overflow-auto') ||

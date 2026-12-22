@@ -7,11 +7,9 @@ import {
   Info,
   Loader2,
   Plus,
-  Sparkles,
-  Utensils,
-  Wand2,
   Zap,
 } from 'lucide-react';
+import { FaUtensils, FaLightbulb } from 'react-icons/fa6';
 import { Button } from 'glisse';
 import ModalPortal from '../ModalPortal';
 import GlassSegmentedTabs from '../GlassSegmentedTabs';
@@ -35,13 +33,14 @@ export default function MealTextAIModal({
   isOpen,
   onClose,
   defaultMealType = 'dinner',
+  initialMode = 'parse',
   remainingMacros = { calories: 500, protein_g: 35, carbs_g: 45, fats_g: 15 },
   onAddFoods,
 }) {
   useModalLock(isOpen);
 
   const scrollBodyRef = useRef(null);
-  const [mode, setMode] = useState('parse');
+  const [mode, setMode] = useState(initialMode || 'parse');
   const [mealType, setMealType] = useState(defaultMealType || 'dinner');
   const [showInfo, setShowInfo] = useState(false);
 
@@ -60,8 +59,9 @@ export default function MealTextAIModal({
       setShowInfo(false);
       setError(null);
       if (defaultMealType) setMealType(defaultMealType);
+      setMode(initialMode === 'suggest' ? 'suggest' : 'parse');
     }
-  }, [isOpen, defaultMealType]);
+  }, [isOpen, defaultMealType, initialMode]);
 
   useEffect(() => {
     if (scrollBodyRef.current) scrollBodyRef.current.scrollTop = 0;
@@ -180,7 +180,7 @@ export default function MealTextAIModal({
                 />
               ) : (
                 <div className="w-10 h-10 rounded-xl bg-accent text-accent-contrast flex items-center justify-center shadow-lg shadow-accent/20 shrink-0">
-                  <Utensils size={19} />
+                  <FaUtensils size={17} />
                 </div>
               )}
               <div className="min-w-0 flex-1">
@@ -215,13 +215,13 @@ export default function MealTextAIModal({
             {showInfo ? (
               <div className="space-y-3 text-left">
                 <div className="p-3.5 rounded-2xl bg-black/[0.03] dark:bg-white/[0.05] border border-glass-border flex items-start gap-2.5">
-                  <Wand2 size={17} className="text-accent shrink-0 mt-0.5" />
+                  <FaUtensils size={15} className="text-accent shrink-0 mt-0.5" />
                   <p className="text-xs text-text-secondary leading-relaxed">
                     <strong className="text-text-primary">Describir comida:</strong> escribe lo que comiste en lenguaje natural y la IA estima gramos, calorías y macros de cada alimento para añadirlos en 1 toque.
                   </p>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-black/[0.03] dark:bg-white/[0.05] border border-glass-border flex items-start gap-2.5">
-                  <Sparkles size={17} className="text-emerald-500 shrink-0 mt-0.5" />
+                  <FaLightbulb size={15} className="text-emerald-500 shrink-0 mt-0.5" />
                   <p className="text-xs text-text-secondary leading-relaxed">
                     <strong className="text-text-primary">¿Qué como hoy?:</strong> lee los macros que te faltan para cerrar el día y te propone 3 platos rápidos y realistas acordes a tu objetivo.
                   </p>
@@ -236,31 +236,36 @@ export default function MealTextAIModal({
                   type="button"
                   variant="filled"
                   tint="var(--color-accent)"
+                  data-glisse-refraction="off"
                   onClick={() => setShowInfo(false)}
-                  className="w-full !rounded-2xl !py-3 !text-sm !font-black !text-[var(--btn-accent-text,#09090b)]"
+                  className="w-full !rounded-2xl !py-3 !text-sm !font-black !text-accent-contrast"
                 >
                   Entendido
                 </Button>
               </div>
             ) : (
               <>
-                <GlassSegmentedTabs
-                  items={MODE_ITEMS}
-                  value={mode}
-                  onChange={(next) => {
-                    setMode(next);
-                    setError(null);
-                  }}
-                  fullWidth
-                  size="sm"
-                  ariaLabel="Modo del asistente de comidas"
-                />
+                <div data-no-modal-swipe="true" className="w-full">
+                  <GlassSegmentedTabs
+                    id="meal-text-ai-mode-tabs"
+                    items={MODE_ITEMS}
+                    value={mode}
+                    onChange={(next) => {
+                      setMode(next);
+                      setError(null);
+                    }}
+                    fullWidth
+                    size="sm"
+                    ariaLabel="Modo del asistente de comidas"
+                  />
+                </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1.5" data-no-modal-swipe="true">
                   <p className="text-[11px] font-black uppercase tracking-wider text-text-secondary">
                     Guardar en
                   </p>
                   <GlassSegmentedTabs
+                    id="meal-text-ai-meal-tabs"
                     items={MEAL_TYPE_ITEMS}
                     value={mealType}
                     onChange={setMealType}
@@ -277,21 +282,22 @@ export default function MealTextAIModal({
                       onChange={(e) => setTextInput(e.target.value)}
                       disabled={loading || saving}
                       placeholder="Ej: 2 huevos cocidos, una tostada integral con medio aguacate y un café con leche semidesnatada"
-                      className="w-full p-3.5 rounded-2xl border border-glass-border bg-bg-secondary text-text-primary placeholder-text-muted resize-none h-24 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50"
+                      className="w-full p-3.5 rounded-2xl border border-black/15 dark:border-white/20 bg-black/[0.04] dark:bg-white/[0.07] text-text-primary placeholder:text-text-secondary/75 resize-none h-24 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent/50"
                     />
 
                     <Button
                       type="button"
                       variant="filled"
                       tint="var(--color-accent)"
+                      data-glisse-refraction="off"
                       disabled={loading || saving || textInput.trim().length < 3}
                       onClick={handleParse}
-                      className="w-full !rounded-2xl !py-3 !text-sm !font-black !text-[var(--btn-accent-text,#09090b)]"
+                      className="w-full !rounded-2xl !py-3 !text-sm !font-black !text-accent-contrast"
                     >
                       {loading ? (
                         <span className="inline-flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> Estimando macros...</span>
                       ) : (
-                        <span className="inline-flex items-center gap-2"><Wand2 size={16} /> Analizar comida</span>
+                        <span className="inline-flex items-center gap-2"><FaUtensils size={13} /> Analizar comida</span>
                       )}
                     </Button>
 
@@ -315,7 +321,7 @@ export default function MealTextAIModal({
                             >
                               <div
                                 className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${
-                                  active ? 'bg-accent border-accent text-bg-secondary' : 'border-glass-border'
+                                  active ? 'bg-accent border-accent text-accent-contrast' : 'border-glass-border'
                                 }`}
                               >
                                 {active && <Check size={14} strokeWidth={3} />}
@@ -339,9 +345,10 @@ export default function MealTextAIModal({
                           type="button"
                           variant="filled"
                           tint="var(--color-accent)"
+                          data-glisse-refraction="off"
                           disabled={saving || selectedIdx.size === 0}
                           onClick={handleConfirmParsed}
-                          className="w-full !rounded-2xl !py-3 !text-sm !font-black !text-[var(--btn-accent-text,#09090b)]"
+                          className="w-full !rounded-2xl !py-3 !text-sm !font-black !text-accent-contrast"
                         >
                           {saving
                             ? 'Guardando...'
@@ -378,21 +385,22 @@ export default function MealTextAIModal({
                       onChange={(e) => setPreferences(e.target.value)}
                       disabled={loading || saving}
                       placeholder="Opcional: rápido, sin cocinar, vegetariano, pollo..."
-                      className="w-full px-3.5 py-3 rounded-2xl border border-glass-border bg-bg-secondary text-text-primary placeholder-text-muted text-sm focus:outline-none focus:ring-2 focus:ring-accent/50"
+                      className="w-full px-3.5 py-3 rounded-2xl border border-black/15 dark:border-white/20 bg-black/[0.04] dark:bg-white/[0.07] text-text-primary placeholder:text-text-secondary/75 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent/50"
                     />
 
                     <Button
                       type="button"
                       variant="filled"
                       tint="var(--color-accent)"
+                      data-glisse-refraction="off"
                       disabled={loading || saving}
                       onClick={handleSuggest}
-                      className="w-full !rounded-2xl !py-3 !text-sm !font-black !text-[var(--btn-accent-text,#09090b)]"
+                      className="w-full !rounded-2xl !py-3 !text-sm !font-black !text-accent-contrast"
                     >
                       {loading ? (
                         <span className="inline-flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> Pensando 3 ideas...</span>
                       ) : (
-                        <span className="inline-flex items-center gap-2"><Sparkles size={16} /> Sugerir 3 ideas</span>
+                        <span className="inline-flex items-center gap-2"><FaLightbulb size={14} /> Sugerir 3 ideas</span>
                       )}
                     </Button>
 
@@ -419,7 +427,7 @@ export default function MealTextAIModal({
                                 disabled={saving}
                                 onClick={() => handleAddSuggestion(s)}
                                 icon={<Plus size={14} strokeWidth={3} />}
-                                className="!rounded-full !px-3 !py-1.5 !text-xs !font-black !shrink-0 !text-[var(--btn-accent-text,#09090b)]"
+                                className="!rounded-full !px-3 !py-1.5 !text-xs !font-black !shrink-0 !text-accent-contrast"
                               >
                                 Añadir
                               </Button>

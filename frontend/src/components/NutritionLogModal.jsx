@@ -208,16 +208,20 @@ const NutritionLogModal = ({ mealType, onClose, onSave, logToEdit, isLoading }) 
             }}
             onSaveEdit={handleSaveEdit}
             onSaveListItem={handleSaveListItem}
-            onCancelEdit={() => {
-              if (editingListItemId) {
-                handleEditListItem(null);
-                setActiveTab('search');
-              }
-              if (editingFavorite) {
-                handleEditFavorite(null);
-                setActiveTab('favorites');
-              }
-            }}
+            onCancelEdit={
+              editingListItemId || editingFavorite
+                ? () => {
+                    if (editingListItemId) {
+                      handleEditListItem(null);
+                      setActiveTab('search');
+                    }
+                    if (editingFavorite) {
+                      handleEditFavorite(null);
+                      setActiveTab('favorites');
+                    }
+                  }
+                : undefined
+            }
             isLoading={isLoading}
             isEditing={isEditingLog || !!editingFavorite}
             editingListItem={itemsToAdd.find((item) => item.tempId === editingListItemId)}

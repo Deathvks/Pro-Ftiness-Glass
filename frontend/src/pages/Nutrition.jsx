@@ -1,7 +1,8 @@
 /* frontend/src/pages/Nutrition.jsx */
 import React, { useState, useMemo, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { ChevronLeft, ChevronRight, Plus, Droplet, Flame, Beef, Wheat, Salad, Edit, Trash2, Zap, Scale, Image as ImageIcon, IceCream, AlertTriangle, Check, CheckCircle2, Target, PieChart, LayoutGrid, Copy, Coffee, ArrowRight, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Droplet, Flame, Beef, Wheat, Salad, Edit, Trash2, Zap, Scale, Image as ImageIcon, IceCream, AlertTriangle, Check, CheckCircle2, Target, PieChart, LayoutGrid, Copy, Coffee, ArrowRight } from 'lucide-react';
+import { FaUtensils, FaLightbulb } from 'react-icons/fa6';
 import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import { Button } from 'glisse';
 import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
@@ -176,6 +177,7 @@ const Nutrition = ({ setView, navParams }) => {
     const [mealGroupToDelete, setMealGroupToDelete] = useState(null);
     const [mealCopy, setMealCopy] = useState(null);
     const [showMealTextAI, setShowMealTextAI] = useState(false);
+    const [mealTextAIMode, setMealTextAIMode] = useState('parse');
     const [mealCopySourceLogs, setMealCopySourceLogs] = useState([]);
     const [isLoadingMealCopySource, setIsLoadingMealCopySource] = useState(false);
     const [isCopyingMeal, setIsCopyingMeal] = useState(false);
@@ -1285,22 +1287,67 @@ const Nutrition = ({ setView, navParams }) => {
                         </GlassCard>
                     )}
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <div className="px-1">
                         <span className="text-[11px] font-black uppercase tracking-wider text-text-secondary">
                             Registro rápido
                         </span>
-                        <Button
-                            type="button"
-                            variant="glass"
-                            size="sm"
-                            data-glisse-refraction="off"
-                            onClick={() => setShowMealTextAI(true)}
-                            icon={<Sparkles size={13} className="text-accent" />}
-                            className="!rounded-full !px-3.5 !py-1.5 !text-xs !font-extrabold !text-accent whitespace-nowrap"
-                        >
-                            Texto / ¿Qué como?
-                        </Button>
                     </div>
+
+                    {/* Tarjeta destacada del Asistente de Comidas IA */}
+                    <GlassCard className="!p-4 sm:!p-5 !rounded-[24px] border border-accent/25 bg-bg-secondary/80 mt-2.5 mb-5">
+                        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                            <div className="flex items-start gap-3.5 min-w-0">
+                                <div className="w-11 h-11 rounded-2xl bg-accent/15 border border-accent/30 text-accent flex items-center justify-center shrink-0">
+                                    <FaUtensils size={18} />
+                                </div>
+                                <div className="min-w-0 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h3 className="text-sm sm:text-base font-black text-text-primary leading-tight">
+                                            Asistente de comidas IA
+                                        </h3>
+                                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-accent/12 text-accent border border-accent/25 whitespace-nowrap">
+                                            Comparte 5 usos/día
+                                        </span>
+                                    </div>
+                                    <p className="text-xs text-text-secondary leading-relaxed">
+                                        Escribe tu plato en una frase para estimar calorías y macros al instante, o pide 3 ideas ajustadas a lo que te falta hoy.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex items-stretch sm:items-center gap-2.5 shrink-0">
+                                <Button
+                                    type="button"
+                                    variant="filled"
+                                    tint="var(--color-accent)"
+                                    size="sm"
+                                    data-glisse-refraction="off"
+                                    onClick={() => {
+                                        setMealTextAIMode('parse');
+                                        setShowMealTextAI(true);
+                                    }}
+                                    icon={<FaUtensils size={13} />}
+                                    className="w-full lg:w-auto !rounded-2xl !px-4 !py-2.5 !text-xs !font-black !text-accent-contrast whitespace-nowrap shadow-sm"
+                                >
+                                    Describir comida
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="glass"
+                                    size="sm"
+                                    data-glisse-refraction="off"
+                                    onClick={() => {
+                                        setMealTextAIMode('suggest');
+                                        setShowMealTextAI(true);
+                                    }}
+                                    icon={<FaLightbulb size={13} className="text-accent" />}
+                                    className="w-full lg:w-auto !rounded-2xl !px-4 !py-2.5 !text-xs !font-extrabold !text-text-primary border border-glass-border whitespace-nowrap"
+                                >
+                                    ¿Qué como hoy?
+                                </Button>
+                            </div>
+                        </div>
+                    </GlassCard>
 
                     <QuickHabitsBar
                         userId={userProfile?.id}
@@ -1613,6 +1660,7 @@ const Nutrition = ({ setView, navParams }) => {
                     <MealTextAIModal
                         isOpen={showMealTextAI}
                         onClose={() => setShowMealTextAI(false)}
+                        initialMode={mealTextAIMode}
                         defaultMealType={(() => {
                             const h = new Date().getHours();
                             if (h < 11) return 'breakfast';
