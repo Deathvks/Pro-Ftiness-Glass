@@ -63,6 +63,9 @@ export default function RootLayout() {
   const isAuthenticated = useAppStore(state => state.isAuthenticated);
   const userProfile = useAppStore(state => state.userProfile);
   const activeWorkout = useAppStore(state => state.activeWorkout);
+  const workoutStartTime = useAppStore(state => state.workoutStartTime);
+  const workoutAccumulatedTime = useAppStore(state => state.workoutAccumulatedTime);
+  const isWorkoutPaused = useAppStore(state => state.isWorkoutPaused);
   const isStoreLoading = useAppStore(state => state.isLoading);
   const workoutLog = useAppStore(state => state.workoutLog);
   const notifications = useAppStore(state => state.notifications);
@@ -482,12 +485,25 @@ export default function RootLayout() {
     const emitLiveWorkoutStatus = () => {
       const sock = getSocket();
       if (!sock || !sock.connected) return;
-      const w = (useAppStore.getState() as any)?.activeWorkout;
-      if (w) {
+      const st = useAppStore.getState() as any;
+      const w = st?.activeWorkout;
+      const hasTimer = Boolean(
+        st?.workoutStartTime || (Number(st?.workoutAccumulatedTime) || 0) > 0 || st?.isWorkoutPaused
+      );
+      const isCardioActive = pathnameRef.current === '/active-cardio';
+      if (w && hasTimer) {
         sock.emit('workout_live_status', {
           active: true,
           routineName: w.routineName || w.routine_name || 'Entrenamiento',
-          startedAt: w.startTime || null,
+          startedAt: w.startTime || st?.workoutStartTime || null,
+          isPaused: Boolean(st?.isWorkoutPaused),
+        });
+      } else if (isCardioActive) {
+        sock.emit('workout_live_status', {
+          active: true,
+          routineName: 'Cardio en vivo',
+          startedAt: null,
+          isPaused: false,
         });
       } else {
         sock.emit('workout_live_status', { active: false });
@@ -541,16 +557,28 @@ export default function RootLayout() {
     if (!isReady) return;
     const sock = getSocket();
     if (!sock || !sock.connected) return;
-    if (activeWorkout) {
+    const hasTimer = Boolean(
+      workoutStartTime || (Number(workoutAccumulatedTime) || 0) > 0 || isWorkoutPaused
+    );
+    const isCardioActive = pathname === '/active-cardio';
+    if (activeWorkout && hasTimer) {
       sock.emit('workout_live_status', {
         active: true,
         routineName: activeWorkout.routineName || activeWorkout.routine_name || 'Entrenamiento',
-        startedAt: activeWorkout.startTime || null,
+        startedAt: activeWorkout.startTime || workoutStartTime || null,
+        isPaused: Boolean(isWorkoutPaused),
+      });
+    } else if (isCardioActive) {
+      sock.emit('workout_live_status', {
+        active: true,
+        routineName: 'Cardio en vivo',
+        startedAt: null,
+        isPaused: false,
       });
     } else {
       sock.emit('workout_live_status', { active: false });
     }
-  }, [isReady, isAuthenticated, activeWorkout]);
+  }, [isReady, isAuthenticated, activeWorkout, workoutStartTime, workoutAccumulatedTime, isWorkoutPaused, pathname]);
 
   // Listeners nativos de notificaciones recibidas y pulsadas
   const trackedResponseIdsRef = useRef(new Set<string>());

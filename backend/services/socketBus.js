@@ -56,12 +56,26 @@ export const emitToAdminsThrottled = (eventName, payload = {}, minIntervalMs = 3
 };
 
 const LIVE_WORKOUT_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const LIVE_WORKOUT_DISCONNECT_GRACE_MS = 15 * 60 * 1000; // 15 min de margen al bloquear el móvil o cambiar de app
 const liveWorkoutsByUser = new Map();
 
+const clearEntryTimer = (entry) => {
+  if (entry?.disconnectTimer) {
+    clearTimeout(entry.disconnectTimer);
+    entry.disconnectTimer = null;
+  }
+};
+
 const pruneStaleLiveWorkouts = () => {
-  const cutoff = Date.now() - LIVE_WORKOUT_MAX_AGE_MS;
+  const now = Date.now();
+  const maxAgeCutoff = now - LIVE_WORKOUT_MAX_AGE_MS;
   for (const [uid, entry] of liveWorkoutsByUser.entries()) {
-    if (entry.updatedAt < cutoff || entry.socketIds.size === 0) {
+    const expiredMaxAge = entry.updatedAt < maxAgeCutoff;
+    const graceExpired =
+      entry.socketIds.size === 0 &&
+      (!entry.disconnectedAt || now - entry.disconnectedAt >= LIVE_WORKOUT_DISCONNECT_GRACE_MS);
+    if (expiredMaxAge || graceExpired) {
+      clearEntryTimer(entry);
       liveWorkoutsByUser.delete(uid);
     }
   }
@@ -74,6 +88,8 @@ export const getLiveWorkoutsSnapshot = () => {
     routineName: entry.routineName,
     startedAt: entry.startedAt,
     updatedAt: entry.updatedAt,
+    isPaused: Boolean(entry.isPaused),
+    inBackground: entry.socketIds.size === 0,
   }));
   return { count: users.length, users };
 };
@@ -90,6 +106,7 @@ export const setLiveWorkoutState = (userId, socketId, payload = {}) => {
   const active = Boolean(payload?.active);
   if (active) {
     const existing = liveWorkoutsByUser.get(uid);
+    clearEntryTimer(existing);
     const socketIds = existing?.socketIds || new Set();
     socketIds.add(socketId);
     liveWorkoutsByUser.set(uid, {
@@ -98,31 +115,50 @@ export const setLiveWorkoutState = (userId, socketId, payload = {}) => {
         ? payload.routineName.trim().slice(0, 80)
         : 'Entrenamiento',
       startedAt: payload.startedAt || existing?.startedAt || new Date().toISOString(),
+      isPaused: Boolean(payload.isPaused),
       socketIds,
+      disconnectedAt: null,
+      disconnectTimer: null,
       updatedAt: Date.now(),
     });
     broadcastLiveWorkouts(uid);
     return;
   }
 
+  // Señal explícita de fin/cancelación: borrar inmediatamente
   const existing = liveWorkoutsByUser.get(uid);
   if (!existing) return;
-  existing.socketIds.delete(socketId);
-  if (existing.socketIds.size === 0) {
-    liveWorkoutsByUser.delete(uid);
-  }
+  clearEntryTimer(existing);
+  liveWorkoutsByUser.delete(uid);
   broadcastLiveWorkouts(uid);
 };
 
 export const clearSocketLiveWorkouts = (socketId) => {
   if (!socketId) return;
+  const now = Date.now();
   let changedUserId = null;
+
   for (const [uid, entry] of liveWorkoutsByUser.entries()) {
-    if (entry.socketIds.delete(socketId) && entry.socketIds.size === 0) {
-      liveWorkoutsByUser.delete(uid);
+    if (!entry.socketIds.delete(socketId)) continue;
+    if (entry.socketIds.size === 0) {
+      entry.disconnectedAt = now;
+      clearEntryTimer(entry);
+      entry.disconnectTimer = setTimeout(() => {
+        const current = liveWorkoutsByUser.get(uid);
+        if (!current) return;
+        if (current.socketIds.size === 0) {
+          clearEntryTimer(current);
+          liveWorkoutsByUser.delete(uid);
+          broadcastLiveWorkouts(uid);
+        }
+      }, LIVE_WORKOUT_DISCONNECT_GRACE_MS);
+      if (typeof entry.disconnectTimer.unref === 'function') {
+        entry.disconnectTimer.unref();
+      }
       changedUserId = uid;
     }
   }
+
   if (changedUserId !== null) {
     broadcastLiveWorkouts(changedUserId);
   }
@@ -131,7 +167,10 @@ export const clearSocketLiveWorkouts = (socketId) => {
 export const clearLiveWorkoutForUser = (userId) => {
   const uid = Number(userId);
   if (!Number.isFinite(uid)) return;
-  if (liveWorkoutsByUser.delete(uid)) {
+  const existing = liveWorkoutsByUser.get(uid);
+  if (existing) {
+    clearEntryTimer(existing);
+    liveWorkoutsByUser.delete(uid);
     broadcastLiveWorkouts(uid);
   }
 };

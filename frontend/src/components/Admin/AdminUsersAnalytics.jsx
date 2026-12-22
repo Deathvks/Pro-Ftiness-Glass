@@ -156,7 +156,7 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
       sub: liveWorkouts.length === 1
         ? (liveWorkouts[0].routineName || 'En vivo')
         : (summary.trainingNow > 0 ? 'En vivo' : 'Nadie ahora'),
-      hint: 'Usuarios con un entrenamiento activo abierto en este preciso instante; desaparece al instante al terminar o cancelar.',
+      hint: 'Usuarios con un entrenamiento activo (mantiene 15 min de margen si bloquean el móvil o cambian de app; desaparece al instante al terminar o cancelar).',
       icon: Dumbbell,
       tone: summary.trainingNow > 0 ? 'text-orange-500' : 'text-text-primary',
       iconCls: 'bg-orange-500/15 text-orange-500',
