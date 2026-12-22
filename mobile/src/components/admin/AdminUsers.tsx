@@ -70,7 +70,28 @@ const formatAccurateOfflineDistance = (lastSeen?: string, nowMs = Date.now()) =>
 const filterField = { flexBasis: '46%' as const, flexGrow: 1 };
 
 type AnalyticsBucket = { label: string; newUsers: number; activeUsers: number; sessions: number; workouts: number; appMinutes: number; weekKey?: string; date?: string };
-type LiveWorkoutEntry = { userId: number; routineName?: string | null; startedAt?: string | null };
+type LiveWorkoutEntry = {
+  userId: number;
+  routineName?: string | null;
+  startedAt?: string | number | null;
+  updatedAt?: number | null;
+  isPaused?: boolean;
+  inBackground?: boolean;
+};
+
+const formatLiveElapsed = (startedAt?: string | number | null, nowMs = Date.now()) => {
+  if (!startedAt) return 'Recién empezado';
+  const startMs = typeof startedAt === 'number' ? startedAt : Date.parse(startedAt);
+  if (!Number.isFinite(startMs) || startMs <= 0) return 'Recién empezado';
+  const totalSec = Math.max(0, Math.floor((nowMs - startMs) / 1000));
+  if (totalSec < 60) return `Hace ${totalSec}s`;
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  if (mins < 60) return `${mins}m ${String(secs).padStart(2, '0')}s`;
+  const hrs = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  return `${hrs}h ${String(remMins).padStart(2, '0')}m`;
+};
 type AnalyticsData = {
   summary: {
     totalUsers: number; regularUsers: number; verifiedUsers: number; verificationRate: number;
@@ -141,7 +162,16 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
   const [showVersions, setShowVersions] = useState(false);
   const [showPlatforms, setShowPlatforms] = useState(false);
   const [showAnalyticsGuide, setShowAnalyticsGuide] = useState(false);
+  const [showLiveModal, setShowLiveModal] = useState(false);
+  const [liveNowMs, setLiveNowMs] = useState(() => Date.now());
   const [liveWorkoutsOverride, setLiveWorkoutsOverride] = useState<{ count: number; users: LiveWorkoutEntry[] } | null>(null);
+
+  useEffect(() => {
+    if (!showLiveModal) return;
+    setLiveNowMs(Date.now());
+    const t = setInterval(() => setLiveNowMs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [showLiveModal]);
   const [editor, setEditor] = useState<{ user?: AdminUser; photo?: boolean } | null>(null);
 
   useEffect(() => {
@@ -356,7 +386,7 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
           <Pressable
             key={label}
             accessibilityRole="button"
-            onPress={() => setShowAnalyticsGuide(true)}
+            onPress={() => (label === 'Entrenando' ? setShowLiveModal(true) : setShowAnalyticsGuide(true))}
             style={({ pressed }) => [userCardStyles.kpiCard, { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.72 : 1 }]}
           >
             <View style={userCardStyles.kpiTop}>
@@ -678,6 +708,84 @@ function UserDirectory({ users, analytics, reload }: { users: AdminUser[]; analy
         />
       )}
       {editor && <UserEditor user={editor.user} photoOnly={editor.photo} onClose={() => { setEditor(null); if (editor.photo) reload(); }} onSave={() => { setEditor(null); reload(); }} />}
+      {showLiveModal && (
+        <AdminEditor
+          title={`Entrenando ahora (${liveUsersList.length})`}
+          onClose={() => setShowLiveModal(false)}
+        >
+          <AdminText secondary>
+            Sesiones activas en vivo (margen de 15 min si bloquean el móvil o cambian de app).
+          </AdminText>
+          {liveUsersList.length === 0 ? (
+            <View style={{ paddingVertical: 28, alignItems: 'center', gap: 8 }}>
+              <Dumbbell size={28} color={colors.textSecondary} />
+              <AdminText strong>Nadie entrenando ahora</AdminText>
+              <AdminText secondary>
+                Cuando un usuario inicie una rutina o cardio aparecerá aquí al instante.
+              </AdminText>
+            </View>
+          ) : (
+            <View style={{ gap: 10 }}>
+              {liveUsersList.map((entry) => {
+                const matched = users.find(u => Number(u.id) === Number(entry.userId));
+                const username = matched ? getName(matched) : `Usuario #${entry.userId}`;
+                const fullName = matched?.name && matched.name !== matched.username ? matched.name : null;
+                const startDate = entry.startedAt ? new Date(entry.startedAt) : null;
+                const startLabel = startDate && !Number.isNaN(startDate.getTime())
+                  ? startDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+                  : null;
+                return (
+                  <Pressable
+                    key={entry.userId}
+                    accessibilityRole="button"
+                    onPress={() => {
+                      if (matched) {
+                        setShowLiveModal(false);
+                        setDetailTarget({ user: matched, tab: 'profile' });
+                      }
+                    }}
+                    style={({ pressed }) => ({
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                      padding: 12,
+                      borderRadius: 16,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      backgroundColor: colors.card,
+                      opacity: pressed ? 0.75 : 1,
+                    })}
+                  >
+                    <SocialUserAvatar user={matched || { id: entry.userId, username }} size={44} />
+                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                      <Text numberOfLines={1} style={{ color: colors.text, fontSize: 14, fontWeight: '800' }}>
+                        {`@${username}`}{fullName ? ` (${fullName})` : ''}
+                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                        <Dumbbell size={12} color="#f97316" />
+                        <Text numberOfLines={1} style={{ color: '#f97316', fontSize: 12.5, fontWeight: '700', flex: 1 }}>
+                          {entry.routineName || 'Entrenamiento'}
+                        </Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                          <Clock size={11} color={colors.textSecondary} />
+                          <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '600' }}>
+                            {formatLiveElapsed(entry.startedAt || entry.updatedAt, liveNowMs)}
+                            {startLabel ? ` · Desde ${startLabel}` : ''}
+                          </Text>
+                        </View>
+                        {entry.isPaused && <AdminBadge tone="warning">En pausa</AdminBadge>}
+                        {!entry.isPaused && entry.inBackground && <AdminBadge tone="blue">2.º plano</AdminBadge>}
+                      </View>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        </AdminEditor>
+      )}
       {showAnalyticsGuide && (
         <AdminEditor title="Qué significa cada dato y color" onClose={() => setShowAnalyticsGuide(false)}>
           <AdminText strong>Tarjetas superiores (iconos)</AdminText>

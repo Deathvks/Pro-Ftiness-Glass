@@ -15,8 +15,23 @@ import { Activity, Clock, Dumbbell, Globe, HelpCircle, Layers, Smartphone, Trend
 import { Button } from 'glisse';
 import GlassSegmentedTabs from '../GlassSegmentedTabs';
 import ModalPortal from '../ModalPortal';
+import UserAvatar from '../UserAvatar';
 import useModalLock from '../../hooks/useModalLock';
 import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
+
+const formatLiveElapsed = (startedAt, nowMs) => {
+  if (!startedAt) return 'Recién empezado';
+  const startMs = typeof startedAt === 'number' ? startedAt : Date.parse(startedAt);
+  if (!Number.isFinite(startMs) || startMs <= 0) return 'Recién empezado';
+  const totalSec = Math.max(0, Math.floor((nowMs - startMs) / 1000));
+  if (totalSec < 60) return `Hace ${totalSec}s`;
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  if (mins < 60) return `${mins}m ${String(secs).padStart(2, '0')}s`;
+  const hrs = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  return `${hrs}h ${String(remMins).padStart(2, '0')}m`;
+};
 
 const formatDurationShort = (minutes) => {
   const mins = Math.max(0, Math.round(Number(minutes) || 0));
@@ -79,8 +94,17 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
     try { localStorage.setItem('admin_users_analytics_timeframe', timeframe); } catch {}
   }, [timeframe]);
   const [showGuide, setShowGuide] = useState(false);
+  const [showLiveModal, setShowLiveModal] = useState(false);
+  const [liveNowMs, setLiveNowMs] = useState(() => Date.now());
 
-  useModalLock(showGuide);
+  useModalLock(showGuide || showLiveModal);
+
+  useEffect(() => {
+    if (!showLiveModal) return undefined;
+    setLiveNowMs(Date.now());
+    const t = setInterval(() => setLiveNowMs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [showLiveModal]);
 
   const summary = useMemo(() => {
     if (analytics?.summary) return analytics.summary;
@@ -125,6 +149,19 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
     () => (Array.isArray(analytics?.liveWorkouts) ? analytics.liveWorkouts : []),
     [analytics]
   );
+
+  const enrichedLiveWorkouts = useMemo(() => {
+    const userMap = new Map(usersFallback.map((u) => [Number(u.id), u]));
+    return liveWorkouts.map((entry) => {
+      const u = userMap.get(Number(entry.userId)) || null;
+      return {
+        ...entry,
+        user: u,
+        username: u?.username || u?.name || `Usuario #${entry.userId}`,
+        fullName: u?.name && u?.name !== u?.username ? u.name : null,
+      };
+    });
+  }, [liveWorkouts, usersFallback]);
 
   const kpiCards = [
     {
@@ -226,8 +263,8 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
           <button
             key={id}
             type="button"
-            onClick={() => setShowGuide(true)}
-            title={hint}
+            onClick={() => (id === 'training' ? setShowLiveModal(true) : setShowGuide(true))}
+            title={id === 'training' ? 'Ver usuarios entrenando ahora' : hint}
             className="min-w-[136px] sm:min-w-0 shrink-0 sm:shrink rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 ring-1 ring-inset ring-black/5 dark:ring-white/10 px-3 py-3 flex flex-col justify-between gap-1.5 text-left transition-colors cursor-pointer"
           >
             <div className="flex items-center justify-between gap-2 w-full">
@@ -436,6 +473,115 @@ export default function AdminUsersAnalytics({ analytics, isLoading = false, user
           </div>
         )}
       </div>
+
+      {/* Modal usuarios entrenando ahora (bottom sheet en móvil, centrado en escritorio) */}
+      {showLiveModal && (
+        <ModalPortal onClose={() => setShowLiveModal(false)}>
+          <div
+            onClick={() => setShowLiveModal(false)}
+            className="fixed inset-0 z-[130] bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-[fade-in_0.2s_ease-out]"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-bg-primary rounded-t-[28px] sm:rounded-[28px] p-5 pb-[calc(1.25rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] sm:p-6 max-w-lg w-full shadow-2xl border border-glass-border max-h-[82vh] flex flex-col text-left"
+            >
+              {/* Tirador visual solo en móvil */}
+              <div className="sm:hidden w-11 h-1.5 rounded-full bg-black/15 dark:bg-white/25 mx-auto mb-3.5 shrink-0" />
+
+              <div className="flex items-start justify-between gap-3 mb-4 shrink-0">
+                <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                  <span className="w-9 h-9 rounded-xl bg-orange-500/15 text-orange-500 flex items-center justify-center shrink-0 relative">
+                    <Dumbbell size={18} />
+                    {enrichedLiveWorkouts.length > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-orange-400 animate-ping" />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base sm:text-lg font-black text-text-primary leading-snug">
+                      Entrenando ahora ({enrichedLiveWorkouts.length})
+                    </h3>
+                    <p className="text-[11px] sm:text-xs text-text-secondary leading-snug mt-0.5">
+                      Sesiones activas en vivo (margen de 15 min si bloquean el móvil).
+                    </p>
+                  </div>
+                </div>
+                <LiquidGlassCloseButton
+                  onClick={() => setShowLiveModal(false)}
+                  ariaLabel="Cerrar"
+                  className="shrink-0"
+                />
+              </div>
+
+              <div className="overflow-y-auto custom-scrollbar space-y-2.5 pr-0.5">
+                {enrichedLiveWorkouts.length === 0 ? (
+                  <div className="py-10 px-4 text-center rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] border border-glass-border">
+                    <Dumbbell size={28} className="mx-auto text-text-muted opacity-50 mb-2" />
+                    <p className="text-sm font-bold text-text-primary">Nadie entrenando ahora</p>
+                    <p className="text-xs text-text-secondary mt-1">
+                      Cuando un usuario inicie una rutina o cardio aparecerá aquí al instante.
+                    </p>
+                  </div>
+                ) : (
+                  enrichedLiveWorkouts.map((entry) => {
+                    const startDate = entry.startedAt ? new Date(entry.startedAt) : null;
+                    const startStr = startDate && !Number.isNaN(startDate.getTime())
+                      ? startDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+                      : null;
+                    return (
+                      <div
+                        key={entry.userId}
+                        className="flex items-center gap-3 p-3 rounded-2xl bg-black/[0.03] dark:bg-white/[0.05] border border-glass-border"
+                      >
+                        <UserAvatar
+                          user={entry.user || { id: entry.userId, username: entry.username }}
+                          size={12}
+                          showNetworkStatus={false}
+                          className="shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-sm font-black text-text-primary truncate">
+                              @{entry.username}
+                            </span>
+                            {entry.fullName && (
+                              <span className="text-[11px] font-medium text-text-secondary truncate">
+                                ({entry.fullName})
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-orange-500 mt-0.5 min-w-0">
+                            <Dumbbell size={12} className="shrink-0" />
+                            <span className="truncate">{entry.routineName || 'Entrenamiento'}</span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] font-semibold text-text-secondary">
+                            <span className="inline-flex items-center gap-1 tabular-nums">
+                              <Clock size={11} />
+                              {formatLiveElapsed(entry.startedAt || entry.updatedAt, liveNowMs)}
+                            </span>
+                            {startStr && (
+                              <span>• Desde {startStr}</span>
+                            )}
+                            {entry.isPaused && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-500 text-[10px] font-black">
+                                En pausa
+                              </span>
+                            )}
+                            {!entry.isPaused && entry.inBackground && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-500 text-[10px] font-black">
+                                2.º plano
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
 
       {/* Modal guía de iconos, colores y métricas */}
       {showGuide && (
