@@ -9,6 +9,8 @@ import {
   ChevronRight,
   Code2,
   Eye,
+  FileText,
+  Image as ImageIcon,
   Inbox,
   Mail,
   MailOpen,
@@ -30,6 +32,7 @@ import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import CustomSelect from '../components/CustomSelect';
 import ConfirmationModal from '../components/ConfirmationModal';
 import ModalPortal from '../components/ModalPortal';
+import InboxAttachmentViewerModal from '../components/Admin/InboxAttachmentViewerModal';
 import Spinner from '../components/Spinner';
 import useModalLock from '../hooks/useModalLock';
 import { useToast } from '../hooks/useToast';
@@ -458,6 +461,7 @@ export default function AdminInbox() {
   const [movingSpam, setMovingSpam] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [rules, setRules] = useState([]);
+  const [activeAttachment, setActiveAttachment] = useState(null);
 
   useModalLock(mobileDetailOpen);
 
@@ -1124,14 +1128,30 @@ export default function AdminInbox() {
                     <span>Adjuntos ({detail.attachments.length})</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {detail.attachments.map((att, idx) => (
-                      <span
-                        key={`${att.filename}-${idx}`}
-                        className="text-[11px] px-2.5 py-1 rounded-xl bg-bg-primary border border-glass-border text-text-secondary"
-                      >
-                        {att.filename} · {formatBytes(att.size)}
-                      </span>
-                    ))}
+                    {detail.attachments.map((att, idx) => {
+                      const attIndex = typeof att.index === 'number' ? att.index : idx;
+                      const isPdfAtt = Boolean(
+                        att.isPdf ||
+                        String(att.contentType || '').toLowerCase().includes('pdf') ||
+                        String(att.filename || '').toLowerCase().endsWith('.pdf')
+                      );
+                      const isImgAtt = Boolean(
+                        !isPdfAtt && (att.isImage || String(att.contentType || '').toLowerCase().startsWith('image/'))
+                      );
+                      const AttIcon = isPdfAtt ? FileText : isImgAtt ? ImageIcon : Paperclip;
+                      return (
+                        <button
+                          key={`${att.filename}-${attIndex}`}
+                          type="button"
+                          onClick={() => setActiveAttachment({ ...att, index: attIndex })}
+                          className="inline-flex items-center gap-2 text-[11px] font-semibold px-3 py-1.5 rounded-xl bg-bg-primary border border-glass-border text-text-primary hover:border-accent hover:text-accent transition cursor-pointer"
+                        >
+                          <AttIcon size={13} className={isPdfAtt ? 'text-red-500 shrink-0' : isImgAtt ? 'text-sky-500 shrink-0' : 'text-accent shrink-0'} />
+                          <span className="truncate max-w-[180px] sm:max-w-[240px]">{att.filename}</span>
+                          <span className="text-text-secondary font-normal whitespace-nowrap">· {formatBytes(att.size)}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1555,6 +1575,16 @@ EMAIL_IMAP_PORT=${activeAccount.imapPort || 993}`}
         rules={rules}
         onRefresh={loadRules}
         addToast={addToast}
+      />
+
+      {/* Visor responsive de PDF, imágenes y adjuntos */}
+      <InboxAttachmentViewerModal
+        open={Boolean(activeAttachment)}
+        attachment={activeAttachment}
+        mailbox={mailbox}
+        folder={folder}
+        uid={detail?.uid}
+        onClose={() => setActiveAttachment(null)}
       />
     </div>
   );

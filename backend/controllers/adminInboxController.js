@@ -4,6 +4,7 @@ import {
   getAccountsOverview,
   listMessages,
   getMessageDetail,
+  getMessageAttachment,
   setMessageFlags,
   moveMessageToFolder,
   deleteMessage,
@@ -65,6 +66,44 @@ export const getInboxMessage = async (req, res) => {
   } catch (err) {
     console.error('[AdminInbox] Error getInboxMessage:', err?.message);
     res.status(err?.status || 500).json({ error: err?.message || 'Error al leer el correo.' });
+  }
+};
+
+export const downloadInboxAttachment = async (req, res) => {
+  try {
+    const mailbox = sanitizeMailbox(req.query.mailbox);
+    const download = req.query.download === 'true' || req.query.download === '1';
+    const att = await getMessageAttachment({
+      mailbox,
+      folder: req.query.folder || 'INBOX',
+      uid: req.params.uid,
+      index: req.params.index,
+    });
+
+    const safeName = String(att.filename || 'adjunto')
+      .replace(/["\r\n\\]/g, '_')
+      .slice(0, 180);
+    const encodedName = encodeURIComponent(att.filename || 'adjunto');
+    // Por seguridad, solo permitimos inline para PDF, imágenes raster seguras y texto plano
+    const canInline = !download && (att.isPdf || att.isImage || att.isText);
+    const disposition = canInline ? 'inline' : 'attachment';
+    const safeMime = att.isPdf
+      ? 'application/pdf'
+      : att.isImage
+      ? att.contentType
+      : att.isText
+      ? 'text/plain; charset=utf-8'
+      : 'application/octet-stream';
+
+    res.setHeader('Content-Type', safeMime);
+    res.setHeader('Content-Length', String(att.buffer.length));
+    res.setHeader('Content-Disposition', `${disposition}; filename="${safeName}"; filename*=UTF-8''${encodedName}`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    return res.send(att.buffer);
+  } catch (err) {
+    console.error('[AdminInbox] Error downloadInboxAttachment:', err?.message);
+    return res.status(err?.status || 500).json({ error: err?.message || 'No se pudo cargar el adjunto.' });
   }
 };
 

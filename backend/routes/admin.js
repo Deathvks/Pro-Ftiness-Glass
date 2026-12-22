@@ -76,6 +76,7 @@ router.get('/email-previews', adminController.getEmailPreviews);
 router.get('/inbox/accounts', adminInboxController.getInboxAccounts);
 router.get('/inbox/messages', adminInboxController.getInboxMessages);
 router.get('/inbox/messages/:uid', adminInboxController.getInboxMessage);
+router.get('/inbox/messages/:uid/attachments/:index', adminInboxController.downloadInboxAttachment);
 router.patch('/inbox/messages/:uid/flags', adminInboxController.updateInboxMessageFlags);
 router.put('/inbox/messages/:uid/meta', adminInboxController.updateInboxMessageMeta);
 router.post('/inbox/messages/:uid/move', adminInboxController.moveInboxMessage);

@@ -471,6 +471,80 @@ export const listMessages = async ({
   });
 };
 
+const sniffAttachmentType = (att) => {
+  const buf = Buffer.isBuffer(att?.content) ? att.content : null;
+  let ct = String(att?.contentType || 'application/octet-stream').split(';')[0].trim().toLowerCase();
+  const rawName = String(att?.filename || '').trim();
+  const lowerName = rawName.toLowerCase();
+
+  if (buf && buf.length >= 5) {
+    if (buf.subarray(0, 5).toString('ascii') === '%PDF-') {
+      ct = 'application/pdf';
+    } else if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+      ct = 'image/png';
+    } else if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+      ct = 'image/jpeg';
+    } else if (buf.subarray(0, 4).toString('ascii') === 'GIF8') {
+      ct = 'image/gif';
+    } else if (buf.length >= 12 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') {
+      ct = 'image/webp';
+    }
+  }
+
+  if (ct === 'application/octet-stream' && lowerName.endsWith('.pdf')) {
+    ct = 'application/pdf';
+  }
+
+  const isPdf = ct === 'application/pdf' || lowerName.endsWith('.pdf');
+  const isImage = /^image\/(png|jpe?g|gif|webp|bmp)$/.test(ct);
+  const isText =
+    ct.startsWith('text/') ||
+    ct === 'application/json' ||
+    ct === 'application/xml' ||
+    ct === 'message/delivery-status' ||
+    ct === 'message/rfc822' ||
+    /\.(txt|csv|log|json|xml|ics|eml|md)$/i.test(lowerName);
+
+  return { contentType: ct, isPdf, isImage, isText };
+};
+
+const guessExtensionFromType = (ct, isPdf, isText) => {
+  if (isPdf) return '.pdf';
+  if (ct === 'image/png') return '.png';
+  if (ct === 'image/jpeg') return '.jpg';
+  if (ct === 'image/gif') return '.gif';
+  if (ct === 'image/webp') return '.webp';
+  if (ct === 'text/calendar') return '.ics';
+  if (ct === 'text/csv') return '.csv';
+  if (ct === 'text/html') return '.html';
+  if (ct === 'application/json') return '.json';
+  if (ct === 'application/xml' || ct === 'text/xml') return '.xml';
+  if (ct === 'message/delivery-status' || isText) return '.txt';
+  return '';
+};
+
+const describeAttachment = (att, index) => {
+  const meta = sniffAttachmentType(att);
+  const rawName = String(att?.filename || '').trim();
+  const ext = guessExtensionFromType(meta.contentType, meta.isPdf, meta.isText);
+  const fallbackBase = meta.isPdf
+    ? `documento-${index + 1}`
+    : meta.isImage
+    ? `imagen-${index + 1}`
+    : `adjunto-${index + 1}`;
+  const filename = rawName || `${fallbackBase}${ext}`;
+
+  return {
+    index,
+    filename,
+    contentType: meta.contentType,
+    size: Number(att?.size || (Buffer.isBuffer(att?.content) ? att.content.length : 0)),
+    isPdf: meta.isPdf,
+    isImage: meta.isImage,
+    isText: meta.isText,
+  };
+};
+
 const hasAttachmentInStructure = (node) => {
   if (!node) return false;
   if (node.disposition && String(node.disposition).toLowerCase() === 'attachment') {
@@ -539,11 +613,7 @@ export const getMessageDetail = async ({ mailbox, folder = 'INBOX', uid, markRea
       const safeHtml = parsed.html ? sanitizeEmailHtml(parsed.html) : '';
       const textBody = String(parsed.text || '').trim();
       const attachments = Array.isArray(parsed.attachments)
-        ? parsed.attachments.map((att) => ({
-            filename: att.filename || 'adjunto',
-            contentType: att.contentType || 'application/octet-stream',
-            size: Number(att.size || 0),
-          }))
+        ? parsed.attachments.map((att, idx) => describeAttachment(att, idx))
         : [];
 
       const flags = fetched.flags instanceof Set ? fetched.flags : new Set();
@@ -574,6 +644,73 @@ export const getMessageDetail = async ({ mailbox, folder = 'INBOX', uid, markRea
         attachments,
         ...meta,
         isSpam: logicalFolder === 'SPAM' ? true : meta.isSpam,
+      };
+    } finally {
+      lock.release();
+    }
+  });
+};
+
+export const getMessageAttachment = async ({ mailbox, folder = 'INBOX', uid, index }) => {
+  const numericUid = parseInt(uid, 10);
+  const attIndex = parseInt(index, 10);
+  if (!Number.isInteger(numericUid) || numericUid <= 0) {
+    const err = new Error('ID de mensaje no válido.');
+    err.status = 400;
+    throw err;
+  }
+  if (!Number.isInteger(attIndex) || attIndex < 0) {
+    const err = new Error('Índice de adjunto no válido.');
+    err.status = 400;
+    throw err;
+  }
+  const logicalFolder = FOLDER_KEYS.includes(String(folder).toUpperCase())
+    ? String(folder).toUpperCase()
+    : 'INBOX';
+
+  return withImapClient(mailbox, async (client) => {
+    const foldersMap = await resolveFoldersMap(client);
+    const targetPath = foldersMap[logicalFolder];
+    if (!targetPath) {
+      const err = new Error(`La carpeta ${logicalFolder} no existe en este buzón.`);
+      err.status = 404;
+      throw err;
+    }
+
+    const lock = await client.getMailboxLock(targetPath);
+    try {
+      const fetched = await client.fetchOne(
+        numericUid,
+        { uid: true, source: true },
+        { uid: true }
+      );
+      if (!fetched?.source) {
+        const err = new Error('El correo ya no existe en el servidor.');
+        err.status = 404;
+        throw err;
+      }
+
+      const parsed = await simpleParser(fetched.source);
+      const list = Array.isArray(parsed.attachments) ? parsed.attachments : [];
+      const att = list[attIndex];
+      if (!att || !att.content) {
+        const err = new Error('Adjunto no encontrado.');
+        err.status = 404;
+        throw err;
+      }
+
+      const buffer = Buffer.isBuffer(att.content) ? att.content : Buffer.from(att.content);
+      if (buffer.length > 25 * 1024 * 1024) {
+        const err = new Error('El adjunto supera el límite de 25 MB.');
+        err.status = 413;
+        throw err;
+      }
+
+      const info = describeAttachment(att, attIndex);
+      return {
+        ...info,
+        size: buffer.length,
+        buffer,
       };
     } finally {
       lock.release();

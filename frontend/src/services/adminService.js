@@ -1,4 +1,5 @@
-import apiClient from './apiClient';
+import apiClient, { API_BASE_URL } from './apiClient';
+import useAppStore from '../store/useAppStore';
 
 /**
  * Obtiene la lista completa de usuarios.
@@ -191,6 +192,37 @@ export const getInboxMessages = (params = {}) => {
 export const getInboxMessageDetail = (uid, { mailbox, folder = 'INBOX', markRead = true }) => {
     const query = new URLSearchParams({ mailbox, folder, markRead: String(markRead) }).toString();
     return apiClient(`/admin/inbox/messages/${uid}?${query}`, { cache: 'no-store', timeout: 25000 });
+};
+
+export const fetchInboxAttachmentBlob = async (uid, index, { mailbox, folder = 'INBOX', download = false }) => {
+    const token = useAppStore.getState().token;
+    const query = new URLSearchParams({
+        mailbox,
+        folder,
+        download: download ? 'true' : 'false',
+    }).toString();
+    const headers = {};
+    if (token) {
+        headers.Authorization = `Bearer ${token}`;
+    }
+    const res = await fetch(`${API_BASE_URL}/admin/inbox/messages/${uid}/attachments/${index}?${query}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers,
+    });
+    if (!res.ok) {
+        let errMsg = 'No se pudo descargar el adjunto.';
+        try {
+            const data = await res.json();
+            if (data?.error) errMsg = data.error;
+        } catch {}
+        throw new Error(errMsg);
+    }
+    const blob = await res.blob();
+    return {
+        blob,
+        contentType: res.headers.get('content-type') || blob.type || 'application/octet-stream',
+    };
 };
 
 export const updateInboxMessageFlags = (uid, payload) =>
