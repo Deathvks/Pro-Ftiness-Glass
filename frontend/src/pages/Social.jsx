@@ -1947,17 +1947,23 @@ export default function Social({ setView }) {
                         <div className="overflow-x-auto no-scrollbar pb-1 pt-1 mask-linear-fade">
                             <div className="flex items-start gap-4 px-1">
                     {/* Mi Historia / Subir */}
-                    <StoryBubble
-                        user={{
-                            ...userProfile,
-                            avatar: getFullImageUrl(userProfile?.profile_image_url || userProfile?.avatar)
-                        }}
-                        isMe={true}
-                        hasStories={Array.isArray(myStories) && myStories.length > 0}
-                        hasUnseen={false}
-                        onClick={handleMyStoryClick}
-                        onAdd={initiateStoryUpload}
-                    />
+                    {(() => {
+                        const nowTs = Date.now();
+                        const hasOwnActiveStory = Array.isArray(myStories) && myStories.some((s) => s && (!s.expiresAt || Date.parse(s.expiresAt) > nowTs));
+                        return (
+                            <StoryBubble
+                                user={{
+                                    ...userProfile,
+                                    avatar: getFullImageUrl(userProfile?.profile_image_url || userProfile?.avatar)
+                                }}
+                                isMe={true}
+                                hasStories={hasOwnActiveStory}
+                                hasUnseen={hasOwnActiveStory}
+                                onClick={handleMyStoryClick}
+                                onAdd={initiateStoryUpload}
+                            />
+                        );
+                    })()}
 
                     {/* Historias de Amigos */}
                     {safeVisibleStories.map(storyUser => {

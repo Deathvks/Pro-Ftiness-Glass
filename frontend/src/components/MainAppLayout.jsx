@@ -497,7 +497,8 @@ export default function MainAppLayout({
     [userProfile, stories, myStories, socialFriends]
   );
   const hasOwnUnseenStory = Boolean(
-    Array.isArray(myStories) && myStories.some((s) => s && !s.viewed)
+    Array.isArray(myStories) &&
+      myStories.some((s) => s && (!s.expiresAt || Date.parse(s.expiresAt) > Date.now()))
   );
 
   useEffect(() => {

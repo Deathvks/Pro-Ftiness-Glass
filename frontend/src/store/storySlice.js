@@ -222,7 +222,7 @@ export const createStorySlice = (set, get) => ({
       const newStory = response.story || response;
       if (!Array.isArray(newStory.likes)) newStory.likes = [];
       // La historia recién subida por el propio usuario ya cuenta como vista por su autor
-      newStory.viewed = true;
+      newStory.viewed = false;
 
       // Actualización segura evitando duplicados si el socket llegó primero
       set(state => {

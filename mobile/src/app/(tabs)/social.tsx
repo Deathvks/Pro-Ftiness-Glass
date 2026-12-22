@@ -445,7 +445,7 @@ export default function SocialScreen() {
                       }}
                       isMe={true}
                       hasStories={myStories.length > 0}
-                      hasUnseen={false}
+                      hasUnseen={myStories.length > 0}
                       onClick={handleMyStoryClick}
                       onAdd={initiateStoryUpload}
                     />

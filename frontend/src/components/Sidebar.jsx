@@ -90,8 +90,9 @@ const Sidebar = ({ view, navigate, preloadView, navItems, userProfile, BACKEND_B
   const [aiRemaining, setAiRemaining] = useState(() => localStorage.getItem('ai_remaining_uses') || '5');
   const [aiLimit, setAiLimit] = useState(() => localStorage.getItem('ai_daily_limit') || '5');
 
-  const hasStories = myStories && myStories.length > 0;
-  const hasUnseen = hasStories && myStories.some(s => !s.viewed);
+  const nowTs = Date.now();
+  const hasStories = Array.isArray(myStories) && myStories.some((s) => s && (!s.expiresAt || Date.parse(s.expiresAt) > nowTs));
+  const hasUnseen = hasStories;
   const sidebarStoryTarget = getFirstAvailableStoryTarget({ userProfile, stories, myStories, socialFriends });
 
   useEffect(() => {

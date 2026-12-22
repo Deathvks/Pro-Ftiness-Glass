@@ -27,18 +27,21 @@ const LikesListModal = ({ likes, onClose }) => {
   const touchStartX = useRef(0);
 
   const handleTouchStart = (e) => {
+    e.stopPropagation();
     touchStartY.current = e.touches[0].clientY;
     touchStartX.current = e.touches[0].clientX;
   };
 
-  const triggerClose = () => {
+  const triggerClose = (e) => {
+    if (e) e.stopPropagation();
     setIsClosing(true);
     setTimeout(() => {
       onClose();
-    }, 250);
+    }, 220);
   };
 
   const handleTouchMove = (e) => {
+    e.stopPropagation();
     const currentY = e.touches[0].clientY;
     const currentX = e.touches[0].clientX;
     const diffY = currentY - touchStartY.current;
@@ -52,13 +55,14 @@ const LikesListModal = ({ likes, onClose }) => {
   };
 
   const handleTouchEnd = (e) => {
+    e.stopPropagation();
     const touchEndY = e.changedTouches[0].clientY;
     const diffY = touchEndY - touchStartY.current;
 
     setIsDragging(false);
 
     if (diffY > 60 && (!listRef.current || listRef.current.scrollTop <= 0)) {
-      triggerClose();
+      triggerClose(e);
     } else {
       setDragY(0);
     }
@@ -66,6 +70,7 @@ const LikesListModal = ({ likes, onClose }) => {
 
   return (
     <div
+      data-no-modal-swipe="true"
       className={`absolute inset-x-0 bottom-0 max-h-[80vh] h-[65vh] z-[70] bg-bg-secondary dark:bg-[#18181b] rounded-t-[32px] border-t border-black/10 dark:border-white/10 flex flex-col shadow-2xl overflow-hidden ${isClosing ? 'animate-slide-out' : 'animate-slide-in'}`}
       style={{
         transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
@@ -569,12 +574,14 @@ const StoryViewer = ({ userId, onClose }) => {
   }, []);
 
   const handleTouchStart = (e) => {
+    if (showLikesList || showDeleteConfirm) return;
     touchStartY.current = e.touches[0].clientY;
     touchStartX.current = e.touches[0].clientX;
     handlePauseStart();
   };
 
   const handleTouchMove = (e) => {
+    if (showLikesList || showDeleteConfirm) return;
     const currentY = e.touches[0].clientY;
     const currentX = e.touches[0].clientX;
     const deltaY = currentY - touchStartY.current;
@@ -600,6 +607,7 @@ const StoryViewer = ({ userId, onClose }) => {
   };
 
   const handleTouchEnd = (e, action) => {
+    if (showLikesList || showDeleteConfirm) return;
     const touchEndY = e.changedTouches[0].clientY;
     const touchEndX = e.changedTouches[0].clientX;
 
@@ -759,7 +767,7 @@ const StoryViewer = ({ userId, onClose }) => {
 
   // --- UI: ESTADO "NO HAY HISTORIAS" MEJORADO ---
   if (!storyData || activeStories.length === 0) {
-    return <ModalPortal>
+    return <ModalPortal disableSwipeToClose={true}>
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/95 backdrop-blur-sm animate-fade-in !pt-[calc(1rem+var(--safe-top))] !pb-[calc(1rem+var(--safe-bottom))]">
         <div className="w-full max-w-sm bg-bg-secondary/90 border border-white/10 rounded-2xl p-8 flex flex-col items-center justify-center text-center shadow-2xl relative overflow-hidden">
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-accent/20 rounded-full blur-[50px] pointer-events-none" />
@@ -800,7 +808,7 @@ const StoryViewer = ({ userId, onClose }) => {
   const hasLikes = Array.isArray(currentStory?.likes) && currentStory.likes.length > 0;
   const likesCount = Array.isArray(currentStory?.likes) ? currentStory.likes.length : typeof currentStory?.likes === 'number' ? currentStory.likes : 0;
 
-  return <ModalPortal>
+  return <ModalPortal disableSwipeToClose={true}>
     <div className={`fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center pt-[var(--safe-top,env(safe-area-inset-top,0px))] pb-[var(--safe-bottom,env(safe-area-inset-bottom,0px))] md:p-4 ${isClosingStory ? 'animate-slide-out' : 'animate-fade-in'}`}>
       <style>
         {`
@@ -1010,12 +1018,22 @@ const StoryViewer = ({ userId, onClose }) => {
         {isMyStory && hasLikes && <FloatingHearts active={currentStory.likes} />}
 
         {/* --- Modal de Lista de Likes --- */}
-        {showLikesList &&
-        <LikesListModal
-          likes={currentStory.likes || []}
-          onClose={handleCloseLikesList} />
-
-        }
+        {showLikesList && (
+          <>
+            <div
+              data-no-modal-swipe="true"
+              className="absolute inset-0 z-[65] bg-black/35"
+              onClick={handleCloseLikesList}
+              onTouchStart={(e) => e.stopPropagation()}
+              onTouchMove={(e) => e.stopPropagation()}
+              onTouchEnd={(e) => e.stopPropagation()}
+            />
+            <LikesListModal
+              likes={currentStory.likes || []}
+              onClose={handleCloseLikesList}
+            />
+          </>
+        )}
 
         {/* --- Modal de Confirmación --- */}
         {showDeleteConfirm &&

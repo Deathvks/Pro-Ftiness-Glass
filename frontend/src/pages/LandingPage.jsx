@@ -1,5 +1,6 @@
 /* frontend/src/pages/LandingPage.jsx */
 import React, { useEffect, useState, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
     Dumbbell, Activity, Shield, ChevronRight, ChevronLeft, Utensils,
     LineChart, Users, Zap, Smartphone, Trophy, ArrowRight,
@@ -1391,8 +1392,8 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <a
-                                        href="/entrenadores"
+                                    <Link
+                                        to="/entrenadores"
                                         className="landing-liquid-glass app-lg-specular-card rounded-[28px] p-6 text-left flex flex-col justify-between gap-5 border border-glass-border hover:-translate-y-1 transition-transform duration-200 group"
                                     >
                                         <div className="space-y-2.5">
@@ -1410,10 +1411,10 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                             <span>Ver programa para entrenadores</span>
                                             <ArrowRight size={14} />
                                         </span>
-                                    </a>
+                                    </Link>
 
-                                    <a
-                                        href="/tiendas-nutricion"
+                                    <Link
+                                        to="/tiendas-nutricion"
                                         className="landing-liquid-glass app-lg-specular-card rounded-[28px] p-6 text-left flex flex-col justify-between gap-5 border border-glass-border hover:-translate-y-1 transition-transform duration-200 group"
                                     >
                                         <div className="space-y-2.5">
@@ -1431,7 +1432,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                             <span>Ver alianzas de nutrición</span>
                                             <ArrowRight size={14} />
                                         </span>
-                                    </a>
+                                    </Link>
                                 </div>
                             </div>
                         </section>
