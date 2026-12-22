@@ -11,6 +11,7 @@ import { getWeeklyTrainingTarget } from '../utils/weeklyTraining.js';
 import { newsAutomationService } from './newsAutomationService.js';
 import { runRetentionRescueBatch } from './retentionRescueService.js';
 import { recordLeadAssignmentEvent } from './leadRouterService.js';
+import { checkForNewEmailsForAdminPush } from './imapInboxService.js';
 import { supportContact } from '../config/mailContacts.js';
 import { WEEKDAY_NAMES_ES, pickSmartRoutine } from '../utils/smartRoutine.js';
 
@@ -957,6 +958,7 @@ export const startCronJobs = () => {
   checkWeeklySummaryEmail(); // <-- Resumen semanal por correo los domingos
   checkInactivityRescue(); // <-- Detector de abandono temprano y rescate +72h
   scheduleDailyNewsAutomation();
+  scheduleAdminInboxWatcher();
   syncStaleLocalFoods();
   cron.schedule('40 3 * * *', async () => {
     try {
@@ -1238,6 +1240,27 @@ const syncStaleLocalFoods = () => {
       console.error('[Cron] Smart Sync: Error en tarea nocturna:', error.message);
     }
   }, { timezone: 'Europe/Madrid' });
+};
+
+/**
+ * Vigila de forma suave las 3 bandejas IMAP (cada 3 min, secuencial)
+ * para avisar por push SOLO a los administradores cuando llega un correo nuevo.
+ */
+const scheduleAdminInboxWatcher = () => {
+  // Inicializar línea base tras el arranque sin enviar avisos de correos antiguos
+  setTimeout(() => {
+    checkForNewEmailsForAdminPush().catch((e) =>
+      console.warn('[Cron] Error inicializando watcher de correos admin:', e.message)
+    );
+  }, 15000);
+
+  cron.schedule('*/3 * * * *', async () => {
+    try {
+      await checkForNewEmailsForAdminPush();
+    } catch (e) {
+      console.warn('[Cron] Error en watcher de correos admin:', e.message);
+    }
+  });
 };
 
 /**

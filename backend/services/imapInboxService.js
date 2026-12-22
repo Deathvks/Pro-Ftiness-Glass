@@ -5,6 +5,8 @@ import nodemailer from 'nodemailer';
 import sanitizeHtml from 'sanitize-html';
 import { getMailboxConfig, getPublicMailboxAccounts } from '../config/mailContacts.js';
 import db from '../models/index.js';
+import { createNotification } from './notificationService.js';
+import { emitToAdmins } from './socketBus.js';
 
 const FOLDER_KEYS = ['INBOX', 'SENT', 'SPAM', 'TRASH'];
 
@@ -917,4 +919,194 @@ export const replyToMessage = async ({
   }
 
   return { ok: true, messageId: result?.messageId || null, from: cfg.email };
+};
+
+const INBOX_WATCH_SETTINGS_KEY = 'admin_inbox_last_uids';
+let isCheckingNewEmails = false;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const loadSavedLastUids = async () => {
+  try {
+    if (!db?.SystemSettings) return null;
+    const row = await db.SystemSettings.findByPk(INBOX_WATCH_SETTINGS_KEY);
+    if (!row?.value) return {};
+    const parsed = JSON.parse(row.value);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const saveLastUids = async (state) => {
+  if (!db?.SystemSettings) return;
+  await db.SystemSettings.upsert({
+    key: INBOX_WATCH_SETTINGS_KEY,
+    value: JSON.stringify(state),
+  });
+};
+
+/**
+ * Comprueba de forma ligera y secuencial si hay correos nuevos en las 3 cuentas
+ * y envía push + notificación interna SOLO a administradores.
+ */
+export const checkForNewEmailsForAdminPush = async () => {
+  if (isCheckingNewEmails) return { skipped: true };
+  isCheckingNewEmails = true;
+
+  try {
+    const accounts = getPublicMailboxAccounts().filter((a) => a.imapConfigured);
+    if (accounts.length === 0) return { checked: 0, notified: 0 };
+
+    const savedState = await loadSavedLastUids();
+    if (!savedState) return { skipped: true };
+
+    const nextState = { ...savedState };
+    let stateChanged = false;
+    let notified = 0;
+
+    // Cargar admins y reglas una sola vez por ciclo
+    const [admins, rules] = await Promise.all([
+      db.User.findAll({
+        where: { role: 'admin' },
+        attributes: ['id'],
+        raw: true,
+      }),
+      db.AdminEmailRule
+        ? db.AdminEmailRule.findAll({ raw: true }).catch(() => [])
+        : Promise.resolve([]),
+    ]);
+
+    const rulesByEmail = new Map();
+    const rulesByDomain = new Map();
+    for (const r of rules) {
+      const val = String(r.match_value || '').trim().toLowerCase();
+      if (!val) continue;
+      if (r.match_type === 'email') rulesByEmail.set(val, r);
+      else if (r.match_type === 'domain') rulesByDomain.set(val, r);
+    }
+
+    for (let i = 0; i < accounts.length; i += 1) {
+      const acc = accounts[i];
+      if (i > 0) await sleep(800); // Pausa suave entre cuentas para evitar límites en DonDominio
+
+      try {
+        const result = await withImapClient(acc.key, async (client, cfg) => {
+          const lock = await client.getMailboxLock('INBOX');
+          try {
+            const exists = Number(client.mailbox?.exists || 0);
+            const allUids = exists > 0
+              ? await client.search({ all: true }, { uid: true })
+              : [];
+            const sortedUids = Array.isArray(allUids)
+              ? [...allUids].sort((a, b) => a - b)
+              : [];
+            const maxUid = sortedUids.length > 0 ? sortedUids[sortedUids.length - 1] : 0;
+
+            const prevRaw = savedState[acc.key];
+            // Primera ejecución: guardamos línea base sin enviar avisos de correos antiguos
+            if (prevRaw === undefined || prevRaw === null) {
+              return { baseline: true, maxUid, newMessages: [] };
+            }
+
+            const prevUid = Number(prevRaw) || 0;
+            if (maxUid <= prevUid) {
+              return { baseline: false, maxUid, newMessages: [] };
+            }
+
+            const newUids = sortedUids.filter((u) => u > prevUid);
+            // Evitar ráfaga si entraron muchos correos de golpe
+            const batchUids = newUids.slice(-5);
+            const newMessages = [];
+
+            const fetched = client.fetch(
+              batchUids,
+              { uid: true, envelope: true },
+              { uid: true }
+            );
+            for await (const msg of fetched) {
+              const from = extractEmailAddress(msg.envelope?.from);
+              const subject = String(msg.envelope?.subject || '(Sin asunto)').trim().slice(0, 160);
+              newMessages.push({
+                uid: msg.uid,
+                subject: subject || '(Sin asunto)',
+                fromEmail: from.email,
+                fromName: from.name,
+                label: cfg.label,
+                email: cfg.email,
+              });
+            }
+
+            return { baseline: false, maxUid, newMessages, skippedCount: Math.max(0, newUids.length - batchUids.length) };
+          } finally {
+            lock.release();
+          }
+        });
+
+        const prevVal = savedState[acc.key];
+        if (prevVal === undefined || Number(result.maxUid) > Number(prevVal)) {
+          nextState[acc.key] = Number(result.maxUid || 0);
+          stateChanged = true;
+        }
+
+        if (!result.baseline && result.newMessages.length > 0 && admins.length > 0) {
+          for (const msg of result.newMessages) {
+            // Si el remitente/dominio está marcado como Spam en reglas automáticas, no molestamos con push
+            const sender = String(msg.fromEmail || '').toLowerCase();
+            const domain = sender.split('@')[1] || '';
+            const rule = rulesByEmail.get(sender) || (domain ? rulesByDomain.get(domain) : null);
+            if (rule && (!rule.mailbox || rule.mailbox === acc.key) && (rule.is_spam || rule.category === 'spam')) {
+              continue;
+            }
+
+            const title = `Nuevo correo (${msg.label})`;
+            const body = msg.subject;
+
+            emitToAdmins('admin_inbox_new_email', {
+              mailbox: acc.key,
+              label: msg.label,
+              email: msg.email,
+              uid: msg.uid,
+              subject: msg.subject,
+              fromName: msg.fromName,
+              fromEmail: msg.fromEmail,
+            });
+
+            await Promise.all(
+              admins.map((admin) =>
+                createNotification(admin.id, {
+                  type: 'system',
+                  title,
+                  message: body,
+                  data: {
+                    url: '/adminPanel?section=inbox',
+                    mailbox: acc.key,
+                    mailboxEmail: msg.email,
+                    uid: msg.uid,
+                  },
+                  pushPurpose: 'service',
+                }).catch((err) => {
+                  console.warn(`[AdminInboxPush] Error notificando admin ${admin.id}:`, err?.message);
+                })
+              )
+            );
+            notified += 1;
+          }
+        }
+      } catch (mbErr) {
+        console.warn(`[AdminInboxPush] Error comprobando ${acc.email}:`, mbErr?.message);
+      }
+    }
+
+    if (stateChanged) {
+      await saveLastUids(nextState);
+    }
+
+    return { checked: accounts.length, notified, state: nextState };
+  } catch (err) {
+    console.warn('[AdminInboxPush] Error general:', err?.message);
+    return { error: err?.message };
+  } finally {
+    isCheckingNewEmails = false;
+  }
 };

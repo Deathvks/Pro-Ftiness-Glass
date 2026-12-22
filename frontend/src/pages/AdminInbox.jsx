@@ -468,6 +468,8 @@ export default function AdminInbox() {
 
   const [messages, setMessages] = useState([]);
   const [loadingList, setLoadingList] = useState(false);
+  const [refreshingSilent, setRefreshingSilent] = useState(false);
+  const lastSyncRef = useRef(0);
   const [listError, setListError] = useState(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -551,8 +553,10 @@ export default function AdminInbox() {
 
   const loadMessages = useCallback(async (opts = {}) => {
     const targetPage = opts.page ?? page;
-    setLoadingList(true);
-    setListError(null);
+    const silent = Boolean(opts.silent);
+    if (silent) setRefreshingSilent(true);
+    else setLoadingList(true);
+    if (!silent) setListError(null);
     try {
       const res = await getInboxMessages({
         mailbox,
@@ -569,16 +573,25 @@ export default function AdminInbox() {
       setTotalPages(res?.totalPages || 1);
       setTotalCount(Number(res?.total || 0));
       setPartialScan(Boolean(res?.partialScan));
+      if (folder === 'INBOX' && typeof res?.unreadCount === 'number') {
+        setAccounts((prev) =>
+          prev.map((a) => (a.key === mailbox ? { ...a, unreadCount: res.unreadCount } : a))
+        );
+      }
+      lastSyncRef.current = Date.now();
     } catch (err) {
-      setMessages([]);
-      setTotalPages(1);
-      setTotalCount(0);
-      setListError({
-        message: err?.message || 'No se pudo cargar la bandeja.',
-        code: err?.code || null,
-      });
+      if (!silent) {
+        setMessages([]);
+        setTotalPages(1);
+        setTotalCount(0);
+        setListError({
+          message: err?.message || 'No se pudo cargar la bandeja.',
+          code: err?.code || null,
+        });
+      }
     } finally {
-      setLoadingList(false);
+      if (silent) setRefreshingSilent(false);
+      else setLoadingList(false);
     }
   }, [mailbox, folder, page, sortOrder, searchQuery, priorityFilter, categoryFilter, readFilter]);
 
@@ -590,6 +603,41 @@ export default function AdminInbox() {
     }
     loadMessages();
   }, [loadMessages, activeAccount?.imapConfigured]);
+
+  // Auto-actualización suave (cada 90 s) solo con la pestaña visible y sin bloquear DonDominio
+  useEffect(() => {
+    if (activeAccount && !activeAccount.imapConfigured) return undefined;
+
+    const runSilentSync = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (replyOpen || loadingList || loadingDetail || rulesOpen || activeAttachment || confirmDelete || confirmSpam) return;
+      loadMessages({ silent: true });
+    };
+
+    const interval = setInterval(runSilentSync, 90000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastSyncRef.current > 45000) {
+        runSilentSync();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [
+    activeAccount?.imapConfigured,
+    loadAccounts,
+    loadMessages,
+    replyOpen,
+    loadingList,
+    loadingDetail,
+    rulesOpen,
+    activeAttachment,
+    confirmDelete,
+    confirmSpam,
+  ]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -1244,7 +1292,7 @@ export default function AdminInbox() {
             className="!rounded-full !px-3.5 !py-2 !text-xs !font-bold"
           >
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <RefreshCw size={14} className={loadingList || loadingAccounts ? 'animate-spin' : ''} />
+              <RefreshCw size={14} className={loadingList || loadingAccounts || refreshingSilent ? 'animate-spin' : ''} />
               Actualizar
             </span>
           </Button>
