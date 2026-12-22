@@ -53,6 +53,8 @@ import { NutritionLogModal } from '@/components/nutrition/NutritionLogModal';
 import { ConfirmationModal } from '@/components/social/ConfirmationModal';
 import { SmartNutritionCoachModal } from '@/components/nutrition/SmartNutritionCoachModal';
 import { MealCopyModal } from '@/components/nutrition/MealCopyModal';
+import { MealTextAIModal } from '@/components/modals/MealTextAIModal';
+import { FontAwesome5 } from '@expo/vector-icons';
 
 // Services & Utils
 import * as nutritionService from '@/services/nutritionService';
@@ -94,6 +96,8 @@ export default function NutritionScreen() {
   }>({ type: null, data: null });
 
   const [showCreatineModal, setShowCreatineModal] = useState(false);
+  const [showMealTextAI, setShowMealTextAI] = useState(false);
+  const [mealTextAIMode, setMealTextAIMode] = useState<'parse' | 'suggest'>('parse');
   const [showCaffeineGuide, setShowCaffeineGuide] = useState(false);
   const [showNutritionCoachModal, setShowNutritionCoachModal] = useState(false);
   const [mealCopy, setMealCopy] = useState<{
@@ -850,6 +854,106 @@ export default function NutritionScreen() {
             </View>
           )}
 
+          {/* Tarjeta Asistente de Comidas IA (Font Awesome) */}
+          <View
+            style={{
+              backgroundColor: colors.card,
+              borderColor: `${colors.tint}45`,
+              borderWidth: 1,
+              borderRadius: 22,
+              padding: 15,
+              marginBottom: 14,
+              gap: 12,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+              <View
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 13,
+                  backgroundColor: `${colors.tint}22`,
+                  borderWidth: 1,
+                  borderColor: `${colors.tint}45`,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <FontAwesome5 name="utensils" size={16} color={colors.tint} />
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>
+                    Asistente de comidas IA
+                  </Text>
+                  <View
+                    style={{
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
+                      borderRadius: 999,
+                      backgroundColor: `${colors.tint}1F`,
+                      borderWidth: 1,
+                      borderColor: `${colors.tint}40`,
+                    }}
+                  >
+                    <Text style={{ fontSize: 9, fontWeight: '800', color: colors.tint }}>
+                      5 USOS/DÍA
+                    </Text>
+                  </View>
+                </View>
+                <Text style={{ fontSize: 12, color: colors.textSecondary, lineHeight: 17 }}>
+                  Describe tu plato en una frase o pide 3 ideas ajustadas a los kcal y macros que te faltan hoy.
+                </Text>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                onPress={() => {
+                  setMealTextAIMode('parse');
+                  setShowMealTextAI(true);
+                }}
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 7,
+                  paddingVertical: 11,
+                  borderRadius: 14,
+                  backgroundColor: colors.tint,
+                }}
+              >
+                <FontAwesome5 name="utensils" size={12} color={getContrastTextColor(colors.tint)} />
+                <Text style={{ fontSize: 12, fontWeight: '800', color: getContrastTextColor(colors.tint) }}>
+                  Describir comida
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => {
+                  setMealTextAIMode('suggest');
+                  setShowMealTextAI(true);
+                }}
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 7,
+                  paddingVertical: 11,
+                  borderRadius: 14,
+                  backgroundColor: colors.background,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                }}
+              >
+                <FontAwesome5 name="lightbulb" size={13} color={colors.tint} />
+                <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
+                  ¿Qué como hoy?
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
           <QuickHabitsBar
             userId={userProfile?.id}
             nutritionLog={visibleNutritionLog}
@@ -997,6 +1101,51 @@ export default function NutritionScreen() {
       )}
 
       {/* 7. Food Detail View Modal */}
+      {showMealTextAI && (
+        <MealTextAIModal
+          visible={showMealTextAI}
+          onClose={() => setShowMealTextAI(false)}
+          initialMode={mealTextAIMode}
+          defaultMealType={(() => {
+            const h = new Date().getHours();
+            if (h < 11) return 'breakfast';
+            if (h < 16) return 'lunch';
+            if (h < 20) return 'snack';
+            return 'dinner';
+          })()}
+          remainingMacros={{
+            calories: Math.max(0, (targets?.calories || 0) - (totals?.calories || 0)),
+            protein_g: Math.max(0, (targets?.protein || 0) - (totals?.protein || 0)),
+            carbs_g: Math.max(0, (targets?.carbs || 0) - (totals?.carbs || 0)),
+            fats_g: Math.max(0, (targets?.fats || 0) - (totals?.fats || 0)),
+          }}
+          onAddFoods={async (items, mealType) => {
+            let added = 0;
+            for (const item of items) {
+              try {
+                const res = await nutritionService.addFoodLog({
+                  ...item,
+                  description: item.description || item.name,
+                  log_date: selectedDate,
+                  meal_type: mealType,
+                });
+                if (res) appendNutritionLogsImmediately([res]);
+                added += 1;
+              } catch (err) {
+                console.warn('Error añadiendo comida IA:', err);
+              }
+            }
+            if (added > 0) {
+              await fetchDataForDate(selectedDate);
+              if (fetchNotifications) fetchNotifications();
+              if (fetchInitialData) fetchInitialData();
+              useAppStore.getState().showToast?.(
+                `${added} ${added === 1 ? 'alimento añadido' : 'alimentos añadidos'}`
+              );
+            }
+          }}
+        />
+      )}
       {Boolean(viewingLog) && (
         <FoodDetailModal
           visible={true}

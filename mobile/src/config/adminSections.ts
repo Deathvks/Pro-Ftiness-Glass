@@ -1,4 +1,4 @@
-import { Bell, Bug, ClipboardCheck, Clock, Cloud, Mail, Monitor, Newspaper, Server, ShieldAlert, Star, UserCheck, Users } from 'lucide-react-native';
+import { Bell, Bug, ClipboardCheck, Clock, Cloud, Inbox, Mail, Monitor, Newspaper, Server, ShieldAlert, Star, UserCheck, Users } from 'lucide-react-native';
 
 export const ADMIN_SECTIONS = [
   { id: 'users', label: 'Usuarios', description: 'Cuentas, roles y actividad', icon: Users },
@@ -10,6 +10,7 @@ export const ADMIN_SECTIONS = [
   { id: 'ratings', label: 'Valoraciones', description: 'Puntuaciones y comentarios', icon: Star },
   { id: 'notifications', label: 'Notificaciones', description: 'Avisos, entregas y tareas programadas', icon: Bell },
   { id: 'emails', label: 'Correos', description: 'Historial y estado de entrega', icon: Mail },
+  { id: 'inbox', label: 'Bandeja', description: 'Correo real de soporte, notificaciones y privacidad', icon: Inbox },
   { id: 'notificationTests', label: 'Pruebas de correo y push', description: 'Diagnóstico y revisión de canales', icon: ClipboardCheck },
   { id: 'uploads', label: 'Subidas', description: 'Archivos subidos y errores', icon: Cloud },
   { id: 'news', label: 'Noticias', description: 'Publicaciones, automatización y visitas', icon: Newspaper },

@@ -50,6 +50,7 @@ import { WorkoutHeatmapModal } from '@/components/workout/WorkoutHeatmapModal';
 import { SmartExerciseCoachModal } from '@/components/workout/SmartExerciseCoachModal';
 import { WorkoutExerciseDetailModal } from '@/components/workout/WorkoutExerciseDetailModal';
 import { ExerciseSearchModal } from '@/components/modals/ExerciseSearchModal';
+import { SwapExerciseModal } from '@/components/modals/SwapExerciseModal';
 
 function getWorkoutElapsedSeconds() {
   const { workoutStartTime, isWorkoutPaused, workoutAccumulatedTime } = useAppStore.getState();
@@ -149,6 +150,7 @@ export default function WorkoutScreen() {
   const [coachExercise, setCoachExercise] = useState<any>(null);
   const [selectedDetailExercise, setSelectedDetailExercise] = useState<any>(null);
   const [substituteIndex, setSubstituteIndex] = useState<number | null>();
+  const [manualSubstituteOpen, setManualSubstituteOpen] = useState(false);
   const [showFloatingToolbar, setShowFloatingToolbar] = useState(false);
   const showToolbarRef = useRef(false);
   const floatingToolbarAnim = useRef(new Animated.Value(0)).current;
@@ -391,6 +393,7 @@ export default function WorkoutScreen() {
       const chosen = exercisesToAdd[0];
       replaceExercise(substituteIndex, chosen);
     }
+    setManualSubstituteOpen(false);
     setSubstituteIndex(null);
   };
 
@@ -706,11 +709,23 @@ export default function WorkoutScreen() {
         }}
       />
 
-      {/* 10. Modal Sustituir Ejercicio */}
-      {substituteIndex !== undefined && (
-        <ExerciseSearchModal
-          visible={substituteIndex !== null}
+      {/* 10. Modal Sustituir Ejercicio (IA primero + búsqueda manual opcional) */}
+      {typeof substituteIndex === 'number' && !manualSubstituteOpen && (
+        <SwapExerciseModal
+          visible={true}
+          exercise={activeWorkout?.exercises?.[substituteIndex] || null}
           onClose={() => setSubstituteIndex(null)}
+          onSelectAlternative={(alt) => handleSubstituteSelect([alt])}
+          onOpenManualSearch={() => setManualSubstituteOpen(true)}
+        />
+      )}
+      {manualSubstituteOpen && (
+        <ExerciseSearchModal
+          visible={true}
+          onClose={() => {
+            setManualSubstituteOpen(false);
+            setSubstituteIndex(null);
+          }}
           onAddExercises={handleSubstituteSelect}
         />
       )}

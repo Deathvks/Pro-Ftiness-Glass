@@ -79,3 +79,43 @@ export const getCronJobs = () => {
 export const testCronJob = (jobId) => {
     return adminWrite(`/admin/cron-jobs/test/${jobId}`, 'POST');
 };
+
+// --- Bandeja real IMAP (soporte, notificaciones, privacidad) ---
+export const getInboxAccounts = () => apiClient('/admin/inbox/accounts');
+
+export const getInboxMessages = (params = {}) => {
+    const query = new URLSearchParams(
+        Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    return apiClient(`/admin/inbox/messages?${query}`, { timeout: 25000 });
+};
+
+export const getInboxMessageDetail = (uid, { mailbox, folder = 'INBOX', markRead = true }) => {
+    const query = new URLSearchParams({ mailbox, folder, markRead: String(markRead) }).toString();
+    return apiClient(`/admin/inbox/messages/${uid}?${query}`, { timeout: 25000 });
+};
+
+export const updateInboxMessageFlags = (uid, payload) =>
+    adminWrite(`/admin/inbox/messages/${uid}/flags`, 'PATCH', payload);
+
+export const updateInboxMessageMeta = (uid, payload) =>
+    adminWrite(`/admin/inbox/messages/${uid}/meta`, 'PUT', payload);
+
+export const moveInboxMessage = (uid, payload) =>
+    adminWrite(`/admin/inbox/messages/${uid}/move`, 'POST', payload, { timeout: 25000 });
+
+export const deleteInboxMessage = (uid, { mailbox, folder = 'INBOX', permanent = false }) => {
+    const query = new URLSearchParams({ mailbox, folder, permanent: String(permanent) }).toString();
+    return adminWrite(`/admin/inbox/messages/${uid}?${query}`, 'DELETE', undefined, { timeout: 25000 });
+};
+
+export const replyInboxMessage = (uid, payload) =>
+    adminWrite(`/admin/inbox/messages/${uid}/reply`, 'POST', payload, { timeout: 30000 });
+
+export const getInboxRules = () => apiClient('/admin/inbox/rules');
+
+export const upsertInboxRule = (payload) =>
+    adminWrite('/admin/inbox/rules', 'POST', payload);
+
+export const deleteInboxRule = (id) =>
+    adminWrite(`/admin/inbox/rules/${id}`, 'DELETE');

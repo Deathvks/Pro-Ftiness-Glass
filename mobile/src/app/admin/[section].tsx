@@ -5,6 +5,7 @@ import AdminUsers from '@/components/admin/AdminUsers';
 import { AdminRatings, AdminReports, AdminServer, AdminUploads } from '@/components/admin/AdminRecordsSections';
 import { AdminRetention } from '@/components/admin/AdminRetention';
 import { AdminEmails, AdminNotifications, AdminNotificationTests } from '@/components/admin/AdminDelivery';
+import AdminInbox from '@/components/admin/AdminInbox';
 import AdminExercises from '@/components/admin/AdminExercises';
 import AdminNews from '@/components/admin/AdminNews';
 import AdminSecurity from '@/components/admin/AdminSecurity';
@@ -20,6 +21,7 @@ const screens = {
   ratings: AdminRatings,
   notifications: AdminNotifications,
   emails: AdminEmails,
+  inbox: AdminInbox,
   notificationTests: AdminNotificationTests,
   uploads: AdminUploads,
   news: AdminNews,
