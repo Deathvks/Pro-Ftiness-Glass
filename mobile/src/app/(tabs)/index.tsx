@@ -76,6 +76,7 @@ import LevelBadge from '@/components/LevelBadge';
 import CircularProgress from '@/components/CircularProgress';
 import BentoStatCard from '@/components/BentoStatCard';
 import DashboardInsights from '@/components/DashboardInsights';
+import { ActivationSection } from '@/components/ActivationSection';
 import AnimatedScreen from '@/components/AnimatedScreen';
 import GlobalHeader from '@/components/GlobalHeader';
 import { useToast } from '@/hooks/useToast';
@@ -84,6 +85,7 @@ import { TourTarget } from '@/components/tutorials/TourTarget';
 import { PRShareModal } from '@/components/modals/PRShareModal';
 import { PRListModal } from '@/components/modals/PRListModal';
 import { WeeklyRecapModal } from '@/components/modals/WeeklyRecapModal';
+import { MonthlyRecapModal } from '@/components/modals/MonthlyRecapModal';
 import { ExerciseSearchModal } from '@/components/modals/ExerciseSearchModal';
 import { BodyWeightModal } from '@/components/modals/BodyWeightModal';
 import { XPGuideModal } from '@/components/modals/XPGuideModal';
@@ -226,6 +228,7 @@ export default function Dashboard() {
   // Modals state
   const [timeUntilSunday, setTimeUntilSunday] = useState<string | null>(null);
   const [showWeeklyRecap, setShowWeeklyRecap] = useState(false);
+  const [showMonthlyRecap, setShowMonthlyRecap] = useState(false);
   const [showPRModal, setShowPRModal] = useState(false);
   const [showPRList, setShowPRList] = useState(false);
   const [selectedPR, setSelectedPR] = useState<any>(null);
@@ -882,124 +885,49 @@ export default function Dashboard() {
       </TouchableOpacity>
       </TourTarget>
 
-      {/* 4. PRIMER PASO HOY (DÍA 0) o RESUMEN SEMANAL & RÉCORD */}
-      {isZeroDayUser ? (
-        <View
-          style={[
-            styles.glassCardBase,
-            cardSurface,
-            {
-              padding: 18,
-              marginBottom: 20,
-              borderColor: colors.tint + '44',
-              borderWidth: 1,
-              backgroundColor: hasThemedSurface ? colors.card : colors.tint + '10',
-              gap: 12,
-            },
-          ]}
-        >
-          {useGlass && (
-            <GlassView
-              glassEffectStyle="regular"
-              colorScheme={isDark ? 'dark' : 'light'}
-              style={[StyleSheet.absoluteFill, { borderRadius: isIOS ? 20 : 28 }]}
-            />
-          )}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 14,
-                backgroundColor: colors.tint + '22',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Sparkles size={20} color={colors.tint} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 10, fontWeight: '900', color: colors.tint, letterSpacing: 0.5 }}>
-                TU PRIMER PASO HOY
-              </Text>
-              <Text style={{ fontSize: 16, fontWeight: '900', color: colors.text }}>
-                Empieza en menos de 1 minuto
-              </Text>
-            </View>
-          </View>
-          <Text style={{ fontSize: 13, color: colors.textSecondary, lineHeight: 18 }}>
-            {routines.length > 0
-              ? `Ya tienes lista tu rutina "${routines[0].name}". Inicia tu primera sesión o registra tu primera comida.`
-              : 'Crea tu primera rutina, importa tus entrenos o registra tu primera comida para activar el progreso inteligente.'}
-          </Text>
-          <View style={{ gap: 8 }}>
-            <TouchableOpacity
-              onPress={() => {
-                if (routines.length > 0 && startWorkout) {
-                  startWorkout(routines[0]);
-                  router.push('/workout');
-                } else {
-                  router.push('/(tabs)/routines' as any);
-                }
-              }}
-              activeOpacity={0.85}
-              style={{
-                backgroundColor: colors.tint,
-                borderRadius: 14,
-                paddingVertical: 12,
-                paddingHorizontal: 16,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-              }}
-            >
-              <Play size={14} color={tintContrastText} fill={tintContrastText} />
-              <Text style={{ fontSize: 13, fontWeight: '900', color: tintContrastText }}>
-                {routines.length > 0 ? 'Empezar mi primer entreno' : 'Ver mis rutinas'}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.push({ pathname: '/(tabs)/routines' as any, params: { openImport: '1' } })}
-              activeOpacity={0.85}
-              style={{
-                backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
-                borderRadius: 14,
-                paddingVertical: 11,
-                paddingHorizontal: 16,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-              }}
-            >
-              <ListFilter size={14} color={colors.tint} />
-              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
-                Importar Hevy / Strong
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.push('/(tabs)/nutrition' as any)}
-              activeOpacity={0.85}
-              style={{
-                backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
-                borderRadius: 14,
-                paddingVertical: 11,
-                paddingHorizontal: 16,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-              }}
-            >
-              <Utensils size={14} color={colors.tint} />
-              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
-                Registrar primera comida
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      ) : (
+      {/* 4. HOY TE TOCA + CHECKLIST PRIMEROS 7 DÍAS */}
+      <ActivationSection
+        userProfile={userProfile}
+        routines={routines}
+        workoutLog={workoutLog}
+        nutritionCount={nutritionLog.length}
+        isWorkoutTimerActive={isWorkoutTimerActive}
+        activeWorkout={activeWorkout}
+        completedRoutineIdsToday={completedRoutineIdsToday}
+        isCompactScreen={isCompactScreen}
+        onStartRoutine={(routine) => {
+          if (activeWorkout && isWorkoutTimerActive) {
+            Alert.alert(
+              'Entrenamiento en curso',
+              `Ya tienes una sesión activa (${activeWorkout.routineName || 'Entrenamiento'}). ¿Deseas volver a ella o descartarla para iniciar "${routine.name}"?`,
+              [
+                { text: 'Volver a mi sesión', onPress: () => router.push('/workout') },
+                {
+                  text: 'Descartar e iniciar',
+                  style: 'destructive',
+                  onPress: () => {
+                    if (stopWorkout) stopWorkout();
+                    if (startWorkout) startWorkout(routine);
+                    router.push('/workout');
+                  },
+                },
+                { text: 'Cancelar', style: 'cancel' },
+              ]
+            );
+            return;
+          }
+          if (startWorkout) startWorkout(routine);
+          router.push('/workout');
+        }}
+        onNavigateRoutines={(params) =>
+          router.push(params ? ({ pathname: '/(tabs)/routines' as any, params }) : ('/(tabs)/routines' as any))
+        }
+        onNavigateNutrition={() => router.push('/(tabs)/nutrition' as any)}
+        onNavigateGoal={() => router.push('/physical-profile-editor' as any)}
+        onOpenActiveWorkout={() => router.push('/workout')}
+      />
+
+      {!isZeroDayUser && (
       <View style={{ flexDirection: 'row', gap: 12, marginBottom: 20 }}>
         {/* Resumen Semanal */}
         <TouchableOpacity
@@ -1094,6 +1022,71 @@ export default function Dashboard() {
           </View>
         </TouchableOpacity>
       </View>
+      )}
+
+      {!isZeroDayUser && (
+        <TouchableOpacity
+          activeOpacity={0.82}
+          onPress={() => {
+            try { void Haptics.selectionAsync(); } catch {}
+            setShowMonthlyRecap(true);
+          }}
+          style={[
+            styles.glassCardBase,
+            cardSurface,
+            {
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              padding: 15,
+              marginBottom: 18,
+              borderColor: isDark ? 'rgba(129, 140, 248, 0.34)' : 'rgba(99, 102, 241, 0.28)',
+              borderWidth: 1,
+              backgroundColor: hasThemedSurface
+                ? colors.card
+                : isDark
+                ? 'rgba(99, 102, 241, 0.12)'
+                : 'rgba(99, 102, 241, 0.08)',
+            },
+          ]}
+        >
+          {useGlass && (
+            <GlassView
+              glassEffectStyle="regular"
+              colorScheme={isDark ? 'dark' : 'light'}
+              style={[StyleSheet.absoluteFill, { borderRadius: isIOS ? 20 : 28 }]}
+            />
+          )}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
+            <LinearGradient
+              colors={['#6366f1', '#10b981']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 14,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Sparkles size={20} color="#fff" />
+            </LinearGradient>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.cardTitleSm, { color: colors.text }]}>
+                Wrapped Mensual
+              </Text>
+              <Text
+                style={{ fontSize: 11, fontWeight: '600', color: colors.textSecondary, marginTop: 1 }}
+                numberOfLines={2}
+              >
+                Tu progreso, volumen y mejores PRs del mes listos para compartir
+              </Text>
+            </View>
+          </View>
+          <ChevronRight size={18} color={colors.tint} />
+        </TouchableOpacity>
       )}
 
       {/* MICRO-RETO ACTIVO */}
@@ -2016,6 +2009,10 @@ export default function Dashboard() {
         visible={showWeeklyRecap}
         onClose={() => setShowWeeklyRecap(false)}
         weeklyData={weeklyStats.recapData}
+      />
+      <MonthlyRecapModal
+        visible={showMonthlyRecap}
+        onClose={() => setShowMonthlyRecap(false)}
       />
 
       <PRListModal

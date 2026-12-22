@@ -1,4 +1,5 @@
 /* frontend/src/services/socket.js */
+import { DeviceEventEmitter } from 'react-native';
 import { io } from 'socket.io-client';
 
 
@@ -10,6 +11,8 @@ const SOCKET_URL = BACKEND_BASE_URL || 'http://localhost:3001';
 let socket;
 let socketToken;
 let isListenerRegistered = false;
+let lastAppState = 'active';
+let lastResumeEmitAt = 0;
 
 export const initSocket = () => {
     // Obtener el token actual del store para autenticación
@@ -29,8 +32,9 @@ export const initSocket = () => {
         },
         transports: ['websocket', 'polling'],
         reconnection: true,
-        reconnectionAttempts: 5,
+        reconnectionAttempts: Infinity,
         reconnectionDelay: 1000,
+        reconnectionDelayMax: 15000,
         autoConnect: true
     });
     socketToken = token;
@@ -47,17 +51,30 @@ export const initSocket = () => {
         console.warn('🟠 Socket desconectado:', reason);
     });
 
-    // --- NUEVO: GESTIÓN DE BATERÍA EN SEGUNDO PLANO ---
+    // --- GESTIÓN DE BATERÍA Y REANUDACIÓN EN PRIMER PLANO ---
     // Registramos el listener solo una vez para evitar duplicados
     if (!isListenerRegistered) {
         isListenerRegistered = true;
         
         const { AppState } = require('react-native');
+        lastAppState = AppState.currentState || 'active';
         AppState.addEventListener('change', (nextAppState) => {
+            const wasBackgrounded = lastAppState === 'background' || lastAppState === 'inactive';
+            lastAppState = nextAppState;
             if (nextAppState === 'active') {
-                if (socket && socket.disconnected) {
-                    if (__DEV__) console.log('🟢 App en primer plano: Reconectando socket...');
-                    socket.connect();
+                const freshToken = useAppStore.getState().token;
+                if (socket && freshToken) {
+                    socket.auth = { token: freshToken };
+                    socketToken = freshToken;
+                    if (socket.disconnected) {
+                        if (__DEV__) console.log('🟢 App en primer plano: Reconectando socket...');
+                        socket.connect();
+                    }
+                }
+                const now = Date.now();
+                if (wasBackgrounded && now - lastResumeEmitAt > 2000) {
+                    lastResumeEmitAt = now;
+                    DeviceEventEmitter.emit('app-resumed');
                 }
             } else if (nextAppState.match(/inactive|background/)) {
                 if (socket && socket.connected) {
@@ -67,8 +84,6 @@ export const initSocket = () => {
             }
         });
     }
-
-    // --- FIN GESTIÓN DE BATERÍA ---
 
     return socket;
 };

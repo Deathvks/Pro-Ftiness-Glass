@@ -31,9 +31,10 @@ const socialService = {
         return await apiClient(`/social/friends?_t=${Date.now()}`);
     },
 
-    // Obtener leaderboard global
-    getLeaderboard: async () => {
-        return await apiClient('/social/leaderboard');
+    // Obtener leaderboard global (xp | consistency | streak)
+    getLeaderboard: async (type = 'xp') => {
+        const safeType = ['xp', 'consistency', 'streak'].includes(type) ? type : 'xp';
+        return await apiClient(`/social/leaderboard?type=${encodeURIComponent(safeType)}`);
     },
 
     // Eliminar a un amigo

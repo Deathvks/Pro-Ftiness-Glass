@@ -16,6 +16,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SocialUserAvatar, type AvatarUser } from '@/components/social/SocialUserAvatar';
+import { NotificationOffer } from '@/components/NotificationOffer';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
@@ -866,9 +867,13 @@ export default function AsesoriaScreen() {
                 paddingBottom: Math.max(insets.bottom, 12),
                 backgroundColor: isDark ? 'rgba(10, 10, 15, 0.9)' : 'rgba(255, 255, 255, 0.95)',
                 borderTopColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                gap: 10,
               },
             ]}
           >
+            {!isTrainee && !showPromo && trainer && (
+              <NotificationOffer purpose="coaching" compact />
+            )}
             <Text style={[styles.blockedNotice, { color: colors.textSecondary }]}>
               {blockMessage || 'El chat se encuentra bloqueado.'}
             </Text>

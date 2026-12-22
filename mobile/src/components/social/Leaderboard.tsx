@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
-import { Trophy, Medal, Flame } from 'lucide-react-native';
+import { Trophy, Medal, Flame, Zap, Activity } from 'lucide-react-native';
 import { GlassView } from 'expo-glass-effect';
 import useAppStore from '@/store/useAppStore';
 import { useAppColors } from '@/hooks/useAppColors';
 import { getAppleCardSurfaceStyle, shouldUseContentGlass, getUnselectedControlColors } from '@/constants/theme';
 import apiClient from '@/services/apiClient';
 import LevelBadge from '@/components/LevelBadge';
+import { LiquidGlassSlidingTabs } from '@/components/ui/LiquidGlassSlidingTabs';
 import { SocialUserAvatar } from './SocialUserAvatar';
+
+type LeaderboardMode = 'xp' | 'consistency' | 'streak';
 
 interface LeaderboardProps {
   onNavigateProfile?: (userId: any) => void;
@@ -25,11 +28,16 @@ export function Leaderboard({ onNavigateProfile }: LeaderboardProps) {
   const socialLeaderboard = useAppStore((state: any) => state.socialLeaderboard);
   const fetchLeaderboard = useAppStore((state: any) => state.fetchLeaderboard);
 
-  const [localLeaderboard, setLocalLeaderboard] = useState<any[]>([]);
+  const [mode, setMode] = useState<LeaderboardMode>('xp');
+  const [localLeaderboard, setLocalLeaderboard] = useState<Record<LeaderboardMode, any[]>>({
+    xp: [],
+    consistency: [],
+    streak: [],
+  });
   const [isLoading, setIsLoading] = useState(false);
 
-  const loadLeaderboardData = async () => {
-    if (fetchLeaderboard) {
+  const loadLeaderboardData = async (targetMode: LeaderboardMode) => {
+    if (targetMode === 'xp' && fetchLeaderboard) {
       try {
         await fetchLeaderboard();
       } catch (e) {
@@ -37,9 +45,9 @@ export function Leaderboard({ onNavigateProfile }: LeaderboardProps) {
       }
     }
     try {
-      const data = await apiClient('/social/leaderboard');
+      const data = await apiClient(`/social/leaderboard?type=${targetMode}`);
       const list = Array.isArray(data) ? data : (data?.data || []);
-      setLocalLeaderboard(list);
+      setLocalLeaderboard((prev) => ({ ...prev, [targetMode]: list }));
     } catch (error) {
       console.error('Error loading leaderboard:', error);
     } finally {
@@ -48,15 +56,20 @@ export function Leaderboard({ onNavigateProfile }: LeaderboardProps) {
   };
 
   useEffect(() => {
-    if (!socialLeaderboard || !Array.isArray(socialLeaderboard) || socialLeaderboard.length === 0) {
+    const existing = mode === 'xp'
+      ? ((Array.isArray(socialLeaderboard) && socialLeaderboard.length > 0) ? socialLeaderboard : localLeaderboard.xp)
+      : localLeaderboard[mode];
+    if (!existing || existing.length === 0) {
       setIsLoading(true);
     }
-    loadLeaderboardData();
-  }, []);
+    void loadLeaderboardData(mode);
+  }, [mode]);
 
-  const items = (Array.isArray(socialLeaderboard) && socialLeaderboard.length > 0)
-    ? socialLeaderboard
-    : localLeaderboard;
+  const items = mode === 'xp'
+    ? ((Array.isArray(socialLeaderboard) && socialLeaderboard.length > 0)
+      ? socialLeaderboard
+      : localLeaderboard.xp)
+    : localLeaderboard[mode];
 
   if (isLoading && items.length === 0) {
     return (
@@ -80,6 +93,38 @@ export function Leaderboard({ onNavigateProfile }: LeaderboardProps) {
         </View>
       </View>
 
+      <View style={{ marginBottom: 10 }}>
+        <LiquidGlassSlidingTabs<LeaderboardMode>
+          selectedKey={mode}
+          onSelect={setMode}
+          height={42}
+          items={[
+            {
+              key: 'xp',
+              label: 'XP',
+              renderIcon: (_s, color) => <Zap size={13} color={color} />,
+            },
+            {
+              key: 'consistency',
+              label: 'Constancia',
+              renderIcon: (_s, color) => <Activity size={13} color={color} />,
+            },
+            {
+              key: 'streak',
+              label: 'Racha',
+              renderIcon: (_s, color) => <Flame size={13} color={color} />,
+            },
+          ]}
+        />
+        <Text style={[styles.modeSubtitle, { color: colors.textSecondary }]}>
+          {mode === 'consistency'
+            ? 'Días distintos entrenados en los últimos 30 días'
+            : mode === 'streak'
+            ? 'Racha activa actual de cada atleta'
+            : 'XP acumulado total'}
+        </Text>
+      </View>
+
       <View
         style={[
           styles.tableColumns,
@@ -97,11 +142,15 @@ export function Leaderboard({ onNavigateProfile }: LeaderboardProps) {
         <View style={[styles.levelCol, isCompact && styles.levelColCompact]}>
           <Text style={styles.colHeaderRight}>Nivel</Text>
         </View>
-        <View style={[styles.streakCol, isCompact && styles.streakColCompact]}>
-          <Text style={styles.colHeaderRight}>Racha</Text>
-        </View>
+        {mode === 'xp' && (
+          <View style={[styles.streakCol, isCompact && styles.streakColCompact]}>
+            <Text style={styles.colHeaderRight}>Racha</Text>
+          </View>
+        )}
         <View style={[styles.xpCol, isCompact && styles.xpColCompact]}>
-          <Text style={styles.colHeaderRight}>XP</Text>
+          <Text style={styles.colHeaderRight}>
+            {mode === 'consistency' ? 'Días 30d' : mode === 'streak' ? 'Racha' : 'XP'}
+          </Text>
         </View>
       </View>
     </View>
@@ -170,27 +219,42 @@ export function Leaderboard({ onNavigateProfile }: LeaderboardProps) {
           <LevelBadge level={Number(user.level) || 1} size="sm" />
         </View>
 
-        <View style={[styles.streakCol, isCompact && styles.streakColCompact]}>
-          <Flame size={13} color="#f97316" fill="#f97316" />
-          <Text
-            style={styles.streakText}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.75}
-          >
-            {user.streak || 0}
-          </Text>
-        </View>
+        {mode === 'xp' && (
+          <View style={[styles.streakCol, isCompact && styles.streakColCompact]}>
+            <Flame size={13} color="#f97316" fill="#f97316" />
+            <Text
+              style={styles.streakText}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              {user.streak || 0}
+            </Text>
+          </View>
+        )}
 
         <View style={[styles.xpCol, isCompact && styles.xpColCompact]}>
-          <Text
-            style={[styles.xpText, { color: colors.text }]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.68}
-          >
-            {Number(user.xp || 0).toLocaleString('es-ES')}
-          </Text>
+          {mode === 'consistency' ? (
+            <Text style={[styles.xpText, { color: '#10b981' }]} numberOfLines={1}>
+              {`${user.activeDays30d || 0} d`}
+            </Text>
+          ) : mode === 'streak' ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+              <Flame size={13} color="#f97316" fill="#f97316" />
+              <Text style={styles.streakText} numberOfLines={1}>
+                {user.streak || 0}
+              </Text>
+            </View>
+          ) : (
+            <Text
+              style={[styles.xpText, { color: colors.text }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.68}
+            >
+              {Number(user.xp || 0).toLocaleString('es-ES')}
+            </Text>
+          )}
         </View>
       </TouchableOpacity>
     );
@@ -247,6 +311,12 @@ const styles = StyleSheet.create({
     paddingVertical: 50,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  modeSubtitle: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 7,
+    paddingHorizontal: 2,
   },
   header: {
     marginBottom: 10,

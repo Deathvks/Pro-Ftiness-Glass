@@ -449,24 +449,88 @@ export const getPublicProfile = async (req, res) => {
 
 export const getLeaderboard = async (req, res) => {
     try {
-        const users = await User.findAll({
-            where: {
-                is_public_profile: true,
-                show_level_xp: true
-            },
-            order: [['xp', 'DESC']],
-            limit: 50,
-            attributes: ['id', 'username', 'profile_image_url', 'level', 'xp', 'streak', 'role', 'trainer_id', 'unlocked_badges']
-        });
-        // En rankings, administradores y entrenadores se exponen con rol normal ('user')
-        res.json(users.map(user => {
+        const rawType = String(req.query?.type || 'xp').toLowerCase();
+        const type = ['xp', 'consistency', 'streak'].includes(rawType) ? rawType : 'xp';
+
+        const maskStaff = (user) => {
             const pub = publicUserData(user);
             if (pub?.role === 'trainer' || pub?.role === 'admin') {
                 pub.role = 'user';
                 pub.trainer_id = null;
             }
             return pub;
-        }));
+        };
+
+        if (type === 'consistency') {
+            const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+            const [users, recentStats] = await Promise.all([
+                User.findAll({
+                    where: {
+                        is_public_profile: true,
+                        show_level_xp: true
+                    },
+                    attributes: ['id', 'username', 'profile_image_url', 'level', 'xp', 'streak', 'role', 'trainer_id', 'unlocked_badges'],
+                    raw: true
+                }),
+                WorkoutLog.sequelize.query(
+                    `SELECT user_id,
+                            COUNT(DISTINCT DATE(workout_date)) AS activeDays30d,
+                            COUNT(*) AS workouts30d
+                     FROM workout_logs
+                     WHERE workout_date >= :since
+                     GROUP BY user_id`,
+                    {
+                        replacements: { since: thirtyDaysAgo },
+                        type: WorkoutLog.sequelize.QueryTypes.SELECT
+                    }
+                ).catch(() => [])
+            ]);
+
+            const statsMap = new Map(
+                (recentStats || []).map((row) => [
+                    String(row.user_id),
+                    {
+                        activeDays30d: Number(row.activeDays30d) || 0,
+                        workouts30d: Number(row.workouts30d) || 0
+                    }
+                ])
+            );
+
+            const ranked = users
+                .map((u) => {
+                    const s = statsMap.get(String(u.id)) || { activeDays30d: 0, workouts30d: 0 };
+                    return {
+                        ...maskStaff(u),
+                        activeDays30d: s.activeDays30d,
+                        workouts30d: s.workouts30d
+                    };
+                })
+                .sort((a, b) =>
+                    (b.activeDays30d - a.activeDays30d) ||
+                    (b.workouts30d - a.workouts30d) ||
+                    ((b.streak || 0) - (a.streak || 0)) ||
+                    ((b.xp || 0) - (a.xp || 0))
+                )
+                .slice(0, 50);
+
+            return res.json(ranked);
+        }
+
+        const order = type === 'streak'
+            ? [['streak', 'DESC'], ['xp', 'DESC']]
+            : [['xp', 'DESC']];
+
+        const users = await User.findAll({
+            where: {
+                is_public_profile: true,
+                show_level_xp: true
+            },
+            order,
+            limit: 50,
+            attributes: ['id', 'username', 'profile_image_url', 'level', 'xp', 'streak', 'role', 'trainer_id', 'unlocked_badges']
+        });
+        // En rankings, administradores y entrenadores se exponen con rol normal ('user')
+        res.json(users.map(maskStaff));
     } catch (error) {
         res.status(500).json({ error: error.message });
     }

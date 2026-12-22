@@ -78,6 +78,7 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
   const [blockReason, setBlockReason] = useState('');
   const [ipError, setIpError] = useState('');
   const [loading, setLoading] = useState(() => !cachedSecurityStats);
+  const [loadError, setLoadError] = useState('');
   const [ipToUnblock, setIpToUnblock] = useState(null);
   const [isUnblocking, setIsUnblocking] = useState(false);
 
@@ -106,8 +107,17 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
       clearAdminSecurityAlerts?.();
       fetchData(true);
     };
+    const onResume = () => {
+      fetchData(true);
+    };
     window.addEventListener('admin-security-updated', onSecurityEvent);
-    return () => window.removeEventListener('admin-security-updated', onSecurityEvent);
+    window.addEventListener('pfg:app-resume', onResume);
+    window.addEventListener('online', onResume);
+    return () => {
+      window.removeEventListener('admin-security-updated', onSecurityEvent);
+      window.removeEventListener('pfg:app-resume', onResume);
+      window.removeEventListener('online', onResume);
+    };
   }, [timeRange, activeTab, logsPage, clearAdminSecurityAlerts]);
 
   const fetchData = async (silent = false) => {
@@ -137,6 +147,7 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
         chartData: [] 
       };
       setStats(cachedSecurityStats);
+      setLoadError('');
       if (activeTab !== 'blacklist') {
         const fetchedLogs = Array.isArray(logsRes) ? logsRes : (Array.isArray(logsRes?.logs) ? logsRes.logs : []);
         const total = Number(logsRes?.total);
@@ -153,7 +164,10 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
       setBlacklistPage(prev => Math.min(prev, maxBlPage));
     } catch (error) {
       console.error('Error fetching security data', error);
-      if (activeTab !== 'blacklist') setLogs([]);
+      // No borrar registros ya cargados ante un corte transitorio al volver de segundo plano
+      if (!cachedSecurityStats || (!silent && activeTab !== 'blacklist' && logs.length === 0)) {
+        setLoadError(error?.message || 'No se pudieron cargar los datos de ciberseguridad.');
+      }
     } finally {
       setLoading(false);
     }
@@ -355,8 +369,21 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
       </div>
 
       {loading && <div className="text-center text-text-secondary py-8 font-medium">Actualizando datos...</div>}
+
+      {!loading && loadError && (
+        <div className="bg-black/5 dark:bg-white/5 ring-1 ring-amber-500/30 rounded-2xl p-5 mb-4 text-center space-y-2.5">
+          <p className="text-sm font-bold text-text-primary">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => fetchData(false)}
+            className="px-4 py-2 rounded-full text-xs font-bold bg-accent text-accent-contrast shadow-sm hover:brightness-110 transition-all cursor-pointer"
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
       
-      {!loading && (activeTab === 'alerts' || activeTab === 'success') && (
+      {!loading && (!loadError || logs.length > 0) && (activeTab === 'alerts' || activeTab === 'success') && (
         <div className="space-y-3">
           {logs.length === 0 ? (
             <p className="text-center text-text-secondary py-8 font-medium">No hay registros para este período.</p>

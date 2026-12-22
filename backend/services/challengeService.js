@@ -236,7 +236,9 @@ export const trackChallenge = async (userId, challengeKey, increment = 1, opts =
 
         if (!opts.transaction) {
             await t.commit();
-            if (pendingAfterCommit) await pendingAfterCommit();
+            if (pendingAfterCommit) {
+                void pendingAfterCommit();
+            }
         } else if (pendingAfterCommit && typeof opts.transaction.afterCommit === 'function') {
             opts.transaction.afterCommit(() => {
                 void pendingAfterCommit();

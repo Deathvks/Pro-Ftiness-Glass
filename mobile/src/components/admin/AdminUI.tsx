@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, DeviceEventEmitter, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Alert, AppState, DeviceEventEmitter, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { GlassView } from 'expo-glass-effect';
 import { Search, type LucideProps } from 'lucide-react-native';
@@ -212,38 +212,66 @@ export function AdminRecords<T>({ items, render, keyFor, pageSize = 20, columns 
 
 export function AdminLoad<T>({ load, query = '', refreshMs, realtimeEvent, children }: { load: () => Promise<T>; query?: string; refreshMs?: number; realtimeEvent?: string | readonly string[]; children: (data: T, reload: () => void) => ReactNode }) {
   const colors = useAppColors();
+  const isOnline = useAppStore((state: any) => state.isOnline);
   const [revision, setRevision] = useState(0);
   const [silentRev, setSilentRev] = useState(0);
   const [result, setResult] = useState<{ query: string; key: string; data: T } | { query: string; key: string; error: string }>();
   const key = JSON.stringify([query, revision]);
   const request = useEffectEvent(load);
   const reload = () => setRevision(value => value + 1);
+  const prevOnlineRef = useRef(isOnline);
 
   useEffect(() => {
-    if (!realtimeEvent) return;
-    const events = Array.isArray(realtimeEvent) ? realtimeEvent : [realtimeEvent];
+    const events = realtimeEvent ? (Array.isArray(realtimeEvent) ? realtimeEvent : [realtimeEvent]) : [];
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const subs = events.map(evt =>
-      DeviceEventEmitter.addListener(evt, () => {
-        clearTimeout(timer);
-        timer = setTimeout(() => setSilentRev(value => value + 1), 500);
-      })
-    );
+    const scheduleRefresh = (delay = 400) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (AppState.currentState === 'active' || AppState.currentState == null) {
+          setSilentRev(value => value + 1);
+        }
+      }, delay);
+    };
+    const subs = events.map(evt => DeviceEventEmitter.addListener(evt, () => scheduleRefresh(500)));
+    const resumeSub = DeviceEventEmitter.addListener('app-resumed', () => scheduleRefresh(250));
     return () => {
       clearTimeout(timer);
       subs.forEach(s => s.remove());
+      resumeSub.remove();
     };
   }, [realtimeEvent]);
+
+  // Si recupera conexión tras haber quedado en error o sin datos, reintentar automáticamente
+  useEffect(() => {
+    const recovered = prevOnlineRef.current === false && isOnline === true;
+    prevOnlineRef.current = isOnline;
+    if (recovered && (!result || 'error' in result || result.query !== query)) {
+      setSilentRev(value => value + 1);
+    }
+  }, [isOnline, query, result]);
 
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     async function fetchData() {
+      if (refreshMs && AppState.currentState && AppState.currentState !== 'active') {
+        timer = setTimeout(fetchData, refreshMs);
+        return;
+      }
       try {
         const data = await request();
         if (active) setResult({ query, key, data });
       } catch (error) {
-        if (active) setResult({ query, key, error: adminError(error) });
+        if (!active) return;
+        const status = (error as { status?: number })?.status;
+        const msg = adminError(error);
+        // No borrar datos válidos ya mostrados ante un error transitorio al volver de segundo plano
+        setResult(prev => {
+          if (prev && prev.query === query && 'data' in prev && status !== 401 && status !== 403) {
+            return prev;
+          }
+          return { query, key, error: msg };
+        });
       } finally {
         if (active && refreshMs) timer = setTimeout(fetchData, refreshMs);
       }

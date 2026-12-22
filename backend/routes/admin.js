@@ -94,6 +94,7 @@ router.get('/upload-logs', adminController.getUploadLogs);
 
 // Retención temprana y rescate de inactividad (+72h)
 router.get('/retention-rescue', adminController.getRetentionRescueDashboard);
+router.get('/retention-cohorts', adminController.getRetentionCohorts);
 router.post('/retention-rescue/send', adminController.triggerRetentionRescue);
 
 // Rutas multi-entrenador (Admin ve todos los entrenadores y sus alumnos)

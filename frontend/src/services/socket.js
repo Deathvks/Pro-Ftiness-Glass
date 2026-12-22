@@ -9,14 +9,36 @@ const API_URL = import.meta.env.VITE_API_BASE_URL;
 const SOCKET_URL = API_URL ? API_URL.replace('/api', '') : 'http://localhost:3001';
 
 let socket;
+let socketToken;
 let isListenerRegistered = false;
+let lastResumeEmitAt = 0;
+
+const emitAppResume = () => {
+    const now = Date.now();
+    if (now - lastResumeEmitAt < 2000) return;
+    lastResumeEmitAt = now;
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('pfg:app-resume'));
+    }
+};
+
+const reconnectSocketWithFreshToken = () => {
+    if (!socket) return;
+    const freshToken = useAppStore.getState().token;
+    if (freshToken) {
+        socket.auth = { token: freshToken };
+        socketToken = freshToken;
+    }
+    if (socket.disconnected && freshToken) {
+        if (import.meta.env.MODE === 'development') console.log('🔋 Reanudando: Reconectando socket...');
+        socket.connect();
+    }
+};
 
 export const initSocket = () => {
-    // Evitar crear múltiples conexiones si ya existe una instancia
-    if (socket) return socket;
-
-    // Obtener el token actual del store para autenticación
     const token = useAppStore.getState().token;
+    if (socket && socketToken === token) return socket;
+    if (socket) disconnectSocket();
 
     if (!token) {
         console.warn("Intentando conectar socket sin token.");
@@ -30,10 +52,12 @@ export const initSocket = () => {
         },
         transports: ['websocket', 'polling'],
         reconnection: true,
-        reconnectionAttempts: 5,
+        reconnectionAttempts: Infinity,
         reconnectionDelay: 1000,
+        reconnectionDelayMax: 15000,
         autoConnect: true
     });
+    socketToken = token;
 
     socket.on('connect', function() {
         if (import.meta.env.MODE === 'development') console.log('🟢 Conectado al servidor de Sockets:', this.id);
@@ -47,30 +71,39 @@ export const initSocket = () => {
         console.warn('🟠 Socket desconectado:', reason);
     });
 
-    // --- NUEVO: GESTIÓN DE BATERÍA EN SEGUNDO PLANO ---
-    // Registramos el listener solo una vez para evitar duplicados
-    if (Capacitor.isNativePlatform() && !isListenerRegistered) {
+    // --- GESTIÓN DE BATERÍA Y REANUDACIÓN (CAPACITOR + WEB/PWA) ---
+    if (!isListenerRegistered) {
         isListenerRegistered = true;
-        
-        CapApp.addListener('appStateChange', ({ isActive }) => {
-            if (isActive) {
-                // Volvemos a la app -> Reconectar si estábamos desconectados
-                if (socket && socket.disconnected) {
-                    if (import.meta.env.MODE === 'development') console.log('🔋 App en primer plano: Reconectando socket...');
-                    socket.connect();
-                }
-            } else {
-                // App en segundo plano -> Desconectar para ahorrar batería
-                if (socket && socket.connected) {
+
+        if (Capacitor.isNativePlatform()) {
+            CapApp.addListener('appStateChange', ({ isActive }) => {
+                if (isActive) {
+                    reconnectSocketWithFreshToken();
+                    emitAppResume();
+                } else if (socket && socket.connected) {
                     if (import.meta.env.MODE === 'development') console.log('🔋 App en segundo plano: Desconectando socket para ahorrar batería...');
                     socket.disconnect();
                 }
-            }
-        });
+            });
+        } else if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    reconnectSocketWithFreshToken();
+                    emitAppResume();
+                }
+            });
+            window.addEventListener('pageshow', (evt) => {
+                if (evt.persisted) {
+                    reconnectSocketWithFreshToken();
+                    emitAppResume();
+                }
+            });
+            window.addEventListener('online', () => {
+                reconnectSocketWithFreshToken();
+                emitAppResume();
+            });
+        }
     }
-    // --- FIN GESTIÓN DE BATERÍA ---
-
-    // --- FIN GESTIÓN DE BATERÍA ---
 
     return socket;
 };
@@ -81,5 +114,6 @@ export const disconnectSocket = () => {
     if (socket) {
         socket.disconnect();
         socket = null;
+        socketToken = null;
     }
 };

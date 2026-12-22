@@ -25,6 +25,7 @@ import { format, formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Button } from 'glisse';
 import GlassSegmentedTabs from '../GlassSegmentedTabs';
+import AdminRetentionCohorts from './AdminRetentionCohorts';
 import UserAvatar from '../UserAvatar';
 import Spinner from '../Spinner';
 import {
@@ -417,6 +418,8 @@ export default function AdminRetentionRescue() {
           </Button>
         </div>
       </div>
+
+      <AdminRetentionCohorts />
 
       {/* Tarjetas Bento de Resumen */}
       <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3 sm:gap-4">

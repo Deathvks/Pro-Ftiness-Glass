@@ -31,6 +31,7 @@ import { Capacitor } from '@capacitor/core';
 import * as nutritionService from '../services/nutritionService';
 import { trackRetentionEvent } from '../services/notificationService';
 import PromoBanner from '../components/PromoBanner';
+import QuickHabitsBar from '../components/nutrition/QuickHabitsBar';
 import CustomSelect from '../components/CustomSelect';
 import DatePicker from '../components/DatePicker';
 
@@ -1281,6 +1282,41 @@ const Nutrition = ({ setView, navParams }) => {
                             </div>
                         </GlassCard>
                     )}
+
+                    <QuickHabitsBar
+                        userId={userProfile?.id}
+                        nutritionLog={nutritionLog}
+                        favoriteMeals={favoriteMeals}
+                        recentMeals={recentMeals}
+                        targetCalories={calorieTarget}
+                        targetProtein={proteinTarget}
+                        currentCalories={totals.calories}
+                        currentProtein={totals.protein}
+                        onQuickAdd={async (payload, mealType) => {
+                            try {
+                                const res = await nutritionService.addFoodLog({
+                                    ...payload,
+                                    log_date: selectedDate,
+                                    meal_type: mealType,
+                                });
+                                if (res && res.gamification) {
+                                    processGamificationEvents(res.gamification);
+                                }
+                                addToast(
+                                    `${payload.description} añadido a ${MEAL_TYPE_LABELS[mealType] || 'comida'}.`,
+                                    'success'
+                                );
+                                await fetchDataForDate(selectedDate, { force: true });
+                                if (fetchNotifications) fetchNotifications();
+                            } catch (err) {
+                                if (err?.isQueued) {
+                                    addToast('Comida guardada localmente; se sincronizará al recuperar conexión.', 'info');
+                                } else {
+                                    addToast(err?.message || 'No se pudo añadir la comida.', 'error');
+                                }
+                            }
+                        }}
+                    />
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                         {Object.entries(meals).map(([mealType, logs]) => (

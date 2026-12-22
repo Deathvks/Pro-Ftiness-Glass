@@ -16,6 +16,7 @@ import {
   getRetentionRescueOverview,
   runRetentionRescueBatch,
 } from '../services/retentionRescueService.js';
+import { getRetentionCohortsOverview } from '../services/retentionCohortsService.js';
 import { buildTrainerClientsWithAdherence } from './trainerController.js';
 import { buildAutoLeadQueueState, recordLeadAssignmentEvent } from '../services/leadRouterService.js';
 import { emitToAdmins, emitToAdminsThrottled, getLiveWorkoutsSnapshot } from '../services/socketBus.js';
@@ -1369,6 +1370,16 @@ export const getUploadLogs = async (req, res, next) => {
 
 
 // --- RETENCIÓN TEMPRANA Y RESCATE +72H ---
+export const getRetentionCohorts = async (req, res, next) => {
+  try {
+    const data = await getRetentionCohortsOverview();
+    res.json(data);
+  } catch (error) {
+    console.error('Error en getRetentionCohorts:', error);
+    next(error);
+  }
+};
+
 export const getRetentionRescueDashboard = async (req, res, next) => {
   try {
     const data = await getRetentionRescueOverview();

@@ -12,6 +12,7 @@ import NewsMarkdown from '@/components/news/NewsMarkdown';
 import { ArticleSEO } from '@/components/news/ArticleSEO';
 import { AdSenseSlot } from '@/components/news/AdSenseSlot';
 import { PublicPageFooter } from '@/components/PublicPageFooter';
+import { NotificationOffer } from '@/components/NotificationOffer';
 import { DEFAULT_AUTHOR, NewsAction, NewsAuthor, NewsCard, NewsCover, NewsMeta, NewsSurface } from '@/components/news/NewsUI';
 import { useAppColors } from '@/hooks/useAppColors';
 import { useNewsResource } from '@/hooks/useNewsResource';
@@ -203,6 +204,10 @@ function ArticleReader({ data }: { data: NewsDetail }) {
           })} />
         ))}</View>
       </View>}
+
+      {authenticated && (
+        <NotificationOffer purpose="news" offerEmail={false} cooldownDays={21} />
+      )}
 
       <NewsSurface><View style={styles.panel}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Herramientas de gimnasio</Text>

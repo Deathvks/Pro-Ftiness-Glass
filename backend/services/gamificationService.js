@@ -57,14 +57,37 @@ const normalizeDate = (inputDate) => {
     }
 };
 
+const STREAK_RECOVERY_MIN_STREAK = 3;
+const STREAK_RECOVERY_TARGET_SESSIONS = 2;
+const STREAK_RECOVERY_WINDOW_MS = 4 * 24 * 60 * 60 * 1000; // 4 días
+
+const getActiveStreakRecoveryFromState = (state, nowMs = Date.now()) => {
+    const rec = state?.streak_recovery;
+    if (!rec || typeof rec !== 'object') return null;
+    const lostStreak = parseInt(rec.lostStreak, 10) || 0;
+    const expiresAt = Number(rec.expiresAt) || 0;
+    if (lostStreak < STREAK_RECOVERY_MIN_STREAK || expiresAt <= nowMs || rec.recovered) return null;
+    return {
+        lostStreak,
+        startedAt: Number(rec.startedAt) || nowMs,
+        expiresAt,
+        sessionsDone: Math.max(0, parseInt(rec.sessionsDone, 10) || 0),
+        sessionsTarget: Math.max(1, parseInt(rec.sessionsTarget, 10) || STREAK_RECOVERY_TARGET_SESSIONS),
+        lastSessionDate: rec.lastSessionDate || null,
+        recovered: false,
+    };
+};
+
 // --- HELPER PRIVADO: GESTIÓN DE ESTADO ---
 const getDailyState = (user, rawDate) => {
+    const nowMs = Date.now();
     const dateKey = trainingDateKey(rawDate ?? new Date(), trainingDateFormatter(user?.timezone)) || normalizeDate(rawDate);
-    // Aseguramos que daily_gamification_state sea un objeto y preservamos xp_boost semanal
+    // Aseguramos que daily_gamification_state sea un objeto y preservamos xp_boost y streak_recovery
     let state = parseDailyGamificationState(user.daily_gamification_state);
     const preservedBoost = state.xp_boost && typeof state.xp_boost === 'object' ? state.xp_boost : null;
+    const preservedRecovery = getActiveStreakRecoveryFromState(state, nowMs);
 
-    // Si cambia el día, reseteamos contadores diarios manteniendo el boost activo semanal
+    // Si cambia el día, reseteamos contadores diarios manteniendo boost activo y segunda oportunidad
     if (state.date !== dateKey) {
         state = {
             date: dateKey,
@@ -75,6 +98,7 @@ const getDailyState = (user, rawDate) => {
             progressive_overload: 0,
             daily_login: false,
             ...(preservedBoost ? { xp_boost: preservedBoost } : {}),
+            ...(preservedRecovery ? { streak_recovery: preservedRecovery } : {}),
         };
     } else {
         // Asegurar que existan las propiedades si el día es el mismo pero la estructura cambió
@@ -85,6 +109,8 @@ const getDailyState = (user, rawDate) => {
         if (state.progressive_overload === undefined) state.progressive_overload = 0;
         if (state.daily_login === undefined) state.daily_login = false;
         if (preservedBoost) state.xp_boost = preservedBoost;
+        if (preservedRecovery) state.streak_recovery = preservedRecovery;
+        else if (state.streak_recovery) delete state.streak_recovery;
     }
     return state;
 };
@@ -386,6 +412,80 @@ export const getUnprotectedWeekdays = async (user, start, end, { transaction, th
     return shieldedMonday ? countMissedWeekdays(start, end, shieldedMonday) : missed;
 };
 
+export const getStreakProtectionState = async (user, nowMs = Date.now()) => {
+    if (!user?.id) return null;
+    const tz = user.timezone || 'Europe/Madrid';
+    const formatter = trainingDateFormatter(tz);
+    const todayKey = trainingDateKey(new Date(nowMs), formatter) || normalizeDate(new Date(nowMs));
+    const monday = new Date(`${todayKey}T00:00:00Z`);
+    monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+    const mondayKey = normalizeDate(monday);
+
+    const rangeStart = new Date(monday);
+    rangeStart.setUTCDate(monday.getUTCDate() - 1);
+    const rangeEnd = new Date(`${todayKey}T00:00:00Z`);
+    rangeEnd.setUTCDate(rangeEnd.getUTCDate() + 2);
+
+    const Op = Sequelize.Op;
+    const logs = await WorkoutLog.findAll({
+        where: {
+            user_id: user.id,
+            workout_date: {
+                [Op.gte]: rangeStart,
+                [Op.lt]: rangeEnd,
+            },
+        },
+        attributes: ['workout_date'],
+        raw: true,
+    }).catch(() => []);
+
+    const uniqueDays = new Set(
+        (logs || [])
+            .map((log) => trainingDateKey(log.workout_date, formatter))
+            .filter((day) => day && day >= mondayKey && day <= todayKey)
+    );
+
+    const weeklyTarget = getWeeklyTrainingTarget(user.activity_level);
+    const sessionsThisWeek = uniqueDays.size;
+    const shieldEarned = sessionsThisWeek >= weeklyTarget;
+    const sessionsToShield = Math.max(0, weeklyTarget - sessionsThisWeek);
+
+    const lastActiveStr = user.last_activity_date ? normalizeDate(user.last_activity_date) : null;
+    const missedWeekdays =
+        lastActiveStr && lastActiveStr < todayKey
+            ? await getUnprotectedWeekdays(user, lastActiveStr, todayKey)
+            : 0;
+
+    const currentState = parseDailyGamificationState(user.daily_gamification_state);
+    const activeRec = getActiveStreakRecoveryFromState(currentState, nowMs);
+
+    let recovery = null;
+    if (activeRec && (Number(user.streak) || 0) < activeRec.lostStreak) {
+        const remainingMs = Math.max(0, activeRec.expiresAt - nowMs);
+        const hoursLeft = Math.ceil(remainingMs / (60 * 60 * 1000));
+        const daysLeft = Math.ceil(remainingMs / (24 * 60 * 60 * 1000));
+        recovery = {
+            lostStreak: activeRec.lostStreak,
+            sessionsDone: activeRec.sessionsDone,
+            sessionsTarget: activeRec.sessionsTarget,
+            hoursLeft,
+            daysLeft,
+            expiresAt: activeRec.expiresAt,
+        };
+    }
+
+    return {
+        currentStreak: Number(user.streak) || 0,
+        weeklyTarget,
+        sessionsThisWeek,
+        shieldEarned,
+        sessionsToShield,
+        missedWeekdays,
+        daysRemainingBeforeBreak: Math.max(0, 3 - missedWeekdays),
+        recovery,
+    };
+};
+
 export const checkStreak = async (userId, rawDate, opts = {}) => {
     try {
         const { transaction, userInstance } = opts;
@@ -393,6 +493,7 @@ export const checkStreak = async (userId, rawDate, opts = {}) => {
         if (!user) user = await User.findByPk(userId, { transaction });
         if (!user) return { success: false, error: 'Usuario no encontrado' };
 
+        const nowMs = Date.now();
         const todayDateStr = trainingDateKey(rawDate ?? new Date(), trainingDateFormatter(user.timezone));
         if (!todayDateStr) return { success: false, error: 'Fecha de entrenamiento inválida' };
         const lastActivityStr = user.last_activity_date ? normalizeDate(user.last_activity_date) : null;
@@ -401,6 +502,11 @@ export const checkStreak = async (userId, rawDate, opts = {}) => {
         if (lastActivityStr === todayDateStr) {
             return { success: true, streak: user.streak };
         }
+
+        const currentState = parseDailyGamificationState(user.daily_gamification_state);
+        let activeRecovery = getActiveStreakRecoveryFromState(currentState, nowMs);
+        let recoveredStreak = null;
+        let stateModified = false;
 
         if (!lastActivityStr) {
             user.streak = 1;
@@ -422,15 +528,66 @@ export const checkStreak = async (userId, rawDate, opts = {}) => {
                 const badgeId = STREAK_THRESHOLDS[user.streak];
                 if (badgeId) await unlockBadge(userId, badgeId, { transaction, userInstance: user });
             } else {
-                // Pasaron 1 o más días laborables sin entrenar: la racha anterior se rompió y empieza en 1 hoy
+                const previousStreak = Number(user.streak) || 0;
                 user.streak = 1;
+                if (previousStreak >= STREAK_RECOVERY_MIN_STREAK && !activeRecovery) {
+                    activeRecovery = {
+                        lostStreak: previousStreak,
+                        startedAt: nowMs,
+                        expiresAt: nowMs + STREAK_RECOVERY_WINDOW_MS,
+                        sessionsDone: 1,
+                        sessionsTarget: STREAK_RECOVERY_TARGET_SESSIONS,
+                        lastSessionDate: todayDateStr,
+                        recovered: false,
+                    };
+                    currentState.streak_recovery = activeRecovery;
+                    stateModified = true;
+                }
             }
+        }
+
+        // Si ya había una "Segunda oportunidad" activa y este entreno es en un día distinto, avanza
+        if (activeRecovery && activeRecovery.lastSessionDate !== todayDateStr) {
+            const nextDone = activeRecovery.sessionsDone + 1;
+            if (nextDone >= activeRecovery.sessionsTarget) {
+                recoveredStreak = activeRecovery.lostStreak;
+                user.streak = Math.max(Number(user.streak) || 0, recoveredStreak);
+                delete currentState.streak_recovery;
+            } else {
+                currentState.streak_recovery = {
+                    ...activeRecovery,
+                    sessionsDone: nextDone,
+                    lastSessionDate: todayDateStr,
+                };
+            }
+            stateModified = true;
+        }
+
+        if (stateModified) {
+            user.daily_gamification_state = currentState;
+            user.changed('daily_gamification_state', true);
         }
 
         user.last_activity_date = todayDateStr;
         await user.save({ transaction });
 
-        return { success: true, streak: user.streak };
+        if (recoveredStreak) {
+            const notifyRecovered = () => {
+                void createNotification(userId, {
+                    type: 'success',
+                    title: `¡Racha de ${recoveredStreak} días recuperada!`,
+                    message: 'Has completado tu segunda oportunidad. Sigue así y no pierdas el ritmo.',
+                    data: { type: 'streak_recovered', streak: recoveredStreak },
+                });
+            };
+            if (transaction && typeof transaction.afterCommit === 'function') {
+                transaction.afterCommit(notifyRecovered);
+            } else {
+                notifyRecovered();
+            }
+        }
+
+        return { success: true, streak: user.streak, recoveredStreak };
     } catch (error) {
         console.error('Error en checkStreak:', error);
         return { success: false, error: error.message };
@@ -438,9 +595,9 @@ export const checkStreak = async (userId, rawDate, opts = {}) => {
 };
 
 /**
- * Sincroniza y valida la racha del usuario: si ha transcurrido al menos 1 día laborable (lunes a viernes)
- * sin entrenar desde su último registro, la racha se reinicia inmediatamente a 0.
- * Sábados y domingos no rompen la racha. No altera last_activity_date.
+ * Sincroniza y valida la racha del usuario: si ha transcurrido más de 2 días laborables (lunes a viernes)
+ * sin entrenar desde su último registro (no cubiertos por el escudo semanal), la racha se reinicia a 0
+ * y activa una "Segunda oportunidad" si la racha era >= 3 días.
  */
 export const syncUserStreak = async (userIdOrUser, rawDate = null, opts = {}) => {
     try {
@@ -451,6 +608,7 @@ export const syncUserStreak = async (userIdOrUser, rawDate = null, opts = {}) =>
 
         if (!user || !user.streak || !user.last_activity_date) return user?.streak || 0;
 
+        const nowMs = Date.now();
         const todayStr = trainingDateKey(rawDate ?? new Date(), trainingDateFormatter(user.timezone));
         const lastActiveStr = normalizeDate(user.last_activity_date);
 
@@ -459,7 +617,27 @@ export const syncUserStreak = async (userIdOrUser, rawDate = null, opts = {}) =>
         const missedWeekdays = await getUnprotectedWeekdays(user, lastActiveStr, todayStr, { transaction });
 
         if (missedWeekdays > 2) {
+            const previousStreak = Number(user.streak) || 0;
             user.streak = 0;
+
+            if (previousStreak >= STREAK_RECOVERY_MIN_STREAK) {
+                const currentState = parseDailyGamificationState(user.daily_gamification_state);
+                const existing = getActiveStreakRecoveryFromState(currentState, nowMs);
+                if (!existing) {
+                    currentState.streak_recovery = {
+                        lostStreak: previousStreak,
+                        startedAt: nowMs,
+                        expiresAt: nowMs + STREAK_RECOVERY_WINDOW_MS,
+                        sessionsDone: 0,
+                        sessionsTarget: STREAK_RECOVERY_TARGET_SESSIONS,
+                        lastSessionDate: null,
+                        recovered: false,
+                    };
+                    user.daily_gamification_state = currentState;
+                    user.changed('daily_gamification_state', true);
+                }
+            }
+
             await user.save({ transaction });
         }
 

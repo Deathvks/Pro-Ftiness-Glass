@@ -40,6 +40,7 @@ import { DailySummary } from '@/components/nutrition/DailySummary';
 import { WaterTrackerCard } from '@/components/nutrition/WaterTrackerCard';
 import { CreatineTrackerCard } from '@/components/nutrition/CreatineTrackerCard';
 import { MealSection, FoodLogItem } from '@/components/nutrition/MealSection';
+import { QuickHabitsBar } from '@/components/nutrition/QuickHabitsBar';
 import { PromoBanner } from '@/components/nutrition/PromoBanner';
 
 // Modals
@@ -848,6 +849,41 @@ export default function NutritionScreen() {
               </TouchableOpacity>
             </View>
           )}
+
+          <QuickHabitsBar
+            userId={userProfile?.id}
+            nutritionLog={visibleNutritionLog}
+            favoriteMeals={favoriteMeals}
+            targetCalories={targets.calories}
+            targetProtein={targets.protein}
+            currentCalories={totals.calories}
+            currentProtein={totals.protein}
+            onQuickAdd={async (payload, mealType) => {
+              try {
+                const res = await nutritionService.addFoodLog({
+                  ...payload,
+                  client_request_id: Crypto.randomUUID(),
+                  log_date: selectedDate,
+                  meal_type: mealType,
+                });
+                if (res?.gamification && typeof useAppStore.getState().addGamificationEvents === 'function') {
+                  useAppStore.getState().addGamificationEvents(res.gamification);
+                }
+                useAppStore.getState().showToast?.(
+                  `${payload.description} añadido a ${mealLabels[mealType] || 'comida'}.`
+                );
+                await fetchDataForDate(selectedDate, { force: true });
+              } catch (err: any) {
+                if (err?.isQueued) {
+                  useAppStore.getState().showToast?.(
+                    'Comida guardada en este móvil; se sincronizará al recuperar conexión.'
+                  );
+                } else {
+                  Alert.alert('Error', err?.message || 'No se pudo añadir la comida.');
+                }
+              }
+            }}
+          />
 
           {/* 4 Meal Sections with Copy feature */}
           {(['breakfast', 'lunch', 'dinner', 'snack'] as const).map(mealKey => (

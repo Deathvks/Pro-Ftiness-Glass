@@ -168,6 +168,9 @@ router.get('/summary', [
 // Obtener comidas registradas recientemente
 router.get('/recent', nutritionController.getRecentMeals);
 
+// Obtener habituales a 1 toque y racha diaria de nutrición
+router.get('/habits', nutritionController.getNutritionHabits);
+
 // --- INICIO DE LA MODIFICACIÓN ---
 // Nueva ruta para buscar alimentos (en favoritos y/o base de datos global)
 router.get('/search', [

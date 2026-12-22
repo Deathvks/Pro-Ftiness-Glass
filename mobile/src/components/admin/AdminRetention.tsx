@@ -17,6 +17,7 @@ import { adminWrite } from '@/services/adminService';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
 import { useAppColors } from '@/hooks/useAppColors';
 import { AdminBadge, AdminMeter, AdminSegments, AdminSelect, AdminTiles } from './AdminControls';
+import { AdminRetentionCohorts } from './AdminRetentionCohorts';
 import {
   AdminButton,
   AdminCard,
@@ -433,6 +434,7 @@ function AdminRetentionBody({
 
   return (
     <>
+      <AdminRetentionCohorts />
       <AdminCard title="Rescate de Inactividad (Día 3 · +72h)">
         <View style={adminStyles.actions}>
           <AdminBadge tone="positive">Cron activo · Cada hora :25 (11:25–20:25)</AdminBadge>

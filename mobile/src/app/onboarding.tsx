@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { 
   ArrowDown, Minus, ArrowUp, Edit, ChevronRight, 
   Check, Activity, Scale, User, ChevronLeft, Sparkles,
-  Coffee, Footprints, Dumbbell, Trophy 
+  Coffee, Footprints, Dumbbell, Trophy, BellRing, Mail, Clock
 } from 'lucide-react-native';
 import useAppStore from '@/store/useAppStore';
 import { Colors } from '@/constants/theme';
@@ -17,8 +17,12 @@ import * as userService from '@/services/userService';
 import { createRoutine } from '@/services/routineService';
 import Animated, { FadeInRight, FadeInLeft, FadeOut } from 'react-native-reanimated';
 import { GlassButton } from '@/components/ui/GlassButton';
-import { getContrastColor } from '@/utils/colorUtils';
+import { getContrastColor, getContrastTextColor } from '@/utils/colorUtils';
 import { getInitialTabRouteForMode, setStoredAppMode, setStoredCardioDiscipline, type AppModeId, type CardioDisciplineId } from '@/utils/appMode';
+import { EMAIL_CONSENT_TEXT, EMAIL_CONSENT_VERSION } from '@/config/emailConsent';
+import { PUSH_CONSENT_VERSION } from '@/config/settingsSections';
+import { registerDeviceForPushNotifications } from '@/services/nativeNotifications';
+import { updatePushPreferences } from '@/services/notificationService';
 
 const STARTER_SPLIT_CONFIG: Record<string, Array<{ name: string; description: string; keywords: string[]; sets: number; reps: string }>> = {
   lose: [
@@ -225,6 +229,16 @@ export default function Onboarding() {
   const [isLoading, setIsLoading] = useState(false);
   const [direction, setDirection] = useState('right');
   
+  const [optInPush, setOptInPush] = useState(false);
+  const [optInEmail, setOptInEmail] = useState(false);
+  const [optInHour, setOptInHour] = useState(18);
+  const canOfferEmailInOnboarding = Boolean(
+    userProfile?.email &&
+      !String(userProfile.email).endsWith('@x-auth.local') &&
+      !userProfile?.email_marketing_consent
+  );
+  const canOfferPushInOnboarding = !userProfile?.push_notifications;
+
   const [formData, setFormData] = useState(() => {
     let prefilledGoal = 'lose';
     let prefilledWeight = '';
@@ -345,7 +359,7 @@ export default function Onboarding() {
         console.warn('Error generando plan inicial en onboarding mobile:', planErr);
       }
 
-      const cleanProfileData = {
+      const cleanProfileData: Record<string, any> = {
         gender: formData.gender,
         age: parseInt(formData.age, 10),
         weight: currentWeight,
@@ -356,6 +370,25 @@ export default function Onboarding() {
         targetWeight: safeTargetWeight,
         target_weight: safeTargetWeight
       };
+
+      if (optInEmail && canOfferEmailInOnboarding) {
+        cleanProfileData.email_marketing_consent = true;
+        cleanProfileData.emailConsentVersion = EMAIL_CONSENT_VERSION;
+        cleanProfileData.training_reminder_hour = optInHour;
+      }
+
+      if (optInPush && canOfferPushInOnboarding && userProfile?.id) {
+        try {
+          const pushRes = await registerDeviceForPushNotifications(userProfile.id);
+          if (pushRes?.ok) {
+            cleanProfileData.push_notifications = true;
+            cleanProfileData.training_reminder_hour = optInHour;
+            await updatePushPreferences('training', true, PUSH_CONSENT_VERSION).catch(() => {});
+          }
+        } catch {
+          // No bloquea finalizar el onboarding si se rechaza o falla el permiso push
+        }
+      }
 
       await userService.updateUserProfile(cleanProfileData);
       if (typeof localStorage !== 'undefined') {
@@ -590,6 +623,132 @@ export default function Onboarding() {
             </TouchableOpacity>
           </BlurView>
           </View>
+
+          {(canOfferPushInOnboarding || canOfferEmailInOnboarding) && (
+            <View
+              style={{
+                width: '100%',
+                marginTop: 18,
+                borderRadius: 24,
+                borderWidth: 1,
+                borderColor: colorScheme === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
+                backgroundColor: colorScheme === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.72)',
+                padding: 16,
+                gap: 12,
+              }}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>
+                Mantén tu constancia (opcional)
+              </Text>
+              <Text style={{ fontSize: 11.5, lineHeight: 16, color: colors.textSecondary, marginTop: -6 }}>
+                Puedes activar estos avisos ahora o configurarlos más tarde en Ajustes.
+              </Text>
+
+              {canOfferPushInOnboarding && (
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => setOptInPush((v) => !v)}
+                  style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}
+                >
+                  <View
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 7,
+                      borderWidth: 1.5,
+                      borderColor: optInPush ? colors.tint : colors.textSecondary,
+                      backgroundColor: optInPush ? colors.tint : 'transparent',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      marginTop: 1,
+                    }}
+                  >
+                    {optInPush && <Check size={14} color={getContrastTextColor(colors.tint)} strokeWidth={3} />}
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <BellRing size={13} color={colors.tint} />
+                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text }}>
+                        Recordatorios de entrenamiento por push
+                      </Text>
+                    </View>
+                    <Text style={{ fontSize: 11, lineHeight: 15, color: colors.textSecondary }}>
+                      Te avisamos el día que te toca entrenar o si pierdes la racha.
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              )}
+
+              {canOfferEmailInOnboarding && (
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => setOptInEmail((v) => !v)}
+                  style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}
+                >
+                  <View
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 7,
+                      borderWidth: 1.5,
+                      borderColor: optInEmail ? colors.tint : colors.textSecondary,
+                      backgroundColor: optInEmail ? colors.tint : 'transparent',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      marginTop: 1,
+                    }}
+                  >
+                    {optInEmail && <Check size={14} color={getContrastTextColor(colors.tint)} strokeWidth={3} />}
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Mail size={13} color={colors.tint} />
+                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text }}>
+                        Resumen semanal y recordatorios por correo
+                      </Text>
+                    </View>
+                    <Text style={{ fontSize: 10.5, lineHeight: 14.5, color: colors.textSecondary }}>
+                      {EMAIL_CONSENT_TEXT.training}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              )}
+
+              {(optInPush || optInEmail) && (
+                <View style={{ gap: 8, paddingTop: 4 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Clock size={12} color={colors.tint} />
+                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.textSecondary }}>
+                      ¿A qué hora sueles entrenar?
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {[8, 10, 12, 17, 18, 19, 20, 21].map((h) => {
+                      const active = optInHour === h;
+                      return (
+                        <TouchableOpacity
+                          key={h}
+                          onPress={() => setOptInHour(h)}
+                          style={{
+                            paddingHorizontal: 10,
+                            paddingVertical: 5,
+                            borderRadius: 10,
+                            borderWidth: 1,
+                            borderColor: active ? colors.tint : (colorScheme === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.1)'),
+                            backgroundColor: active ? colors.tint : 'transparent',
+                          }}
+                        >
+                          <Text style={{ fontSize: 11, fontWeight: '800', color: active ? getContrastTextColor(colors.tint) : colors.text }}>
+                            {`${String(h).padStart(2, '0')}:00`}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+              )}
+            </View>
+          )}
         </StepWrapper>
 
       </ScrollView>

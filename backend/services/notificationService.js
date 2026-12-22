@@ -1,5 +1,6 @@
 /* backend/services/notificationService.js */
 import models from '../models/index.js';
+import { Op } from 'sequelize';
 import pushService, { isSupportedPushEndpoint } from './pushService.js';
 import admin from 'firebase-admin';
 import fs from 'fs';
@@ -33,6 +34,39 @@ try {
 
 const { Notification, PushSubscription, PushDeliveryLog, User } = models;
 
+export const DAILY_NON_TRANSACTIONAL_PUSH_CAP = 2;
+
+const CAPPED_TYPES = new Set([
+  'training_reminder',
+  'early_nudge_24h',
+  'weekly_email_recap',
+  'retention_rescue',
+  'inactivity_rescue',
+  'streak_warning',
+  'streak_war',
+  'news',
+  'app_rating_prompt',
+]);
+
+const CAPPED_TITLES = new Set([
+  '¡No olvides tus metas!',
+  '💊 Tu creatina',
+  '🔥 ¡Tu racha está en peligro!',
+  '💔 Racha perdida',
+  'Registro de Progreso Mensual',
+  '¿Qué te parece Pro Fitness Glass?',
+]);
+
+const isNonTransactionalPush = ({ type, title, pushPurpose }) => {
+  const safeType = String(type || '').toLowerCase();
+  if (safeType === 'security' || safeType === 'chat' || safeType === 'coaching') return false;
+  if (pushPurpose === 'coaching') return false;
+  if (pushPurpose === 'training' || pushPurpose === 'news') return true;
+  if (CAPPED_TYPES.has(safeType)) return true;
+  if (title && CAPPED_TITLES.has(String(title).trim())) return true;
+  return false;
+};
+
 export const hasFirebasePush = () => admin.apps.length > 0;
 
 export const createNotification = async (userId, { type = 'info', title, message, data = null, pushPurpose = 'service' }, { endpoint } = {}) => {
@@ -41,15 +75,45 @@ export const createNotification = async (userId, { type = 'info', title, message
     // 1. Guardar en Base de Datos
     if (!Notification) throw new Error('Modelo Notification no cargado correctamente.');
 
-    // FIX: Generamos la fecha explícitamente en la app para asegurar UTC y evitar desfases de la BD
     const now = new Date();
+    const shouldCheckCap =
+      Boolean(pushPurpose) && isNonTransactionalPush({ type, title, pushPurpose });
 
+    let fatigueCapped = false;
+    if (shouldCheckCap && !endpoint) {
+      const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      const sentInLast24h = await Notification.count({
+        where: {
+          user_id: userId,
+          created_at: { [Op.gte]: since },
+          [Op.and]: [
+            models.sequelize.where(
+              models.sequelize.cast(models.sequelize.col('data'), 'CHAR'),
+              { [Op.like]: '%"__pushCapped":true%' }
+            ),
+          ],
+        },
+      }).catch(() => 0);
+
+      if (sentInLast24h >= DAILY_NON_TRANSACTIONAL_PUSH_CAP) {
+        fatigueCapped = true;
+      }
+    }
+
+    const enrichedData = shouldCheckCap
+      ? {
+          ...(data && typeof data === 'object' ? data : {}),
+          ...(fatigueCapped ? { __pushCappedBlocked: true } : { __pushCapped: true }),
+        }
+      : data;
+
+    // FIX: Generamos la fecha explícitamente en la app para asegurar UTC y evitar desfases de la BD
     const notice = await Notification.create({
       user_id: userId,
       type,
       title,
       message,
-      data,
+      data: enrichedData,
       created_at: now,
       updated_at: now
     });
@@ -65,6 +129,10 @@ export const createNotification = async (userId, { type = 'info', title, message
     });
 
     if (!pushPurpose) return { inAppSaved, pushStatus: 'skipped' };
+    if (fatigueCapped) {
+      console.log(`[Push] Tope diario (${DAILY_NON_TRANSACTIONAL_PUSH_CAP}/24h) aplicado a usuario ${userId}: "${title}"`);
+      return { inAppSaved, pushStatus: 'fatigue_capped' };
+    }
     if (pushPurpose !== 'service') {
       if (!PUSH_PURPOSES.includes(pushPurpose)) return { inAppSaved, pushStatus: 'skipped' };
       const user = await User.findByPk(userId, { attributes: ['push_consents'] });

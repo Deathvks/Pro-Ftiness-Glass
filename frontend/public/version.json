@@ -1,22 +1,26 @@
 {
-  "version": "7.22.11",
-  "releaseNotes": "Actualización v7.22.11: corrección crítica al añadir comidas desde Recientes (evita reutilizar IDs antiguos), Repetir ayer / Copiar comida en una sola transacción idempotente sin duplicados y eliminación del bloqueo (lock wait timeout) en retos y notificaciones.",
+  "version": "7.23.0",
+  "releaseNotes": "Actualización v7.23.0: tarjeta Hoy te toca con próximo objetivo y recuperación muscular, escudo semanal visible con segunda oportunidad de racha, Wrapped Mensual compartible, Ranking de Constancia, comidas habituales en 1 toque, guardados de entrenamiento más rápidos y mejoras de estabilidad.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.22.11)",
-    "subtitle": "Registro de comidas mucho más rápido, fiable y sin duplicados.",
+    "title": "Novedades Pro Fitness Glass (v7.23.0)",
+    "subtitle": "Nuevas herramientas pensadas para que entrenar y cuidar tu nutrición cada día sea más fácil y motivador.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
-        "title": "Recientes 100% Fiable",
-        "description": "Añadir alimentos desde Recientes ahora crea siempre un registro nuevo para el día seleccionado y suma correctamente en tus totales."
+        "title": "Hoy Te Toca y Tu Próximo Objetivo",
+        "description": "Empieza tu rutina sugerida en un toque, consulta tu próxima meta de peso o repeticiones y revisa cómo está tu recuperación muscular."
       },
       {
-        "title": "Repetir Ayer Sin Duplicados",
-        "description": "Copiar comidas o repetir el día anterior ahora se guarda en una sola operación atómica, con bloqueo de doble toque y soporte offline."
+        "title": "Escudo Semanal y Segunda Oportunidad",
+        "description": "Sigue de cerca cuánto te falta para blindar tu racha semanal y, si alguna vez se rompe, podrás recuperarla con un reto rápido."
       },
       {
-        "title": "Guardado Más Rápido en Servidor",
-        "description": "Eliminados los bloqueos internos de base de datos en retos y notificaciones para evitar errores y esperas al registrar comidas."
+        "title": "Wrapped Mensual y Ranking de Constancia",
+        "description": "Comparte tu resumen visual del mes con tus mejores marcas y compite por días entrenados además de XP y racha."
+      },
+      {
+        "title": "Tus Habituales en 1 Toque",
+        "description": "Añade tus comidas más frecuentes al instante, sigue tu racha diaria de nutrición y disfruta de guardados de entreno mucho más rápidos."
       }
     ]
   }

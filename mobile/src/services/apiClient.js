@@ -264,7 +264,6 @@ const apiClient = async (endpoint, options = {}) => {
         }
 
         if (isNetworkFailure) {
-            useAppStore.getState().setIsOnline?.(false);
             if (error.name === 'AbortError') {
                 throw new Error('La conexión es muy lenta. Revisa tu internet.');
             }

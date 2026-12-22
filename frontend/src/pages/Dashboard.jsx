@@ -61,8 +61,10 @@ import { useLocalNotifications } from '../hooks/useLocalNotifications';
 import SEOHead from '../components/SEOHead';
 
 const WeeklyRecapCard = lazy(() => import('../components/WeeklyRecapCard'));
+const MonthlyRecapCard = lazy(() => import('../components/MonthlyRecapCard'));
 const PRShareCard = lazy(() => import('../components/PRShareCard'));
 import DashboardInsights from '../components/Dashboard/DashboardInsights';
+import ActivationSection from '../components/Dashboard/ActivationSection';
 import TrainerPlanBanner from '../components/TrainerPlanBanner';
 const RewardsModal = lazy(() => import('../components/RewardsModal'));
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -355,6 +357,10 @@ const Dashboard = ({ setView }) => {
   const [showIosReloadModal, setShowIosReloadModal] = useState(false);
   const [modal, setModal] = useState({ type: null });
   const [showWeeklyRecap, setShowWeeklyRecap] = useState(false);
+  const [showMonthlyRecap, setShowMonthlyRecap] = useState(false);
+  const [monthlyRecapData, setMonthlyRecapData] = useState(null);
+  const [monthlyRecapMonth, setMonthlyRecapMonth] = useState(null);
+  const [isMonthlyLoading, setIsMonthlyLoading] = useState(false);
   const [showPRModal, setShowPRModal] = useState(false);
   const [showPRList, setShowPRList] = useState(false);
   const [showExerciseLibrary, setShowExerciseLibrary] = useState(false); // NUEVO
@@ -475,6 +481,7 @@ const Dashboard = ({ setView }) => {
 
   const prCardRef = useRef(null);
   const weeklyRecapRef = useRef(null);
+  const monthlyRecapRef = useRef(null);
   const streakCheckedRef = useRef(false);
 
   const [timeUntilSunday, setTimeUntilSunday] = useState(computeTimeUntilSunday);
@@ -782,6 +789,25 @@ const Dashboard = ({ setView }) => {
 
   const handleSharePR = () => shareImage(prCardRef, t('Nuevo Récord', { defaultValue: 'Nuevo Récord' }));
   const handleShareRecap = () => shareImage(weeklyRecapRef, t('Resumen Semanal', { defaultValue: 'Resumen Semanal' }));
+  const handleShareMonthlyRecap = () => shareImage(monthlyRecapRef, t('Wrapped Mensual', { defaultValue: 'Wrapped Mensual' }));
+
+  useEffect(() => {
+    if (!showMonthlyRecap) return undefined;
+    let active = true;
+    setIsMonthlyLoading(true);
+    const qs = monthlyRecapMonth ? `?month=${encodeURIComponent(monthlyRecapMonth)}` : '';
+    apiClient(`/gamification/monthly-recap${qs}`)
+      .then((res) => {
+        if (active) setMonthlyRecapData(res);
+      })
+      .catch(() => {
+        if (active) addToast(t('No se pudo cargar el resumen mensual.', { defaultValue: 'No se pudo cargar el resumen mensual.' }), 'error');
+      })
+      .finally(() => {
+        if (active) setIsMonthlyLoading(false);
+      });
+    return () => { active = false; };
+  }, [showMonthlyRecap, monthlyRecapMonth]);
 
   const isAdmin = userProfile?.role === 'admin';
   const referralCount = userProfile?.referralCount || 0;
@@ -1060,81 +1086,19 @@ const Dashboard = ({ setView }) => {
         </div>
       )}
 
-      {(!workoutLog || workoutLog.length === 0) && !activeWorkout ? (
-        <GlassCard className="glass relative p-5 sm:p-7 rounded-[28px] overflow-hidden border border-accent-border bg-accent-transparent shadow-lg mb-8">
-          <div className="flex flex-col gap-5">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-[20px] bg-accent text-accent-contrast flex items-center justify-center shrink-0 shadow-lg shadow-accent/25">
-                <Sparkles size={24} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-accent/20 text-accent mb-1.5">
-                  {t('Tu primer paso hoy', { defaultValue: 'Tu primer paso hoy' })}
-                </span>
-                <h2 className="text-lg sm:text-xl font-black text-text-primary leading-snug">
-                  {routines.length > 0
-                    ? t('Tu plan está listo: {{name}}', { name: routines[0].name, defaultValue: `Tu plan está listo: ${routines[0].name}` })
-                    : t('Empieza en menos de 1 minuto', { defaultValue: 'Empieza en menos de 1 minuto' })}
-                </h2>
-                <p className="text-xs sm:text-sm text-text-secondary font-medium mt-1 leading-relaxed">
-                  {routines.length > 0
-                    ? t('Completa tu primera sesión para fijar tus marcas base y desbloquear tu analítica semanal.', { defaultValue: 'Completa tu primera sesión para fijar tus marcas base y desbloquear tu analítica semanal.' })
-                    : t('Crea tu primera rutina, importa tu historial desde Hevy o Strong o registra tu primera comida.', { defaultValue: 'Crea tu primera rutina, importa tu historial desde Hevy o Strong o registra tu primera comida.' })}
-                </p>
-              </div>
-            </div>
+      <ActivationSection
+        userProfile={userProfile}
+        routines={routines}
+        workoutLog={workoutLog}
+        nutritionLog={nutritionLog}
+        activeWorkout={activeWorkout}
+        completedRoutineIdsToday={completedRoutineIdsToday}
+        startWorkout={startWorkout}
+        setView={setView}
+      />
 
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full">
-              {routines.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await startWorkout(routines[0]);
-                    setView('workout');
-                  }}
-                  className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-accent text-accent-contrast font-black text-sm shadow-md shadow-accent/25 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <FaPlay size={13} />
-                  <span className="truncate">{t('Empezar primer entreno', { defaultValue: 'Empezar primer entreno' })}</span>
-                </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setView('routines', { openCreate: true, actionTs: Date.now() })}
-                    className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-accent text-accent-contrast font-black text-sm shadow-md shadow-accent/25 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Plus size={16} strokeWidth={2.5} />
-                    <span>{t('Crear primera rutina', { defaultValue: 'Crear primera rutina' })}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setView('routines', { openImport: true, actionTs: Date.now() })}
-                    className="w-full sm:w-auto px-4 py-3 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-primary font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <FileSpreadsheet size={15} className="text-accent" />
-                    <span>{t('Importar Hevy / Strong', { defaultValue: 'Importar Hevy / Strong' })}</span>
-                  </button>
-                </>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setView('nutrition')}
-                className="w-full sm:w-auto px-4 py-3 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-text-primary font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <FaUtensils size={13} className="text-accent" />
-                <span>
-                  {nutritionLog && nutritionLog.length > 0
-                    ? t('Ver nutrición de hoy', { defaultValue: 'Ver nutrición de hoy' })
-                    : t('Registrar primera comida', { defaultValue: 'Registrar primera comida' })}
-                </span>
-              </button>
-            </div>
-          </div>
-        </GlassCard>
-      ) : (
-      <div className="grid grid-cols-2 gap-4 mb-8">
+      {workoutLog && workoutLog.length > 0 && (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
         <GlassCard
           onClick={() => canOpenWeeklyRecap && setShowWeeklyRecap(true)}
           className={`glass relative p-5 rounded-[28px] overflow-hidden isolate min-h-[112px] h-full flex items-center group transition-all duration-300 ${canOpenWeeklyRecap ? 'cursor-pointer hover:-translate-y-1 hover:shadow-xl' : 'cursor-default opacity-80'}`}
@@ -1164,8 +1128,30 @@ const Dashboard = ({ setView }) => {
         </GlassCard>
 
         <GlassCard
+          onClick={() => setShowMonthlyRecap(true)}
+          className="glass relative p-5 rounded-[28px] overflow-hidden isolate min-h-[112px] h-full flex items-center group transition-all duration-300 cursor-pointer hover:-translate-y-1 hover:shadow-xl"
+          style={{ WebkitMaskImage: '-webkit-radial-gradient(white, black)' }}
+        >
+          <div className="absolute inset-0 rounded-[28px] bg-gradient-to-br from-indigo-500/20 to-emerald-500/10 opacity-60 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+
+          <div className="relative z-10 flex items-center gap-4 w-full">
+            <div className="w-12 h-12 shrink-0 rounded-[20px] flex items-center justify-center text-white shadow-lg bg-gradient-to-tr from-indigo-500 to-emerald-500 group-hover:scale-110 transition-transform duration-300">
+              <Sparkles size={20} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-text-primary leading-tight mb-1">
+                {t('Wrapped Mensual', { defaultValue: 'Wrapped Mensual' })}
+              </h3>
+              <p className="text-[10px] text-text-secondary leading-tight">
+                {t('Tu mes en números compartible', { defaultValue: 'Tu mes en números compartible' })}
+              </p>
+            </div>
+          </div>
+        </GlassCard>
+
+        <GlassCard
           onClick={handlePRCardClick}
-          className={`glass relative p-5 rounded-[28px] overflow-hidden isolate min-h-[112px] h-full flex items-center group transition-all duration-300 ${latestPRs.length > 0 ? 'cursor-pointer hover:-translate-y-1 hover:shadow-xl' : 'opacity-80 cursor-default'}`}
+          className={`glass relative p-5 rounded-[28px] overflow-hidden isolate min-h-[112px] h-full flex items-center group transition-all duration-300 sm:col-span-2 lg:col-span-1 ${latestPRs.length > 0 ? 'cursor-pointer hover:-translate-y-1 hover:shadow-xl' : 'opacity-80 cursor-default'}`}
           style={{ WebkitMaskImage: '-webkit-radial-gradient(white, black)' }}
         >
           <div className="absolute inset-0 rounded-[28px] bg-gradient-to-br from-accent/20 to-yellow-600/10 opacity-50 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
@@ -1705,10 +1691,88 @@ const Dashboard = ({ setView }) => {
         <div ref={weeklyRecapRef} style={{ width: '1080px', height: '1920px' }}>
           {showWeeklyRecap && <WeeklyRecapCard weeklyData={weeklyRecapData} userProfile={userProfile} />}
         </div>
+        <div ref={monthlyRecapRef} style={{ width: '1080px', height: '1920px' }}>
+          {showMonthlyRecap && monthlyRecapData && (
+            <Suspense fallback={null}>
+              <MonthlyRecapCard recap={monthlyRecapData} userProfile={userProfile} />
+            </Suspense>
+          )}
+        </div>
         <div ref={prCardRef} style={{ width: '1080px', height: '1920px' }}>
           {showPRModal && prShareData && <PRShareCard prData={prShareData} userName={userProfile?.username} userImage={userProfile?.profile_image_url || userProfile?.avatar || userProfile?.profile_image || userProfile?.avatar_url} />}
         </div>
       </div>
+
+      {showMonthlyRecap && (
+        <div
+          className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-xl flex flex-col items-center justify-center px-4 animate-[fade-in_0.2s_ease-out]"
+          style={{ paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}
+          onClick={() => setShowMonthlyRecap(false)}
+        >
+          <div
+            className="absolute z-[110]"
+            style={{ top: 'max(1rem, var(--safe-top))', right: '1rem' }}
+          >
+            <LiquidGlassCloseButton
+              onClick={() => setShowMonthlyRecap(false)}
+              tone="dark"
+              size="lg"
+            />
+          </div>
+          <div className="relative w-full max-w-xl h-full py-6 flex flex-col items-center justify-between gap-3" onClick={(e) => e.stopPropagation()}>
+            {Array.isArray(monthlyRecapData?.availableMonths) && monthlyRecapData.availableMonths.length > 1 && (
+              <div className="flex flex-wrap justify-center gap-2 shrink-0 px-8">
+                {monthlyRecapData.availableMonths.map((m) => {
+                  const active = (monthlyRecapMonth || monthlyRecapData?.monthKey) === m.key;
+                  return (
+                    <button
+                      key={m.key}
+                      type="button"
+                      onClick={() => setMonthlyRecapMonth(m.key)}
+                      className={`px-3 py-1.5 rounded-full text-[11px] font-black transition-all cursor-pointer ${
+                        active
+                          ? 'bg-white text-slate-950 shadow-md'
+                          : 'bg-white/10 text-white/80 hover:bg-white/20'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex-1 w-full min-h-0 flex items-center justify-center pointer-events-none">
+              {isMonthlyLoading && !monthlyRecapData ? (
+                <Loader2 size={36} className="animate-spin text-white" />
+              ) : monthlyRecapData ? (
+                <ScaleToFit width={1080} height={1920}>
+                  <div className="w-[1080px] h-[1920px] rounded-[3rem] overflow-hidden shadow-2xl border border-white/10 pointer-events-auto">
+                    <Suspense fallback={null}>
+                      <MonthlyRecapCard recap={monthlyRecapData} userProfile={userProfile} />
+                    </Suspense>
+                  </div>
+                </ScaleToFit>
+              ) : null}
+            </div>
+
+            <div className="shrink-0 mb-2">
+              <button
+                onClick={handleShareMonthlyRecap}
+                disabled={isSharing || !monthlyRecapData || monthlyRecapData.totalWorkouts === 0}
+                className="glass bg-white/10 text-white px-7 py-3.5 rounded-full flex items-center gap-3 shadow-lg hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:scale-100 cursor-pointer"
+              >
+                {isSharing ? <Loader2 size={20} className="animate-spin" /> : <Share2 size={20} />}
+                <span className="font-black text-base tracking-tight">
+                  {monthlyRecapData?.totalWorkouts === 0
+                    ? t('Sin entrenos este mes', { defaultValue: 'Sin entrenos este mes' })
+                    : t('Compartir Wrapped', { defaultValue: 'Compartir Wrapped' })}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showWeeklyRecap && (
         <div

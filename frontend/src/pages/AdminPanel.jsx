@@ -1151,9 +1151,16 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         };
       }));
     };
+    const onResume = () => {
+      fetchUsers(false);
+      fetchUserAnalytics(false);
+    };
     window.addEventListener('admin-users-updated', onUsersUpdated);
     window.addEventListener('admin-live-workouts', onLiveWorkouts);
+    window.addEventListener('pfg:app-resume', onResume);
+    window.addEventListener('online', onResume);
     const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       fetchUsers(false);
       fetchUserAnalytics(false);
     }, 30000);
@@ -1162,6 +1169,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
       clearInterval(interval);
       window.removeEventListener('admin-users-updated', onUsersUpdated);
       window.removeEventListener('admin-live-workouts', onLiveWorkouts);
+      window.removeEventListener('pfg:app-resume', onResume);
+      window.removeEventListener('online', onResume);
     };
   }, [activeTab, fetchUsers, fetchUserAnalytics]);
 
@@ -1174,10 +1183,15 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
         fetchReports(true);
       }, 450);
     };
+    const onResume = () => fetchReports(true);
     window.addEventListener('admin-reports-updated', onReportsUpdated);
+    window.addEventListener('pfg:app-resume', onResume);
+    window.addEventListener('online', onResume);
     return () => {
       clearTimeout(debounceTimer);
       window.removeEventListener('admin-reports-updated', onReportsUpdated);
+      window.removeEventListener('pfg:app-resume', onResume);
+      window.removeEventListener('online', onResume);
     };
   }, [activeTab, fetchReports]);
 

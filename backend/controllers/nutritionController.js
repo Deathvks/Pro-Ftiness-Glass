@@ -18,6 +18,7 @@ import {
 import { createNotification } from '../services/notificationService.js';
 import { emitToAdminsThrottled } from '../services/socketBus.js';
 import { supportContact } from '../config/mailContacts.js';
+import { trainingDateFormatter, trainingDateKey } from '../utils/weeklyTraining.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1108,9 +1109,118 @@ const searchFoods = async (req, res, next) => {
   }
 };
 
+const getNutritionHabits = async (req, res, next) => {
+  try {
+    const userId = req.user.userId || req.user.id;
+    const now = new Date();
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const thirtyDaysKey = thirtyDaysAgo.toISOString().slice(0, 10);
+
+    const [user, logs] = await Promise.all([
+      User.findByPk(userId, { attributes: ['timezone'], raw: true }),
+      NutritionLog.findAll({
+        where: {
+          user_id: userId,
+          log_date: { [Op.gte]: thirtyDaysKey },
+        },
+        attributes: { exclude: ['client_request_id'] },
+        order: [['log_date', 'DESC'], ['id', 'DESC']],
+        limit: 400,
+        raw: true,
+      }),
+    ]);
+
+    const tz = user?.timezone || 'Europe/Madrid';
+    const formatter = trainingDateFormatter(tz);
+    const todayKey = trainingDateKey(now, formatter) || now.toISOString().slice(0, 10);
+
+    let localHour = now.getUTCHours();
+    try {
+      localHour = parseInt(
+        new Intl.DateTimeFormat('en-US', { timeZone: tz, hour12: false, hour: 'numeric' }).format(now),
+        10
+      );
+    } catch { /* fallback UTC */ }
+
+    const suggestedMealType =
+      localHour < 12 ? 'breakfast' : localHour < 16 ? 'lunch' : localHour < 20 ? 'snack' : 'dinner';
+
+    // Racha diaria de nutrición (días consecutivos registrando al menos 1 comida)
+    const loggedDates = new Set(
+      (logs || []).map((row) => String(row.log_date || '').slice(0, 10)).filter(Boolean)
+    );
+    const todayLogged = loggedDates.has(todayKey);
+
+    let nutritionStreak = 0;
+    const cursor = new Date(`${todayKey}T12:00:00Z`);
+    if (!todayLogged) {
+      // Si aún no ha registrado hoy, mantiene viva la racha si registró ayer
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    }
+    for (let i = 0; i < 31; i += 1) {
+      const k = cursor.toISOString().slice(0, 10);
+      if (loggedDates.has(k)) {
+        nutritionStreak += 1;
+        cursor.setUTCDate(cursor.getUTCDate() - 1);
+      } else {
+        break;
+      }
+    }
+
+    // Top 8 alimentos habituales por frecuencia (conserva porción y macros del registro más reciente)
+    const freqMap = new Map();
+    for (const row of logs || []) {
+      const desc = String(row.description || '').trim();
+      if (!desc) continue;
+      const mealType = ['breakfast', 'lunch', 'dinner', 'snack'].includes(row.meal_type)
+        ? row.meal_type
+        : suggestedMealType;
+      const key = `${desc.toLowerCase()}__${mealType}`;
+      const existing = freqMap.get(key);
+      if (!existing) {
+        freqMap.set(key, {
+          key,
+          count: 1,
+          lastDate: String(row.log_date || '').slice(0, 10),
+          description: desc,
+          meal_type: mealType,
+          calories: Math.round((parseFloat(row.calories) || 0) * 10) / 10,
+          protein_g: Math.round((parseFloat(row.protein_g) || 0) * 10) / 10,
+          carbs_g: Math.round((parseFloat(row.carbs_g) || 0) * 10) / 10,
+          fats_g: Math.round((parseFloat(row.fats_g) || 0) * 10) / 10,
+          sugars_g: Math.round((parseFloat(row.sugars_g) || 0) * 10) / 10,
+          weight_g: row.weight_g ? parseFloat(row.weight_g) : null,
+          calories_per_100g: row.calories_per_100g ?? null,
+          protein_per_100g: row.protein_per_100g ?? null,
+          carbs_per_100g: row.carbs_per_100g ?? null,
+          fat_per_100g: row.fat_per_100g ?? null,
+          sugars_per_100g: row.sugars_per_100g ?? null,
+          micronutrients: row.micronutrients ?? null,
+        });
+      } else {
+        existing.count += 1;
+      }
+    }
+
+    const habituals = [...freqMap.values()]
+      .sort((a, b) => (b.count - a.count) || (b.lastDate > a.lastDate ? 1 : -1))
+      .slice(0, 8);
+
+    res.json({
+      habituals,
+      nutritionStreak,
+      todayLogged,
+      suggestedMealType,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export default {
   getNutritionLogsByDate,
   getRecentMeals,
+  getNutritionHabits,
   getNutritionSummary,
   addFoodLog,
   addFoodLogsBulk,

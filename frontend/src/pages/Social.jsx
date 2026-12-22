@@ -1006,6 +1006,9 @@ export default function Social({ setView }) {
     const ITEMS_PER_PAGE = 10;
 
     const [highlightedId, setHighlightedId] = useState(null);
+    const [leaderboardMode, setLeaderboardMode] = useState('xp');
+    const [customLeaderboard, setCustomLeaderboard] = useState({ consistency: [], streak: [] });
+    const [isModeLeaderboardLoading, setIsModeLeaderboardLoading] = useState(false);
     const [deleteConfirmation, setDeleteConfirmation] = useState({ isOpen: false, friendId: null });
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -1065,10 +1068,29 @@ export default function Social({ setView }) {
 
     // Cargar leaderboard solo al acceder a la pestaña de ranking
     useEffect(() => {
-        if (activeTab === 'leaderboard') {
+        if (activeTab !== 'leaderboard') return;
+        if (leaderboardMode === 'xp') {
             fetchLeaderboard();
+            return;
         }
-    }, [activeTab, fetchLeaderboard]);
+        let active = true;
+        setIsModeLeaderboardLoading(true);
+        socialService.getLeaderboard(leaderboardMode)
+            .then((data) => {
+                if (!active) return;
+                setCustomLeaderboard((prev) => ({
+                    ...prev,
+                    [leaderboardMode]: Array.isArray(data) ? data : (data?.data || [])
+                }));
+            })
+            .catch(() => {
+                if (active) showToast('Error al cargar ranking', 'error');
+            })
+            .finally(() => {
+                if (active) setIsModeLeaderboardLoading(false);
+            });
+        return () => { active = false; };
+    }, [activeTab, leaderboardMode, fetchLeaderboard]);
 
     // Carga de historias EXACTAMENTE cuando ya tenemos nuestro ID
     useEffect(() => {
@@ -1442,9 +1464,24 @@ export default function Social({ setView }) {
         );
     };
 
-    const renderLeaderboard = () => (
+    const renderLeaderboard = () => {
+        const activeList = leaderboardMode === 'xp'
+            ? (Array.isArray(socialLeaderboard) ? socialLeaderboard : [])
+            : (Array.isArray(customLeaderboard[leaderboardMode]) ? customLeaderboard[leaderboardMode] : []);
+        const metricHeader = leaderboardMode === 'consistency'
+            ? 'Días 30d'
+            : leaderboardMode === 'streak'
+            ? 'Racha'
+            : 'XP';
+        const subtitle = leaderboardMode === 'consistency'
+            ? 'Ordenado por días distintos entrenados en los últimos 30 días.'
+            : leaderboardMode === 'streak'
+            ? 'Ordenado por racha activa actual.'
+            : 'Ordenado por XP acumulado total.';
+
+        return (
         <GlassCard className="glass p-4 sm:p-8 rounded-[32px] border-none ring-1 ring-black/5 dark:ring-white/10 overflow-hidden">
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
                 <h3 className="text-xl sm:text-2xl font-extrabold text-text-primary flex items-center gap-2 sm:gap-3">
                     <div className="p-2 sm:p-2.5 bg-yellow-500/10 rounded-[12px] sm:rounded-[16px] text-yellow-500">
                         <Trophy size={20} className="sm:hidden" />
@@ -1454,12 +1491,38 @@ export default function Social({ setView }) {
                 </h3>
                 <span className="text-[10px] sm:text-xs font-bold text-accent bg-accent/10 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full uppercase tracking-wider">Top 50</span>
             </div>
+
+            <div className="mb-3">
+                <GlassSegmentedTabs
+                    id="leaderboard-mode-tabs"
+                    fullWidth
+                    size="md"
+                    ariaLabel="Tipo de ranking"
+                    value={leaderboardMode}
+                    onChange={setLeaderboardMode}
+                    items={[
+                        { value: 'xp', label: 'XP', icon: Zap },
+                        { value: 'consistency', label: 'Constancia', icon: Activity },
+                        { value: 'streak', label: 'Racha', icon: Flame },
+                    ]}
+                />
+                <p className="text-[11px] sm:text-xs font-medium text-text-secondary mt-2 px-1">
+                    {subtitle}
+                </p>
+            </div>
             
+            {isModeLeaderboardLoading && leaderboardMode !== 'xp' && activeList.length === 0 ? (
+                <div className="flex justify-center py-10"><Spinner size={28} /></div>
+            ) : (
             <div className="flex flex-col">
                 <div className="flex text-[10px] sm:text-xs text-text-muted pb-3 mb-2 uppercase tracking-widest font-bold border-b border-black/5 dark:border-white/10 px-1 sm:px-2">
-                    <span className="w-6 sm:w-10 text-center">#</span><span className="flex-1 pl-2">Atleta</span><span className="w-12 sm:w-16 text-right">Nivel</span><span className="w-12 sm:w-20 text-right">Racha</span><span className="w-16 sm:w-24 text-right">XP</span>
+                    <span className="w-6 sm:w-10 text-center">#</span>
+                    <span className="flex-1 pl-2">Atleta</span>
+                    <span className="w-12 sm:w-16 text-right">Nivel</span>
+                    {leaderboardMode === 'xp' && <span className="w-12 sm:w-20 text-right">Racha</span>}
+                    <span className="w-20 sm:w-24 text-right">{metricHeader}</span>
                 </div>
-                {(Array.isArray(socialLeaderboard) ? socialLeaderboard : []).map((user, index) => {
+                {activeList.map((user, index) => {
                     const isMe = user.id === userProfile?.id;
                     const fixedUser = { ...user, avatar: getFullImageUrl(user.profile_image_url || user.avatar) };
 
@@ -1477,16 +1540,29 @@ export default function Social({ setView }) {
                                     <LevelBadge level={user.level || 1} size="sm" />
                                 </div>
                             </div>
-                            <div className="w-12 sm:w-20 text-right text-[11px] sm:text-sm text-orange-500 font-extrabold flex items-center justify-end gap-1 shrink-0">
-                                <Flame size={13} className="shrink-0" fill="currentColor" /> {user.streak || 0}
+                            {leaderboardMode === 'xp' && (
+                                <div className="w-12 sm:w-20 text-right text-[11px] sm:text-sm text-orange-500 font-extrabold flex items-center justify-end gap-1 shrink-0">
+                                    <Flame size={13} className="shrink-0" fill="currentColor" /> {user.streak || 0}
+                                </div>
+                            )}
+                            <div className="w-20 sm:w-24 text-right text-xs sm:text-sm text-text-primary font-mono font-bold tracking-tight shrink-0">
+                                {leaderboardMode === 'consistency'
+                                    ? <span className="text-emerald-500 font-extrabold">{user.activeDays30d || 0} d</span>
+                                    : leaderboardMode === 'streak'
+                                    ? <span className="text-orange-500 font-extrabold inline-flex items-center gap-1"><Flame size={13} fill="currentColor" /> {user.streak || 0}</span>
+                                    : user.xp?.toLocaleString()}
                             </div>
-                            <div className="w-16 sm:w-24 text-right text-xs sm:text-sm text-text-primary font-mono font-bold tracking-tight shrink-0">{user.xp?.toLocaleString()}</div>
                         </div>
                     );
                 })}
+                {activeList.length === 0 && (
+                    <p className="text-center text-sm text-text-secondary py-8">No hay atletas en este ranking todavía.</p>
+                )}
             </div>
+            )}
         </GlassCard>
-    );
+        );
+    };
 
     const renderSquads = () => {
         if (isSquadsLoading) {

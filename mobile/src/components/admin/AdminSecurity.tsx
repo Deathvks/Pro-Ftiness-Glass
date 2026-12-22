@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { DeviceEventEmitter, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Activity, Ban, LogIn, RefreshCw, ShieldAlert } from 'lucide-react-native';
 import Svg, { Line, Rect } from 'react-native-svg';
@@ -44,7 +44,6 @@ const loadBlocked = () => apiClient('/admin/security/blacklist');
 export default function AdminSecurity() {
   const [range, setRange] = useState<number>(readStoredRange);
   const [tab, setTab] = useState<'alerts' | 'success' | 'blocked'>(readStoredTab);
-  const [refreshTick, setRefreshTick] = useState(0);
   const clearAdminSecurityAlerts = useAppStore((state: any) => state.clearAdminSecurityAlerts);
 
   useFocusEffect(
@@ -52,13 +51,6 @@ export default function AdminSecurity() {
       clearAdminSecurityAlerts?.();
     }, [clearAdminSecurityAlerts]),
   );
-
-  useEffect(() => {
-    const sub = DeviceEventEmitter.addListener('admin-security-updated', () => {
-      setRefreshTick(n => n + 1);
-    });
-    return () => sub.remove();
-  }, []);
 
   useEffect(() => {
     try { localStorage.setItem(SECURITY_RANGE_KEY, String(range)); } catch {}
@@ -74,7 +66,7 @@ export default function AdminSecurity() {
         <AdminSegments options={[[1, '24h'], [3, '3 días'], [7, '7 días'], [14, '14 días'], [30, '30 días']]} value={range} onChange={setRange} />
       </AdminCard>
     </TourTarget>
-    <AdminLoad<SecurityStats> load={() => apiClient(`/admin/security/stats?range=${range}`)} query={`${range}-${refreshTick}`}>{(stats, reload) => <>
+    <AdminLoad<SecurityStats> load={() => apiClient(`/admin/security/stats?range=${range}`)} query={String(range)} realtimeEvent="admin-security-updated">{(stats, reload) => <>
       <TourTarget id="#tutorial-security-tiles">
         <AdminTiles tiles={[
           {
@@ -105,7 +97,7 @@ export default function AdminSecurity() {
         ? 'Historial de accesos autorizados. Verifica quién y desde dónde ha entrado correctamente.'
         : 'Direcciones IP bloqueadas manual o automáticamente. No pueden acceder a la app.'}
     </AdminText>
-    {tab === 'blocked' ? <Blacklist key={`bl-${refreshTick}`} /> : <SecurityEvents key={`${range}-${tab}-${refreshTick}`} range={range} type={tab === 'alerts' ? 'ALERTS' : 'SUCCESS'} />}
+    {tab === 'blocked' ? <Blacklist /> : <SecurityEvents key={`${range}-${tab}`} range={range} type={tab === 'alerts' ? 'ALERTS' : 'SUCCESS'} />}
   </>;
 }
 
@@ -167,7 +159,7 @@ function SecurityChart({ data }: { data: ActivityDay[] }) {
 function SecurityEvents({ range, type }: { range: number; type: 'ALERTS' | 'SUCCESS' }) {
   const [page, setPage] = useState(1);
   return <>
-    <AdminLoad<PaginatedLogsResponse> query={JSON.stringify([range, page, type])} load={() => apiClient(`/admin/security/logs?page=${page}&limit=${PAGE_SIZE}&range=${range}&type=${type}`)}>{(res, reload) => {
+    <AdminLoad<PaginatedLogsResponse> query={JSON.stringify([range, page, type])} realtimeEvent="admin-security-updated" load={() => apiClient(`/admin/security/logs?page=${page}&limit=${PAGE_SIZE}&range=${range}&type=${type}`)}>{(res, reload) => {
       const logs = Array.isArray(res) ? res : (Array.isArray(res?.logs) ? res.logs : []);
       const totalPages = Array.isArray(res) ? (logs.length >= PAGE_SIZE ? page + 1 : page) : Math.max(1, Number(res?.totalPages) || 1);
       const totalLabel = !Array.isArray(res) && typeof res?.total === 'number' ? ` (${res.total})` : '';

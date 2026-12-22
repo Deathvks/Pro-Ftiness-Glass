@@ -565,79 +565,27 @@ export const logWorkoutSession = async (req, res, next) => {
     }
 
     // Emitir actualización de muro por WebSocket solo si NO es privado
-    if (newWorkoutLog.visibility !== 'private') {
+    const shouldNotifySocial = newWorkoutLog.visibility !== 'private';
+    if (shouldNotifySocial) {
       const io = req.app.get('io');
       if (io) {
           io.emit('feed_update');
       }
-
-      // Lógica de notificaciones sociales
-      try {
-        await createNotification(userId, {
-          type: 'success',
-          title: '¡Entrenamiento publicado!',
-          message: `Tu sesión "${finalRoutineName}" se ha subido al muro.`,
-          data: { url: '/social?tab=feed' }
-        });
-
-        if (notifyFriends === true || notifyFriends === 'true') {
-          const currentUser = await User.findByPk(userId, { attributes: ['username'] });
-          if (currentUser) {
-            const friendships = await Friendship.findAll({
-              where: {
-                status: 'accepted',
-                [Op.or]: [{ requester_id: userId }, { addressee_id: userId }]
-              }
-            });
-
-            const friendIds = friendships.map(f => f.requester_id === userId ? f.addressee_id : f.requester_id);
-            
-            const notificationPromises = friendIds.map(friendId => 
-              createNotification(friendId, {
-                type: 'info',
-                title: 'Actividad de amigos',
-                message: `${currentUser.username} ha completado: ${finalRoutineName}.`,
-                data: { url: '/social?tab=feed' }
-              })
-            );
-            
-            await Promise.allSettled(notificationPromises);
-          }
-        }
-      } catch (notifErr) {
-        console.error("Error enviando notificaciones sociales de entrenamiento:", notifErr);
-      }
     }
 
-    
-      // --- NOTIFICAR Y REGISTRAR SOBRECARGAS PROGRESIVAS ---
-      for (const overload of progressiveOverloads) {
-          xpAdded += overload.xp;
-          
-          const titleMsg = 'Sobrecarga Progresiva';
-          const bodyMsg = overload.xp > 0 
-             ? `¡Felicidades! Mantuviste el peso y lograste más repeticiones en ${overload.exercise}. Has ganado ${overload.xp} XP.`
-             : `¡Felicidades! Mantuviste el peso y lograste más repeticiones en ${overload.exercise}. Sigue así.`;
-
-          gamificationEvents.push({
-              type: 'progressive_overload',
-              title: titleMsg,
-              message: bodyMsg,
-              xpAdded: overload.xp
-          });
-
-          // Notificación In-App + Push
-          try {
-            await createNotification(userId, {
-                type: 'progressive_overload',
-                title: titleMsg,
-                message: bodyMsg,
-                data: { exercise: overload.exercise, xpAdded: overload.xp }
-            });
-          } catch (e) {
-            console.error('Error enviando notificación de sobrecarga:', e);
-          }
-      }
+    for (const overload of progressiveOverloads) {
+      xpAdded += overload.xp;
+      const titleMsg = 'Sobrecarga Progresiva';
+      const bodyMsg = overload.xp > 0
+        ? `¡Felicidades! Mantuviste el peso y lograste más repeticiones en ${overload.exercise}. Has ganado ${overload.xp} XP.`
+        : `¡Felicidades! Mantuviste el peso y lograste más repeticiones en ${overload.exercise}. Sigue así.`;
+      gamificationEvents.push({
+        type: 'progressive_overload',
+        title: titleMsg,
+        message: bodyMsg,
+        xpAdded: overload.xp
+      });
+    }
 
     if (!routineId) {
       cardioPopularityCache = null;
@@ -646,6 +594,7 @@ export const logWorkoutSession = async (req, res, next) => {
     clearLiveWorkoutForUser(userId);
     emitToAdminsThrottled('admin_users_updated', { userId, reason: 'workout' }, 3000);
 
+    // Responder inmediatamente tras guardar en BD y calcular XP/PRs/retos
     res.status(201).json({
       message: 'Entrenamiento guardado con éxito',
       workoutId: newWorkoutLog.id,
@@ -654,7 +603,68 @@ export const logWorkoutSession = async (req, res, next) => {
       xpAdded: xpAdded,
       streak: workoutStreak,
       gamification: gamificationEvents,
-        gamificationEvents: gamificationEvents
+      gamificationEvents: gamificationEvents
+    });
+
+    // Enviar notificaciones push/in-app y fan-out a amigos en segundo plano para no bloquear ni provocar timeouts
+    const overloadsSnapshot = [...progressiveOverloads];
+    const shouldNotifyFriends = shouldNotifySocial && (notifyFriends === true || notifyFriends === 'true');
+    setImmediate(() => {
+      void (async () => {
+        if (shouldNotifySocial) {
+          try {
+            await createNotification(userId, {
+              type: 'success',
+              title: '¡Entrenamiento publicado!',
+              message: `Tu sesión "${finalRoutineName}" se ha subido al muro.`,
+              data: { url: '/social?tab=feed' }
+            });
+
+            if (shouldNotifyFriends) {
+              const currentUser = await User.findByPk(userId, { attributes: ['username'] });
+              if (currentUser) {
+                const friendships = await Friendship.findAll({
+                  where: {
+                    status: 'accepted',
+                    [Op.or]: [{ requester_id: userId }, { addressee_id: userId }]
+                  }
+                });
+
+                const friendIds = friendships.map(f => f.requester_id === userId ? f.addressee_id : f.requester_id);
+                const notificationPromises = friendIds.map(friendId =>
+                  createNotification(friendId, {
+                    type: 'info',
+                    title: 'Actividad de amigos',
+                    message: `${currentUser.username} ha completado: ${finalRoutineName}.`,
+                    data: { url: '/social?tab=feed' }
+                  })
+                );
+
+                await Promise.allSettled(notificationPromises);
+              }
+            }
+          } catch (notifErr) {
+            console.error("Error enviando notificaciones sociales de entrenamiento:", notifErr);
+          }
+        }
+
+        for (const overload of overloadsSnapshot) {
+          const titleMsg = 'Sobrecarga Progresiva';
+          const bodyMsg = overload.xp > 0
+            ? `¡Felicidades! Mantuviste el peso y lograste más repeticiones en ${overload.exercise}. Has ganado ${overload.xp} XP.`
+            : `¡Felicidades! Mantuviste el peso y lograste más repeticiones en ${overload.exercise}. Sigue así.`;
+          try {
+            await createNotification(userId, {
+              type: 'progressive_overload',
+              title: titleMsg,
+              message: bodyMsg,
+              data: { exercise: overload.exercise, xpAdded: overload.xp }
+            });
+          } catch (e) {
+            console.error('Error enviando notificación de sobrecarga:', e);
+          }
+        }
+      })();
     });
 
   } catch (error) {

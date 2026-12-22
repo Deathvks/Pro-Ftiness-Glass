@@ -179,7 +179,15 @@ export default function RootLayout() {
 
     void Network.getNetworkStateAsync().then(updateNetworkStatus).catch(() => {});
     const subscription = Network.addNetworkStateListener(updateNetworkStatus);
-    return () => subscription.remove();
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void Network.getNetworkStateAsync().then(updateNetworkStatus).catch(() => {});
+      }
+    });
+    return () => {
+      subscription.remove();
+      appStateSub.remove();
+    };
   }, []);
 
   useEffect(() => {
