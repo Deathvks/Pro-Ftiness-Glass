@@ -49,17 +49,18 @@ function OfflineAvatarBadge() {
             accessibilityLabel="Sin conexión. Los cambios pendientes se sincronizarán al recuperar la red."
             style={{
                 position: 'absolute',
-                right: -3,
-                bottom: -3,
-                width: 19,
-                height: 19,
+                right: -2,
+                bottom: -2,
+                width: 20,
+                height: 20,
                 borderRadius: 10,
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: colors.card,
-                borderColor: colors.background,
+                borderColor: colors.warning || '#f59e0b',
                 borderWidth: 1.5,
-                zIndex: 5,
+                zIndex: 25,
+                elevation: 8,
             }}
         >
                 <WifiOff size={12} color={colors.warning || '#f59e0b'} strokeWidth={2.5} />
@@ -260,24 +261,26 @@ export default function GlobalHeader({
                 ) : (
                     <>
                         {isIOS ? (
-                            <GlassButton
-                                accessibilityLabel="Mi perfil"
-                                onPress={() => {
-                                    try {
-                                        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                                    } catch {}
-                                    router.push('/profile');
-                                }}
-                                theme={theme}
-                                noShadow
-                                hitSlop={4}
-                                style={{ width: 48, height: 48, borderRadius: 24, overflow: 'visible' }}
-                            >
-                                <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}>
-                                    <SocialUserAvatar user={userProfile} size={34} openStoryOnPress={false} glassBacking />
-                                    {showOfflineBadge && <OfflineAvatarBadge />}
-                                </View>
-                            </GlassButton>
+                            <View style={{ position: 'relative', width: 48, height: 48, overflow: 'visible' }}>
+                                <GlassButton
+                                    accessibilityLabel="Mi perfil"
+                                    onPress={() => {
+                                        try {
+                                            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                                        } catch {}
+                                        router.push('/profile');
+                                    }}
+                                    theme={theme}
+                                    noShadow
+                                    hitSlop={4}
+                                    style={{ width: 48, height: 48, borderRadius: 24 }}
+                                >
+                                    <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+                                        <SocialUserAvatar user={userProfile} size={34} openStoryOnPress={false} glassBacking />
+                                    </View>
+                                </GlassButton>
+                                {showOfflineBadge && <OfflineAvatarBadge />}
+                            </View>
                         ) : (
                             <TouchableOpacity
                                 accessibilityRole="button"

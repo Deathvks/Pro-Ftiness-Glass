@@ -210,7 +210,7 @@ Haz una estimación razonable para una "ración normal" si no hay referencias de
 
 export const generateStructuredJson = async (systemPrompt, userPrompt, options = {}) => {
   const isAdmin = !!options.isAdmin;
-  const preferredModel = isAdmin ? MODEL_ADMIN : MODEL_USER;
+  const preferredModel = options.preferFastModel ? MODEL_USER : (isAdmin ? MODEL_ADMIN : MODEL_USER);
   const temperature = typeof options.temperature === 'number' ? options.temperature : 0.4;
 
   try {

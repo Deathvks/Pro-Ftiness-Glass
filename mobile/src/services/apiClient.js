@@ -143,7 +143,8 @@ const apiClient = async (endpoint, options = {}) => {
     }
 
     const isAuthEndpoint = typeof endpoint === 'string' && endpoint.includes('/auth');
-    const canQueueWrite = allowQueue !== false && !isAuthEndpoint && config.method !== 'GET' && !(body instanceof FormData);
+    const isAiEndpoint = typeof endpoint === 'string' && endpoint.includes('/ai/');
+    const canQueueWrite = allowQueue !== false && !isAuthEndpoint && !isAiEndpoint && config.method !== 'GET' && !(body instanceof FormData);
     const queueLocally = () => {
         useAppStore.getState().addToSyncQueue({ endpoint, options, cardioUserId });
         const queued = new Error('Sin conexión. Guardado en este móvil y pendiente de sincronización.');
@@ -157,7 +158,7 @@ const apiClient = async (endpoint, options = {}) => {
     }
 
     const controller = new AbortController();
-    const requestTimeout = config.method === 'GET' ? timeout : Math.min(timeout, 20000);
+    const requestTimeout = (config.method === 'GET' || isAiEndpoint) ? timeout : Math.min(timeout, 20000);
     const timeoutId = setTimeout(() => controller.abort(), requestTimeout);
     config.signal = controller.signal;
 
@@ -246,7 +247,7 @@ const apiClient = async (endpoint, options = {}) => {
             errMessage.includes('could not connect');
 
         // Interceptamos fallos de red (Offline o Timeout por red lentísima) para peticiones de escritura (POST, PUT, DELETE, etc.)
-        const queueWhenOffline = allowQueue !== false && !isAuthEndpoint;
+        const queueWhenOffline = allowQueue !== false && !isAuthEndpoint && !isAiEndpoint;
 
         if (isNetworkFailure && config.method !== 'GET' && queueWhenOffline) {
             // No guardamos FormData en la cola por complejidad de serialización (imágenes, etc.)

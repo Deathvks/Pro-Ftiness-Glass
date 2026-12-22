@@ -30,6 +30,7 @@ import PRToast from './PRToast';
 import AndroidDownloadPrompt from './AndroidDownloadPrompt';
 import APKUpdater from './APKUpdater';
 import UserAvatar from './UserAvatar';
+import NetworkIndicatorBadge from './NetworkIndicatorBadge';
 import AppModeSwitcherModal, { AppModePill } from './AppModeSwitcherModal';
 import { getHomeViewForMode, readStoredAppMode, useAppMode } from '../utils/appMode';
 import { Button, TabBar } from 'glisse';
@@ -453,6 +454,8 @@ export default function MainAppLayout({
     subscribeToStories,
     show2FAPromo,
     tourActive,
+    isOnline,
+    syncQueue,
   } = useAppStore(useShallow(state => ({
     userProfile: state.userProfile,
     isAuthenticated: state.isAuthenticated,
@@ -487,7 +490,10 @@ export default function MainAppLayout({
     subscribeToStories: state.subscribeToStories,
     show2FAPromo: state.show2FAPromo,
     tourActive: state.tourActive,
+    isOnline: state.isOnline ?? true,
+    syncQueue: state.syncQueue || [],
   })));
+  const showHeaderNetworkBadge = !isOnline || syncQueue.length > 0;
 
   const { appMode } = useAppMode(userProfile);
   const modeHomeView = getHomeViewForMode(appMode, userProfile);
@@ -1535,28 +1541,38 @@ export default function MainAppLayout({
                 />
               ) : (
                 <>
-                  <Button
-                    type="button"
-                    variant="glass"
-                    size="md"
-                    onClick={() => navigate('profile')}
-                    aria-label={userProfile?.username ? `Perfil de ${userProfile.username}` : 'Ir al perfil'}
-                    title={userProfile?.username ? `Perfil de ${userProfile.username}` : 'Perfil'}
-                    className={`app-lg-back-btn app-lg-avatar-btn relative shrink-0 z-20 ${hasOwnUnseenStory ? 'app-lg-avatar-btn--story' : ''}`}
-                    icon={
-                      <span className="relative flex items-center justify-center w-full h-full rounded-full overflow-hidden">
-                        <UserAvatar
-                          user={userProfile}
-                          size={userProfile?.profile_image_url ? 'full' : 8}
-                          showRoleRing={false}
-                          transparentFallback={true}
-                          gapClass="bg-transparent"
-                          className="pointer-events-none"
-                        />
-                        <span className="app-lg-avatar-sheen" aria-hidden="true" />
-                      </span>
-                    }
-                  />
+                  <div className="relative inline-flex shrink-0 z-20">
+                    <Button
+                      type="button"
+                      variant="glass"
+                      size="md"
+                      onClick={() => navigate('profile')}
+                      aria-label={userProfile?.username ? `Perfil de ${userProfile.username}` : 'Ir al perfil'}
+                      title={userProfile?.username ? `Perfil de ${userProfile.username}` : 'Perfil'}
+                      className={`app-lg-back-btn app-lg-avatar-btn relative shrink-0 ${hasOwnUnseenStory ? 'app-lg-avatar-btn--story' : ''}`}
+                      icon={
+                        <span className="relative flex items-center justify-center w-full h-full rounded-full overflow-hidden">
+                          <UserAvatar
+                            user={userProfile}
+                            size={userProfile?.profile_image_url ? 'full' : 8}
+                            showRoleRing={false}
+                            showNetworkStatus={false}
+                            transparentFallback={true}
+                            gapClass="bg-transparent"
+                            className="pointer-events-none"
+                          />
+                          <span className="app-lg-avatar-sheen" aria-hidden="true" />
+                        </span>
+                      }
+                    />
+                    {showHeaderNetworkBadge && (
+                      <NetworkIndicatorBadge
+                        isOffline={!isOnline}
+                        pendingCount={syncQueue.length}
+                        className="!-bottom-0.5 !-right-1.5 z-40"
+                      />
+                    )}
+                  </div>
                   {view === 'dashboard' && (
                     <AppModePill
                       userProfile={userProfile}

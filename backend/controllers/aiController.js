@@ -985,6 +985,7 @@ ${catalogLines}`;
 
     const { parsed, modelUsed } = await generateStructuredJson(systemPrompt, userPromptText, {
       isAdmin,
+      preferFastModel: true,
       temperature: 0.3,
     });
 

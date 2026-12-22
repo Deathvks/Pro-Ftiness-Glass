@@ -4,7 +4,9 @@ import apiClient from './apiClient';
 export const askTrainerAI = async (prompt, context = '') => {
   try {
     const response = await apiClient('/ai/ask', {
-      body: { prompt, context }
+      body: { prompt, context },
+      queueWhenOffline: false,
+      timeout: 45000,
     });
     
     const data = response.data || response;
@@ -35,6 +37,8 @@ export const generateRoutineWithAI = async (params = {}) => {
     const response = await apiClient('/ai/generate-routine', {
       method: 'POST',
       body: params,
+      queueWhenOffline: false,
+      timeout: 45000,
     });
     const data = response.data || response;
     if (data && data.remaining !== undefined) {
@@ -56,6 +60,8 @@ export const analyzeRoutineWithAI = async (payload = {}) => {
     const response = await apiClient('/ai/analyze-routine', {
       method: 'POST',
       body: payload,
+      queueWhenOffline: false,
+      timeout: 45000,
     });
     const data = response.data || response;
     if (data && data.remaining !== undefined) {
@@ -83,21 +89,36 @@ const syncRemainingWeb = (data) => {
 };
 
 export const swapExerciseWithAI = async (payload = {}) => {
-  const response = await apiClient('/ai/swap-exercise', { method: 'POST', body: payload });
+  const response = await apiClient('/ai/swap-exercise', {
+    method: 'POST',
+    body: payload,
+    queueWhenOffline: false,
+    timeout: 45000,
+  });
   const data = response.data || response;
   syncRemainingWeb(data);
   return data;
 };
 
 export const parseMealTextWithAI = async (text) => {
-  const response = await apiClient('/ai/parse-meal-text', { method: 'POST', body: { text } });
+  const response = await apiClient('/ai/parse-meal-text', {
+    method: 'POST',
+    body: { text },
+    queueWhenOffline: false,
+    timeout: 45000,
+  });
   const data = response.data || response;
   syncRemainingWeb(data);
   return data;
 };
 
 export const suggestMealWithAI = async (payload = {}) => {
-  const response = await apiClient('/ai/suggest-meal', { method: 'POST', body: payload });
+  const response = await apiClient('/ai/suggest-meal', {
+    method: 'POST',
+    body: payload,
+    queueWhenOffline: false,
+    timeout: 45000,
+  });
   const data = response.data || response;
   syncRemainingWeb(data);
   return data;

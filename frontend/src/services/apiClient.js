@@ -190,7 +190,8 @@ const apiClient = async (endpoint, options = {}) => {
             errMessage.includes('network request failed');
 
         // Interceptamos fallos de red (Offline o Timeout por red lentísima) para peticiones de escritura (POST, PUT, DELETE, etc.)
-        if (isNetworkFailure && config.method !== 'GET' && queueWhenOffline) {
+        const isAiEndpoint = typeof endpoint === 'string' && endpoint.includes('/ai/');
+        if (isNetworkFailure && config.method !== 'GET' && queueWhenOffline && !isAiEndpoint) {
             // No guardamos FormData en la cola por complejidad de serialización (imágenes, etc.)
             const isFormData = body instanceof FormData;
 
