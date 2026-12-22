@@ -1375,6 +1375,67 @@ const LandingPage = ({ onLogin, onRegister }) => {
                             </div>
                         </div>
 
+                        {/* --- PROFESIONALES Y TIENDAS (ENTRENADORES / NUTRICIÓN) --- */}
+                        <section className="mt-12 w-full max-w-4xl relative z-20" data-glisse-refraction="off">
+                            <div className="landing-deferred-section">
+                                <div className="text-center mb-6 px-2">
+                                    <span className="inline-block text-[10px] font-black uppercase tracking-[0.2em] text-accent mb-2">
+                                        Colaboraciones
+                                    </span>
+                                    <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-text-primary">
+                                        ¿Eres entrenador, nutricionista o tienda?
+                                    </h2>
+                                    <p className="text-sm text-text-secondary mt-1.5 max-w-xl mx-auto leading-relaxed">
+                                        Conecta con atletas reales en una plataforma escalable, cuidada y en crecimiento continuo.
+                                    </p>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <a
+                                        href="/entrenadores"
+                                        className="landing-liquid-glass app-lg-specular-card rounded-[28px] p-6 text-left flex flex-col justify-between gap-5 border border-glass-border hover:-translate-y-1 transition-transform duration-200 group"
+                                    >
+                                        <div className="space-y-2.5">
+                                            <div className="w-11 h-11 rounded-2xl bg-accent/15 border border-accent/25 text-accent flex items-center justify-center">
+                                                <FaDumbbell size={18} />
+                                            </div>
+                                            <h3 className="text-lg font-black text-text-primary tracking-tight">
+                                                Entrenadores y gimnasios
+                                            </h3>
+                                            <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
+                                                Gestiona alumnos, asigna rutinas con vídeo y sigue su progreso real sin PDFs ni hojas de cálculo.
+                                            </p>
+                                        </div>
+                                        <span className="inline-flex items-center gap-2 text-xs font-black text-accent group-hover:gap-3 transition-all">
+                                            <span>Ver programa para entrenadores</span>
+                                            <ArrowRight size={14} />
+                                        </span>
+                                    </a>
+
+                                    <a
+                                        href="/tiendas-nutricion"
+                                        className="landing-liquid-glass app-lg-specular-card rounded-[28px] p-6 text-left flex flex-col justify-between gap-5 border border-glass-border hover:-translate-y-1 transition-transform duration-200 group"
+                                    >
+                                        <div className="space-y-2.5">
+                                            <div className="w-11 h-11 rounded-2xl bg-accent/15 border border-accent/25 text-accent flex items-center justify-center">
+                                                <FaUtensils size={18} />
+                                            </div>
+                                            <h3 className="text-lg font-black text-text-primary tracking-tight">
+                                                Tiendas y nutricionistas
+                                            </h3>
+                                            <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
+                                                Códigos de referido, ventajas exclusivas y alianzas transparentes ligadas al hábito diario.
+                                            </p>
+                                        </div>
+                                        <span className="inline-flex items-center gap-2 text-xs font-black text-accent group-hover:gap-3 transition-all">
+                                            <span>Ver alianzas de nutrición</span>
+                                            <ArrowRight size={14} />
+                                        </span>
+                                    </a>
+                                </div>
+                            </div>
+                        </section>
+
                     </main>
 
                     

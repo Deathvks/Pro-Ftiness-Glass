@@ -1,8 +1,8 @@
 {
-  "version": "7.24.0",
-  "releaseNotes": "Actualización v7.24.0: nueva IA para crear rutinas con chips guiados (nivel, equipo y duración), sustitutos al instante si la máquina está ocupada, registro de comidas por texto e ideas según tus macros restantes, análisis de rutina mejorado, planes iniciales con vídeos y descansos reales, y nuevo selector del Wrapped Mensual.",
+  "version": "7.24.1",
+  "releaseNotes": "Actualización v7.24.1: accesos visibles en la página principal para entrenadores, gimnasios, nutricionistas y tiendas de nutrición, junto con todas las novedades de IA de v7.24.0.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.24.0)",
+    "title": "Novedades Pro Fitness Glass (v7.24.1)",
     "subtitle": "La IA de entrenamiento y nutrición da un salto enorme para ahorrarte tiempo real en el gym y en la cocina.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
