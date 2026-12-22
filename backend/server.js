@@ -279,6 +279,8 @@ app.get('/sitemap.xml', async (req, res) => {
       ...catalogUrls,
       '  <url><loc>' + baseUrl + '/noticias</loc><changefreq>daily</changefreq><priority>0.9</priority></url>',
       '  <url><loc>' + baseUrl + '/sobre-nosotros</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>',
+      '  <url><loc>' + baseUrl + '/entrenadores</loc><changefreq>monthly</changefreq><priority>0.88</priority></url>',
+      '  <url><loc>' + baseUrl + '/tiendas-nutricion</loc><changefreq>monthly</changefreq><priority>0.88</priority></url>',
       '  <url><loc>' + baseUrl + '/faq</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>',
       '  <url><loc>' + baseUrl + '/mantenimiento</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>',
       '  <url><loc>' + baseUrl + '/privacy</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>',
