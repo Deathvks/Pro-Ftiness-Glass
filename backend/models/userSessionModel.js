@@ -30,6 +30,14 @@ UserSession.init({
         type: DataTypes.STRING,
         allowNull: true
     },
+    country: {
+        type: DataTypes.STRING(8),
+        allowNull: true
+    },
+    city: {
+        type: DataTypes.STRING(100),
+        allowNull: true
+    },
     app_version: {
         type: DataTypes.STRING(32),
         allowNull: true

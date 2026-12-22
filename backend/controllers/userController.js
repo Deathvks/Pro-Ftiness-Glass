@@ -11,6 +11,8 @@ import { getActiveXpBoostFromUser } from '../utils/xpBoost.js';
 import { sanitizePlainText } from '../utils/sanitizer.js';
 import { EMAIL_CONSENT_VERSION, updateEmailConsents } from '../services/emailConsentService.js';
 import { getWeeklyTrainingTarget } from '../utils/weeklyTraining.js';
+import { getCleanClientIp } from '../utils/ipGeo.js';
+import { revokeUserSessions } from '../services/loginAlertService.js';
 
 const {
   User,
@@ -516,17 +518,43 @@ export const updateMyAccount = async (req, res, next) => {
         await deleteFile(oldImageUrl);
       }
 
-      let ip = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'IP desconocida';
-      if (typeof ip === 'string' && ip.includes(',')) ip = ip.split(',')[0].trim();
+      let revokedOtherSessions = 0;
+      if (fieldsToUpdate.password_hash) {
+        revokedOtherSessions = await revokeUserSessions({
+          userId,
+          excludeSessionId: req.userSessionId || null,
+          reason: 'profile_password_change',
+        });
+        try {
+          const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
+          void logSecurityEvent({
+            eventType: 'PASSWORD_CHANGED',
+            ipAddress: getCleanClientIp(req),
+            userId,
+            userAgent: req.headers['user-agent'] || '',
+            req,
+            details: `Contraseña cambiada desde perfil. Otras sesiones cerradas: ${revokedOtherSessions}.`,
+          });
+        } catch {}
+      }
+
+      const ip = getCleanClientIp(req) || 'IP desconocida';
       const userAgent = req.headers['user-agent'] || 'Dispositivo desconocido';
 
       if (changes.length > 0) {
+        const extraMsg = revokedOtherSessions > 0
+          ? ` Se cerraron ${revokedOtherSessions} sesiones en otros dispositivos por seguridad.`
+          : '';
         createNotification(userId, {
-          type: 'info',
-          title: 'Cuenta actualizada',
-          message: `Datos actualizados: ${changes.join(', ')}.`,
-          data: { ip, userAgent, date: new Date() }
+          type: fieldsToUpdate.password_hash ? 'security' : 'info',
+          title: fieldsToUpdate.password_hash ? 'Contraseña actualizada' : 'Cuenta actualizada',
+          message: `Datos actualizados: ${changes.join(', ')}.${extraMsg}`,
+          data: { ip, userAgent, date: new Date(), revokedOtherSessions },
+          pushPurpose: fieldsToUpdate.password_hash ? 'service' : undefined,
         });
+      }
+      if (fieldsToUpdate.password_hash) {
+        req._revokedOtherSessions = revokedOtherSessions;
       }
     }
 
@@ -537,6 +565,10 @@ export const updateMyAccount = async (req, res, next) => {
 
     if (userWithoutPassword.unlocked_badges && typeof userWithoutPassword.unlocked_badges === 'string') {
       try { userWithoutPassword.unlocked_badges = JSON.parse(userWithoutPassword.unlocked_badges); } catch (e) { userWithoutPassword.unlocked_badges = []; }
+    }
+
+    if (typeof req._revokedOtherSessions === 'number') {
+      userWithoutPassword.revokedOtherSessions = req._revokedOtherSessions;
     }
 
     res.json(userWithoutPassword);

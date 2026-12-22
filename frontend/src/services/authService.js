@@ -56,6 +56,20 @@ export const resetPassword = (resetData) => {
     });
 };
 
+export const inspectSecurityAlert = (token) => {
+    return apiClient('/auth/security-alert/inspect', {
+        method: 'POST',
+        body: { token },
+    });
+};
+
+export const revokeFromSecurityAlert = (token, revokeAll = false) => {
+    return apiClient('/auth/security-alert/revoke', {
+        method: 'POST',
+        body: { token, revokeAll },
+    });
+};
+
 export const googleLogin = (payload) => {
     return apiClient('/auth/google-login', {
         method: 'POST',

@@ -2265,8 +2265,10 @@ export default function SettingsScreen() {
                   ) : sessions.length > 0 ? (
                     <View style={{ gap: 10, marginTop: 10 }}>
                       {sessions.map((sess, idx) => {
-                        const isCurrent = Boolean(sess.is_current || idx === 0);
+                        const isCurrent = Boolean(sess.is_current);
                         const isRevoking = revokingSessionId === sess.id;
+                        const locationLabel = [sess.city, sess.country].filter(Boolean).join(', ');
+                        const lastActiveRaw = sess.last_active || sess.last_activity;
 
                         return (
                           <View
@@ -2284,9 +2286,9 @@ export default function SettingsScreen() {
                             </View>
 
                             <View style={{ flex: 1, marginRight: 8 }}>
-                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                                 <Text style={[styles.sessionDeviceTitle, { color: colors.text }]}>
-                                  {sess.device || sess.userAgent || 'Dispositivo móvil'}
+                                  {sess.device_name || sess.device || sess.userAgent || 'Dispositivo desconocido'}
                                 </Text>
                                 {isCurrent && (
                                   <View style={[styles.currentDevicePill, { backgroundColor: 'rgba(16, 185, 129, 0.2)' }]}>
@@ -2295,7 +2297,7 @@ export default function SettingsScreen() {
                                 )}
                               </View>
                               <Text style={[styles.sessionIpText, { color: colors.textSecondary }]}>
-                                {sess.ip_address || sess.ip || 'Red protegida'} • {sess.last_activity ? new Date(sess.last_activity).toLocaleDateString() : 'Activa recientemente'}
+                                {[locationLabel, sess.ip_address || sess.ip || 'Red protegida'].filter(Boolean).join(' · ')} • {lastActiveRaw ? new Date(lastActiveRaw).toLocaleDateString() : 'Activa recientemente'}
                               </Text>
                             </View>
 
@@ -2329,6 +2331,10 @@ export default function SettingsScreen() {
                           </Text>
                         </TouchableOpacity>
                       )}
+
+                      <Text style={[styles.rowItemSubtitle, { color: colors.textSecondary, marginTop: 4, fontSize: 12 }]}>
+                        Al cambiar tu contraseña también se cerrarán automáticamente las sesiones en otros dispositivos.
+                      </Text>
                     </View>
                   ) : (
                     <Text style={[styles.rowItemSubtitle, { color: colors.textSecondary, marginTop: 10 }]}>

@@ -14,7 +14,14 @@ import { syncUserStreak, unlockBadge, addXp, DAILY_LOGIN_XP } from '../services/
 
 import { setAuthCookie, clearAuthCookie } from '../utils/authCookies.js';
 import { buildClientSessionFields } from '../utils/clientVersion.js';
+import { getCleanClientIp, resolveGeoFromIp, formatLocationLabel } from '../utils/ipGeo.js';
 import { emitToAdminsThrottled } from '../services/socketBus.js';
+import {
+  evaluateAndNotifyNewLogin,
+  verifySecurityAlertToken,
+  revokeUserSessions,
+  issuePasswordResetTokenForUser,
+} from '../services/loginAlertService.js';
 
 const { User, UserSession } = models;
 
@@ -54,12 +61,9 @@ const awardMutualReferralBonus = async (user) => {
 };
 
 // --- HELPER PARA CREAR O ACTUALIZAR SESIÓN ---
-const createUserSession = async (userId, token, req) => {
+const createUserSession = async (userId, token, req, method = 'password') => {
   try {
-    let ip = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'IP desconocida';
-    if (typeof ip === 'string' && ip.includes(',')) {
-      ip = ip.split(',')[0].trim();
-    }
+    const ip = getCleanClientIp(req) || 'IP desconocida';
     const userAgent = req.headers['user-agent'] || '';
 
     const parser = new UAParser(userAgent);
@@ -69,46 +73,81 @@ const createUserSession = async (userId, token, req) => {
     let deviceType = result.device.type || 'desktop';
     if (reqPlatform === 'native') deviceType = 'app';
     else if (reqPlatform === 'pwa') deviceType = 'pwa';
-    
+
     const browserName = result.browser.name || 'Navegador desconocido';
     const osName = result.os.name || 'SO desconocido';
     const deviceName = `${browserName} en ${osName}`;
 
+    const { country, city } = await resolveGeoFromIp(ip, req);
+
     // Limpieza de sesiones caducadas
-      try {
-        const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-        await UserSession.destroy({
-          where: {
-            user_id: userId,
-            last_active: { [Op.lt]: thirtyDaysAgo }
-          }
-        });
-      } catch(e) {}
-
-      await UserSession.create({
-        user_id: userId,
-        token: token,
-        device_type: deviceType,
-        device_name: deviceName,
-        ip_address: ip,
-        ...buildClientSessionFields(req),
-        last_active: new Date()
-      });
-      emitToAdminsThrottled('admin_users_updated', { userId, reason: 'login' }, 2500);
-
-    // AUDITORÍA DE SEGURIDAD: Log de éxito
     try {
-      const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
-      await logSecurityEvent({
-        eventType: 'LOGIN_SUCCESS',
-        ipAddress: ip,
-        userId: userId,
-        userAgent: userAgent,
-        details: `Inicio de sesión exitoso desde ${deviceName}`
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      await UserSession.destroy({
+        where: {
+          user_id: userId,
+          last_active: { [Op.lt]: thirtyDaysAgo }
+        }
       });
-    } catch (err) {
-      console.error("Error logging successful login:", err);
+    } catch (e) {}
+
+    const baseSessionData = {
+      user_id: userId,
+      token: token,
+      device_type: deviceType,
+      device_name: deviceName,
+      ip_address: ip,
+      ...buildClientSessionFields(req),
+      last_active: new Date()
+    };
+
+    let createdSession = null;
+    try {
+      createdSession = await UserSession.create({
+        ...baseSessionData,
+        country: country || null,
+        city: city || null,
+      });
+    } catch (colErr) {
+      // Fallback defensivo si country/city aún no han sido migradas
+      createdSession = await UserSession.create(baseSessionData);
     }
+
+    emitToAdminsThrottled('admin_users_updated', { userId, reason: 'login' }, 2500);
+
+    // AUDITORÍA DE SEGURIDAD: Log de éxito + evaluación de nuevo dispositivo/país
+    const sessionId = createdSession?.id || null;
+    void (async () => {
+      try {
+        await evaluateAndNotifyNewLogin({
+          userId,
+          sessionId,
+          deviceName,
+          ipAddress: ip,
+          userAgent,
+          country,
+          city,
+          method,
+        });
+      } catch (err) {
+        console.error('Error evaluando alerta de nuevo login:', err);
+      }
+      try {
+        const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
+        await logSecurityEvent({
+          eventType: 'LOGIN_SUCCESS',
+          ipAddress: ip,
+          userId,
+          userAgent,
+          country,
+          city,
+          req,
+          details: `Inicio de sesión exitoso desde ${deviceName}`
+        });
+      } catch (err) {
+        console.error('Error logging successful login:', err);
+      }
+    })();
   } catch (error) {
     console.error('Error al gestionar la sesión del usuario:', error);
   }
@@ -188,9 +227,10 @@ export const loginUser = async (req, res, next) => {
         const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
         await logSecurityEvent({
           eventType: 'LOGIN_FAILED',
-          ipAddress: req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'IP desconocida',
+          ipAddress: getCleanClientIp(req),
           userId: user.id,
           userAgent: req.headers['user-agent'] || 'Dispositivo desconocido',
+          req,
           details: `Intento de inicio de sesión fallido para el usuario ${user.email}`
         });
       } catch (err) {
@@ -244,19 +284,8 @@ export const loginUser = async (req, res, next) => {
     const payload = { userId: user.id, role: user.role };
     const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn });
 
-    await createUserSession(user.id, token, req);
+    await createUserSession(user.id, token, req, 'password');
     await handleDailyLoginGamification(user);
-
-    let ip = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'IP desconocida';
-    if (typeof ip === 'string' && ip.includes(',')) ip = ip.split(',')[0].trim();
-    const userAgent = req.headers['user-agent'] || 'Dispositivo desconocido';
-
-    createNotification(user.id, {
-      type: 'warning',
-      title: 'Nuevo inicio de sesión',
-      message: 'Se ha detectado un nuevo inicio de sesión en tu cuenta.',
-      data: { ip, userAgent, date: new Date() }
-    });
 
     setAuthCookie(res, token);
     res.json({ message: 'Inicio de sesión exitoso.', token });
@@ -414,7 +443,7 @@ export const googleLogin = async (req, res, next) => {
     const appPayload = { userId: user.id, role: user.role };
     const appToken = jwt.sign(appPayload, process.env.JWT_SECRET, { expiresIn });
 
-    await createUserSession(user.id, appToken, req);
+    await createUserSession(user.id, appToken, req, 'google');
     await handleDailyLoginGamification(user);
     if (shouldGrantReferralBonus) await awardMutualReferralBonus(user);
 
@@ -579,7 +608,7 @@ export const discordLogin = async (req, res, next) => {
     const appPayload = { userId: user.id, role: user.role };
     const appToken = jwt.sign(appPayload, process.env.JWT_SECRET, { expiresIn });
 
-    await createUserSession(user.id, appToken, req);
+    await createUserSession(user.id, appToken, req, 'discord');
     await handleDailyLoginGamification(user);
     if (shouldGrantReferralBonus) await awardMutualReferralBonus(user);
 
@@ -739,7 +768,7 @@ export const facebookLogin = async (req, res, next) => {
     const appPayload = { userId: user.id, role: user.role };
     const appToken = jwt.sign(appPayload, process.env.JWT_SECRET, { expiresIn });
 
-    await createUserSession(user.id, appToken, req);
+    await createUserSession(user.id, appToken, req, 'facebook');
     await handleDailyLoginGamification(user);
     if (shouldGrantReferralBonus) await awardMutualReferralBonus(user);
 
@@ -924,7 +953,7 @@ export const xLogin = async (req, res, next) => {
     const appPayload = { userId: user.id, role: user.role };
     const appToken = jwt.sign(appPayload, process.env.JWT_SECRET, { expiresIn });
 
-    await createUserSession(user.id, appToken, req);
+    await createUserSession(user.id, appToken, req, 'x');
     await handleDailyLoginGamification(user);
     if (shouldGrantReferralBonus) await awardMutualReferralBonus(user);
 
@@ -1128,7 +1157,7 @@ export const githubLogin = async (req, res, next) => {
     const appPayload = { userId: user.id, role: user.role };
     const appToken = jwt.sign(appPayload, process.env.JWT_SECRET, { expiresIn });
 
-    await createUserSession(user.id, appToken, req);
+    await createUserSession(user.id, appToken, req, 'github');
     await handleDailyLoginGamification(user);
     if (shouldGrantReferralBonus) await awardMutualReferralBonus(user);
 
@@ -1312,7 +1341,7 @@ export const spotifyLogin = async (req, res, next) => {
     const appPayload = { userId: user.id, role: user.role };
     const appToken = jwt.sign(appPayload, process.env.JWT_SECRET, { expiresIn });
 
-    await createUserSession(user.id, appToken, req);
+    await createUserSession(user.id, appToken, req, 'spotify');
     await handleDailyLoginGamification(user);
     if (shouldGrantReferralBonus) await awardMutualReferralBonus(user);
 
@@ -1557,7 +1586,7 @@ export const verifyEmail = async (req, res, next) => {
     const payload = { userId: user.id, role: user.role };
     const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn });
 
-    await createUserSession(user.id, token, req);
+    await createUserSession(user.id, token, req, 'email_verification');
     await handleDailyLoginGamification(user);
 
     // Otorgar XP mutuo (+1.000 XP para referidor e invitado) si existe referido y es verificación inicial
@@ -1738,13 +1767,36 @@ export const resetPassword = async (req, res, next) => {
     user.password_reset_expires_at = null;
     await user.save();
 
+    // Revocar TODAS las sesiones activas al restablecer la contraseña
+    const revokedCount = await revokeUserSessions({ userId: user.id, excludeSessionId: null, reason: 'password_reset' });
+
+    try {
+      const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
+      void logSecurityEvent({
+        eventType: 'PASSWORD_RESET',
+        ipAddress: getCleanClientIp(req),
+        userId: user.id,
+        userAgent: req.headers['user-agent'] || '',
+        req,
+        details: `Contraseña restablecida. Sesiones cerradas: ${revokedCount}.`
+      });
+    } catch {}
+
     createNotification(user.id, {
-      type: 'alert',
+      type: 'security',
       title: 'Contraseña modificada',
-      message: 'Tu contraseña ha sido restablecida correctamente.'
+      message: revokedCount > 0
+        ? `Tu contraseña ha sido restablecida y se han cerrado ${revokedCount} sesiones activas.`
+        : 'Tu contraseña ha sido restablecida correctamente.',
+      pushPurpose: 'service',
     });
 
-    res.json({ message: 'Contraseña actualizada correctamente.' });
+    res.json({
+      message: revokedCount > 0
+        ? 'Contraseña actualizada y sesiones cerradas por seguridad.'
+        : 'Contraseña actualizada correctamente.',
+      revokedSessions: revokedCount,
+    });
   } catch (error) {
     next(error);
   }
@@ -1770,7 +1822,127 @@ export const forceResetPassword = async (req, res, next) => {
     user.force_password_reset = false;
     await user.save();
 
-    return res.json({ message: 'Contraseña actualizada correctamente.' });
+    const revokedCount = await revokeUserSessions({
+      userId: user.id,
+      excludeSessionId: req.userSessionId || null,
+      reason: 'force_password_reset',
+    });
+
+    try {
+      const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
+      void logSecurityEvent({
+        eventType: 'PASSWORD_CHANGED',
+        ipAddress: getCleanClientIp(req),
+        userId: user.id,
+        userAgent: req.headers['user-agent'] || '',
+        req,
+        details: `Contraseña inicial actualizada. Otras sesiones cerradas: ${revokedCount}.`
+      });
+    } catch {}
+
+    return res.json({
+      message: 'Contraseña actualizada correctamente.',
+      revokedOtherSessions: revokedCount,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// --- «NO FUI YO»: INSPECCIÓN SEGURA (POST para evitar prefetchers de correo) ---
+export const inspectSecurityAlert = async (req, res) => {
+  try {
+    const { token } = req.body || {};
+    const decoded = verifySecurityAlertToken(token);
+
+    let sessionActive = false;
+    if (decoded.sessionId) {
+      const session = await UserSession.findOne({
+        where: { id: decoded.sessionId, user_id: decoded.userId },
+        attributes: ['id', 'last_active'],
+      });
+      sessionActive = Boolean(session);
+    }
+
+    const otherActiveCount = await UserSession.count({
+      where: { user_id: decoded.userId },
+    });
+
+    return res.json({
+      valid: true,
+      deviceName: decoded.deviceName,
+      ipAddress: decoded.ipAddress,
+      location: formatLocationLabel(decoded.city, decoded.country) || 'No disponible',
+      reason: decoded.reason,
+      loginAt: decoded.loginAt,
+      sessionActive,
+      totalActiveSessions: otherActiveCount,
+      canRevokeSpecificSession: Boolean(decoded.sessionId),
+    });
+  } catch {
+    return res.status(400).json({
+      valid: false,
+      error: 'Este enlace de seguridad no es válido o ha caducado.',
+    });
+  }
+};
+
+// --- «NO FUI YO»: REVOCAR SESIÓN SOSPECHOSA (O TODAS) Y GENERAR ENLACE DE RESET ---
+export const revokeFromSecurityAlert = async (req, res, next) => {
+  try {
+    const { token, revokeAll = false } = req.body || {};
+    let decoded;
+    try {
+      decoded = verifySecurityAlertToken(token);
+    } catch {
+      return res.status(400).json({ error: 'Este enlace de seguridad no es válido o ha caducado.' });
+    }
+
+    const user = await User.findByPk(decoded.userId);
+    if (!user) {
+      return res.status(404).json({ error: 'Cuenta no encontrada.' });
+    }
+
+    let revokedCount = 0;
+    if (revokeAll || !decoded.sessionId) {
+      revokedCount = await revokeUserSessions({
+        userId: user.id,
+        excludeSessionId: null,
+        reason: 'security_alert_revoke_all',
+      });
+    } else {
+      revokedCount = await UserSession.destroy({
+        where: { id: decoded.sessionId, user_id: user.id },
+      });
+    }
+
+    const resetToken = await issuePasswordResetTokenForUser(user);
+
+    try {
+      const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
+      void logSecurityEvent({
+        eventType: 'SESSION_REVOKED_NOT_ME',
+        ipAddress: getCleanClientIp(req),
+        userId: user.id,
+        userAgent: req.headers['user-agent'] || '',
+        req,
+        details: `Usuario pulsó «No fui yo» (${revokeAll ? 'todas' : `sesión ${decoded.sessionId}`}). Revocadas: ${revokedCount}. Dispositivo alertado: ${decoded.deviceName} (${decoded.ipAddress}).`
+      });
+    } catch {}
+
+    emitToAdminsThrottled('admin_users_updated', { userId: user.id, reason: 'session_revoked' }, 2000);
+
+    return res.json({
+      success: true,
+      revokedCount,
+      revokeAll: Boolean(revokeAll || !decoded.sessionId),
+      resetToken,
+      message: revokeAll
+        ? `Se han cerrado ${revokedCount} sesiones activas. Te recomendamos cambiar tu contraseña ahora.`
+        : revokedCount > 0
+          ? 'La sesión sospechosa ha sido cerrada inmediatamente. Te recomendamos cambiar tu contraseña ahora.'
+          : 'Esa sesión ya estaba cerrada. Por precaución, te recomendamos cambiar tu contraseña.',
+    });
   } catch (error) {
     next(error);
   }
@@ -1791,7 +1963,9 @@ const authController = {
   updateEmailForVerification,
   forgotPassword,
   resetPassword,
-  forceResetPassword
+  forceResetPassword,
+  inspectSecurityAlert,
+  revokeFromSecurityAlert
 };
 
 export default authController;

@@ -5,10 +5,12 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { UAParser } from 'ua-parser-js'; // Importación necesaria
 import db from '../models/index.js';
-import { generateVerificationCode, sendVerificationEmail, sendLoginAlertEmail } from '../services/emailService.js';
+import { generateVerificationCode, sendVerificationEmail } from '../services/emailService.js';
 import { createNotification } from '../services/notificationService.js';
 import { setAuthCookie } from '../utils/authCookies.js';
 import { buildClientSessionFields } from '../utils/clientVersion.js';
+import { getCleanClientIp, resolveGeoFromIp } from '../utils/ipGeo.js';
+import { evaluateAndNotifyNewLogin } from '../services/loginAlertService.js';
 
 const { User, UserSession } = db;
 
@@ -73,6 +75,18 @@ export const verifyAndEnableApp = async (req, res, next) => {
       title: '2FA Activado',
       message: 'Has activado la autenticación en dos pasos mediante App Authenticator.'
     });
+
+    try {
+      const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
+      void logSecurityEvent({
+        eventType: '2FA_ENABLED',
+        ipAddress: getCleanClientIp(req),
+        userId,
+        userAgent: req.headers['user-agent'] || '',
+        req,
+        details: 'Autenticación en dos pasos activada (App Authenticator).'
+      });
+    } catch {}
 
     res.json({ message: 'Autenticación en dos pasos (App) habilitada correctamente.' });
   } catch (error) {
@@ -141,6 +155,18 @@ export const verifyAndEnableEmail = async (req, res, next) => {
       message: 'Has activado la autenticación en dos pasos por Email.'
     });
 
+    try {
+      const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
+      void logSecurityEvent({
+        eventType: '2FA_ENABLED',
+        ipAddress: getCleanClientIp(req),
+        userId,
+        userAgent: req.headers['user-agent'] || '',
+        req,
+        details: 'Autenticación en dos pasos activada (Email).'
+      });
+    } catch {}
+
     res.json({ message: 'Autenticación en dos pasos (Email) habilitada correctamente.' });
   } catch (error) {
     next(error);
@@ -153,6 +179,25 @@ export const verifyAndEnableEmail = async (req, res, next) => {
 export const disable2FA = async (req, res, next) => {
   const { userId } = req.user;
   try {
+    const account = await User.findByPk(userId, { attributes: ['id', 'role'], raw: true });
+    if (account?.role === 'admin') {
+      try {
+        const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
+        void logSecurityEvent({
+          eventType: 'ADMIN_2FA_DISABLE_BLOCKED',
+          ipAddress: getCleanClientIp(req),
+          userId,
+          userAgent: req.headers['user-agent'] || '',
+          req,
+          details: 'Intento bloqueado de desactivar 2FA en cuenta de administrador.'
+        });
+      } catch {}
+      return res.status(403).json({
+        error: 'La verificación en dos pasos es obligatoria para cuentas de administrador y no se puede desactivar.',
+        code: 'ADMIN_2FA_REQUIRED',
+      });
+    }
+
     await User.update(
       {
         two_factor_enabled: false,
@@ -162,6 +207,18 @@ export const disable2FA = async (req, res, next) => {
       },
       { where: { id: userId } }
     );
+
+    try {
+      const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
+      void logSecurityEvent({
+        eventType: '2FA_DISABLED',
+        ipAddress: getCleanClientIp(req),
+        userId,
+        userAgent: req.headers['user-agent'] || '',
+        req,
+        details: 'Autenticación en dos pasos desactivada por el usuario.'
+      });
+    } catch {}
 
     createNotification(userId, {
       type: 'warning',
@@ -225,34 +282,13 @@ export const verifyLogin2FA = async (req, res, next) => {
       return res.status(401).json({ error: 'Código de verificación incorrecto.' });
     }
 
-    // --- GENERACIÓN DE TOKEN DE RESET PARA EL EMAIL ---
-    const resetToken = crypto.randomBytes(32).toString('hex');
-    const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex');
-
-    updates.password_reset_token = hashedToken;
-    updates.password_reset_expires_at = new Date(Date.now() + 60 * 60 * 1000);
-
-    await user.update(updates);
-
-    // --- ENVIAR ALERTA ---
-    let ip = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'IP desconocida';
-    if (typeof ip === 'string' && ip.includes(',')) {
-      ip = ip.split(',')[0].trim();
+    if (Object.keys(updates).length > 0) {
+      await user.update(updates);
     }
+
+    const ip = getCleanClientIp(req) || 'IP desconocida';
     const userAgent = req.headers['user-agent'] || 'Dispositivo desconocido';
-
-    if (user.login_email_notifications) {
-      sendLoginAlertEmail(user.email, { ip, userAgent, token: resetToken }).catch(err =>
-        console.error('Fallo al enviar alerta de login 2FA:', err)
-      );
-    }
-
-    createNotification(user.id, {
-      type: 'warning',
-      title: 'Nuevo inicio de sesión (2FA)',
-      message: 'Se ha iniciado sesión correctamente utilizando la verificación en dos pasos.',
-      data: { ip, userAgent, date: new Date() }
-    });
+    const { country, city } = await resolveGeoFromIp(ip, req);
 
     const payload = { userId: user.id, role: user.role };
     const platform = req.headers['x-app-platform'] || 'web';
@@ -261,7 +297,7 @@ export const verifyLogin2FA = async (req, res, next) => {
     if (rememberMe) expiresIn = '3650d';
     const jwtToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn });
 
-    // --- CREAR O ACTUALIZAR SESIÓN (CORREGIDO) ---
+    // --- CREAR O ACTUALIZAR SESIÓN ---
     const parser = new UAParser(userAgent);
     const result = parser.getResult();
     const deviceType = result.device.type || 'desktop';
@@ -279,25 +315,85 @@ export const verifyLogin2FA = async (req, res, next) => {
     });
 
     const clientFields = buildClientSessionFields(req);
+    let activeSession = null;
 
     if (existingSession) {
-      await existingSession.update({
-        token: jwtToken,
-        ip_address: ip,
-        ...clientFields,
-        last_active: new Date()
-      });
+      try {
+        activeSession = await existingSession.update({
+          token: jwtToken,
+          ip_address: ip,
+          country: country || null,
+          city: city || null,
+          ...clientFields,
+          last_active: new Date()
+        });
+      } catch {
+        activeSession = await existingSession.update({
+          token: jwtToken,
+          ip_address: ip,
+          ...clientFields,
+          last_active: new Date()
+        });
+      }
     } else {
-      await UserSession.create({
-        user_id: user.id, // Nombre correcto de la columna
-        token: jwtToken,
-        device_type: deviceType,
-        device_name: deviceName,
-        ip_address: ip,
-        ...clientFields,
-        last_active: new Date()
-      });
+      try {
+        activeSession = await UserSession.create({
+          user_id: user.id,
+          token: jwtToken,
+          device_type: deviceType,
+          device_name: deviceName,
+          ip_address: ip,
+          country: country || null,
+          city: city || null,
+          ...clientFields,
+          last_active: new Date()
+        });
+      } catch {
+        activeSession = await UserSession.create({
+          user_id: user.id,
+          token: jwtToken,
+          device_type: deviceType,
+          device_name: deviceName,
+          ip_address: ip,
+          ...clientFields,
+          last_active: new Date()
+        });
+      }
     }
+
+    // Evaluar nuevo dispositivo/país + log LOGIN_SUCCESS (incluye botón «No fui yo» y Telegram admin)
+    const sessionId = activeSession?.id || null;
+    void (async () => {
+      try {
+        await evaluateAndNotifyNewLogin({
+          userId: user.id,
+          sessionId,
+          deviceName,
+          ipAddress: ip,
+          userAgent,
+          country,
+          city,
+          method: '2fa',
+        });
+      } catch (err) {
+        console.error('Fallo al evaluar alerta de login 2FA:', err);
+      }
+      try {
+        const { logSecurityEvent } = await import('../middleware/securityMonitor.js');
+        await logSecurityEvent({
+          eventType: 'LOGIN_SUCCESS',
+          ipAddress: ip,
+          userId: user.id,
+          userAgent,
+          country,
+          city,
+          req,
+          details: `Inicio de sesión exitoso (2FA) desde ${deviceName}`
+        });
+      } catch (err) {
+        console.error('Error logging successful 2FA login:', err);
+      }
+    })();
 
     setAuthCookie(res, jwtToken);
     res.json({

@@ -3,6 +3,7 @@ const { SecurityLog, IpBlacklist } = models;
 import { Op } from 'sequelize';
 import { notifyAdminsOfIpBlock, notifyAdminsOfSecurityAlert } from '../services/securityNotificationService.js';
 import { emitToAdmins } from '../services/socketBus.js';
+import { getCleanClientIp, resolveGeoFromIp } from '../utils/ipGeo.js';
 
 const BLOCKED_EMIT_THROTTLE_MS = 60 * 1000;
 const recentBlockedEmits = new Map();
@@ -27,15 +28,8 @@ const emitBlockedAttemptThrottled = (ip, url) => {
   });
 };
 
-// Helper universal para extraer la IP limpia del cliente (evita listas proxy y espacios)
-export const getClientIp = (req) => {
-  if (!req) return '127.0.0.1';
-  const forwarded = req.headers && req.headers['x-forwarded-for'];
-  if (forwarded && typeof forwarded === 'string') {
-    return forwarded.split(',')[0].trim();
-  }
-  return req.ip || req.socket?.remoteAddress || '127.0.0.1';
-};
+// Helper universal para extraer la IP limpia del cliente (incluye soporte Cloudflare)
+export const getClientIp = (req) => getCleanClientIp(req);
 
 // Middleware global para bloquear IPs en lista negra
 export const checkBlacklist = async (req, res, next) => {
@@ -85,10 +79,10 @@ export const checkBlacklist = async (req, res, next) => {
 };
 
 // Función útil para registrar eventos manualmente en controladores
-export const logSecurityEvent = async ({ eventType, ipAddress, userId, userAgent, details }) => {
+export const logSecurityEvent = async ({ eventType, ipAddress, userId, userAgent, details, country: preCountry = null, city: preCity = null, req = null }) => {
   try {
-    let country = null;
-    let city = null;
+    let country = preCountry || null;
+    let city = preCity || null;
 
     let cleanIp = ipAddress;
     if (cleanIp && typeof cleanIp === 'string' && cleanIp.includes(',')) {
@@ -96,21 +90,10 @@ export const logSecurityEvent = async ({ eventType, ipAddress, userId, userAgent
     }
     const targetIp = cleanIp || '127.0.0.1';
 
-    // Obtener geolocalización de la IP (ignoramos localhost y rangos privados)
-    if (targetIp && targetIp !== '127.0.0.1' && targetIp !== '::1' && !targetIp.startsWith('192.168.') && !targetIp.startsWith('10.') && !targetIp.startsWith('172.16.')) {
-      try {
-        // ip-api.com es gratuito para uso no comercial (límite 45 req/min)
-        const response = await fetch(`http://ip-api.com/json/${targetIp}`);
-        if (response.ok) {
-          const data = await response.json();
-          if (data.status === 'success') {
-            country = data.countryCode;
-            city = data.city;
-          }
-        }
-      } catch (geoError) {
-        console.error('Error obteniendo geo IP:', geoError);
-      }
+    if (!country && !city) {
+      const geo = await resolveGeoFromIp(targetIp, req);
+      country = geo.country;
+      city = geo.city;
     }
 
     console.log(`[SECURITY LOG] Registrando evento: ${eventType} para el usuario: ${userId}, IP: ${targetIp}`);

@@ -1736,6 +1736,40 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
     };
   }, [users]);
 
+  if (userProfile?.role === 'admin' && !userProfile?.two_factor_enabled) {
+    return (
+      <div className="w-full max-w-lg mx-auto px-4 py-10 md:py-16 animate-[fade-in_0.4s_ease-out]">
+        <GlassCard className="p-6 sm:p-10 rounded-[28px] text-center border-none ring-1 ring-amber-500/25">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center mx-auto mb-5 ring-1 ring-amber-500/30">
+            <Lock size={34} />
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary mb-2 tracking-tight">
+            2FA obligatorio para Admin
+          </h1>
+          <p className="text-sm sm:text-base text-text-secondary leading-relaxed mb-7">
+            Para proteger las cuentas de usuarios y la bandeja de entrada, activa la verificación en dos pasos antes de acceder al panel de administración.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button
+              type="button"
+              onClick={() => navigate('twoFactorSetup')}
+              className="flex-1 rounded-[18px] bg-accent text-accent-contrast font-bold py-3.5 px-5 transition-all hover:opacity-95 active:scale-[0.98]"
+            >
+              Activar 2FA ahora
+            </button>
+            <button
+              type="button"
+              onClick={onCancel}
+              className="rounded-[18px] bg-black/5 dark:bg-white/10 text-text-primary font-semibold py-3.5 px-5 transition-all hover:bg-black/10 dark:hover:bg-white/15"
+            >
+              Volver
+            </button>
+          </div>
+        </GlassCard>
+      </div>
+    );
+  }
+
   return (
     <div id="tutorial-admin-panel" className="w-full min-w-0 max-w-6xl xl:max-w-7xl mx-auto px-4 py-2 md:p-6 lg:p-8 animate-[fade-in_0.5s_ease-out]">
       {showSystemControls && <div className="flex items-center justify-end gap-2 mb-6 sm:mb-8 md:justify-between md:gap-6">

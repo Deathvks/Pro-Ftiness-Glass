@@ -420,6 +420,17 @@ const isProductionDB = process.env.NODE_ENV === 'production' || !!process.env.MY
         await db.sequelize.query(`ALTER TABLE \`${bugReportTable}\` ADD COLUMN priority VARCHAR(16) NOT NULL DEFAULT 'medium'`).catch(() => {});
         console.log(`Columna priority añadida a ${bugReportTable}.`);
       }
+
+      const [sessionCols] = await db.sequelize.query('DESCRIBE user_sessions').catch(() => [[]]);
+      const sessionColNames = Array.isArray(sessionCols) ? sessionCols.map(c => c.Field) : [];
+      if (sessionColNames.length > 0 && !sessionColNames.includes('country')) {
+        await db.sequelize.query('ALTER TABLE user_sessions ADD COLUMN country VARCHAR(8) NULL').catch(() => {});
+        console.log('Columna country añadida a user_sessions.');
+      }
+      if (sessionColNames.length > 0 && !sessionColNames.includes('city')) {
+        await db.sequelize.query('ALTER TABLE user_sessions ADD COLUMN city VARCHAR(100) NULL').catch(() => {});
+        console.log('Columna city añadida a user_sessions.');
+      }
     } catch (schemaErr) {
       console.warn('Verificación defensiva de esquema en users:', schemaErr.message);
     }

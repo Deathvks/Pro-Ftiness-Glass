@@ -182,7 +182,12 @@ const ActiveSessions = () => {
                                         <div className="flex flex-col gap-1 mt-1">
                                             <div className="flex items-center gap-1.5 text-xs text-text-secondary">
                                                 <Globe className="w-3 h-3 shrink-0" />
-                                                <span className="truncate">{session.ip_address || 'IP oculta'}</span>
+                                                <span className="truncate">
+                                                    {[
+                                                        [session.city, session.country].filter(Boolean).join(', '),
+                                                        session.ip_address || 'IP oculta'
+                                                    ].filter(Boolean).join(' · ')}
+                                                </span>
                                             </div>
                                             <div className="flex items-center gap-1.5 text-xs text-text-secondary">
                                                 <Clock className="w-3 h-3 shrink-0" />
@@ -245,6 +250,10 @@ const ActiveSessions = () => {
                         No se encontraron sesiones activas.
                     </div>
                 )}
+
+                <p className="text-[11px] text-text-muted leading-relaxed">
+                    Al cambiar tu contraseña se cerrarán automáticamente las sesiones en otros dispositivos.
+                </p>
             </div>
 
             {/* PORTAL: Renderiza el modal fuera del componente actual, directamente en el body */}

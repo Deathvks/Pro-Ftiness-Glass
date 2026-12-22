@@ -95,6 +95,7 @@ const VIEW_CHUNK_LOADERS = {
   trainerExercises: () => import('./pages/AdminExercises'),
   hub: () => import('./pages/Hub'),
   resetPassword: () => import('./pages/ResetPasswordScreen'),
+  securityAlert: () => import('./pages/SecurityAlertActionPage'),
   sharedRoutine: () => import('./pages/SharedRoutinePreview'),
   appearance: () => import('./pages/AppearanceScreen'),
   support: () => import('./pages/SupportScreen'),
@@ -203,6 +204,7 @@ const TrainerPanel = lazyWithRetry(VIEW_CHUNK_LOADERS.trainerPanel, 'trainerPane
 const AdminExercisesPage = lazyWithRetry(VIEW_CHUNK_LOADERS.trainerExercises, 'adminExercises');
 const Hub = lazyWithRetry(VIEW_CHUNK_LOADERS.hub, 'hub');
 const ResetPasswordScreen = lazyWithRetry(VIEW_CHUNK_LOADERS.resetPassword, 'resetPassword');
+const SecurityAlertActionPage = lazyWithRetry(VIEW_CHUNK_LOADERS.securityAlert, 'securityAlert');
 const SharedRoutinePreview = lazyWithRetry(VIEW_CHUNK_LOADERS.sharedRoutine, 'sharedRoutine');
 const AppearanceScreen = lazyWithRetry(VIEW_CHUNK_LOADERS.appearance, 'appearance');
 const SupportScreen = lazyWithRetry(VIEW_CHUNK_LOADERS.support, 'support');
@@ -1098,7 +1100,8 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
     location.pathname === '/legal' ||
     location.pathname.startsWith('/share/') ||
     location.pathname === '/reset-password' ||
-    location.pathname === '/resetPassword';
+    location.pathname === '/resetPassword' ||
+    location.pathname === '/alerta-seguridad';
 
   return (
     <>
@@ -1316,6 +1319,11 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
             </Suspense>
         } />
         <Route path="/resetPassword" element={<Navigate to={`/reset-password${location.search}`} replace />} />
+        <Route path="/alerta-seguridad" element={
+            <Suspense fallback={<InitialLoadingSkeleton />}>
+                 <SecurityAlertActionPage />
+            </Suspense>
+        } />
         
         <Route path="/share/routine/:id" element={
             <Suspense fallback={<InitialLoadingSkeleton />}>

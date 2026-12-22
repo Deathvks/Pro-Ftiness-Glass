@@ -335,14 +335,25 @@ const TwoFactorSetup = ({ setView }) => {
 
             <div className="h-px w-full bg-black/5 dark:bg-white/10 my-6" />
 
-            <button
-              onClick={handleDisableClick}
-              disabled={isLoading}
-              className="flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-4 rounded-[20px] bg-red text-white font-bold text-lg hover:scale-[1.02] active:scale-95 transition-all shadow-lg shadow-red/20 disabled:opacity-50 disabled:hover:scale-100"
-            >
-              {isLoading ? <Loader2 size={20} className="animate-spin" /> : <Unlock size={20} strokeWidth={2.5} />}
-              Desactivar 2FA
-            </button>
+            {userProfile?.role === 'admin' ? (
+              <div className="w-full rounded-[20px] bg-amber-500/10 ring-1 ring-amber-500/25 px-4 py-3.5 text-center sm:px-5">
+                <p className="text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-400">
+                  Obligatorio para cuentas de administrador
+                </p>
+                <p className="text-xs text-text-secondary mt-1 leading-relaxed">
+                  Por seguridad del panel admin y la bandeja de entrada, el 2FA no se puede desactivar en esta cuenta.
+                </p>
+              </div>
+            ) : (
+              <button
+                onClick={handleDisableClick}
+                disabled={isLoading}
+                className="flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-4 rounded-[20px] bg-red text-white font-bold text-lg hover:scale-[1.02] active:scale-95 transition-all shadow-lg shadow-red/20 disabled:opacity-50 disabled:hover:scale-100"
+              >
+                {isLoading ? <Loader2 size={20} className="animate-spin" /> : <Unlock size={20} strokeWidth={2.5} />}
+                Desactivar 2FA
+              </button>
+            )}
           </GlassCard>
         </div>
       </>
@@ -363,7 +374,21 @@ const TwoFactorSetup = ({ setView }) => {
           </button>
 
           <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-text-primary mb-3">Verificación en 2 Pasos</h1>
-          <p className="text-text-secondary font-medium mb-10 text-base md:text-lg">Añade una capa extra de seguridad a tu cuenta eligiendo un método de verificación.</p>
+          <p className="text-text-secondary font-medium mb-6 text-base md:text-lg">Añade una capa extra de seguridad a tu cuenta eligiendo un método de verificación.</p>
+
+          {userProfile?.role === 'admin' && (
+            <div className="mb-8 flex items-start gap-3 rounded-[20px] bg-amber-500/10 ring-1 ring-amber-500/25 p-4">
+              <ShieldAlert size={20} className="text-amber-500 shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-amber-600 dark:text-amber-400">
+                  Obligatorio para acceder al Panel Admin
+                </p>
+                <p className="text-xs sm:text-sm text-text-secondary mt-0.5 leading-relaxed">
+                  Tu cuenta tiene permisos de administrador. Activa un segundo factor (recomendamos Aplicación Autenticadora) para desbloquear el panel y el inbox.
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="grid md:grid-cols-2 gap-5">
             {/* Opción APP (DESTACADA) */}

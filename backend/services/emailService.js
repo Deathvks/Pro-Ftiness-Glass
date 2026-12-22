@@ -313,6 +313,72 @@ export const sendLoginAlertEmail = async (email, { ip, userAgent, token }) => {
   }
 };
 
+const buildNewLoginAlertEmailContent = (
+  { name, deviceName, ip, location, reasonText, method, dateText, alertToken },
+  baseUrl = getFrontendBaseUrl()
+) => {
+  const actionUrl = `${baseUrl}/alerta-seguridad?token=${encodeURIComponent(alertToken)}`;
+  const greeting = name ? `Hola ${escapeEmailHtml(name)},` : 'Hola,';
+  const methodLabel = method === '2fa'
+    ? 'Verificación en dos pasos (2FA)'
+    : method === 'password'
+      ? 'Correo y contraseña'
+      : `Acceso externo (${method})`;
+
+  return {
+    subject: `Nuevo inicio de sesión (${reasonText || 'dispositivo nuevo'}) - Pro Fitness Glass`,
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; width: 100%; max-width: 600px; margin: 0 auto; color: #111827; box-sizing: border-box;">
+        <h2 style="color: #0F172A; font-size: 22px; line-height: 1.3; margin-bottom: 12px;">Hemos detectado un nuevo inicio de sesión</h2>
+        <p style="line-height: 1.55; color: #374151;">${greeting}</p>
+        <p style="line-height: 1.55; color: #374151;">
+          Se ha iniciado sesión en tu cuenta de <strong>Pro Fitness Glass</strong> desde un <strong>${escapeEmailHtml(reasonText || 'nuevo dispositivo')}</strong>.
+        </p>
+
+        <div style="background: #F8FAFC; padding: 16px; border-left: 4px solid #F59E0B; border-radius: 10px; margin: 20px 0; overflow-wrap: anywhere; word-break: break-word; box-sizing: border-box;">
+          <p style="margin: 6px 0; font-size: 14px;"><strong>Dispositivo:</strong> ${escapeEmailHtml(deviceName || 'Desconocido')}</p>
+          <p style="margin: 6px 0; font-size: 14px;"><strong>Ubicación aprox.:</strong> ${escapeEmailHtml(location || 'No disponible')}</p>
+          <p style="margin: 6px 0; font-size: 14px;"><strong>Dirección IP:</strong> ${escapeEmailHtml(ip || 'Desconocida')}</p>
+          <p style="margin: 6px 0; font-size: 14px;"><strong>Método:</strong> ${escapeEmailHtml(methodLabel)}</p>
+          <p style="margin: 6px 0; font-size: 14px;"><strong>Fecha:</strong> ${escapeEmailHtml(dateText || new Date().toLocaleString('es-ES'))}</p>
+        </div>
+
+        <p style="line-height: 1.55; color: #374151;">Si has sido tú, puedes ignorar este correo.</p>
+
+        <hr style="border: 0; border-top: 1px solid #E5E7EB; margin: 22px 0;">
+
+        <p style="color: #DC2626; font-weight: bold; margin-bottom: 8px;">¿No has sido tú?</p>
+        <p style="line-height: 1.55; color: #374151; margin-top: 0;">
+          Cierra inmediatamente esa sesión y cambia tu contraseña para proteger tu cuenta.
+        </p>
+        <p style="margin: 20px 0;">
+          <a href="${actionUrl}" style="background-color: #DC2626; color: #FFFFFF; padding: 13px 22px; text-decoration: none; border-radius: 10px; font-weight: bold; display: inline-block; max-width: 100%; box-sizing: border-box;">
+            No fui yo: revisar y cerrar sesión
+          </a>
+        </p>
+        <p style="font-size: 12px; color: #6B7280; line-height: 1.5;">
+          Este enlace caduca en 48 horas. ${automaticEmailNotice}
+        </p>
+      </div>
+    `,
+  };
+};
+
+export const sendNewLoginAlertEmail = async (email, payload) => {
+  const mailOptions = {
+    to: email,
+    ...buildNewLoginAlertEmailContent(payload),
+  };
+
+  try {
+    await sendMailAndLog(mailOptions);
+    return { success: true, message: 'Alerta de nuevo inicio de sesión enviada.' };
+  } catch (error) {
+    console.error('Error enviando alerta de nuevo login:', error);
+    return { success: false, message: 'Error al enviar alerta.' };
+  }
+};
+
 const buildChatReplyEmailContent = (baseUrl = getFrontendBaseUrl()) => {
   const loginUrl = `${baseUrl}/login`;
   return {

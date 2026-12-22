@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight, Lock } from 'lucide-react-native';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { GlassView } from 'expo-glass-effect';
@@ -13,6 +13,7 @@ import useAppStore from '@/store/useAppStore';
 import apiClient from '@/services/apiClient';
 import { TourTarget } from '@/components/tutorials/TourTarget';
 import { useAppMode } from '@/utils/appMode';
+import { getContrastTextColor } from '@/utils/colorUtils';
 
 const ADMIN_NAVBAR_SECTION_IDS = new Set(['exercises', 'notifications', 'security']);
 
@@ -40,6 +41,38 @@ export function AdminIndexContent({ embedded = false }: { embedded?: boolean }) 
       void fetchAdminReportsCount?.();
     }, [fetchAdminReportsCount]),
   );
+
+  if (userProfile?.role === 'admin' && !userProfile?.two_factor_enabled) {
+    return (
+      <AdminScreen title="Panel Admin" fallback="/(tabs)/hub" embedded={embedded}>
+        <View
+          style={[
+            styles.gateCard,
+            { backgroundColor: colors.card, borderColor: 'rgba(245, 158, 11, 0.35)' },
+            getAppleCardSurfaceStyle(theme, 24),
+          ]}
+        >
+          <View style={styles.gateIconWrap}>
+            <Lock size={30} color="#f59e0b" />
+          </View>
+          <Text style={[styles.gateTitle, { color: colors.text }]}>2FA obligatorio para Admin</Text>
+          <Text style={[styles.gateBody, { color: colors.textSecondary }]}>
+            Para proteger las cuentas de usuarios y la bandeja de entrada, activa la verificación en dos pasos antes de entrar al panel de administración.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/two-factor-setup')}
+            style={({ pressed }) => [
+              styles.gateBtn,
+              { backgroundColor: colors.tint, opacity: pressed ? 0.85 : 1 },
+            ]}
+          >
+            <Text style={[styles.gateBtnText, { color: getContrastTextColor(colors.tint) }]}>Activar 2FA ahora</Text>
+          </Pressable>
+        </View>
+      </AdminScreen>
+    );
+  }
 
   return (
     <AdminScreen title="Panel Admin" fallback="/(tabs)/hub" embedded={embedded}>
@@ -107,4 +140,10 @@ const styles = StyleSheet.create({
   trailing: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   reportCount: { minWidth: 22, minHeight: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, paddingVertical: 2 },
   reportNumber: { fontSize: 11, lineHeight: 14, fontWeight: '800', fontVariant: ['tabular-nums'], includeFontPadding: false, textAlign: 'center' },
+  gateCard: { borderRadius: 24, borderWidth: 1, padding: 24, alignItems: 'center', gap: 12 },
+  gateIconWrap: { width: 64, height: 64, borderRadius: 20, backgroundColor: 'rgba(245, 158, 11, 0.15)', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  gateTitle: { fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  gateBody: { fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: 4 },
+  gateBtn: { width: '100%', minHeight: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
+  gateBtnText: { color: '#0b0f17', fontSize: 15, fontWeight: '800' },
 });

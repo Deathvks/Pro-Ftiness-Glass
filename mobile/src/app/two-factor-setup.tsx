@@ -272,21 +272,43 @@ export default function TwoFactorSetupScreen() {
                 ]}
               />
 
-              <TouchableOpacity
-                onPress={() => setShowDisableModal(true)}
-                activeOpacity={0.8}
-                disabled={isLoading}
-                style={[styles.dangerBtn, { backgroundColor: 'rgba(239, 68, 68, 0.12)', borderColor: 'rgba(239, 68, 68, 0.3)' }]}
-              >
-                {isLoading ? (
-                  <ActivityIndicator size="small" color="#ef4444" />
-                ) : (
-                  <>
-                    <Unlock size={18} color="#ef4444" strokeWidth={2.4} />
-                    <Text style={styles.dangerBtnText}>Desactivar 2FA</Text>
-                  </>
-                )}
-              </TouchableOpacity>
+              {userProfile?.role === 'admin' ? (
+                <View
+                  style={{
+                    width: '100%',
+                    borderRadius: 18,
+                    paddingVertical: 12,
+                    paddingHorizontal: 14,
+                    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(245, 158, 11, 0.3)',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: '#f59e0b', textAlign: 'center' }}>
+                    Obligatorio para cuentas de administrador
+                  </Text>
+                  <Text style={{ fontSize: 12, color: colors.textSecondary, textAlign: 'center', marginTop: 4, lineHeight: 17 }}>
+                    Por seguridad del panel admin y la bandeja de entrada, el 2FA no se puede desactivar en esta cuenta.
+                  </Text>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  onPress={() => setShowDisableModal(true)}
+                  activeOpacity={0.8}
+                  disabled={isLoading}
+                  style={[styles.dangerBtn, { backgroundColor: 'rgba(239, 68, 68, 0.12)', borderColor: 'rgba(239, 68, 68, 0.3)' }]}
+                >
+                  {isLoading ? (
+                    <ActivityIndicator size="small" color="#ef4444" />
+                  ) : (
+                    <>
+                      <Unlock size={18} color="#ef4444" strokeWidth={2.4} />
+                      <Text style={styles.dangerBtnText}>Desactivar 2FA</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              )}
             </GlassSurface>
           </View>
         ) : mode === 'menu' ? (
@@ -301,6 +323,25 @@ export default function TwoFactorSetupScreen() {
               <Text style={[styles.sectionSubheading, { color: colors.textSecondary }]}>
                 Añade una capa extra de seguridad a tu cuenta eligiendo un método de verificación.
               </Text>
+              {userProfile?.role === 'admin' && (
+                <View
+                  style={{
+                    marginTop: 12,
+                    borderRadius: 16,
+                    padding: 12,
+                    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(245, 158, 11, 0.3)',
+                  }}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: '#f59e0b' }}>
+                    Obligatorio para acceder al Panel Admin
+                  </Text>
+                  <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 3, lineHeight: 17 }}>
+                    Activa un segundo factor (recomendamos App Autenticadora) para desbloquear el panel y el inbox.
+                  </Text>
+                </View>
+              )}
             </View>
 
             {/* Tarjeta Opción 1: Aplicación Autenticadora (Recomendado) */}

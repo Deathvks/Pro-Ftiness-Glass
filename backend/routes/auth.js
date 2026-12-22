@@ -102,4 +102,13 @@ router.post('/reset-password', authLimiter, [
 
 router.post('/force-reset', authenticateToken, authController.forceResetPassword);
 
+router.post('/security-alert/inspect', authLimiter, [
+  body('token', 'El token de alerta es requerido').isString().notEmpty()
+], authController.inspectSecurityAlert);
+
+router.post('/security-alert/revoke', authLimiter, [
+  body('token', 'El token de alerta es requerido').isString().notEmpty(),
+  body('revokeAll').optional().isBoolean()
+], authController.revokeFromSecurityAlert);
+
 export default router;
