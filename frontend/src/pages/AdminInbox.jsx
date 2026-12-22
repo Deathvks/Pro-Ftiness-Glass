@@ -2,28 +2,45 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertOctagon,
+  ArrowDown,
   ArrowDownWideNarrow,
+  ArrowUp,
   ArrowUpNarrowWide,
+  AtSign,
+  Ban,
+  Bell,
   Check,
   ChevronLeft,
   ChevronRight,
   Code2,
+  Equal,
   Eye,
   FileText,
+  Flame,
+  Folder,
+  Globe,
+  Handshake,
   Image as ImageIcon,
   Inbox,
+  Layers,
+  LifeBuoy,
   Mail,
   MailOpen,
+  Minus,
   Paperclip,
   Plus,
+  Receipt,
   RefreshCw,
   Reply,
   Search,
   Send,
   Settings2,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Star,
+  Tag,
+  Tags,
   Trash2,
   X,
 } from 'lucide-react';
@@ -57,50 +74,71 @@ const FOLDER_TABS = [
   { value: 'TRASH', label: 'Papelera', icon: Trash2 },
 ];
 
-const PRIORITY_OPTIONS = [
-  { value: 'none', label: 'Sin prioridad' },
-  { value: 'urgent', label: 'Urgente' },
-  { value: 'high', label: 'Alta' },
-  { value: 'normal', label: 'Normal' },
-  { value: 'low', label: 'Baja' },
+const OptionLabel = ({ Icon, iconClass, text }) => (
+  <span className="inline-flex items-center gap-2 min-w-0">
+    {Icon && <Icon size={14} className={`shrink-0 ${iconClass || ''}`} />}
+    <span className="truncate">{text}</span>
+  </span>
+);
+
+const buildOptions = (defs) =>
+  defs.map(({ value, text, Icon, iconClass }) => ({
+    value,
+    text,
+    Icon,
+    iconClass,
+    searchText: text,
+    label: <OptionLabel Icon={Icon} iconClass={iconClass} text={text} />,
+  }));
+
+const PRIORITY_DEFS = [
+  { value: 'none', text: 'Sin prioridad', Icon: Minus, iconClass: 'text-slate-400' },
+  { value: 'urgent', text: 'Urgente', Icon: Flame, iconClass: 'text-red-500' },
+  { value: 'high', text: 'Alta', Icon: ArrowUp, iconClass: 'text-amber-500' },
+  { value: 'normal', text: 'Normal', Icon: Equal, iconClass: 'text-sky-500' },
+  { value: 'low', text: 'Baja', Icon: ArrowDown, iconClass: 'text-slate-400' },
 ];
 
-const PRIORITY_FILTER_OPTIONS = [
-  { value: 'all', label: 'Todas las prioridades' },
-  ...PRIORITY_OPTIONS,
+const PRIORITY_OPTIONS = buildOptions(PRIORITY_DEFS);
+
+const PRIORITY_FILTER_OPTIONS = buildOptions([
+  { value: 'all', text: 'Todas las prioridades', Icon: Layers, iconClass: 'text-text-secondary' },
+  ...PRIORITY_DEFS,
+]);
+
+const CATEGORY_DEFS = [
+  { value: 'none', text: 'Sin categoría', Icon: Tag, iconClass: 'text-slate-400' },
+  { value: 'support', text: 'Soporte', Icon: LifeBuoy, iconClass: 'text-sky-500' },
+  { value: 'partner', text: 'Colaboración', Icon: Handshake, iconClass: 'text-emerald-500' },
+  { value: 'privacy', text: 'Privacidad / RGPD', Icon: ShieldCheck, iconClass: 'text-violet-500' },
+  { value: 'billing', text: 'Facturación', Icon: Receipt, iconClass: 'text-amber-500' },
+  { value: 'spam', text: 'Spam', Icon: Ban, iconClass: 'text-red-500' },
+  { value: 'other', text: 'Otros', Icon: Folder, iconClass: 'text-slate-400' },
 ];
 
-const CATEGORY_OPTIONS = [
-  { value: 'none', label: 'Sin categoría' },
-  { value: 'support', label: 'Soporte' },
-  { value: 'partner', label: 'Colaboración' },
-  { value: 'privacy', label: 'Privacidad / RGPD' },
-  { value: 'billing', label: 'Facturación' },
-  { value: 'spam', label: 'Spam' },
-  { value: 'other', label: 'Otros' },
-];
+const CATEGORY_OPTIONS = buildOptions(CATEGORY_DEFS);
 
-const CATEGORY_FILTER_OPTIONS = [
-  { value: 'all', label: 'Todas las categorías' },
-  ...CATEGORY_OPTIONS,
-];
+const CATEGORY_FILTER_OPTIONS = buildOptions([
+  { value: 'all', text: 'Todas las categorías', Icon: Tags, iconClass: 'text-text-secondary' },
+  ...CATEGORY_DEFS,
+]);
 
-const READ_FILTER_OPTIONS = [
-  { value: 'all', label: 'Todos' },
-  { value: 'unread', label: 'No leídos' },
-];
+const READ_FILTER_OPTIONS = buildOptions([
+  { value: 'all', text: 'Todos', Icon: Inbox, iconClass: 'text-text-secondary' },
+  { value: 'unread', text: 'No leídos', Icon: Mail, iconClass: 'text-accent' },
+]);
 
-const RULE_MATCH_OPTIONS = [
-  { value: 'email', label: 'Solo este remitente' },
-  { value: 'domain', label: 'Todo el dominio' },
-];
+const RULE_MATCH_OPTIONS = buildOptions([
+  { value: 'email', text: 'Solo este remitente', Icon: AtSign, iconClass: 'text-accent' },
+  { value: 'domain', text: 'Todo el dominio', Icon: Globe, iconClass: 'text-sky-500' },
+]);
 
-const RULE_MAILBOX_OPTIONS = [
-  { value: 'all', label: 'Las 3 cuentas' },
-  { value: 'support', label: 'Solo Soporte' },
-  { value: 'notifications', label: 'Solo Notificaciones' },
-  { value: 'privacy', label: 'Solo Privacidad' },
-];
+const RULE_MAILBOX_OPTIONS = buildOptions([
+  { value: 'all', text: 'Las 3 cuentas', Icon: Layers, iconClass: 'text-accent' },
+  { value: 'support', text: 'Solo Soporte', Icon: LifeBuoy, iconClass: 'text-sky-500' },
+  { value: 'notifications', text: 'Solo Notificaciones', Icon: Bell, iconClass: 'text-amber-500' },
+  { value: 'privacy', text: 'Solo Privacidad', Icon: ShieldCheck, iconClass: 'text-violet-500' },
+]);
 
 const PRIORITY_STYLES = {
   urgent: 'bg-red-500/15 text-red-500 border-red-500/30',
@@ -120,7 +158,18 @@ const CATEGORY_STYLES = {
   none: 'bg-transparent text-text-secondary border-glass-border',
 };
 
-const labelOf = (options, val) => options.find((o) => o.value === val)?.label || val;
+const renderBadge = (options, stylesMap, val) => {
+  const opt = options.find((o) => o.value === val);
+  const text = opt?.text || val;
+  const Icon = opt?.Icon;
+  const cls = stylesMap[val] || stylesMap.none;
+  return (
+    <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${cls}`}>
+      {Icon && <Icon size={10} className="shrink-0" />}
+      <span>{text}</span>
+    </span>
+  );
+};
 
 const formatShortDate = (iso) => {
   if (!iso) return '—';
@@ -362,18 +411,11 @@ const RulesModal = ({ open, onClose, rules, onRefresh, addToast }) => {
                           )}
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {r.priority && r.priority !== 'none' && (
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${PRIORITY_STYLES[r.priority] || PRIORITY_STYLES.none}`}>
-                              {labelOf(PRIORITY_OPTIONS, r.priority)}
-                            </span>
-                          )}
-                          {r.category && r.category !== 'none' && (
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${CATEGORY_STYLES[r.category] || CATEGORY_STYLES.none}`}>
-                              {labelOf(CATEGORY_OPTIONS, r.category)}
-                            </span>
-                          )}
+                          {r.priority && r.priority !== 'none' && renderBadge(PRIORITY_OPTIONS, PRIORITY_STYLES, r.priority)}
+                          {r.category && r.category !== 'none' && renderBadge(CATEGORY_OPTIONS, CATEGORY_STYLES, r.category)}
                           {r.is_spam && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-red-500/30 bg-red-500/15 text-red-500">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border border-red-500/30 bg-red-500/15 text-red-500">
+                              <Ban size={10} className="shrink-0" />
                               Auto-Spam
                             </span>
                           )}
@@ -1429,16 +1471,8 @@ EMAIL_IMAP_PORT=${activeAccount.imapPort || 993}`}
                     </p>
 
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                      {msg.priority && msg.priority !== 'none' && (
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${PRIORITY_STYLES[msg.priority] || PRIORITY_STYLES.none}`}>
-                          {labelOf(PRIORITY_OPTIONS, msg.priority)}
-                        </span>
-                      )}
-                      {msg.category && msg.category !== 'none' && (
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${CATEGORY_STYLES[msg.category] || CATEGORY_STYLES.none}`}>
-                          {labelOf(CATEGORY_OPTIONS, msg.category)}
-                        </span>
-                      )}
+                      {msg.priority && msg.priority !== 'none' && renderBadge(PRIORITY_OPTIONS, PRIORITY_STYLES, msg.priority)}
+                      {msg.category && msg.category !== 'none' && renderBadge(CATEGORY_OPTIONS, CATEGORY_STYLES, msg.category)}
                       {isAuto && (
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-accent/12 text-accent border border-accent/25 inline-flex items-center gap-0.5">
                           <Sparkles size={9} /> Auto
