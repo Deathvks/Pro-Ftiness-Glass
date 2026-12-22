@@ -190,7 +190,18 @@ const apiClient = async (endpoint, options = {}) => {
                 throw new Error('Sesión expirada');
             }
 
-            let errorMessage = 'Ha ocurrido un error inesperado.';
+            const getStatusFallback = (status) => {
+                if (status === 400) return 'La solicitud no es válida. Revisa los datos e inténtalo de nuevo.';
+                if (status === 403) return 'No tienes permiso para ver este recurso.';
+                if (status === 404) return 'No se encontró el recurso solicitado.';
+                if (status === 408 || status === 504) return 'El servidor tardó demasiado en responder. Reintenta en unos segundos.';
+                if (status === 429) return 'Demasiadas peticiones seguidas. Espera unos segundos e inténtalo de nuevo.';
+                if (status === 502 || status === 503) return 'Servicio temporalmente no disponible. Inténtalo de nuevo en unos segundos.';
+                if (status >= 500) return 'Error interno del servidor. Inténtalo más tarde.';
+                return `Error inesperado (${status}).`;
+            };
+
+            let errorMessage = getStatusFallback(response.status);
 
             try {
                 const errorData = await response.json();
@@ -201,6 +212,8 @@ const apiClient = async (endpoint, options = {}) => {
                     // Luego, los errores de validación de express-validator
                 } else if (errorData.errors && Array.isArray(errorData.errors) && errorData.errors.length > 0) {
                     errorMessage = errorData.errors[0].msg;
+                } else if (errorData.message) {
+                    errorMessage = errorData.message;
                 }
 
                 const err = new Error(errorMessage);
@@ -210,13 +223,6 @@ const apiClient = async (endpoint, options = {}) => {
             } catch (parseError) {
                 if (parseError.data) throw parseError; // Ya es nuestro error personalizado
 
-                // Si no podemos parsear la respuesta, usar mensaje por defecto según status
-                if (response.status === 404) {
-                    errorMessage = 'Recurso no encontrado';
-                } else if (response.status === 403) {
-                    errorMessage = 'No tienes permiso para ver este recurso.';
-                }
-                
                 const fallbackErr = new Error(errorMessage);
                 fallbackErr.status = response.status;
                 throw fallbackErr;

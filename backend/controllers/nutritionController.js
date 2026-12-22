@@ -71,7 +71,7 @@ const downloadAndConvertToWebP = async (imageUrl, outputDir) => {
   }
 };
 
-const fetchProductFromOFF = async (barcode) => {
+const fetchProductFromOFFDetailed = async (barcode) => {
   try {
     const apiUrl = `https://world.openfoodfacts.org/api/v2/product/${barcode}.json?fields=product_name,product_name_es,generic_name,brands,image_url,image_front_url,serving_quantity,nutriments`;
     const response = await axios.get(apiUrl, {
@@ -79,12 +79,26 @@ const fetchProductFromOFF = async (barcode) => {
       headers: { 'User-Agent': OFF_USER_AGENT }
     });
     if (!response.data || response.data.status === 0 || !response.data.product) {
-      return null;
+      return { product: null, errorKind: 'not_found', status: 404 };
     }
-    return response.data.product;
+    return { product: response.data.product, errorKind: null, status: 200 };
   } catch (err) {
-    return null;
+    if (err?.response?.status === 404) {
+      return { product: null, errorKind: 'not_found', status: 404 };
+    }
+    if (err?.code === 'ECONNABORTED' || String(err?.message || '').toLowerCase().includes('timeout')) {
+      return { product: null, errorKind: 'timeout', status: 504 };
+    }
+    if (err?.response?.status === 429) {
+      return { product: null, errorKind: 'rate_limit', status: 429 };
+    }
+    return { product: null, errorKind: 'upstream', status: 502 };
   }
+};
+
+const fetchProductFromOFF = async (barcode) => {
+  const { product } = await fetchProductFromOFFDetailed(barcode);
+  return product;
 };
 
 const persistProductToLocalFood = async (product, localImageUrl = null) => {
@@ -756,9 +770,32 @@ const searchByBarcode = async (req, res, next) => {
     }
 
     // 2. Fetch from OpenFoodFacts if not in local cache
-    const product = await fetchProductFromOFF(barcode);
+    const cleanBarcode = String(barcode).trim();
+    const { product, errorKind } = await fetchProductFromOFFDetailed(cleanBarcode);
     if (!product) {
-      return res.status(404).json({ product: { product_name: 'Producto no encontrado', nutriments: {}, image_url: null } });
+      if (errorKind === 'timeout') {
+        return res.status(504).json({
+          error: 'OpenFoodFacts tardó demasiado en responder. Inténtalo de nuevo en unos segundos o créalo manualmente.',
+          code: 'OFF_TIMEOUT',
+        });
+      }
+      if (errorKind === 'rate_limit') {
+        return res.status(429).json({
+          error: 'OpenFoodFacts ha limitado temporalmente las consultas. Espera unos segundos y reintenta.',
+          code: 'OFF_RATE_LIMIT',
+        });
+      }
+      if (errorKind === 'upstream') {
+        return res.status(502).json({
+          error: 'No se pudo consultar OpenFoodFacts ahora mismo (servicio externo caído o inestable). Reintenta en unos segundos o créalo manualmente.',
+          code: 'OFF_UNAVAILABLE',
+        });
+      }
+      return res.status(404).json({
+        error: `No se encontró el código ${cleanBarcode} en nuestra base de datos ni en OpenFoodFacts. Puedes añadirlo manualmente.`,
+        code: 'PRODUCT_NOT_FOUND',
+        product: { product_name: 'Producto no encontrado', nutriments: {}, image_url: null },
+      });
     }
 
     const originalImageUrl = product.image_url || product.image_front_url || null;
@@ -794,7 +831,13 @@ const searchByBarcode = async (req, res, next) => {
     if (error.code === 'ECONNABORTED' || (error.message && error.message.includes('timeout'))) {
       return res.status(408).json({ error: 'El servidor tardó demasiado en responder.' });
     }
-    if (error.response && error.response.status === 404) return res.status(404).json({ product: { product_name: 'No encontrado' } });
+    if (error.response && error.response.status === 404) {
+      return res.status(404).json({
+        error: 'Producto no encontrado en OpenFoodFacts. Puedes añadirlo manualmente.',
+        code: 'PRODUCT_NOT_FOUND',
+        product: { product_name: 'No encontrado' },
+      });
+    }
     next(error);
   }
 };

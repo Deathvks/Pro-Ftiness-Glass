@@ -182,9 +182,23 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       } catch {}
 
+      const status = err?.status;
+      const errCode = err?.data?.code;
+      const isNotFound = !status || status === 404 || errCode === 'PRODUCT_NOT_FOUND';
+      const title = isNotFound
+        ? 'Producto no encontrado'
+        : status === 504 || status === 408 || errCode === 'OFF_TIMEOUT'
+        ? 'Consulta lenta'
+        : status === 429 || errCode === 'OFF_RATE_LIMIT'
+        ? 'Demasiadas consultas'
+        : 'Error al consultar el producto';
+      const detail = isNotFound
+        ? `No se encontró información nutricional en OpenFoodFacts ni en nuestra base de datos para el código:\n\n${code}\n\n¿Quieres crearlo manualmente?`
+        : `${err?.message || 'No se pudo conectar con OpenFoodFacts ahora mismo.'}\n\nCódigo: ${code}`;
+
       Alert.alert(
-        'Producto no encontrado',
-        `No se encontró información nutricional en OpenFoodFacts ni en la base de datos para el código:\n\n${code}\n\n¿Quieres crearlo manualmente?`,
+        title,
+        detail,
         [
           {
             text: 'Reintentar',
