@@ -1308,7 +1308,7 @@ async function main() {
   let entrenadoresHtml = injectMeta(baseHtml, {
     title: 'Entrenadores Personales y Gimnasios | Pro Fitness Glass',
     description: 'Colabora con Pro Fitness Glass como entrenador personal o gimnasio. Gestiona clientes, asigna rutinas con vídeo, controla su progreso y escala tu asesoría.',
-    image: `${BASE_URL}/og-preview.jpg`,
+    image: `${BASE_URL}/og-entrenadores.jpg`,
     url: `${BASE_URL}/entrenadores`,
     type: 'website'
   });
@@ -1336,7 +1336,7 @@ async function main() {
   let tiendasHtml = injectMeta(baseHtml, {
     title: 'Tiendas de Nutrición y Nutricionistas | Pro Fitness Glass',
     description: 'Alíate con Pro Fitness Glass: códigos de referido, visibilidad ante atletas activos y colaboraciones escalables para tiendas de nutrición, marcas y nutricionistas.',
-    image: `${BASE_URL}/og-preview.jpg`,
+    image: `${BASE_URL}/og-tiendas-nutricion.jpg`,
     url: `${BASE_URL}/tiendas-nutricion`,
     type: 'website'
   });

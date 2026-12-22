@@ -1,8 +1,8 @@
 {
-  "version": "7.24.1",
-  "releaseNotes": "Actualización v7.24.1: accesos visibles en la página principal para entrenadores, gimnasios, nutricionistas y tiendas de nutrición, junto con todas las novedades de IA de v7.24.0.",
+  "version": "7.24.2",
+  "releaseNotes": "Actualización v7.24.2: nuevas portadas editoriales propias (1200×630) al compartir los enlaces de Entrenadores y Tiendas de Nutrición en redes sociales, junto con todas las novedades de IA de v7.24.0.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.24.1)",
+    "title": "Novedades Pro Fitness Glass (v7.24.2)",
     "subtitle": "La IA de entrenamiento y nutrición da un salto enorme para ahorrarte tiempo real en el gym y en la cocina.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [

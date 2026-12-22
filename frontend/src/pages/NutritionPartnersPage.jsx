@@ -135,7 +135,17 @@ export default function NutritionPartnersPage() {
           content="Códigos de referido, descuentos exclusivos y colaboraciones honestas con usuarios que entrenan y cuidan su nutrición cada día."
         />
         <meta property="og:url" content="https://profitnessglass.es/tiendas-nutricion" />
-        <meta property="og:image" content="https://profitnessglass.es/images/partners/nutricion-hero.jpg" />
+        <meta property="og:image" content="https://profitnessglass.es/og-tiendas-nutricion.jpg" />
+        <meta property="og:image:secure_url" content="https://profitnessglass.es/og-tiendas-nutricion.jpg" />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Tiendas de Nutrición y Nutricionistas — Pro Fitness Glass" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Tiendas de Nutrición y Nutricionistas | Pro Fitness Glass" />
+        <meta name="twitter:description" content="Códigos de referido, descuentos exclusivos y colaboraciones honestas con usuarios que entrenan y cuidan su nutrición cada día." />
+        <meta name="twitter:image" content="https://profitnessglass.es/og-tiendas-nutricion.jpg" />
+        <meta name="twitter:image:alt" content="Tiendas de Nutrición y Nutricionistas — Pro Fitness Glass" />
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>
 

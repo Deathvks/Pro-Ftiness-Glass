@@ -135,7 +135,17 @@ export default function TrainersPartnerPage() {
           content="Escala tu asesoría fitness con una app editorial, escalable y fácil para tus clientes. Sin PDFs ni Excel."
         />
         <meta property="og:url" content="https://profitnessglass.es/entrenadores" />
-        <meta property="og:image" content="https://profitnessglass.es/images/partners/entrenadores-hero.jpg" />
+        <meta property="og:image" content="https://profitnessglass.es/og-entrenadores.jpg" />
+        <meta property="og:image:secure_url" content="https://profitnessglass.es/og-entrenadores.jpg" />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Entrenadores Personales y Gimnasios — Pro Fitness Glass" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Entrenadores Personales y Gimnasios | Pro Fitness Glass" />
+        <meta name="twitter:description" content="Escala tu asesoría fitness con una app editorial, escalable y fácil para tus clientes. Sin PDFs ni Excel." />
+        <meta name="twitter:image" content="https://profitnessglass.es/og-entrenadores.jpg" />
+        <meta name="twitter:image:alt" content="Entrenadores Personales y Gimnasios — Pro Fitness Glass" />
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>
 
