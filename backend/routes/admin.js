@@ -3,6 +3,7 @@ import express from 'express';
 import { body } from 'express-validator';
 import rateLimit from 'express-rate-limit';
 import * as adminController from '../controllers/adminController.js';
+import * as adminInboxController from '../controllers/adminInboxController.js';
 import * as reportController from '../controllers/reportController.js';
 import * as ratingController from '../controllers/ratingController.js';
 import authenticateToken from '../middleware/authenticateToken.js';
@@ -70,6 +71,19 @@ router.post('/push-send', adminController.sendCustomPush);
 router.get('/email-logs', adminController.getEmailLogs);
 router.get('/email-stats', adminController.getEmailStats);
 router.get('/email-previews', adminController.getEmailPreviews);
+
+// Bandeja real IMAP (soporte, notificaciones, privacidad) + reglas de categorización
+router.get('/inbox/accounts', adminInboxController.getInboxAccounts);
+router.get('/inbox/messages', adminInboxController.getInboxMessages);
+router.get('/inbox/messages/:uid', adminInboxController.getInboxMessage);
+router.patch('/inbox/messages/:uid/flags', adminInboxController.updateInboxMessageFlags);
+router.put('/inbox/messages/:uid/meta', adminInboxController.updateInboxMessageMeta);
+router.post('/inbox/messages/:uid/move', adminInboxController.moveInboxMessage);
+router.delete('/inbox/messages/:uid', adminInboxController.deleteInboxMessage);
+router.post('/inbox/messages/:uid/reply', adminInboxController.replyInboxMessage);
+router.get('/inbox/rules', adminInboxController.getInboxRules);
+router.post('/inbox/rules', adminInboxController.upsertInboxRule);
+router.delete('/inbox/rules/:id', adminInboxController.deleteInboxRule);
 router.get('/email-unsubscribe-test', adminController.getEmailUnsubscribeTestStatus);
 router.post('/email-unsubscribe-test', notificationTestLimiter, adminController.sendEmailUnsubscribeTest);
 router.post('/email-mailbox-test', notificationTestLimiter, adminController.sendEmailMailboxTest);

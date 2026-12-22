@@ -37,6 +37,8 @@ import NewsVisitLog from './newsVisitLogModel.js';
 import RetentionRescueLog from './retentionRescueLogModel.js';
 import LeadAssignmentLog from './leadAssignmentLogModel.js';
 import AiActivityLog from './aiActivityLogModel.js';
+import AdminEmailMeta from './adminEmailMetaModel.js';
+import AdminEmailRule from './adminEmailRuleModel.js';
 
 // Nuevos modelos de Squads
 import Squad from './squadModel.js';
@@ -265,7 +267,9 @@ const models = {
   NewsVisitLog,
   RetentionRescueLog,
   LeadAssignmentLog,
-  AiActivityLog
+  AiActivityLog,
+  AdminEmailMeta,
+  AdminEmailRule
 };
 
 export default models;

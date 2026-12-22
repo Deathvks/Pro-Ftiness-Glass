@@ -51,6 +51,7 @@ const AdminUploads = lazyWithRetry(() => import('../components/AdminUploads'), '
 const AdminExercises = lazyWithRetry(() => import('./AdminExercises'), 'adminExercises');
 const AdminNotifications = lazyWithRetry(() => import('./AdminNotifications'), 'adminNotifications');
 const AdminEmails = lazyWithRetry(() => import('./AdminEmails'), 'adminEmails');
+const AdminInbox = lazyWithRetry(() => import('./AdminInbox'), 'adminInbox');
 const AdminNotificationTests = lazyWithRetry(() => import('./AdminNotificationTests'), 'adminNotificationTests');
 const SecurityDashboard = lazyWithRetry(() => import('./SecurityDashboard'), 'adminSecurity');
 const AdminNewsManager = lazyWithRetry(() => import('../components/Admin/AdminNewsManager'), 'adminNews');
@@ -3347,6 +3348,8 @@ const AdminPanel = ({ onCancel, navigate, scrollRef }) => {
               <AdminNotifications />
             ) : activeTab === 'emails' ? (
               <AdminEmails />
+            ) : activeTab === 'inbox' ? (
+              <AdminInbox />
             ) : activeTab === 'notificationTests' ? (
               <AdminNotificationTests onOpenSettings={() => navigate('settings', { highlight: 'notifications', returnView: 'adminPanel', returnParams: { section: 'notificationTests' } })} />
             ) : activeTab === 'uploads' ? (

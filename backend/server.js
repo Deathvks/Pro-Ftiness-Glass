@@ -438,6 +438,12 @@ const isProductionDB = process.env.NODE_ENV === 'production' || !!process.env.MY
       if (db.AiActivityLog) {
         await db.AiActivityLog.sync();
       }
+      if (db.AdminEmailMeta) {
+        await db.AdminEmailMeta.sync();
+      }
+      if (db.AdminEmailRule) {
+        await db.AdminEmailRule.sync();
+      }
     } catch (newsErr) {
       console.warn('Verificación defensiva de tablas auxiliares:', newsErr.message);
     }

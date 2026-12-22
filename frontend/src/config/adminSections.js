@@ -1,4 +1,4 @@
-import { Bell, Bug, ClipboardCheck, Clock, Cloud, Mail, Monitor, Newspaper, Server, ShieldAlert, Star, UserCheck, Users } from 'lucide-react';
+import { Bell, Bug, ClipboardCheck, Clock, Cloud, Inbox, Mail, Monitor, Newspaper, Server, ShieldAlert, Star, UserCheck, Users } from 'lucide-react';
 
 export const ADMIN_SECTIONS = [
   { id: 'users', label: 'Usuarios', icon: Users },
@@ -10,6 +10,7 @@ export const ADMIN_SECTIONS = [
   { id: 'ratings', label: 'Valoraciones', icon: Star },
   { id: 'notifications', label: 'Notificaciones', icon: Bell },
   { id: 'emails', label: 'Correos', icon: Mail },
+  { id: 'inbox', label: 'Bandeja', icon: Inbox },
   { id: 'notificationTests', label: 'Pruebas Push/Email', icon: ClipboardCheck },
   { id: 'uploads', label: 'Subidas', icon: Cloud },
   { id: 'news', label: 'Noticias', icon: Newspaper },

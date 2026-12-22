@@ -1,6 +1,6 @@
 {
   "name": "pro-ftiness-glass-backend",
-  "version": "7.24.2",
+  "version": "7.25.0",
   "description": "Backend for Pro Ftiness Glass",
   "main": "server.js",
   "type": "module",
@@ -34,7 +34,9 @@
     "firebase-admin": "^13.8.0",
     "google-auth-library": "^10.9.1",
     "helmet": "^8.3.0",
+    "imapflow": "^2.15.1",
     "jsonwebtoken": "^9.0.2",
+    "mailparser": "^3.15.8",
     "multer": "^1.4.5-lts.1",
     "mysql2": "^3.10.0",
     "node-cron": "^4.2.1",

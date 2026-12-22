@@ -177,3 +177,72 @@ export const triggerRetentionRescue = (payload = {}) => {
 export const getServerResources = () => {
     return apiClient('/admin/server-resources');
 };
+
+// --- Bandeja real IMAP (soporte, notificaciones, privacidad) ---
+export const getInboxAccounts = () => apiClient('/admin/inbox/accounts', { cache: 'no-store' });
+
+export const getInboxMessages = (params = {}) => {
+    const query = new URLSearchParams(
+        Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    return apiClient(`/admin/inbox/messages?${query}`, { cache: 'no-store', timeout: 25000 });
+};
+
+export const getInboxMessageDetail = (uid, { mailbox, folder = 'INBOX', markRead = true }) => {
+    const query = new URLSearchParams({ mailbox, folder, markRead: String(markRead) }).toString();
+    return apiClient(`/admin/inbox/messages/${uid}?${query}`, { cache: 'no-store', timeout: 25000 });
+};
+
+export const updateInboxMessageFlags = (uid, payload) =>
+    apiClient(`/admin/inbox/messages/${uid}/flags`, {
+        method: 'PATCH',
+        body: payload,
+        queueWhenOffline: false,
+    });
+
+export const updateInboxMessageMeta = (uid, payload) =>
+    apiClient(`/admin/inbox/messages/${uid}/meta`, {
+        method: 'PUT',
+        body: payload,
+        queueWhenOffline: false,
+    });
+
+export const moveInboxMessage = (uid, payload) =>
+    apiClient(`/admin/inbox/messages/${uid}/move`, {
+        method: 'POST',
+        body: payload,
+        queueWhenOffline: false,
+        timeout: 25000,
+    });
+
+export const deleteInboxMessage = (uid, { mailbox, folder = 'INBOX', permanent = false }) => {
+    const query = new URLSearchParams({ mailbox, folder, permanent: String(permanent) }).toString();
+    return apiClient(`/admin/inbox/messages/${uid}?${query}`, {
+        method: 'DELETE',
+        queueWhenOffline: false,
+        timeout: 25000,
+    });
+};
+
+export const replyInboxMessage = (uid, payload) =>
+    apiClient(`/admin/inbox/messages/${uid}/reply`, {
+        method: 'POST',
+        body: payload,
+        queueWhenOffline: false,
+        timeout: 30000,
+    });
+
+export const getInboxRules = () => apiClient('/admin/inbox/rules', { cache: 'no-store' });
+
+export const upsertInboxRule = (payload) =>
+    apiClient('/admin/inbox/rules', {
+        method: 'POST',
+        body: payload,
+        queueWhenOffline: false,
+    });
+
+export const deleteInboxRule = (id) =>
+    apiClient(`/admin/inbox/rules/${id}`, {
+        method: 'DELETE',
+        queueWhenOffline: false,
+    });
