@@ -5,17 +5,17 @@ import QRCode from 'qrcode';
 import JsBarcode from 'jsbarcode';
 import { Html5Qrcode } from 'html5-qrcode';
 import {
-  Camera,
-  ImagePlus,
-  Maximize2,
-  Plus,
-  QrCode,
-  Trash2,
-  Type,
-  X,
-  ArrowLeft,
-  Info,
-} from 'lucide-react';
+  FaCamera,
+  FaImage,
+  FaExpand,
+  FaPlus,
+  FaQrcode,
+  FaTrash,
+  FaFont,
+  FaXmark,
+  FaArrowLeft,
+  FaCircleInfo,
+} from 'react-icons/fa6';
 import ModalPortal from './ModalPortal';
 import GlassCard from './GlassCard';
 import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
@@ -341,11 +341,11 @@ export default function GymPassModal({ isOpen, onClose, userId, onPassesChange }
                     className="p-2 rounded-full bg-black/5 dark:bg-white/10 text-text-secondary hover:text-text-primary transition-colors"
                     aria-label="Volver"
                   >
-                    <ArrowLeft size={18} />
+                    <FaArrowLeft size={15} />
                   </button>
                 )}
                 <div className="w-10 h-10 rounded-2xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
-                  <QrCode size={20} />
+                  <FaQrcode size={19} />
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-lg font-extrabold text-text-primary truncate">
@@ -398,7 +398,7 @@ export default function GymPassModal({ isOpen, onClose, userId, onPassesChange }
                     onClick={() => setFullscreenPass(selectedPass)}
                     className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-accent text-accent-contrast font-bold text-sm py-3 px-4 active:scale-[0.98] transition-all"
                   >
-                    <Maximize2 size={17} />
+                    <FaExpand size={15} />
                     Pantalla completa
                   </button>
                   <button
@@ -408,7 +408,7 @@ export default function GymPassModal({ isOpen, onClose, userId, onPassesChange }
                     title="Añadir otro pase"
                     aria-label="Añadir otro pase"
                   >
-                    <Plus size={18} />
+                    <FaPlus size={16} />
                   </button>
                   <button
                     type="button"
@@ -417,7 +417,7 @@ export default function GymPassModal({ isOpen, onClose, userId, onPassesChange }
                     title="Eliminar pase"
                     aria-label="Eliminar pase"
                   >
-                    <Trash2 size={18} />
+                    <FaTrash size={15} />
                   </button>
                 </div>
               </div>
@@ -426,9 +426,9 @@ export default function GymPassModal({ isOpen, onClose, userId, onPassesChange }
             {mode === 'add' && (
               <div className="space-y-4">
                 <div className="flex items-start gap-2.5 rounded-2xl bg-amber-500/10 ring-1 ring-amber-500/20 p-3 text-xs text-text-secondary leading-relaxed">
-                  <Info size={16} className="text-amber-500 shrink-0 mt-0.5" />
+                  <FaCircleInfo size={15} className="text-amber-500 shrink-0 mt-0.5" />
                   <span>
-                    Sirve para <strong>QR o códigos de barras estáticos</strong>. No funciona con códigos dinámicos que cambian cada pocos segundos.
+                    Sirve para <strong>QR o códigos de barras estáticos</strong>. No funciona con códigos dinámicos ni apps que bloquean capturas (ej. Fitness Park).
                   </span>
                 </div>
 
@@ -461,7 +461,7 @@ export default function GymPassModal({ isOpen, onClose, userId, onPassesChange }
                     onClick={() => fileInputRef.current?.click()}
                     className="w-full flex items-center gap-3 p-4 rounded-2xl bg-accent text-accent-contrast font-bold text-sm active:scale-[0.98] transition-all disabled:opacity-60"
                   >
-                    <ImagePlus size={20} />
+                    <FaImage size={18} />
                     <span className="text-left">
                       {processing ? 'Leyendo imagen...' : 'Subir captura o foto del código'}
                     </span>
@@ -473,7 +473,7 @@ export default function GymPassModal({ isOpen, onClose, userId, onPassesChange }
                     onClick={() => setMode('scan')}
                     className="w-full flex items-center gap-3 p-4 rounded-2xl bg-black/5 dark:bg-white/10 text-text-primary font-bold text-sm hover:bg-black/10 dark:hover:bg-white/15 transition-all"
                   >
-                    <Camera size={20} className="text-accent" />
+                    <FaCamera size={18} className="text-accent" />
                     <span>Escanear con la cámara</span>
                   </button>
 
@@ -483,7 +483,7 @@ export default function GymPassModal({ isOpen, onClose, userId, onPassesChange }
                     onClick={() => setMode('manual')}
                     className="w-full flex items-center gap-3 p-4 rounded-2xl bg-black/5 dark:bg-white/10 text-text-primary font-bold text-sm hover:bg-black/10 dark:hover:bg-white/15 transition-all"
                   >
-                    <Type size={20} className="text-accent" />
+                    <FaFont size={18} className="text-accent" />
                     <span>Escribir código manualmente</span>
                   </button>
                 </div>
@@ -579,7 +579,7 @@ export default function GymPassModal({ isOpen, onClose, userId, onPassesChange }
                 className="p-2.5 rounded-full bg-neutral-100 text-neutral-900 active:scale-95"
                 aria-label="Cerrar pantalla completa"
               >
-                <X size={22} />
+                <FaXmark size={20} />
               </button>
             </div>
 

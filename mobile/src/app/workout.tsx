@@ -1,5 +1,6 @@
 /* mobile/src/app/workout.tsx */
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Animated,
   View,
@@ -627,6 +628,16 @@ export default function WorkoutScreen() {
         visible={showSummaryModal}
         workoutData={completedWorkoutData}
         onClose={async () => {
+          try {
+            const uid = useAppStore.getState().userProfile?.id;
+            if (uid) {
+              const seen = await AsyncStorage.getItem(`has_seen_gym_pass_promo_v1_${uid}`);
+              if (seen !== 'true') {
+                await AsyncStorage.setItem(`pfg_gym_pass_promo_eligible_${uid}`, 'true');
+                (useAppStore.getState() as any).notifyWorkoutCompletedForPromo?.();
+              }
+            }
+          } catch {}
           setShowSummaryModal(false);
           setCompletedWorkoutData(null);
           stopWorkout();

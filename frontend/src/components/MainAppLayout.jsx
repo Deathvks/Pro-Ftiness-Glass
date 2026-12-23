@@ -49,6 +49,7 @@ const CookieConsentBanner = lazy(() => import('./CookieConsentBanner'));
 import AIInfoModal from './AIInfoModal';
 const MilestoneLevelUpModal = lazy(() => import('./MilestoneLevelUpModal'));
 const StarterPlanUpgradeModal = lazy(() => import('./StarterPlanUpgradeModal'));
+const GymPassPromoModal = lazy(() => import('./GymPassPromoModal'));
 const ReferralSuccessAnimation = lazy(() => import('./ReferralSuccessAnimation'));
 const ChristmasUnlockModal = lazy(() => import('./ChristmasUnlockModal'));
 const ChristmasRetroBonusModal = lazy(() => import('./ChristmasRetroBonusModal'));
@@ -1764,6 +1765,39 @@ export default function MainAppLayout({
           }}
           onNavigateAsesoria={() => handleNavClick('asesoria')}
         />
+
+        <Suspense fallback={null}>
+          <GymPassPromoModal
+            blocked={Boolean(
+              pendingMilestone ||
+              showWelcomeModal ||
+              cookieConsent === null ||
+              show2FAPromo ||
+              tourActive ||
+              showAIModal ||
+              showAccentUnlockModal ||
+              showLogoutConfirm ||
+              isGlobalModalOpen ||
+              showEmailVerificationModal ||
+              showCodeVerificationModal ||
+              activeWorkout ||
+              view === 'workout'
+            )}
+            onConfigurePass={() => {
+              if (userProfile?.id) {
+                try {
+                  localStorage.setItem(`visited_gym_pass_v1_${userProfile.id}`, 'true');
+                } catch {}
+                window.dispatchEvent(new Event('hub-badges-updated'));
+              }
+              try { sessionStorage.setItem('open_gym_pass_on_hub', '1'); } catch {}
+              handleNavClick('hub');
+            }}
+            onAddGym={() => {
+              handleNavClick('dashboard');
+            }}
+          />
+        </Suspense>
 
         {cookieConsent === null && view !== 'privacyPolicy' && (
           <CookieConsentBanner 

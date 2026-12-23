@@ -28,18 +28,7 @@ import QRCode from 'qrcode';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const JsBarcode = require('jsbarcode');
 import * as Haptics from 'expo-haptics';
-import {
-  ArrowLeft,
-  Camera,
-  ImagePlus,
-  Info,
-  Maximize2,
-  Plus,
-  QrCode,
-  Trash2,
-  Type,
-  X,
-} from 'lucide-react-native';
+import { FontAwesome5 } from '@expo/vector-icons';
 
 import { useAppColors } from '@/hooks/useAppColors';
 import { useToast } from '@/hooks/useToast';
@@ -398,11 +387,11 @@ export function GymPassModal({
                     onPress={() => setMode('view')}
                     style={[styles.circleBtn, { backgroundColor: subtleBg }]}
                   >
-                    <ArrowLeft size={18} color={colors.text} />
+                    <FontAwesome5 name="arrow-left" size={16} color={colors.text} />
                   </TouchableOpacity>
                 )}
                 <View style={[styles.iconBox, { backgroundColor: colors.tint + '22' }]}>
-                  <QrCode size={20} color={colors.tint} />
+                  <FontAwesome5 name="qrcode" size={19} color={colors.tint} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
@@ -417,7 +406,7 @@ export function GymPassModal({
                 onPress={onClose}
                 style={[styles.circleBtn, { backgroundColor: subtleBg }]}
               >
-                <X size={18} color={colors.text} />
+                <FontAwesome5 name="times" size={17} color={colors.text} />
               </TouchableOpacity>
             </View>
 
@@ -473,7 +462,7 @@ export function GymPassModal({
                       activeOpacity={0.85}
                       style={[styles.primaryBtn, { flex: 1, backgroundColor: colors.tint }]}
                     >
-                      <Maximize2 size={17} color={contrastText} />
+                      <FontAwesome5 name="expand" size={15} color={contrastText} />
                       <Text style={[styles.primaryBtnText, { color: contrastText }]}>
                         Pantalla completa
                       </Text>
@@ -482,7 +471,7 @@ export function GymPassModal({
                       onPress={() => setMode('add')}
                       style={[styles.squareIconBtn, { backgroundColor: subtleBg }]}
                     >
-                      <Plus size={20} color={colors.text} />
+                      <FontAwesome5 name="plus" size={17} color={colors.text} />
                     </TouchableOpacity>
                     <TouchableOpacity
                       onPress={() => handleDeletePress(selectedPass)}
@@ -491,7 +480,7 @@ export function GymPassModal({
                         { backgroundColor: 'rgba(239,68,68,0.14)' },
                       ]}
                     >
-                      <Trash2 size={19} color="#ef4444" />
+                      <FontAwesome5 name="trash" size={16} color="#ef4444" />
                     </TouchableOpacity>
                   </View>
                 </>
@@ -500,9 +489,9 @@ export function GymPassModal({
               {mode === 'add' && (
                 <>
                   <View style={styles.infoBanner}>
-                    <Info size={16} color="#f59e0b" style={{ marginTop: 1 }} />
+                    <FontAwesome5 name="info-circle" size={15} color="#f59e0b" style={{ marginTop: 1 }} />
                     <Text style={[styles.infoBannerText, { color: colors.textSecondary }]}>
-                      Sirve para <Text style={{ fontWeight: '800', color: colors.text }}>QR o códigos de barras estáticos</Text>. No funciona con códigos dinámicos que cambian cada pocos segundos.
+                      Sirve para <Text style={{ fontWeight: '800', color: colors.text }}>QR o códigos de barras estáticos</Text>. No funciona con códigos dinámicos ni apps que bloquean capturas (ej. Fitness Park).
                     </Text>
                   </View>
 
@@ -536,7 +525,7 @@ export function GymPassModal({
                     {processing ? (
                       <ActivityIndicator size="small" color={contrastText} />
                     ) : (
-                      <ImagePlus size={20} color={contrastText} />
+                      <FontAwesome5 name="image" size={18} color={contrastText} />
                     )}
                     <Text style={[styles.optionBtnText, { color: contrastText }]}>
                       {processing ? 'Leyendo imagen...' : 'Subir captura o foto del código'}
@@ -549,7 +538,7 @@ export function GymPassModal({
                     activeOpacity={0.85}
                     style={[styles.optionBtn, { backgroundColor: subtleBg }]}
                   >
-                    <Camera size={20} color={colors.tint} />
+                    <FontAwesome5 name="camera" size={18} color={colors.tint} />
                     <Text style={[styles.optionBtnText, { color: colors.text }]}>
                       Escanear con la cámara
                     </Text>
@@ -561,7 +550,7 @@ export function GymPassModal({
                     activeOpacity={0.85}
                     style={[styles.optionBtn, { backgroundColor: subtleBg }]}
                   >
-                    <Type size={20} color={colors.tint} />
+                    <FontAwesome5 name="font" size={18} color={colors.tint} />
                     <Text style={[styles.optionBtnText, { color: colors.text }]}>
                       Escribir código manualmente
                     </Text>
@@ -681,7 +670,7 @@ export function GymPassModal({
                 onPress={() => setFullscreenPass(null)}
                 style={styles.fullscreenClose}
               >
-                <X size={22} color="#111827" />
+                <FontAwesome5 name="times" size={19} color="#111827" />
               </TouchableOpacity>
             </View>
 

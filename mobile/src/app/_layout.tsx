@@ -42,6 +42,7 @@ import { EmailVerificationModal } from '@/components/modals/EmailVerificationMod
 import { TwoFactorPromoModal } from '@/components/modals/TwoFactorPromoModal';
 import { MilestoneLevelUpModal } from '@/components/modals/MilestoneLevelUpModal';
 import { StarterPlanUpgradeModal } from '@/components/modals/StarterPlanUpgradeModal';
+import { GymPassPromoModal } from '@/components/modals/GymPassPromoModal';
 import { ChristmasUnlockModal } from '@/components/modals/ChristmasUnlockModal';
 import { ChristmasRetroBonusModal } from '@/components/modals/ChristmasRetroBonusModal';
 
@@ -960,6 +961,9 @@ export default function RootLayout() {
         />
         <StarterPlanUpgradeModal
           blocked={welcomeVisible || forceResetVisible || emailVerifyVisible || twoFactorVisible || milestoneVisible}
+        />
+        <GymPassPromoModal
+          blocked={welcomeVisible || forceResetVisible || emailVerifyVisible || twoFactorVisible || milestoneVisible || inAuthOrOnboarding || inWorkoutFlow}
         />
         <TourOverlay />
         <ToastContainer />

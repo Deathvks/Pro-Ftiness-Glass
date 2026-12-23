@@ -317,8 +317,9 @@ export default function App() {
     const challengesSeen = localStorage.getItem(`visited_challenges_v2_${uid}`) === 'true';
     const asesoriaSeen = ['trainer', 'admin'].includes(userProfile?.role) || localStorage.getItem(`visited_asesoria_${uid}`) === 'true';
     const guiasSeen = localStorage.getItem(`visited_guias_${uid}`) === 'true';
+    const gymPassSeen = localStorage.getItem(`visited_gym_pass_v1_${uid}`) === 'true';
     const christmasMissionSeen = !hasUnseenChristmasMission(userProfile, unlockedBadges);
-    return hubSeen && tutorialsSeen && challengesSeen && asesoriaSeen && guiasSeen && christmasMissionSeen;
+    return hubSeen && tutorialsSeen && challengesSeen && asesoriaSeen && guiasSeen && gymPassSeen && christmasMissionSeen;
   }, [userProfile, unlockedBadges]);
 
   useEffect(() => {

@@ -3,7 +3,7 @@ import { View, Text, Image, Animated, Platform, TouchableOpacity, StyleSheet } f
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { GlassView } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
 import useAppStore from '@/store/useAppStore';
@@ -36,8 +36,11 @@ import {
   ChevronRight,
   Star,
   Sparkles,
-  QrCode
 } from 'lucide-react-native';
+import { FontAwesome5 } from '@expo/vector-icons';
+const FaQrcodeIcon = ({ size, color }: { size: number; color: string }) => (
+  <FontAwesome5 name="qrcode" size={size} color={color} />
+);
 import { AppModeSwitcherSheet } from '@/components/AppModeSwitcherSheet';
 import { GymPassModal } from '@/components/modals/GymPassModal';
 import { loadGymPasses } from '@/utils/gymPassStorage';
@@ -225,6 +228,7 @@ export default function Hub() {
   const colors = useAppColors();
   const userProfile = useAppStore(state => state.userProfile);
   const router = useRouter();
+  const routeParams = useLocalSearchParams<{ openGymPass?: string }>();
   const isIOS = Platform.OS === 'ios';
   const isDark = !['light', 'ocean', 'desert'].includes(theme || 'oled');
 
@@ -271,6 +275,7 @@ export default function Hub() {
   const visitedChallenges = highlightsReady ? Boolean(hubHighlights.challengesSeen) : true;
   const hasOpenedTutorials = highlightsReady ? Boolean(hubHighlights.tutorialsSeen) : true;
   const visitedGuias = highlightsReady ? Boolean(hubHighlights.guiasSeen) : true;
+  const visitedGymPass = highlightsReady ? Boolean(hubHighlights.gymPassSeen) : true;
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [showModeSwitcher, setShowModeSwitcher] = useState(false);
   const [showGymPass, setShowGymPass] = useState(false);
@@ -280,6 +285,17 @@ export default function Hub() {
   useEffect(() => {
     void loadGymPasses(userProfile?.id).then(items => setGymPassCount(items.length));
   }, [userProfile?.id]);
+
+  useEffect(() => {
+    if (routeParams?.openGymPass === '1') {
+      if (userProfile?.id) {
+        markHubHighlightSeen?.(userProfile.id, 'gymPass');
+      }
+      setShowGymPass(true);
+      router.setParams({ openGymPass: undefined } as any);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeParams?.openGymPass]);
 
   const showChallengesBadge =
     !visitedChallenges ||
@@ -488,12 +504,27 @@ export default function Hub() {
             </TourTarget>
 
             <HubButton
-              icon={QrCode}
+              icon={FaQrcodeIcon}
               title="Pase de Gym"
               description={gymPassCount > 0 ? `${gymPassCount} ${gymPassCount === 1 ? 'pase guardado' : 'pases guardados'} offline` : 'Guarda tu QR o código de barras'}
               colors={colors}
               iosBadgeColor="#30D158"
-              onPress={() => setShowGymPass(true)}
+              badge={!visitedGymPass}
+              rightContent={
+                !visitedGymPass ? (
+                  <View style={{ backgroundColor: colors.tint, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
+                    <Text style={{ fontSize: 10, fontWeight: '900', color: getContrastTextColor(colors.tint), textTransform: 'uppercase' }}>
+                      Nuevo
+                    </Text>
+                  </View>
+                ) : null
+              }
+              onPress={() => {
+                if (userProfile?.id) {
+                  markHubHighlightSeen?.(userProfile.id, 'gymPass');
+                }
+                setShowGymPass(true);
+              }}
             />
 
             {isClient && (

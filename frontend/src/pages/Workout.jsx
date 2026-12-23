@@ -636,6 +636,13 @@ const Workout = ({ timer, setView, navParams }) => {
                     workoutData={completedWorkoutData}
                     showReminderOffer={true}
                     onClose={async () => {
+                        try {
+                            const uid = useAppStore.getState().userProfile?.id;
+                            if (uid && localStorage.getItem(`has_seen_gym_pass_promo_v1_${uid}`) !== 'true') {
+                                localStorage.setItem(`pfg_gym_pass_promo_eligible_${uid}`, 'true');
+                                window.dispatchEvent(new Event('pfg-gym-pass-promo-ready'));
+                            }
+                        } catch {}
                         setShowWorkoutSummaryModal(false);
                         setCompletedWorkoutData(null);
                         stopWorkout(); // <--- LLAMADA LIMPIA

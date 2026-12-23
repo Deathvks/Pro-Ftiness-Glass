@@ -96,11 +96,32 @@ export default function Hub({ setView }) {
   const [showModeSwitcher, setShowModeSwitcher] = useState(false);
   const [showGymPass, setShowGymPass] = useState(false);
   const [gymPassCount, setGymPassCount] = useState(0);
+  const [visitedGymPass, setVisitedGymPass] = useState(true);
   const { appMode, allowedModes, setAppMode } = useAppMode(userProfile);
 
   useEffect(() => {
     setGymPassCount(loadGymPasses(userProfile?.id).length);
+    if (userProfile?.id) {
+      setVisitedGymPass(localStorage.getItem(`visited_gym_pass_v1_${userProfile.id}`) === 'true');
+    }
   }, [userProfile?.id]);
+
+  const handleOpenGymPass = () => {
+    if (userProfile?.id) {
+      localStorage.setItem(`visited_gym_pass_v1_${userProfile.id}`, 'true');
+    }
+    setVisitedGymPass(true);
+    window.dispatchEvent(new Event('hub-badges-updated'));
+    setShowGymPass(true);
+  };
+
+  useEffect(() => {
+    if (sessionStorage.getItem('open_gym_pass_on_hub') === '1') {
+      sessionStorage.removeItem('open_gym_pass_on_hub');
+      handleOpenGymPass();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!userProfile?.id) return;
@@ -237,7 +258,9 @@ export default function Hub({ setView }) {
             icon={FaQrcode}
             title="Pase de Gym"
             description={gymPassCount > 0 ? `${gymPassCount} ${gymPassCount === 1 ? 'pase guardado' : 'pases guardados'} offline` : 'Guarda tu QR o código de barras'}
-            onClick={() => setShowGymPass(true)}
+            onClick={handleOpenGymPass}
+            badge={!visitedGymPass}
+            highlight={!visitedGymPass}
           />
           
           {!['trainer', 'admin'].includes(userProfile?.role) && (

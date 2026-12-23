@@ -236,6 +236,7 @@ const HubBadgeDot = memo(function HubBadgeDot({
     (hubHighlights.guiasSeen === false ||
       hubHighlights.tutorialsSeen === false ||
       hubHighlights.challengesSeen === false ||
+      hubHighlights.gymPassSeen === false ||
       (!isTrainerOrAdmin && hubHighlights.asesoriaSeen === false));
 
   const visible =
