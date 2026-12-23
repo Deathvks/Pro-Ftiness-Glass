@@ -31,6 +31,7 @@ const HIDDEN_PATH_PREFIXES = [
   '/register',
   '/forgot-password',
   '/reset-password',
+  '/alerta-seguridad',
   '/onboarding',
 ];
 

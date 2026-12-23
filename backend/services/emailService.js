@@ -5,6 +5,7 @@ import db from '../models/index.js';
 import { createEmailUnsubscribeToken } from '../utils/emailUnsubscribeToken.js';
 import { getPromotionalEmailConsentStatuses } from './emailConsentService.js';
 import { domainMailboxes, isDomainSmtpConfigured, privacyContact, publicApiOrigin, smtpHost, smtpPort, supportContact } from '../config/mailContacts.js';
+import { cleanHeaderText, cleanMultiline } from '../utils/emailValidation.js';
 
 const promotionalSender = 'Dylan Jesús Suárez Falcón';
 
@@ -1195,36 +1196,42 @@ export const sendPartnerInquiryEmail = async ({
   const typeLabel = partnerType === 'nutrition'
     ? 'Tienda / Nutricionista'
     : 'Entrenador Personal / Gym';
-  const subject = `[Colaboración · ${typeLabel}] ${organization || name}`;
+  const safeName = cleanHeaderText(name, 120);
+  const safeEmail = cleanHeaderText(email, 180);
+  const safeOrg = cleanHeaderText(organization, 140);
+  const safeSocial = cleanHeaderText(socialOrWeb, 200);
+  const safeInterest = cleanHeaderText(interest, 120);
+  const safeMessage = cleanMultiline(message, 2000);
+  const subject = cleanHeaderText(`[Colaboración · ${typeLabel}] ${safeOrg || safeName}`, 180);
   const safe = (v) => escapeEmailHtml(String(v || '—'));
 
   const text = [
     `Nueva solicitud de colaboración (${typeLabel})`,
-    `Nombre: ${name}`,
-    `Email: ${email}`,
-    `Organización / Marca: ${organization || '—'}`,
-    `Web / Instagram: ${socialOrWeb || '—'}`,
-    `Interés / Modalidad: ${interest || '—'}`,
+    `Nombre: ${safeName}`,
+    `Email: ${safeEmail}`,
+    `Organización / Marca: ${safeOrg || '—'}`,
+    `Web / Instagram: ${safeSocial || '—'}`,
+    `Interés / Modalidad: ${safeInterest || '—'}`,
     '',
     'Mensaje:',
-    message,
+    safeMessage,
   ].join('\n');
 
   const html = `
-  <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #0b1020; color: #f8fafc; border-radius: 20px; padding: 28px; border: 1px solid #1e293b;">
+  <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; width: 100%; max-width: 600px; margin: 0 auto; background: #0b1020; color: #f8fafc; border-radius: 20px; padding: 24px; border: 1px solid #1e293b; box-sizing: border-box;">
     <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #34d399; margin-bottom: 8px;">
       Pro Fitness Glass · Nueva Solicitud
     </div>
     <h2 style="margin: 0 0 18px 0; font-size: 22px; color: #ffffff;">${safe(typeLabel)}</h2>
-    <table style="width: 100%; border-collapse: collapse; font-size: 14px; color: #e2e8f0;">
-      <tr><td style="padding: 8px 0; color: #94a3b8; width: 150px;">Nombre</td><td style="padding: 8px 0; font-weight: 700;">${safe(name)}</td></tr>
-      <tr><td style="padding: 8px 0; color: #94a3b8;">Email</td><td style="padding: 8px 0;"><a href="mailto:${safe(email)}" style="color: #38bdf8; text-decoration: none;">${safe(email)}</a></td></tr>
-      <tr><td style="padding: 8px 0; color: #94a3b8;">Marca / Gym</td><td style="padding: 8px 0;">${safe(organization)}</td></tr>
-      <tr><td style="padding: 8px 0; color: #94a3b8;">Web / Instagram</td><td style="padding: 8px 0;">${safe(socialOrWeb)}</td></tr>
-      <tr><td style="padding: 8px 0; color: #94a3b8;">Modalidad</td><td style="padding: 8px 0; color: #a7f3d0; font-weight: 700;">${safe(interest)}</td></tr>
+    <table style="width: 100%; border-collapse: collapse; font-size: 14px; color: #e2e8f0; overflow-wrap: anywhere; word-break: break-word;">
+      <tr><td style="padding: 8px 0; color: #94a3b8; width: 140px;">Nombre</td><td style="padding: 8px 0; font-weight: 700;">${safe(safeName)}</td></tr>
+      <tr><td style="padding: 8px 0; color: #94a3b8;">Email</td><td style="padding: 8px 0;"><a href="mailto:${safe(safeEmail)}" style="color: #38bdf8; text-decoration: none;">${safe(safeEmail)}</a></td></tr>
+      <tr><td style="padding: 8px 0; color: #94a3b8;">Marca / Gym</td><td style="padding: 8px 0;">${safe(safeOrg)}</td></tr>
+      <tr><td style="padding: 8px 0; color: #94a3b8;">Web / Instagram</td><td style="padding: 8px 0;">${safe(safeSocial)}</td></tr>
+      <tr><td style="padding: 8px 0; color: #94a3b8;">Modalidad</td><td style="padding: 8px 0; color: #a7f3d0; font-weight: 700;">${safe(safeInterest)}</td></tr>
     </table>
-    <div style="margin-top: 18px; padding: 16px; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); white-space: pre-wrap; line-height: 1.6; font-size: 14px; color: #f1f5f9;">${safe(message)}</div>
-    <p style="margin-top: 16px; font-size: 12px; color: #64748b;">Responde directamente a este correo para contestar a ${safe(name)} (${safe(email)}).</p>
+    <div style="margin-top: 18px; padding: 16px; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; line-height: 1.6; font-size: 14px; color: #f1f5f9;">${safe(safeMessage)}</div>
+    <p style="margin-top: 16px; font-size: 12px; color: #64748b;">Responde directamente a este correo para contestar a ${safe(safeName)} (${safe(safeEmail)}).</p>
   </div>`;
 
   if (!transporter) {
@@ -1234,7 +1241,7 @@ export const sendPartnerInquiryEmail = async ({
   const result = await transporter.sendMail({
     from: { name: 'Pro Fitness Glass · Colaboraciones', address: domainMailboxes.notifications },
     to: supportContact,
-    replyTo: email,
+    replyTo: safeEmail,
     subject,
     text,
     html,

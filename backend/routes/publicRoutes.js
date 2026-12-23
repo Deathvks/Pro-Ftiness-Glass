@@ -3,6 +3,12 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import models from '../models/index.js';
 import { sendPartnerInquiryEmail } from '../services/emailService.js';
+import {
+  STRICT_EMAIL_RE,
+  isBlockedEmailDomain,
+  cleanSingleLine,
+  cleanMultiline,
+} from '../utils/emailValidation.js';
 
 const router = express.Router();
 
@@ -14,50 +20,49 @@ const partnerLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const BLOCKED_DOMAINS = new Set(['example.com', 'example.org', 'example.net', 'test.com']);
-
 router.post('/partner-inquiry', partnerLimiter, async (req, res) => {
   try {
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+      ? req.body
+      : {};
     const {
       partnerType = 'trainer',
-      name = '',
-      email = '',
-      organization = '',
-      socialOrWeb = '',
-      interest = '',
-      message = '',
-      website = '', // honeypot anti-bot
-      consent = false,
-    } = req.body || {};
+      name,
+      email,
+      organization,
+      socialOrWeb,
+      interest,
+      message,
+      website, // honeypot anti-bot
+      consent,
+    } = body;
 
     // Si un bot rellena el campo invisible honeypot, respondemos OK en silencio
-    if (String(website || '').trim()) {
+    if (typeof website === 'string' && website.trim()) {
       return res.json({ ok: true, message: 'Solicitud enviada correctamente.' });
     }
 
     const cleanType = partnerType === 'nutrition' ? 'nutrition' : 'trainer';
-    const cleanName = String(name || '').trim().slice(0, 120);
-    const cleanEmail = String(email || '').trim().toLowerCase().slice(0, 180);
-    const cleanOrg = String(organization || '').trim().slice(0, 140);
-    const cleanSocial = String(socialOrWeb || '').trim().slice(0, 200);
-    const cleanInterest = String(interest || '').trim().slice(0, 120);
-    const cleanMessage = String(message || '').trim().slice(0, 2000);
+    const cleanName = cleanSingleLine(name, 120);
+    const cleanEmail = cleanSingleLine(email, 180).toLowerCase();
+    const cleanOrg = cleanSingleLine(organization, 140);
+    const cleanSocial = cleanSingleLine(socialOrWeb, 200);
+    const cleanInterest = cleanSingleLine(interest, 120);
+    const cleanMessage = cleanMultiline(message, 2000);
 
     if (cleanName.length < 2) {
       return res.status(400).json({ error: 'Introduce tu nombre.' });
     }
-    if (!EMAIL_RE.test(cleanEmail)) {
+    if (!STRICT_EMAIL_RE.test(cleanEmail)) {
       return res.status(400).json({ error: 'Introduce un correo electrónico válido.' });
     }
-    const domain = cleanEmail.split('@')[1] || '';
-    if (BLOCKED_DOMAINS.has(domain) || domain.endsWith('.invalid')) {
-      return res.status(400).json({ error: 'Por favor usa un correo electrónico real.' });
+    if (isBlockedEmailDomain(cleanEmail)) {
+      return res.status(400).json({ error: 'Por favor usa un correo electrónico real (no temporal ni de prueba).' });
     }
     if (cleanMessage.length < 10) {
       return res.status(400).json({ error: 'Cuéntanos brevemente tu propuesta (mínimo 10 caracteres).' });
     }
-    if (!consent) {
+    if (consent !== true) {
       return res.status(400).json({ error: 'Debes aceptar la política de privacidad para enviar la solicitud.' });
     }
 

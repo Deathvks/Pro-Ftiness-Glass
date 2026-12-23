@@ -8,6 +8,7 @@ import sharp from 'sharp';
 import { createNotification } from '../services/notificationService.js';
 import { sendBugReportResolvedEmail } from '../services/emailService.js';
 import { emitToAdmins } from '../services/socketBus.js';
+import { cleanSingleLine, cleanMultiline } from '../utils/emailValidation.js';
 
 const PENDING_REPORT_STATUSES = ['open', 'in_progress'];
 const VALID_REPORT_STATUSES = ['open', 'in_progress', 'resolved', 'dismissed'];
@@ -89,15 +90,26 @@ const { BugReport, User } = db;
 
 export const createReport = async (req, res) => {
     try {
-        const { category, subject, description, deviceInfo: deviceInfoStr } = req.body;
+        const { category, subject, description, deviceInfo: deviceInfoStr } = req.body || {};
         const userId = req.user.userId || req.user.id;
 
         if (!userId) return res.status(401).json({ error: 'No se pudo identificar al usuario.' });
-        if (!category || !subject || !description) return res.status(400).json({ error: 'Campos obligatorios faltantes.' });
+
+        const cleanCategory = cleanSingleLine(category, 50);
+        const cleanSubject = cleanSingleLine(subject, 150);
+        const cleanDescription = cleanMultiline(description, 4000);
+        if (!cleanCategory || !cleanSubject || !cleanDescription) {
+            return res.status(400).json({ error: 'Campos obligatorios faltantes.' });
+        }
 
         let deviceInfo = null;
-        if (deviceInfoStr) {
-            try { deviceInfo = JSON.parse(deviceInfoStr); } catch (e) { console.warn("Error parse deviceInfo", e); }
+        if (typeof deviceInfoStr === 'string' && deviceInfoStr.length <= 4096) {
+            try {
+                const parsed = JSON.parse(deviceInfoStr);
+                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                    deviceInfo = parsed;
+                }
+            } catch (e) { console.warn("Error parse deviceInfo", e); }
         }
 
         const images = [];
@@ -120,13 +132,13 @@ export const createReport = async (req, res) => {
 
         const initialPriority = VALID_REPORT_PRIORITIES.includes(req.body?.priority)
             ? req.body.priority
-            : getDefaultPriorityForCategory(category);
+            : getDefaultPriorityForCategory(cleanCategory);
 
         const newReport = await BugReport.create({
             user_id: userId,
-            category,
-            subject,
-            description,
+            category: cleanCategory,
+            subject: cleanSubject,
+            description: cleanDescription,
             deviceInfo,
             images,
             status: 'open',

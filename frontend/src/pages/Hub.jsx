@@ -16,9 +16,12 @@ import {
   FaBookOpen,
   FaHeart,
   FaSliders,
-  FaMugHot
+  FaMugHot,
+  FaQrcode
 } from 'react-icons/fa6';
 import AppRatingModal from '../components/AppRatingModal';
+import GymPassModal from '../components/GymPassModal';
+import { loadGymPasses } from '../utils/gymPassStorage';
 import GlassCard from '../components/GlassCard';
 import useAppStore from '../store/useAppStore';
 import HubTourGuide from '../components/HubTourGuide';
@@ -91,7 +94,13 @@ export default function Hub({ setView }) {
   const [showTutorials, setShowTutorials] = useState(false);
   const [hasOpenedTutorials, setHasOpenedTutorials] = useState(false);
   const [showModeSwitcher, setShowModeSwitcher] = useState(false);
+  const [showGymPass, setShowGymPass] = useState(false);
+  const [gymPassCount, setGymPassCount] = useState(0);
   const { appMode, allowedModes, setAppMode } = useAppMode(userProfile);
+
+  useEffect(() => {
+    setGymPassCount(loadGymPasses(userProfile?.id).length);
+  }, [userProfile?.id]);
 
   useEffect(() => {
     if (!userProfile?.id) return;
@@ -221,6 +230,14 @@ export default function Hub({ setView }) {
             title="Tu Progreso"
             description="Estadísticas, RM y volumen"
             onClick={() => setView('progress')}
+          />
+
+          <HubButton
+            id="hub-gym-pass"
+            icon={FaQrcode}
+            title="Pase de Gym"
+            description={gymPassCount > 0 ? `${gymPassCount} ${gymPassCount === 1 ? 'pase guardado' : 'pases guardados'} offline` : 'Guarda tu QR o código de barras'}
+            onClick={() => setShowGymPass(true)}
           />
           
           {!['trainer', 'admin'].includes(userProfile?.role) && (
@@ -384,6 +401,12 @@ export default function Hub({ setView }) {
           onClose={() => setShowModeSwitcher(false)}
           userProfile={userProfile}
           onModeChanged={(nextMode) => setView(getHomeViewForMode(nextMode, userProfile), { fromModeSwitch: true })}
+        />
+        <GymPassModal
+          isOpen={showGymPass}
+          onClose={() => setShowGymPass(false)}
+          userId={userProfile?.id}
+          onPassesChange={(count) => setGymPassCount(count)}
         />
       </div>
     </div>

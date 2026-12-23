@@ -35,9 +35,12 @@ import {
   ShieldCheck,
   ChevronRight,
   Star,
-  Sparkles
+  Sparkles,
+  QrCode
 } from 'lucide-react-native';
 import { AppModeSwitcherSheet } from '@/components/AppModeSwitcherSheet';
+import { GymPassModal } from '@/components/modals/GymPassModal';
+import { loadGymPasses } from '@/utils/gymPassStorage';
 import { APP_MODES, getModeForTabRoute, isModeAllowedForUser, useAppMode } from '@/utils/appMode';
 
 const HubButton = ({
@@ -270,7 +273,13 @@ export default function Hub() {
   const visitedGuias = highlightsReady ? Boolean(hubHighlights.guiasSeen) : true;
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [showModeSwitcher, setShowModeSwitcher] = useState(false);
+  const [showGymPass, setShowGymPass] = useState(false);
+  const [gymPassCount, setGymPassCount] = useState(0);
   const { appMode, allowedModes, setAppMode } = useAppMode(userProfile);
+
+  useEffect(() => {
+    void loadGymPasses(userProfile?.id).then(items => setGymPassCount(items.length));
+  }, [userProfile?.id]);
 
   const showChallengesBadge =
     !visitedChallenges ||
@@ -477,6 +486,15 @@ export default function Hub() {
                 onPress={() => router.push('/progress' as any)}
               />
             </TourTarget>
+
+            <HubButton
+              icon={QrCode}
+              title="Pase de Gym"
+              description={gymPassCount > 0 ? `${gymPassCount} ${gymPassCount === 1 ? 'pase guardado' : 'pases guardados'} offline` : 'Guarda tu QR o código de barras'}
+              colors={colors}
+              iosBadgeColor="#30D158"
+              onPress={() => setShowGymPass(true)}
+            />
 
             {isClient && (
               <HubButton
@@ -734,6 +752,12 @@ export default function Hub() {
       <AppModeSwitcherSheet
         visible={showModeSwitcher}
         onClose={() => setShowModeSwitcher(false)}
+      />
+      <GymPassModal
+        visible={showGymPass}
+        onClose={() => setShowGymPass(false)}
+        userId={userProfile?.id}
+        onPassesChange={count => setGymPassCount(count)}
       />
     </View>
   );

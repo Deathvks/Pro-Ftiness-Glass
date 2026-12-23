@@ -120,6 +120,7 @@ export default function RootLayout() {
     const inRegister = segments[0] === 'register';
     const inForgot = segments[0] === 'forgot-password';
     const inResetPassword = segments[0] === 'reset-password';
+    const inSecurityAlert = (segments[0] as string) === 'alerta-seguridad';
     const inNotFound = segments[0] === '+not-found';
     const inOnboarding = segments[0] === 'onboarding';
     const inLegal = ['privacy', 'terms', 'legal-notice', 'cookies'].includes(segments[0]);
@@ -139,9 +140,9 @@ export default function RootLayout() {
       isAuthenticated && !isStoreLoading && isProfileOnboardingIncomplete(userProfile)
     );
 
-    if (!isAuthenticated && !inLogin && !inRegister && !inForgot && !inResetPassword && !inNotFound && !inLegal && !inNews && !inShare && !inPublicUtility) {
+    if (!isAuthenticated && !inLogin && !inRegister && !inForgot && !inResetPassword && !inSecurityAlert && !inNotFound && !inLegal && !inNews && !inShare && !inPublicUtility) {
       router.replace('/login');
-    } else if (needsOnboarding && !inOnboarding && !inNews && !inShare && !inPublicUtility && !inResetPassword && !inNotFound) {
+    } else if (needsOnboarding && !inOnboarding && !inNews && !inShare && !inPublicUtility && !inResetPassword && !inSecurityAlert && !inNotFound) {
       // Bloquear acceso hasta que complete el onboarding
       router.replace('/onboarding');
     } else if (isAuthenticated && (inLogin || inRegister || inForgot)) {
@@ -658,6 +659,7 @@ export default function RootLayout() {
         target.pathname === '/register' ||
         target.pathname === '/forgot-password' ||
         target.pathname === '/reset-password' ||
+        target.pathname === '/alerta-seguridad' ||
         [
           '/privacy',
           '/terms',
@@ -772,7 +774,7 @@ export default function RootLayout() {
     isAuthenticated && !isStoreLoading && isProfileOnboardingIncomplete(userProfile)
   );
   const inAuthOrOnboarding =
-    ['login', 'register', 'forgot-password', 'reset-password', 'onboarding'].includes(segments[0]) ||
+    ['login', 'register', 'forgot-password', 'reset-password', 'alerta-seguridad', 'onboarding'].includes(segments[0]) ||
     needsOnboarding;
   const inWorkoutFlow = ['workout', 'active-cardio', 'two-factor-setup'].includes(segments[0]);
   const cookieBannerPending = Platform.OS === 'web' && !cookieConsent;
@@ -781,7 +783,7 @@ export default function RootLayout() {
     isReady &&
       isAuthenticated &&
       (userProfile as any)?.force_password_reset &&
-      !['login', 'register', 'forgot-password', 'reset-password'].includes(segments[0])
+      !['login', 'register', 'forgot-password', 'reset-password', 'alerta-seguridad'].includes(segments[0])
   );
   const emailVerifyVisible = Boolean(
     isReady &&
@@ -868,6 +870,7 @@ export default function RootLayout() {
           <Stack.Screen name="register" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="forgot-password" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="reset-password" options={{ headerShown: false, animation: 'fade' }} />
+          <Stack.Screen name="alerta-seguridad" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="+not-found" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="privacy" options={{ headerShown: false, animation: 'slide_from_right' }} />
           <Stack.Screen name="terms" options={{ headerShown: false, animation: 'slide_from_right' }} />

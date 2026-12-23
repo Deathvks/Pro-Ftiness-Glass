@@ -4,8 +4,10 @@ import { Op } from 'sequelize';
 import models from '../models/index.js';
 import { processCreatinaGamification } from '../services/gamificationService.js';
 import { createNotification } from '../services/notificationService.js';
+import { cleanMultiline } from '../utils/emailValidation.js';
 
 const { CreatinaLog } = models;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const getCreatinaLogs = async (req, res, next) => {
   try {
@@ -16,10 +18,13 @@ export const getCreatinaLogs = async (req, res, next) => {
       where.log_date = { [Op.between]: [startDate, endDate] };
     }
 
+    const parsedLimit = Number.parseInt(limit, 10);
+    const safeLimit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 200) : 30;
+
     const logs = await CreatinaLog.findAll({
       where,
       order: [['log_date', 'DESC'], ['id', 'DESC']],
-      limit: (startDate && endDate) ? undefined : parseInt(limit)
+      limit: (startDate && endDate) ? undefined : safeLimit
     });
 
     res.json({ data: logs });
@@ -34,12 +39,21 @@ export const createCreatinaLog = async (req, res, next) => {
 
   try {
     const userId = req.user.userId;
-    const { log_date, grams, notes } = req.body;
+    const { log_date, grams, notes } = req.body || {};
+
+    if (typeof log_date !== 'string' || !DATE_RE.test(log_date)) {
+      return res.status(400).json({ error: 'Fecha inválida (formato YYYY-MM-DD).' });
+    }
+    const safeGrams = Number(grams);
+    if (!Number.isFinite(safeGrams) || safeGrams <= 0 || safeGrams > 100) {
+      return res.status(400).json({ error: 'Cantidad de creatina inválida.' });
+    }
+    const safeNotes = notes !== undefined && notes !== null ? cleanMultiline(notes, 500) : null;
 
     const count = await CreatinaLog.count({ where: { user_id: userId, log_date } });
     if (count >= 2) return res.status(400).json({ error: 'Límite diario alcanzado (2 registros).' });
 
-    const log = await CreatinaLog.create({ user_id: userId, log_date, grams, notes });
+    const log = await CreatinaLog.create({ user_id: userId, log_date, grams: safeGrams, notes: safeNotes });
 
     // --- GAMIFICACIÓN ---
     const gamificationEvents = [];
@@ -84,7 +98,31 @@ export const updateCreatinaLog = async (req, res, next) => {
     const log = await CreatinaLog.findOne({ where: { id: req.params.id, user_id: req.user.userId } });
     if (!log) return res.status(404).json({ error: 'No encontrado' });
 
-    await log.update(req.body);
+    // Allowlist explícito (evita mass assignment de user_id/id/otros campos)
+    const { log_date, grams, notes } = req.body || {};
+    const updates = {};
+    if (log_date !== undefined) {
+      if (typeof log_date !== 'string' || !DATE_RE.test(log_date)) {
+        return res.status(400).json({ error: 'Fecha inválida (formato YYYY-MM-DD).' });
+      }
+      updates.log_date = log_date;
+    }
+    if (grams !== undefined) {
+      const safeGrams = Number(grams);
+      if (!Number.isFinite(safeGrams) || safeGrams <= 0 || safeGrams > 100) {
+        return res.status(400).json({ error: 'Cantidad de creatina inválida.' });
+      }
+      updates.grams = safeGrams;
+    }
+    if (notes !== undefined) {
+      updates.notes = notes === null ? null : cleanMultiline(notes, 500);
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ error: 'No hay campos válidos para actualizar.' });
+    }
+
+    await log.update(updates);
     res.json({ message: 'Actualizado', log });
   } catch (error) {
     next(error);

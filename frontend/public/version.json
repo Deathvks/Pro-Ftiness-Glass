@@ -1,26 +1,22 @@
 {
-  "version": "7.25.0",
-  "releaseNotes": "Actualización v7.25.0: mejoras de rendimiento, estabilidad y experiencia general junto con las últimas novedades de IA en rutinas y nutrición.",
+  "version": "7.26.0",
+  "releaseNotes": "Actualización v7.26.0: nuevo Pase de Gym offline (QR y código de barras), mejoras en la seguridad de tu cuenta y correcciones de estabilidad.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.25.0)",
-    "subtitle": "La IA de entrenamiento y nutrición da un salto enorme para ahorrarte tiempo real en el gym y en la cocina.",
+    "title": "Novedades Pro Fitness Glass (v7.26.0)",
+    "subtitle": "Más comodidad al entrar a tu gimnasio y mayor tranquilidad para tu cuenta.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
-        "title": "Generador de Rutinas IA a tu Medida",
-        "description": "Elige nivel, equipo, duración y enfoque muscular con controles deslizantes. Solo usa ejercicios reales con vídeo, descansos coherentes y tu perfil reciente."
+        "title": "Nuevo Pase de Gym Offline (QR y Código de Barras)",
+        "description": "Guarda tu tarjeta de gimnasio, taquilla o parking en el menú Explorar. Sube una captura o escanea el código y la app lo redibuja súper nítido a pantalla completa sobre blanco para los tornos, incluso sin cobertura. (Compatible con códigos estáticos.)"
       },
       {
-        "title": "¿Máquina Ocupada? Sustitutos al Instante",
-        "description": "Pulsa «Sustituir» en pleno entrenamiento y la IA te propone 3 alternativas reales equivalentes con imagen y vídeo para no perder el ritmo."
+        "title": "Mayor Protección de tu Cuenta",
+        "description": "Ahora te avisamos con detalle si se inicia sesión desde un dispositivo o país nuevo, puedes cerrar esa sesión con un toque y al cambiar tu contraseña se cierran automáticamente las demás sesiones abiertas."
       },
       {
-        "title": "Comidas por Texto y ¿Qué Como Hoy?",
-        "description": "Describe tu plato en una frase para estimar calorías y macros en segundos, o pide 3 ideas rápidas ajustadas a lo que te falta para cerrar el día."
-      },
-      {
-        "title": "Análisis Inteligente y Planes Iniciales con Vídeo",
-        "description": "Calculamos la duración estimada y los descansos de cada sesión, mejoramos las 3 rutinas iniciales con vídeos reales y estrenamos selector de meses en el Wrapped."
+        "title": "Mejoras en Sesiones y Escáner",
+        "description": "Consulta la ubicación aproximada de tus dispositivos conectados desde Ajustes, además de mensajes de error más claros en el escáner de alimentos y mayor estabilidad en el reemplazo de ejercicios con IA."
       }
     ]
   }
