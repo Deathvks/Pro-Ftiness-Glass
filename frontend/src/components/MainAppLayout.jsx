@@ -30,6 +30,7 @@ import PRToast from './PRToast';
 import AndroidDownloadPrompt from './AndroidDownloadPrompt';
 import APKUpdater from './APKUpdater';
 import UserAvatar from './UserAvatar';
+import { getUserRoleRingConfig } from '../utils/userRoleUtils';
 import NetworkIndicatorBadge from './NetworkIndicatorBadge';
 import AppModeSwitcherModal, { AppModePill } from './AppModeSwitcherModal';
 import { getHomeViewForMode, readStoredAppMode, useAppMode } from '../utils/appMode';
@@ -495,6 +496,10 @@ export default function MainAppLayout({
     syncQueue: state.syncQueue || [],
   })));
   const showHeaderNetworkBadge = !isOnline || syncQueue.length > 0;
+  const headerRoleConfig = React.useMemo(
+    () => getUserRoleRingConfig(userProfile, userProfile, activeTheme),
+    [userProfile, activeTheme]
+  );
 
   const { appMode } = useAppMode(userProfile);
   const modeHomeView = getHomeViewForMode(appMode, userProfile);
@@ -1542,20 +1547,36 @@ export default function MainAppLayout({
                 />
               ) : (
                 <>
-                  <div className="relative inline-flex shrink-0 z-20">
+                  <div
+                    className="relative inline-flex items-center justify-center w-10 h-10 shrink-0 z-20"
+                    title={`${userProfile?.username || 'Perfil'} • ${headerRoleConfig.title}${hasOwnUnseenStory ? ' • Historia activa' : ''}`}
+                  >
+                    {hasOwnUnseenStory ? (
+                      <>
+                        <div className="absolute inset-0 rounded-full bg-accent shadow-md shadow-accent/40 pointer-events-none" />
+                        <div className="absolute inset-[2px] rounded-full bg-bg-primary dark:bg-[#121214] pointer-events-none" />
+                        <div className={`absolute inset-[3.5px] rounded-full ${headerRoleConfig.borderClass} ${headerRoleConfig.glowClass} pointer-events-none`} />
+                        <div className="absolute inset-[5.5px] rounded-full bg-bg-primary dark:bg-[#121214] pointer-events-none" />
+                      </>
+                    ) : (
+                      <>
+                        <div className={`absolute inset-0 rounded-full ${headerRoleConfig.borderClass} ${headerRoleConfig.glowClass} pointer-events-none`} />
+                        <div className="absolute inset-[2px] rounded-full bg-bg-primary dark:bg-[#121214] pointer-events-none" />
+                      </>
+                    )}
                     <Button
                       type="button"
                       variant="glass"
                       size="md"
                       onClick={() => navigate('profile')}
                       aria-label={userProfile?.username ? `Perfil de ${userProfile.username}` : 'Ir al perfil'}
-                      title={userProfile?.username ? `Perfil de ${userProfile.username}` : 'Perfil'}
-                      className={`app-lg-back-btn app-lg-avatar-btn relative shrink-0 ${hasOwnUnseenStory ? 'app-lg-avatar-btn--story' : ''}`}
+                      className="app-lg-back-btn app-lg-avatar-btn relative z-10 shrink-0"
+                      style={{ '--lg-control-size': hasOwnUnseenStory ? '27px' : '33px' }}
                       icon={
                         <span className="relative flex items-center justify-center w-full h-full rounded-full overflow-hidden">
                           <UserAvatar
                             user={userProfile}
-                            size={userProfile?.profile_image_url ? 'full' : 8}
+                            size={userProfile?.profile_image_url ? 'full' : 7}
                             showRoleRing={false}
                             showNetworkStatus={false}
                             transparentFallback={true}

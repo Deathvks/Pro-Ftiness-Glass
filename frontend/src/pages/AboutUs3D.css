@@ -1,0 +1,236 @@
+/* frontend/src/pages/AboutUs3D.css */
+/* Unmistakable compositor-only 3D scroll choreography & phone fan showcase for /sobre-nosotros.
+   Respects prefers-reduced-motion and avoids sticky hover flashes on touch devices. */
+
+.pfg-about-stage {
+  perspective: 1100px;
+  transform-style: preserve-3d;
+}
+
+/* Top scroll progress bar inside /sobre-nosotros */
+.pfg-about-progress-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  z-index: 60;
+  pointer-events: none;
+  background: transparent;
+}
+
+.pfg-about-progress-bar {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--color-accent), #38bdf8, var(--color-accent));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
+/* 3D Scroll-Driven Phone Fan Showcase */
+.pfg-about-showcase-perspective {
+  perspective: 1200px;
+  perspective-origin: 50% 42%;
+}
+
+.pfg-about-showcase-rig {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.pfg-about-phone {
+  position: relative;
+  border-radius: 2rem;
+  padding: 6px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.28) 0%, rgba(15, 23, 42, 0.92) 38%, rgba(2, 6, 23, 0.98) 100%);
+  box-shadow:
+    0 34px 68px -18px rgba(0, 0, 0, 0.55),
+    0 14px 28px -10px color-mix(in srgb, var(--color-accent) 20%, rgba(0, 0, 0, 0.35)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform;
+  transition: box-shadow 260ms ease;
+}
+
+@media (min-width: 640px) {
+  .pfg-about-phone {
+    border-radius: 2.35rem;
+    padding: 8px;
+  }
+}
+
+.pfg-about-phone-screen {
+  border-radius: 1.65rem;
+  overflow: hidden;
+  background: #090d16;
+  aspect-ratio: 9 / 19;
+  position: relative;
+}
+
+@media (min-width: 640px) {
+  .pfg-about-phone-screen {
+    border-radius: 1.9rem;
+  }
+}
+
+.pfg-about-phone-caption {
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  transform: translateX(-50%) translateZ(26px);
+  white-space: nowrap;
+}
+
+/* Soft floating ground glow beneath the 3D phones */
+.pfg-about-showcase-floor {
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  transform: translateX(-50%);
+  width: min(760px, 88%);
+  height: 54px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--color-accent) 32%, transparent) 0%,
+    rgba(56, 189, 248, 0.14) 45%,
+    transparent 74%
+  );
+  pointer-events: none;
+  filter: blur(18px);
+}
+
+/* 3D depth card wrapper */
+.pfg-about-tilt {
+  transform-style: preserve-3d;
+  overflow: visible;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, box-shadow 260ms ease;
+}
+
+.pfg-about-tilt[data-tilting='true'] {
+  transition: transform 70ms linear, border-color 200ms ease, box-shadow 200ms ease;
+  box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.32);
+}
+
+.pfg-about-tilt-pop {
+  transform: translateZ(28px);
+  transform-style: preserve-3d;
+}
+
+.pfg-about-tilt-pop-sm {
+  transform: translateZ(16px);
+}
+
+/* Hero floating 3D prism chips (desktop only) */
+@keyframes pfg-about-prism-a {
+  0%, 100% {
+    transform: translate3d(0, 0, 30px) rotateX(10deg) rotateY(18deg) rotateZ(-3deg);
+  }
+  50% {
+    transform: translate3d(0, -16px, 46px) rotateX(-4deg) rotateY(8deg) rotateZ(2deg);
+  }
+}
+
+@keyframes pfg-about-prism-b {
+  0%, 100% {
+    transform: translate3d(0, 0, 26px) rotateX(-8deg) rotateY(-18deg) rotateZ(3deg);
+  }
+  50% {
+    transform: translate3d(0, 14px, 44px) rotateX(6deg) rotateY(-6deg) rotateZ(-2deg);
+  }
+}
+
+/* Slow orbital accent ring behind creator portrait */
+@keyframes pfg-about-ring-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Strong, unmistakable scroll-linked 3D unfold entrance */
+@keyframes pfg-about-unfold-3d {
+  from {
+    opacity: 0.14;
+    transform: perspective(950px) translate3d(0, 56px, -60px) rotateX(18deg) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(950px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+  }
+}
+
+.pfg-about-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+.pfg-about-prism-a,
+.pfg-about-prism-b {
+  transform-style: preserve-3d;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pfg-about-prism-a {
+    animation: pfg-about-prism-a 7s ease-in-out infinite;
+  }
+
+  .pfg-about-prism-b {
+    animation: pfg-about-prism-b 8.2s ease-in-out infinite;
+  }
+
+  .pfg-about-orbit-ring {
+    animation: pfg-about-ring-orbit 18s linear infinite;
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .pfg-about-reveal {
+      animation: pfg-about-unfold-3d auto cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation-timeline: view(block);
+      animation-range: entry 0% cover 34%;
+      transform-origin: 50% 90%;
+    }
+  }
+
+  @supports not ((animation-timeline: view()) and (animation-range: entry)) {
+    .pfg-about-reveal {
+      opacity: 0;
+      transform: perspective(950px) translate3d(0, 48px, -48px) rotateX(15deg) scale(0.93);
+      transition:
+        transform 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--pfg-delay, 0ms),
+        opacity 500ms ease var(--pfg-delay, 0ms);
+      transform-origin: 50% 90%;
+    }
+
+    .pfg-about-reveal[data-revealed='true'] {
+      opacity: 1;
+      transform: perspective(950px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfg-about-tilt {
+    transform: none !important;
+    transition: border-color 150ms ease;
+  }
+
+  .pfg-about-orbit-ring,
+  .pfg-about-prism-a,
+  .pfg-about-prism-b {
+    animation: none !important;
+  }
+}
+
+/* Disable pointer tilt smoothly on touch devices */
+@media (hover: none), (pointer: coarse) {
+  .pfg-about-tilt {
+    transform: none !important;
+  }
+}
