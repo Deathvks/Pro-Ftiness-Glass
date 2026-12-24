@@ -15,6 +15,7 @@ import {
   Users,
   Waves,
 } from 'lucide-react-native';
+import { FontAwesome5 } from '@expo/vector-icons';
 import { SwipeableBottomSheet } from '@/components/ui/SwipeableBottomSheet';
 import { GlassButton, LiquidCloseButton } from '@/components/ui/GlassButton';
 import { getUnselectedControlColors } from '@/constants/theme';
@@ -168,8 +169,25 @@ export function AppModeSwitcherSheet({
     };
   }, []);
 
+  const isAdminMissing2FA =
+    String(userProfile?.role || '').toLowerCase().trim() === 'admin' &&
+    !userProfile?.two_factor_enabled;
+
   const handleSelectMode = (modeId: AppModeId) => {
     if (switchingRef.current) return;
+    if (modeId === 'admin' && isAdminMissing2FA) {
+      try {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      } catch {}
+      onClose();
+      useAppStore
+        .getState()
+        .showToast?.('El Panel Admin requiere activar la verificación en dos pasos (2FA).');
+      setTimeout(() => {
+        router.push('/two-factor-setup');
+      }, 180);
+      return;
+    }
     switchingRef.current = true;
     try {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -232,14 +250,23 @@ export function AppModeSwitcherSheet({
         {allowedModes.map(modeId => {
           const meta = APP_MODES[modeId];
           const isSelected = appMode === modeId;
+          const lockedBy2FA = modeId === 'admin' && isAdminMissing2FA;
           return (
             <View
               key={modeId}
               style={[
                 styles.modeCard,
                 {
-                  backgroundColor: isSelected ? colors.tint + '14' : controlColors.backgroundColor,
-                  borderColor: isSelected ? colors.tint : colors.border,
+                  backgroundColor: isSelected
+                    ? colors.tint + '14'
+                    : lockedBy2FA
+                      ? '#f59e0b14'
+                      : controlColors.backgroundColor,
+                  borderColor: isSelected
+                    ? colors.tint
+                    : lockedBy2FA
+                      ? '#f59e0b66'
+                      : colors.border,
                   borderWidth: 1,
                 },
               ]}
@@ -252,17 +279,39 @@ export function AppModeSwitcherSheet({
                 <View
                   style={[
                     styles.iconBox,
-                    { backgroundColor: isSelected ? colors.tint : colors.tint + '1F' },
+                    {
+                      backgroundColor: isSelected
+                        ? colors.tint
+                        : lockedBy2FA
+                          ? '#f59e0b24'
+                          : colors.tint + '1F',
+                    },
                   ]}
                 >
-                  <ModeIcon modeId={modeId} color={isSelected ? primaryText : colors.tint} size={20} />
+                  {lockedBy2FA ? (
+                    <FontAwesome5 name="lock" size={17} color="#f59e0b" />
+                  ) : (
+                    <ModeIcon modeId={modeId} color={isSelected ? primaryText : colors.tint} size={20} />
+                  )}
                 </View>
 
                 <View style={{ flex: 1, gap: 3 }}>
                   <View style={styles.modeTitleRow}>
                     <Text style={[styles.modeTitle, { color: colors.text }]}>{meta.label}</Text>
-                    <View style={[styles.badge, { backgroundColor: colors.tint + '18' }]}>
-                      <Text style={[styles.badgeText, { color: colors.tint }]}>{meta.badge}</Text>
+                    <View
+                      style={[
+                        styles.badge,
+                        { backgroundColor: lockedBy2FA ? '#f59e0b24' : colors.tint + '18' },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.badgeText,
+                          { color: lockedBy2FA ? '#f59e0b' : colors.tint },
+                        ]}
+                      >
+                        {lockedBy2FA ? 'Requiere 2FA' : meta.badge}
+                      </Text>
                     </View>
                   </View>
                   <Text style={[styles.modeDesc, { color: colors.textSecondary }]}>

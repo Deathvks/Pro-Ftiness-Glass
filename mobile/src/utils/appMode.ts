@@ -229,7 +229,9 @@ export function isModeAllowedForUser(mode: AppModeId, userProfile: any): boolean
 
 export function getDefaultAppMode(userProfile: any): AppModeId {
   const role = getNormalizedUserRole(userProfile);
-  if (role === 'admin') return 'admin';
+  if (role === 'admin') {
+    return userProfile?.two_factor_enabled ? 'admin' : 'normal';
+  }
   if (role === 'trainer') return 'trainer';
   return 'normal';
 }
@@ -241,7 +243,12 @@ export function readStoredAppMode(userProfile: any): AppModeId {
   try {
     if (typeof localStorage !== 'undefined') {
       const raw = localStorage.getItem(getModeStorageKey(effective?.id)) as AppModeId | null;
-      if (raw && allowed.includes(raw)) return raw;
+      if (raw && allowed.includes(raw)) {
+        if (raw === 'admin' && !effective?.two_factor_enabled) {
+          return 'normal';
+        }
+        return raw;
+      }
     }
   } catch {}
   return fallback;

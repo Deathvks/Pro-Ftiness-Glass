@@ -117,7 +117,9 @@ export function isModeAllowedForUser(mode, userProfile) {
 
 export function getDefaultAppMode(userProfile) {
   const role = getNormalizedUserRole(userProfile);
-  if (role === 'admin') return 'admin';
+  if (role === 'admin') {
+    return userProfile?.two_factor_enabled ? 'admin' : 'normal';
+  }
   if (role === 'trainer') return 'trainer';
   return 'normal';
 }
@@ -129,6 +131,9 @@ export function readStoredAppMode(userProfile) {
   try {
     const raw = window.localStorage.getItem(getModeStorageKey(userProfile?.id));
     if (raw && allowed.includes(raw)) {
+      if (raw === 'admin' && !userProfile?.two_factor_enabled) {
+        return 'normal';
+      }
       return raw;
     }
   } catch {
@@ -199,11 +204,12 @@ export function useAppMode(userProfile) {
   const [cardioDiscipline, setCardioDisciplineState] = useState(() => readStoredCardioDiscipline(userProfile));
   const [cardioGoals, setCardioGoalsState] = useState(() => readStoredCardioGoals(userProfile));
 
+  const twoFactorEnabled = Boolean(userProfile?.two_factor_enabled);
   useEffect(() => {
-    setAppModeState(readStoredAppMode({ id: userId, role }));
+    setAppModeState(readStoredAppMode({ id: userId, role, two_factor_enabled: twoFactorEnabled }));
     setCardioDisciplineState(readStoredCardioDiscipline({ id: userId }));
     setCardioGoalsState(readStoredCardioGoals({ id: userId }));
-  }, [userId, role]);
+  }, [userId, role, twoFactorEnabled]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;

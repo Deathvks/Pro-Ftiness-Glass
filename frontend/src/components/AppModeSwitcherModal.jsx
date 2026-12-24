@@ -14,6 +14,7 @@ import {
   Users,
   Waves,
 } from 'lucide-react';
+import { FaLock } from 'react-icons/fa6';
 import ModalPortal from './ModalPortal';
 import { LiquidGlassCloseButton } from './LiquidGlassBackButton';
 import useModalLock from '../hooks/useModalLock';
@@ -85,13 +86,22 @@ export function AppModePill({ userProfile, onClick, compact = false, iconOnly = 
   );
 }
 
-export default function AppModeSwitcherModal({ visible, onClose, userProfile, onModeChanged }) {
+export default function AppModeSwitcherModal({ visible, onClose, userProfile, onModeChanged, onRequire2FA }) {
   useModalLock(Boolean(visible));
   const { appMode, allowedModes, setAppMode, cardioDiscipline, setCardioDiscipline } = useAppMode(userProfile);
 
   if (!visible) return null;
 
+  const isAdminMissing2FA =
+    String(userProfile?.role || '').toLowerCase().trim() === 'admin' &&
+    !userProfile?.two_factor_enabled;
+
   const handleSelectMode = (modeId) => {
+    if (modeId === 'admin' && isAdminMissing2FA) {
+      onClose?.();
+      onRequire2FA?.();
+      return;
+    }
     const applied = setAppMode(modeId);
     onModeChanged?.(applied);
     onClose?.();
@@ -128,13 +138,16 @@ export default function AppModeSwitcherModal({ visible, onClose, userProfile, on
             {allowedModes.map((modeId) => {
               const meta = APP_MODES[modeId];
               const isSelected = appMode === modeId;
+              const lockedBy2FA = modeId === 'admin' && isAdminMissing2FA;
               return (
                 <div
                   key={modeId}
                   className={`rounded-2xl border transition-all ${
                     isSelected
                       ? 'border-accent bg-accent/10 shadow-sm'
-                      : 'border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] hover:bg-black/[0.06] dark:hover:bg-white/[0.07]'
+                      : lockedBy2FA
+                        ? 'border-amber-500/35 bg-amber-500/[0.06] hover:bg-amber-500/[0.1]'
+                        : 'border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] hover:bg-black/[0.06] dark:hover:bg-white/[0.07]'
                   }`}
                 >
                   <button
@@ -145,18 +158,26 @@ export default function AppModeSwitcherModal({ visible, onClose, userProfile, on
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div
                         className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
-                          isSelected ? 'bg-accent text-accent-contrast' : 'bg-accent/15 text-accent'
+                          isSelected
+                            ? 'bg-accent text-accent-contrast'
+                            : lockedBy2FA
+                              ? 'bg-amber-500/15 text-amber-500'
+                              : 'bg-accent/15 text-accent'
                         }`}
                       >
-                        <ModeIcon modeId={modeId} className="w-5 h-5" />
+                        {lockedBy2FA ? <FaLock size={16} /> : <ModeIcon modeId={modeId} className="w-5 h-5" />}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-extrabold text-sm sm:text-base text-text-primary">
                             {meta.label}
                           </span>
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-text-secondary">
-                            {meta.badge}
+                          <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                            lockedBy2FA
+                              ? 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
+                              : 'bg-black/5 dark:bg-white/10 text-text-secondary'
+                          }`}>
+                            {lockedBy2FA ? 'Requiere 2FA' : meta.badge}
                           </span>
                         </div>
                         <p className="text-xs text-text-secondary mt-0.5 leading-snug">{meta.description}</p>

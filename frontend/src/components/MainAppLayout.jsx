@@ -1961,6 +1961,10 @@ export default function MainAppLayout({
         onClose={() => setShowModeSwitcher(false)}
         userProfile={userProfile}
         onModeChanged={(nextMode) => handleNavClick(getHomeViewForMode(nextMode, userProfile))}
+        onRequire2FA={() => {
+          addToast('El Panel Admin requiere activar la verificación en dos pasos (2FA).', 'warning', 5500);
+          handleNavClick('twoFactorSetup');
+        }}
       />
     </div>
   );

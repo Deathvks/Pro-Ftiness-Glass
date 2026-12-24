@@ -143,40 +143,43 @@ export default function AboutUsPage() {
         prismRightRef.current.style.transform = `translate3d(${(heroFactor * 42).toFixed(1)}px, ${(scrollTop * 0.28).toFixed(1)}px, 0) rotateY(${(-heroFactor * 22).toFixed(1)}deg)`;
       }
 
-      // DRAMATIC 3D Phone Fan Showcase driven by scroll position
+      // DRAMATIC 3D Phone Fan Showcase driven by scroll position (responsive bounds so phones never clip on mobile)
       if (showcaseRef.current) {
         const rect = showcaseRef.current.getBoundingClientRect();
         const vh = container.clientHeight || window.innerHeight || 800;
+        const vw = container.clientWidth || window.innerWidth || 390;
         const rawP = 1 - (rect.top - vh * 0.08) / (vh * 0.85);
         const p = Math.max(0, Math.min(1, rawP)); // 0 = tilted fanned-in, 1 = upright fanned-wide
         const inv = 1 - p;
-        const isNarrow = container.clientWidth < 640;
-        const spreadBase = isNarrow ? 72 : 165;
-        const spreadExtra = isNarrow ? 44 : 115;
-        const spreadX = spreadBase + p * spreadExtra;
+        const isNarrow = vw < 640;
+        const sideBaseWidth = isNarrow ? Math.max(102, Math.min(156, vw * 0.285)) : 228;
+        const sideScale = isNarrow ? 0.78 + p * 0.08 : 0.82 + p * 0.08;
+        const maxSafeSpread = isNarrow
+          ? Math.max(48, vw / 2 - (sideBaseWidth * sideScale) / 2 - 14)
+          : Math.min(280, vw / 2 - sideBaseWidth * 0.52 - 20);
+        const spreadBase = isNarrow ? maxSafeSpread * 0.68 : Math.min(165, maxSafeSpread * 0.6);
+        const spreadX = spreadBase + p * (maxSafeSpread - spreadBase);
 
         if (phoneCenterRef.current) {
-          const rx = (inv * 22).toFixed(2);
-          const tz = (p * 54).toFixed(1);
-          const sc = (0.9 + p * 0.12).toFixed(3);
-          const ty = (inv * 26).toFixed(1);
+          const rx = (inv * (isNarrow ? 16 : 22)).toFixed(2);
+          const tz = (p * (isNarrow ? 34 : 54)).toFixed(1);
+          const sc = (isNarrow ? 0.92 + p * 0.08 : 0.9 + p * 0.12).toFixed(3);
+          const ty = (inv * (isNarrow ? 14 : 26)).toFixed(1);
           phoneCenterRef.current.style.transform = `translate3d(0, ${ty}px, ${tz}px) rotateX(${rx}deg) scale(${sc})`;
         }
         if (phoneLeftRef.current) {
-          const ry = (30 - p * 18).toFixed(2);
-          const rx = (inv * 18).toFixed(2);
-          const rz = (-6 + p * 2).toFixed(2);
-          const ty = (34 - p * 18).toFixed(1);
-          const sc = (0.82 + p * 0.08).toFixed(3);
-          phoneLeftRef.current.style.transform = `translate3d(${(-spreadX).toFixed(1)}px, ${ty}px, ${(-35 + p * 18).toFixed(1)}px) rotateY(${ry}deg) rotateX(${rx}deg) rotateZ(${rz}deg) scale(${sc})`;
+          const ry = ((isNarrow ? 22 : 30) - p * (isNarrow ? 12 : 18)).toFixed(2);
+          const rx = (inv * (isNarrow ? 14 : 18)).toFixed(2);
+          const rz = (-5 + p * 2).toFixed(2);
+          const ty = ((isNarrow ? 22 : 34) - p * (isNarrow ? 12 : 18)).toFixed(1);
+          phoneLeftRef.current.style.transform = `translate3d(${(-spreadX).toFixed(1)}px, ${ty}px, ${(-35 + p * 18).toFixed(1)}px) rotateY(${ry}deg) rotateX(${rx}deg) rotateZ(${rz}deg) scale(${sideScale.toFixed(3)})`;
         }
         if (phoneRightRef.current) {
-          const ry = (-30 + p * 18).toFixed(2);
-          const rx = (inv * 18).toFixed(2);
-          const rz = (6 - p * 2).toFixed(2);
-          const ty = (34 - p * 18).toFixed(1);
-          const sc = (0.82 + p * 0.08).toFixed(3);
-          phoneRightRef.current.style.transform = `translate3d(${spreadX.toFixed(1)}px, ${ty}px, ${(-35 + p * 18).toFixed(1)}px) rotateY(${ry}deg) rotateX(${rx}deg) rotateZ(${rz}deg) scale(${sc})`;
+          const ry = (-(isNarrow ? 22 : 30) + p * (isNarrow ? 12 : 18)).toFixed(2);
+          const rx = (inv * (isNarrow ? 14 : 18)).toFixed(2);
+          const rz = (5 - p * 2).toFixed(2);
+          const ty = ((isNarrow ? 22 : 34) - p * (isNarrow ? 12 : 18)).toFixed(1);
+          phoneRightRef.current.style.transform = `translate3d(${spreadX.toFixed(1)}px, ${ty}px, ${(-35 + p * 18).toFixed(1)}px) rotateY(${ry}deg) rotateX(${rx}deg) rotateZ(${rz}deg) scale(${sideScale.toFixed(3)})`;
         }
       }
 
@@ -192,6 +195,7 @@ export default function AboutUsPage() {
 
     updateScrollEffects();
     container.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll, { passive: true });
 
     // Fallback reveal observer for browsers without CSS view-timeline support
     let observer = null;
@@ -213,6 +217,7 @@ export default function AboutUsPage() {
 
     return () => {
       container.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
       if (rafId) cancelAnimationFrame(rafId);
       if (observer) observer.disconnect();
     };
@@ -543,18 +548,15 @@ export default function AboutUsPage() {
         <section
           ref={showcaseRef}
           aria-label="Vista previa interactiva en 3D de Pro Fitness Glass"
-          className="pfg-about-showcase-perspective relative -mt-6 sm:-mt-10 py-6 sm:py-10 flex items-center justify-center overflow-visible"
+          className="pfg-about-showcase-perspective relative -mt-4 sm:-mt-10 py-6 sm:py-10 flex items-center justify-center overflow-visible"
         >
-          <div className="pfg-about-showcase-rig relative w-full max-w-[920px] h-[340px] sm:h-[470px] flex items-center justify-center">
+          <div className="pfg-about-showcase-rig relative w-full max-w-[920px] h-[300px] sm:h-[470px] flex items-center justify-center">
             <div className="pfg-about-showcase-floor" aria-hidden="true" />
 
             {/* Teléfono izquierdo: Entrenamiento */}
             <div
               ref={phoneLeftRef}
-              className="pfg-about-phone absolute w-[152px] sm:w-[228px] z-10"
-              style={{
-                transform: 'translate3d(-165px, 34px, -35px) rotateY(30deg) rotateX(18deg) rotateZ(-6deg) scale(0.82)',
-              }}
+              className="pfg-about-phone absolute w-[clamp(102px,28.5vw,156px)] sm:w-[228px] z-10"
             >
               <div className="pfg-about-phone-screen">
                 <img
@@ -573,10 +575,7 @@ export default function AboutUsPage() {
             {/* Teléfono derecho: Mapa muscular */}
             <div
               ref={phoneRightRef}
-              className="pfg-about-phone absolute w-[152px] sm:w-[228px] z-10"
-              style={{
-                transform: 'translate3d(165px, 34px, -35px) rotateY(-30deg) rotateX(18deg) rotateZ(6deg) scale(0.82)',
-              }}
+              className="pfg-about-phone absolute w-[clamp(102px,28.5vw,156px)] sm:w-[228px] z-10"
             >
               <div className="pfg-about-phone-screen">
                 <img
@@ -595,10 +594,7 @@ export default function AboutUsPage() {
             {/* Teléfono central: Dashboard protagonista */}
             <div
               ref={phoneCenterRef}
-              className="pfg-about-phone absolute w-[176px] sm:w-[258px] z-20"
-              style={{
-                transform: 'translate3d(0, 26px, 0) rotateX(22deg) scale(0.9)',
-              }}
+              className="pfg-about-phone absolute w-[clamp(124px,34.5vw,186px)] sm:w-[258px] z-20"
             >
               <div className="pfg-about-phone-screen">
                 <img

@@ -25,6 +25,7 @@ export default function GymPassPromoModal({ onConfigurePass, onAddGym, blocked =
 
   const [eligible, setEligible] = useState(false);
   const [delayReady, setDelayReady] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
 
   const checkEligibility = (uid) => {
     if (!uid) return false;
@@ -67,7 +68,21 @@ export default function GymPassPromoModal({ onConfigurePass, onAddGym, blocked =
     };
   }, [userId]);
 
-  const visible = eligible && delayReady && !blocked;
+  // Abrir solo cuando NO haya otro modal bloqueándolo; una vez abierto, no se auto-cierra
+  // porque isGlobalModalOpen detecta a este propio modal en el DOM (eso causaba un bucle).
+  useEffect(() => {
+    if (eligible && delayReady && !blocked && !isOpen) {
+      setIsOpen(true);
+    }
+  }, [eligible, delayReady, blocked, isOpen]);
+
+  useEffect(() => {
+    if (!userId && isOpen) {
+      setIsOpen(false);
+    }
+  }, [userId, isOpen]);
+
+  const visible = isOpen;
   useModalLock(visible);
 
   if (!visible) return null;
@@ -79,6 +94,8 @@ export default function GymPassPromoModal({ onConfigurePass, onAddGym, blocked =
       localStorage.removeItem(`${PROMO_ELIGIBLE_PREFIX}${userId}`);
     } catch {}
     setEligible(false);
+    setDelayReady(false);
+    setIsOpen(false);
   };
 
   const handleClose = () => {
@@ -158,8 +175,11 @@ export default function GymPassPromoModal({ onConfigurePass, onAddGym, blocked =
 
             <div className="mt-5 flex flex-col gap-2.5">
               <Button
-                variant="accent"
-                className="w-full !rounded-2xl !py-3.5 !font-extrabold !text-sm flex items-center justify-center gap-2 shadow-lg shadow-accent/25"
+                type="button"
+                variant="filled"
+                tint="var(--color-accent)"
+                data-glisse-refraction="off"
+                className="app-lg-accent-cta w-full !rounded-2xl !min-h-[48px] !py-3.5 !font-extrabold !text-sm !text-[var(--btn-accent-text,#09090b)] flex items-center justify-center gap-2 shadow-lg shadow-accent/25"
                 onClick={handleConfigurePass}
               >
                 <FaQrcode size={16} />
