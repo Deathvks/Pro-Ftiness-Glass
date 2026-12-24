@@ -526,8 +526,8 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 'radial-gradient(ellipse 42% 18% at 12% 6%, var(--color-accent-transparent), transparent 100%)',
                                 'radial-gradient(ellipse 38% 16% at 88% 24%, rgba(59, 130, 246, 0.12), transparent 100%)',
                                 'radial-gradient(ellipse 45% 18% at 16% 53%, rgba(168, 85, 247, 0.12), transparent 100%)',
-                                'radial-gradient(ellipse 42% 18% at 82% 82%, rgba(16, 185, 129, 0.10), transparent 100%)',
-                                'radial-gradient(ellipse 40% 18% at 88% 100%, rgba(245, 158, 11, 0.09), transparent 100%)'
+                                'radial-gradient(ellipse 55% 16% at 82% 82%, rgba(16, 185, 129, 0.08), transparent 72%)',
+                                'radial-gradient(ellipse 90% 12% at 55% 100%, rgba(245, 158, 11, 0.05), transparent 72%)'
                             ].join(', ')
                         }}
                     >
@@ -1442,11 +1442,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                     
 
                     {/* --- FOOTER UNIFICADO (PublicPageFooter) --- */}
-                    <div className="relative z-20">
-                        <div className="landing-deferred-section">
-                            <PublicPageFooter />
-                        </div>
-                    </div>
+                    <PublicPageFooter className="relative z-20" />
 
                 </div>
             </div>
