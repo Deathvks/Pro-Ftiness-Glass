@@ -2,20 +2,23 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { Button, Slider } from 'glisse';
 import {
-  Coffee,
-  Zap,
-  Clock,
-  TrendingUp,
-  BookOpen,
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  CheckCircle2,
-  Sparkles,
-  Newspaper,
-} from 'lucide-react';
-import GlassCard from '../components/GlassCard';
+  FaMugHot,
+  FaBolt,
+  FaClock,
+  FaArrowTrendUp,
+  FaBookOpen,
+  FaArrowRight,
+  FaChevronRight,
+  FaCircleCheck,
+  FaWandMagicSparkles,
+  FaNewspaper,
+  FaLayerGroup,
+  FaFlask,
+} from 'react-icons/fa6';
+import LiquidGlassBackButton from '../components/LiquidGlassBackButton';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import PublicPageFooter from '../components/PublicPageFooter';
 import PublicToolsNavBar from '../components/PublicToolsNavBar';
 import useAppStore from '../store/useAppStore';
@@ -25,35 +28,35 @@ import {
   calculateCaffeineDeloadPlan,
 } from '../data/practicalGuides';
 
-const GUIDE_CATEGORIES = ['Todas', 'Suplementación', 'Fuerza y Descanso'];
+const GUIDE_CATEGORY_TABS = [
+  { value: 'Todas', label: 'Todas', icon: FaLayerGroup },
+  { value: 'Suplementación', label: 'Suplementos', icon: FaFlask },
+  { value: 'Fuerza y Descanso', label: 'Fuerza', icon: FaClock },
+];
 
 const ACCENT_MAP = {
   amber: {
     pill: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
     iconBg: 'bg-amber-500/15 text-amber-400 border-amber-500/25',
-    ring: 'ring-amber-500/25',
   },
   cyan: {
     pill: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
     iconBg: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/25',
-    ring: 'ring-cyan-500/25',
   },
   emerald: {
     pill: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
     iconBg: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25',
-    ring: 'ring-emerald-500/25',
   },
   purple: {
     pill: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
     iconBg: 'bg-purple-500/15 text-purple-400 border-purple-500/25',
-    ring: 'ring-purple-500/25',
   },
 };
 
 const PHASE_TONES = {
-  amber: 'border-amber-500/30 bg-amber-500/10',
-  sky: 'border-sky-500/30 bg-sky-500/10',
-  emerald: 'border-emerald-500/30 bg-emerald-500/10',
+  amber: 'border-amber-500/30 bg-amber-500/[0.08]',
+  sky: 'border-sky-500/30 bg-sky-500/[0.08]',
+  emerald: 'border-emerald-500/30 bg-emerald-500/[0.08]',
 };
 
 const PHASE_BADGES = {
@@ -65,15 +68,15 @@ const PHASE_BADGES = {
 const getGuideIcon = (id) => {
   switch (id) {
     case 'protocolo-cafeina':
-      return Coffee;
+      return FaMugHot;
     case 'creatina-hidratacion':
-      return Zap;
+      return FaBolt;
     case 'tiempos-descanso':
-      return Clock;
+      return FaClock;
     case 'semana-descarga':
-      return TrendingUp;
+      return FaArrowTrendUp;
     default:
-      return BookOpen;
+      return FaBookOpen;
   }
 };
 
@@ -122,8 +125,17 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
     navigate(isAuthenticated ? '/hub' : '/');
   };
 
+  const glassSurfaceClass =
+    'landing-liquid-glass app-lg-specular-card rounded-[28px] border border-glass-border bg-bg-secondary/45';
+
   const content = (
-    <div className={`w-full ${embedded ? 'px-4 py-5 pb-[calc(var(--safe-bottom)+96px)] max-w-5xl mx-auto' : 'min-h-full px-4 sm:px-6 py-6 max-w-6xl mx-auto'} flex flex-col gap-6 animate-[fade-in_0.35s_ease-out]`}>
+    <div
+      className={`w-full relative z-10 ${
+        embedded
+          ? 'px-4 py-5 pb-[calc(var(--safe-bottom)+96px)] max-w-5xl mx-auto'
+          : 'min-h-full px-4 sm:px-6 py-6 max-w-6xl mx-auto'
+      } flex flex-col gap-6 animate-[fade-in_0.35s_ease-out]`}
+    >
       <Helmet>
         <title>Guías Prácticas de Cafeína, Creatina y Fuerza | Pro Fitness Glass</title>
         <meta
@@ -137,53 +149,58 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
       {!embedded && (
         <header className="flex flex-col gap-3.5 pt-1">
           <div className="flex items-center justify-between gap-2.5 w-full">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 group cursor-pointer min-w-0"
-              title="Pro Fitness Glass"
-            >
-              <img
-                src="/icons/icon-96.png"
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = '/logo.webp';
-                }}
-                alt="Logo Pro Fitness Glass"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-contain shadow-xs ring-1 ring-black/10 dark:ring-white/10 shrink-0"
+            <div className="flex items-center gap-2.5 min-w-0">
+              <LiquidGlassBackButton
+                size="md"
+                onClick={handleGoBack}
+                data-glisse-refraction="off"
+                ariaLabel={isAuthenticated ? 'Volver al menú' : 'Volver al inicio'}
+                title={isAuthenticated ? 'Volver al menú' : 'Volver al inicio'}
               />
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="font-black text-sm sm:text-base tracking-tight text-text-primary truncate">
-                  Pro Fitness Glass
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Gratis
-                </span>
-              </div>
-            </Link>
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 group cursor-pointer min-w-0"
+                title="Pro Fitness Glass"
+              >
+                <img
+                  src="/icons/icon-96.png"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/logo.webp';
+                  }}
+                  alt="Logo Pro Fitness Glass"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-contain shadow-xs ring-1 ring-black/10 dark:ring-white/10 shrink-0"
+                />
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="font-black text-sm sm:text-base tracking-tight text-text-primary truncate">
+                    Pro Fitness Glass
+                  </span>
+                  <span className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    Gratis
+                  </span>
+                </div>
+              </Link>
+            </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleGoBack}
-                className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full ring-1 ring-black/10 dark:ring-white/10 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-xs font-bold text-text-secondary hover:text-text-primary active:scale-95"
-              >
-                <ChevronLeft size={14} className="text-accent" />
-                <span>{isAuthenticated ? 'Menú' : 'Inicio'}</span>
-              </button>
               {!isAuthenticated && (
-                <button
+                <Button
                   type="button"
+                  variant="filled"
+                  tint="var(--color-accent)"
+                  size="sm"
+                  data-glisse-refraction="off"
                   onClick={() => navigate('/register')}
-                  className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-accent text-accent-contrast text-xs font-black shadow-md shadow-accent/25 hover:opacity-90 active:scale-95 transition-all"
+                  className="app-lg-accent-cta !min-h-[36px] !rounded-full !px-4 !text-xs !font-extrabold !text-[var(--btn-accent-text,#09090b)] inline-flex items-center gap-1.5 whitespace-nowrap"
                 >
-                  <span>Empezar Gratis</span>
-                  <ArrowRight size={13} />
-                </button>
+                  <span className="sm:hidden">Empezar</span>
+                  <span className="hidden sm:inline">Empezar Gratis</span>
+                  <FaArrowRight size={11} />
+                </Button>
               )}
             </div>
           </div>
-
 
           <PublicToolsNavBar active="guias" className="max-w-2xl" />
         </header>
@@ -192,45 +209,49 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
       {/* Embedded Header Back Pill */}
       {embedded && (
         <div className="flex items-center justify-between gap-3">
-          <button
+          <div className="flex items-center gap-2.5">
+            <LiquidGlassBackButton
+              size="sm"
+              onClick={handleGoBack}
+              data-glisse-refraction="off"
+              ariaLabel="Volver al menú"
+            />
+            <span className="text-xs font-extrabold text-text-secondary">Menú</span>
+          </div>
+          <Button
             type="button"
-            onClick={handleGoBack}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/5 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-secondary hover:text-text-primary transition-colors active:scale-95 cursor-pointer"
-          >
-            <ChevronLeft size={14} className="text-accent" />
-            <span>Menú</span>
-          </button>
-          <button
-            type="button"
+            variant="glass"
+            size="sm"
+            data-glisse-refraction="off"
             onClick={() => navigate('/noticias')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent/15 text-accent text-xs font-black hover:bg-accent/25 transition-colors active:scale-95 cursor-pointer"
+            className="app-lg-news-pill !min-h-[34px] !rounded-full !px-3.5 !text-xs !font-bold !text-accent inline-flex items-center gap-1.5"
           >
-            <Newspaper size={13} />
+            <FaNewspaper size={12} />
             <span>Todos los artículos</span>
-          </button>
+          </Button>
         </div>
       )}
 
       {/* Intro */}
-      <section className="space-y-1.5">
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[10px] sm:text-xs font-black uppercase tracking-wider">
-          <Sparkles size={12} />
+      <section className="space-y-2">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[10px] sm:text-xs font-black uppercase tracking-wider">
+          <FaWandMagicSparkles size={11} />
           <span>Guías Científicas Prácticas</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-text-primary tracking-tight">
+        <h1 className="text-2xl sm:text-4xl font-black text-text-primary tracking-tight text-balance">
           Protocolo de Cafeína y Rendimiento
         </h1>
-        <p className="text-xs sm:text-sm text-text-secondary max-w-2xl leading-relaxed">
-          Guías directas y aplicables al instante: descarga de cafeína en 7 días, dosis real de creatina, descansos entre bloques de fuerza y deload.
+        <p className="text-xs sm:text-sm text-text-secondary max-w-2xl leading-relaxed text-pretty">
+          Guías directas y aplicables al instante: descarga de cafeína en 7 días, dosis real de creatina, descansos entre bloques de fuerza y semanas de deload.
         </p>
       </section>
 
       {/* Hero Interactive Caffeine Deload Calculator */}
-      <GlassCard className="glass p-4 sm:p-6 rounded-[28px] border-none ring-1 ring-amber-500/30 bg-gradient-to-br from-amber-500/[0.08] via-transparent to-emerald-500/[0.04] space-y-4">
+      <section className={`${glassSurfaceClass} p-4 sm:p-6 space-y-4`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
             <div className="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
-              <Coffee size={22} />
+              <FaMugHot size={19} />
             </div>
             <div className="min-w-0">
               <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">
@@ -246,7 +267,7 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
           </span>
         </div>
 
-        <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
+        <p className="text-xs sm:text-sm text-text-secondary leading-relaxed text-pretty">
           No dobles el scoop ni cortes a 0 mg de golpe: selecciona tu consumo actual para ver cuánto tomar cada 3 días y recuperar el efecto sin dolor de cabeza ni bajar marcas.
         </p>
 
@@ -259,10 +280,10 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
                 key={preset.id}
                 type="button"
                 onClick={() => setDailyMg(preset.mg)}
-                className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer active:scale-95 ${
+                className={`p-2.5 sm:p-3 rounded-2xl border text-left transition-all cursor-pointer active:scale-95 ${
                   isSelected
                     ? 'bg-amber-500/20 border-amber-400 shadow-sm'
-                    : 'bg-black/5 dark:bg-white/[0.04] border-black/10 dark:border-white/10 hover:bg-black/10 dark:hover:bg-white/10'
+                    : 'bg-black/5 dark:bg-white/[0.04] border-glass-border hover:bg-black/10 dark:hover:bg-white/10'
                 }`}
               >
                 <div className="text-xs font-black text-amber-400">{preset.shortLabel}</div>
@@ -273,19 +294,20 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
           })}
         </div>
 
-        {/* Slider */}
-        <div className="flex items-center gap-3">
-          <input
-            type="range"
-            min={40}
-            max={600}
-            step={10}
-            value={deloadPlan.baseMg}
-            onChange={(e) => setDailyMg(Number(e.target.value))}
-            aria-label="Miligramos diarios de cafeína"
-            className="flex-1 accent-amber-400 cursor-pointer"
-          />
-          <div className="flex items-center gap-1 bg-bg-primary/80 rounded-xl px-2.5 py-1.5 border border-black/10 dark:border-white/10 shrink-0">
+        {/* Deslizante Glisse */}
+        <div className="flex items-center gap-3 pt-1">
+          <div className="flex-1 min-w-0 px-1">
+            <Slider
+              min={40}
+              max={600}
+              step={10}
+              value={deloadPlan.baseMg}
+              onValueChange={(nextVal) => setDailyMg(Math.round(nextVal))}
+              aria-label="Miligramos diarios de cafeína"
+              style={{ '--lg-fill': '#f59e0b', '--lg-ring': 'rgba(245, 158, 11, 0.42)' }}
+            />
+          </div>
+          <div className="flex items-center gap-1 bg-bg-primary/85 rounded-xl px-2.5 py-2 border border-glass-border shrink-0">
             <input
               type="number"
               min={40}
@@ -324,48 +346,45 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-          <button
+          <Button
             type="button"
+            variant="filled"
+            tint="var(--color-accent)"
+            data-glisse-refraction="off"
             onClick={() => handleOpenArticle('ciclado-de-cafeina-protocolo-cientifico-receptores-adenosina')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent text-accent-contrast text-xs font-black shadow-md shadow-accent/20 hover:opacity-95 active:scale-95 transition-all cursor-pointer"
+            className="app-lg-accent-cta !min-h-[42px] !rounded-full !px-5 !text-xs !font-extrabold !text-[var(--btn-accent-text,#09090b)] inline-flex items-center gap-2"
           >
-            <BookOpen size={14} />
+            <FaBookOpen size={12} />
             <span>Leer artículo completo de cafeína</span>
-            <ArrowRight size={13} />
-          </button>
-          <button
+            <FaArrowRight size={11} />
+          </Button>
+          <Button
             type="button"
+            variant="glass"
+            data-glisse-refraction="off"
             onClick={() => handleOpenArticle('cafeina-preentreno-dosis-milimetrica-rendimiento-fuerza')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 text-xs font-bold text-text-primary active:scale-95 transition-all cursor-pointer"
+            className="app-lg-news-pill !min-h-[42px] !rounded-full !px-4 !text-xs !font-bold !text-text-primary inline-flex items-center gap-1.5"
           >
             <span>Dosis exacta por peso (mg/kg)</span>
-            <ChevronRight size={13} />
-          </button>
+            <FaChevronRight size={11} />
+          </Button>
         </div>
-      </GlassCard>
+      </section>
 
-      {/* Filter Bar (single-line scrollable on mobile) */}
-      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 scrollbar-none md:flex-wrap">
-        {GUIDE_CATEGORIES.map((cat) => {
-          const active = category === cat;
-          return (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`shrink-0 px-4 py-2 rounded-full text-xs font-black transition-all cursor-pointer active:scale-95 ${
-                active
-                  ? 'bg-accent text-accent-contrast shadow-md shadow-accent/20'
-                  : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary border border-black/10 dark:border-white/10'
-              }`}
-            >
-              {cat}
-            </button>
-          );
-        })}
+      {/* Pestañas deslizantes Glisse (TabBar) */}
+      <div className="py-1">
+        <GlassSegmentedTabs
+          scrollable
+          preset="filters"
+          size="lg"
+          ariaLabel="Categorías de guías prácticas"
+          value={category}
+          onChange={setCategory}
+          items={GUIDE_CATEGORY_TABS}
+        />
       </div>
 
-      {/* Responsive Guides Grid */}
+      {/* Responsive Guides Grid (Liquid Glass ligero sin backdrop-blur por tarjeta) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {filteredGuides.map((guide) => {
           const Icon = getGuideIcon(guide.id);
@@ -373,33 +392,31 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
           const isExpanded = expandedId === guide.id;
 
           return (
-            <GlassCard
+            <article
               key={guide.id}
-              className={`glass p-5 rounded-[26px] border-none ring-1 ${styles.ring} flex flex-col justify-between gap-4`}
+              className={`${glassSurfaceClass} p-5 flex flex-col justify-between gap-4`}
             >
               <div className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ${styles.iconBg}`}>
-                      <Icon size={20} />
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ${styles.iconBg}`}>
+                    <Icon size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase border ${styles.pill}`}>
+                        {guide.badge}
+                      </span>
+                      <span className="text-[11px] font-bold text-text-muted">
+                        {guide.category} · {guide.readTime}
+                      </span>
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase border ${styles.pill}`}>
-                          {guide.badge}
-                        </span>
-                        <span className="text-[11px] font-bold text-text-muted">
-                          {guide.category} · {guide.readTime}
-                        </span>
-                      </div>
-                      <h3 className="text-base sm:text-lg font-black text-text-primary leading-snug">
-                        {guide.title}
-                      </h3>
-                    </div>
+                    <h3 className="text-base sm:text-lg font-black text-text-primary leading-snug text-balance">
+                      {guide.title}
+                    </h3>
                   </div>
                 </div>
 
-                <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
+                <p className="text-xs sm:text-sm text-text-secondary leading-relaxed text-pretty">
                   {guide.summary}
                 </p>
 
@@ -408,7 +425,7 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
                   {(isExpanded ? guide.steps : guide.steps.slice(0, 2)).map((step, idx) => (
                     <div
                       key={idx}
-                      className="rounded-2xl p-3 bg-black/5 dark:bg-white/[0.04] border border-black/5 dark:border-white/5"
+                      className="rounded-2xl p-3 bg-black/5 dark:bg-white/[0.04] border border-glass-border"
                     >
                       <p className="text-xs font-extrabold text-text-primary">{step.title}</p>
                       <p className="text-[11px] sm:text-xs text-text-secondary mt-0.5 leading-relaxed">
@@ -433,7 +450,7 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
                   <div className="rounded-2xl p-3 bg-emerald-500/10 border border-emerald-500/20 space-y-1.5">
                     {guide.keyRules.map((rule, rIdx) => (
                       <div key={rIdx} className="flex items-start gap-2 text-[11px] sm:text-xs text-text-primary">
-                        <CheckCircle2 size={14} className="text-emerald-400 shrink-0 mt-0.5" />
+                        <FaCircleCheck size={13} className="text-emerald-400 shrink-0 mt-0.5" />
                         <span>{rule}</span>
                       </div>
                     ))}
@@ -441,27 +458,34 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-black/5 dark:border-white/10">
-                <button
+              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-glass-border/60">
+                <Button
                   type="button"
+                  variant="glass"
+                  size="sm"
+                  data-glisse-refraction="off"
                   onClick={() => handleOpenArticle(guide.articleSlug)}
-                  className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 text-xs font-bold text-text-primary transition-all active:scale-95 cursor-pointer"
+                  className="app-lg-news-pill flex-1 min-w-[160px] !min-h-[40px] !rounded-full !px-4 !text-xs !font-bold !text-text-primary inline-flex items-center justify-center gap-1.5"
                 >
-                  <BookOpen size={14} className="text-accent shrink-0" />
+                  <FaBookOpen size={12} className="text-accent shrink-0" />
                   <span className="truncate">Artículo científico</span>
-                </button>
+                </Button>
                 {guide.inAppAction && (
-                  <button
+                  <Button
                     type="button"
+                    variant="filled"
+                    tint="var(--color-accent)"
+                    size="sm"
+                    data-glisse-refraction="off"
                     onClick={() => handleInAppAction(guide.inAppAction.view)}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-accent/15 hover:bg-accent/25 text-accent text-xs font-black transition-all active:scale-95 cursor-pointer"
+                    className="app-lg-accent-cta !min-h-[40px] !rounded-full !px-4 !text-xs !font-extrabold !text-[var(--btn-accent-text,#09090b)] inline-flex items-center gap-1.5"
                   >
                     <span>{guide.inAppAction.label}</span>
-                    <ArrowRight size={13} />
-                  </button>
+                    <FaArrowRight size={11} />
+                  </Button>
                 )}
               </div>
-            </GlassCard>
+            </article>
           );
         })}
       </div>
@@ -471,12 +495,12 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
   );
 
   if (embedded) {
-    return content;
+    return <div className="landing-page">{content}</div>;
   }
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-bg-primary overflow-y-auto overflow-x-hidden custom-scrollbar"
+      className="landing-page fixed inset-0 z-50 bg-bg-primary overflow-y-auto overflow-x-hidden custom-scrollbar"
       style={{
         WebkitOverflowScrolling: 'touch',
         touchAction: 'pan-y',
@@ -484,6 +508,14 @@ export default function GuidesPage({ embedded = false, setView, onBack }) {
         paddingBottom: 'calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 2rem)',
       }}
     >
+      <div
+        className="pointer-events-none fixed inset-0 z-0"
+        aria-hidden="true"
+        style={{
+          backgroundImage:
+            'radial-gradient(ellipse 65% 32% at 50% 0%, rgba(245, 158, 11, 0.08), transparent 72%)',
+        }}
+      />
       {content}
     </div>
   );

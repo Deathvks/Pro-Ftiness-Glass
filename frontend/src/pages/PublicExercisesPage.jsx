@@ -1,7 +1,10 @@
 import PublicPageFooter from '../components/PublicPageFooter';
 import PublicToolsNavBar from '../components/PublicToolsNavBar';
+import LiquidGlassBackButton from '../components/LiquidGlassBackButton';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 /* frontend/src/pages/PublicExercisesPage.jsx */
 import React, { useState, useMemo, useEffect } from 'react';
+import { Button, SearchField } from 'glisse';
 import { trackExercisesPageVisit } from '../utils/newsTracker';
 import { useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -69,13 +72,33 @@ export default function PublicExercisesPage({ onBack }) {
     ]
   };
 
+  const muscleTabs = useMemo(
+    () =>
+      MUSCLE_GROUPS.map((group) => ({
+        value: group,
+        label: group === 'Abdomen y Core' ? 'Core' : group,
+      })),
+    []
+  );
+
+  const glassCardClass =
+    'landing-liquid-glass app-lg-specular-card rounded-[24px] sm:rounded-[28px] border border-glass-border bg-bg-secondary/45';
+
   return (
     <div
-      className="fixed inset-0 z-50 bg-bg-primary text-text-primary overflow-y-auto overflow-x-hidden custom-scrollbar"
+      className="landing-page fixed inset-0 z-50 bg-bg-primary text-text-primary overflow-y-auto overflow-x-hidden custom-scrollbar"
       style={{
         WebkitOverflowScrolling: 'touch'
       }}
     >
+      <div
+        className="pointer-events-none fixed inset-0 z-0"
+        aria-hidden="true"
+        style={{
+          backgroundImage:
+            'radial-gradient(ellipse 65% 32% at 50% 0%, rgba(56, 189, 248, 0.08), transparent 72%)',
+        }}
+      />
       <Helmet>
         <title>Ejercicios de Gimnasio y Rutinas de Hipertrofia (Guía Técnica) | Pro Fitness Glass</title>
         <meta
@@ -100,7 +123,7 @@ export default function PublicExercisesPage({ onBack }) {
       </Helmet>
 
       <main
-        className="max-w-6xl mx-auto px-3.5 sm:px-6 pb-8 sm:pb-12"
+        className="relative z-10 max-w-6xl mx-auto px-3.5 sm:px-6 pb-8 sm:pb-12"
         style={{
           paddingTop: 'calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 1rem)',
           paddingBottom: 'calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 2rem)'
@@ -109,56 +132,59 @@ export default function PublicExercisesPage({ onBack }) {
         {/* Clean Integrated Header (No full-bleed borders or browser gap) */}
         <nav aria-label="Navegación de herramientas" className="flex flex-col gap-3.5 mb-7 sm:mb-10">
           <div className="flex items-center justify-between gap-2.5 w-full">
-            {/* Logo + Marca + Badge Gratis */}
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 group cursor-pointer min-w-0"
-              title="Pro Fitness Glass - App de Gimnasio 100% Gratis"
-            >
-              <img
-                src="/icons/icon-96.png"
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = '/logo.webp';
-                }}
-                alt="Pro Fitness Glass"
-                loading="eager"
-                decoding="async"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-contain shadow-xs ring-1 ring-black/10 dark:ring-white/10 group-hover:scale-105 transition-transform shrink-0"
-              />
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="font-black text-sm sm:text-base tracking-tight text-text-primary leading-none group-hover:text-accent transition-colors truncate">
-                  Pro Fitness Glass
-                </span>
-                <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="hidden xs:inline">100%</span> Gratis
-                </span>
-              </div>
-            </Link>
-
-            {/* Acciones: Volver a la App / Empezar Gratis */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <button
-                type="button"
+            <div className="flex items-center gap-2.5 min-w-0">
+              <LiquidGlassBackButton
+                size="md"
                 onClick={() => (onBack ? onBack() : navigate(isAuthenticated ? '/dashboard' : '/'))}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-secondary hover:text-text-primary active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+                data-glisse-refraction="off"
+                ariaLabel={isAuthenticated ? 'Volver a la App' : 'Volver al Inicio'}
+                title={isAuthenticated ? 'Volver a la App' : 'Volver al Inicio'}
+              />
+              {/* Logo + Marca + Badge Gratis */}
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 group cursor-pointer min-w-0"
+                title="Pro Fitness Glass - App de Gimnasio 100% Gratis"
               >
-                <FaChevronLeft className="text-accent text-[11px] shrink-0" />
-                <span className="sm:hidden">{isAuthenticated ? 'App' : 'Inicio'}</span>
-                <span className="hidden sm:inline">{isAuthenticated ? 'Volver a la App' : 'Inicio'}</span>
-              </button>
+                <img
+                  src="/icons/icon-96.png"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/logo.webp';
+                  }}
+                  alt="Pro Fitness Glass"
+                  loading="eager"
+                  decoding="async"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-contain shadow-xs ring-1 ring-black/10 dark:ring-white/10 group-hover:scale-105 transition-transform shrink-0"
+                />
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="font-black text-sm sm:text-base tracking-tight text-text-primary leading-none group-hover:text-accent transition-colors truncate">
+                    Pro Fitness Glass
+                  </span>
+                  <span className="hidden xs:inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="hidden sm:inline">100%</span> Gratis
+                  </span>
+                </div>
+              </Link>
+            </div>
 
+            {/* Acción principal */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {!isAuthenticated && (
-                <button
+                <Button
                   type="button"
+                  variant="filled"
+                  tint="var(--color-accent)"
+                  size="sm"
+                  data-glisse-refraction="off"
                   onClick={() => navigate('/register')}
-                  className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full bg-accent text-accent-contrast text-xs font-black shadow-md shadow-accent/25 hover:opacity-90 active:scale-95 transition-all shrink-0 cursor-pointer whitespace-nowrap"
+                  className="app-lg-accent-cta !min-h-[36px] !rounded-full !px-4 !text-xs !font-extrabold !text-[var(--btn-accent-text,#09090b)] inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap"
                 >
-                  <span className="sm:hidden">Rutina</span>
+                  <span className="sm:hidden">Empezar</span>
                   <span className="hidden sm:inline">Crear Rutina Gratis</span>
                   <FaArrowRight className="text-[11px] shrink-0" />
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -184,29 +210,19 @@ export default function PublicExercisesPage({ onBack }) {
           </p>
         </header>
 
-        {/* Buscador y Filtros por Grupo Muscular Reorganizados */}
-        <div className="flex flex-col gap-3 sm:gap-4 mb-6 sm:mb-8">
-          {/* Fila del Buscador + Contador */}
+        {/* Buscador y Filtros Glisse por Grupo Muscular */}
+        <div className="flex flex-col gap-3.5 sm:gap-4 mb-6 sm:mb-8">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-            <div className="relative flex-1 max-w-full sm:max-w-md">
-              <FaMagnifyingGlass className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-tertiary text-xs sm:text-sm" />
-              <input
-                type="text"
+            <div className="flex-1 max-w-full sm:max-w-md">
+              <SearchField
+                size="lg"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onValueChange={setSearchQuery}
                 placeholder="Buscar ejercicio o músculo..."
-                className="w-full pl-9 pr-8 py-2.5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs sm:text-sm font-medium text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                aria-label="Buscar ejercicio o músculo"
+                icon={<FaMagnifyingGlass className="text-xs text-text-tertiary" />}
+                className="app-lg-news-search w-full"
               />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-tertiary hover:text-text-primary text-xs cursor-pointer p-1"
-                  title="Limpiar búsqueda"
-                >
-                  ✕
-                </button>
-              )}
             </div>
 
             <div className="flex items-center justify-between sm:justify-end gap-2 text-[11px] font-bold text-text-tertiary px-1">
@@ -217,35 +233,24 @@ export default function PublicExercisesPage({ onBack }) {
             </div>
           </div>
 
-          {/* Filtros por Grupo Muscular: fila horizontal deslizable en móvil, sin descolocarse */}
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1.5 pt-0.5 scrollbar-none no-scrollbar -mx-3.5 px-3.5 sm:mx-0 sm:px-0 sm:flex-wrap">
-            {MUSCLE_GROUPS.map((group) => {
-              const isSelected = selectedMuscle === group;
-              return (
-                <button
-                  key={group}
-                  type="button"
-                  onClick={() => setSelectedMuscle(group)}
-                  className={`shrink-0 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer active:scale-95 ${
-                    isSelected
-                      ? 'bg-accent text-accent-contrast shadow-md shadow-accent/25'
-                      : 'bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary border border-black/5 dark:border-white/10'
-                  }`}
-                >
-                  {group}
-                </button>
-              );
-            })}
-          </div>
+          <GlassSegmentedTabs
+            scrollable
+            preset="categories"
+            size="lg"
+            ariaLabel="Filtrar ejercicios por grupo muscular"
+            value={selectedMuscle}
+            onChange={setSelectedMuscle}
+            items={muscleTabs}
+          />
         </div>
 
-        {/* Grid de Ejercicios */}
+        {/* Grid de Ejercicios (Liquid Glass ligero sin backdrop-blur por tarjeta) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-12 sm:mb-16">
           {filteredExercises.map((ex) => (
             <article
               key={ex.id}
               id={ex.id}
-              className="p-4 sm:p-6 rounded-[24px] sm:rounded-[28px] bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 backdrop-blur-xl flex flex-col justify-between gap-4 hover:border-accent/40 transition-all shadow-xs"
+              className={`${glassCardClass} p-4 sm:p-6 flex flex-col justify-between gap-4 hover:!border-accent/40 transition-colors`}
             >
               <div>
                 {/* Cabecera del ejercicio: Músculo + Material */}
@@ -311,21 +316,29 @@ export default function PublicExercisesPage({ onBack }) {
                 </div>
 
                 <div className="flex flex-col xs:flex-row items-stretch xs:items-center justify-between gap-2.5 pt-1">
-                  <Link
-                    to={`/ejercicios/${ex.slug}`}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-accent/10 border border-black/5 dark:border-white/10 text-xs font-black text-accent transition-colors"
+                  <Button
+                    type="button"
+                    variant="glass"
+                    size="sm"
+                    data-glisse-refraction="off"
+                    onClick={() => navigate(`/ejercicios/${ex.slug}`)}
+                    className="app-lg-news-pill !min-h-[38px] !rounded-full !px-4 !text-xs !font-bold !text-accent inline-flex items-center justify-center gap-1.5"
                   >
                     <span>Ver ficha completa</span>
                     <FaArrowRight className="text-[11px] shrink-0" />
-                  </Link>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="filled"
+                    tint="var(--color-accent)"
+                    size="sm"
+                    data-glisse-refraction="off"
                     onClick={() => navigate(isAuthenticated ? '/routines' : '/register')}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent text-accent-contrast text-xs font-black shadow-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+                    className="app-lg-accent-cta !min-h-[38px] !rounded-full !px-4 !text-xs !font-extrabold !text-[var(--btn-accent-text,#09090b)] inline-flex items-center justify-center gap-1.5"
                   >
                     <span>Añadir a mi rutina</span>
                     <FaArrowRight className="text-[11px] shrink-0" />
-                  </button>
+                  </Button>
                 </div>
               </div>
             </article>
@@ -351,7 +364,7 @@ export default function PublicExercisesPage({ onBack }) {
             {PUBLIC_ROUTINES.map((split) => (
               <div
                 key={split.slug}
-                className="p-5 sm:p-6 rounded-[24px] sm:rounded-[28px] bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 flex flex-col justify-between"
+                className={`${glassCardClass} p-5 sm:p-6 flex flex-col justify-between`}
               >
                 <div>
                   <span className="inline-block px-3 py-1 rounded-full bg-purple-500/15 text-purple-400 text-xs font-black mb-3">
@@ -361,35 +374,43 @@ export default function PublicExercisesPage({ onBack }) {
                   <p className="text-xs font-bold text-accent mb-2.5">{split.goal}</p>
                   <p className="text-xs sm:text-sm text-text-secondary font-medium leading-relaxed mb-5">{split.desc}</p>
                 </div>
-                <Link
-                  to={`/rutinas/${split.slug}`}
-                  className="w-full py-3 px-3 sm:px-4 rounded-2xl bg-accent/15 hover:bg-accent text-accent hover:text-accent-contrast font-black text-[11px] sm:text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
+                <Button
+                  type="button"
+                  variant="glass"
+                  size="sm"
+                  data-glisse-refraction="off"
+                  onClick={() => navigate(`/rutinas/${split.slug}`)}
+                  className="app-lg-news-pill w-full !min-h-[42px] !rounded-full !px-4 !text-[11px] sm:!text-xs !font-extrabold uppercase tracking-wider !text-accent inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
                   <span className="truncate">Ver Rutina Día a Día</span>
                   <FaArrowRight className="text-[11px] shrink-0" />
-                </Link>
+                </Button>
               </div>
             ))}
           </div>
         </section>
 
         {/* CTA Banner */}
-        <div className="p-5 sm:p-10 rounded-[26px] sm:rounded-[32px] bg-gradient-to-br from-accent/20 via-purple-500/15 to-blue-500/15 border border-accent/30 text-center mb-10">
-          <h2 className="text-xl sm:text-3xl font-black text-text-primary mb-2.5">
+        <div className={`${glassCardClass} p-6 sm:p-10 text-center mb-10`}>
+          <h2 className="text-xl sm:text-3xl font-black text-text-primary mb-2.5 text-balance">
             Apunta tus Pesos, Series y Récords con Sobrecarga Progresiva Automática
           </h2>
-          <p className="text-xs sm:text-base text-text-secondary font-medium max-w-2xl mx-auto mb-5">
+          <p className="text-xs sm:text-base text-text-secondary font-medium max-w-2xl mx-auto mb-6 text-pretty">
             Accede al catálogo completo con más de 300 ejercicios, temporizador inteligente de descanso, calculadora de 1RM integrada y mapa térmico muscular gratis en Pro Fitness Glass.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <button
+            <Button
+              type="button"
+              variant="filled"
+              tint="var(--color-accent)"
+              data-glisse-refraction="off"
               onClick={() => navigate(isAuthenticated ? '/routines' : '/register')}
-              className="w-full sm:w-auto px-4 sm:px-7 py-3.5 rounded-2xl bg-accent text-accent-contrast font-black text-xs sm:text-base shadow-xl shadow-accent/30 hover:scale-[1.02] active:scale-95 transition-all inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap"
+              className="app-lg-accent-cta w-full sm:w-auto !min-h-[48px] !rounded-full !px-7 !text-xs sm:!text-base !font-extrabold !text-[var(--btn-accent-text,#09090b)] inline-flex items-center justify-center gap-2 whitespace-nowrap"
             >
               <FaBolt className="shrink-0 text-xs sm:text-sm" />
               <span className="truncate">{isAuthenticated ? 'Ir a Mis Rutinas' : 'Empezar Gratis en Pro Fitness Glass'}</span>
               <FaArrowRight className="shrink-0 text-xs sm:text-sm" />
-            </button>
+            </Button>
           </div>
         </div>
         {/* Espaciador inferior equilibrado: separación armónica con el resto de la web */}

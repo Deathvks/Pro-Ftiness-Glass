@@ -1,7 +1,10 @@
 import PublicPageFooter from '../components/PublicPageFooter';
 import PublicToolsNavBar from '../components/PublicToolsNavBar';
+import LiquidGlassBackButton from '../components/LiquidGlassBackButton';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 /* frontend/src/pages/MacroCalculatorPage.jsx */
 import React, { useState, useMemo, useEffect } from 'react';
+import { Button, Slider } from 'glisse';
 import { trackMacroCalculatorVisit } from '../utils/newsTracker';
 import { useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -174,13 +177,32 @@ export default function MacroCalculatorPage({ onBack }) {
     ]
   };
 
+  const sexTabs = useMemo(
+    () => [
+      { value: 'male', label: 'Hombre', icon: FaMars },
+      { value: 'female', label: 'Mujer', icon: FaVenus },
+    ],
+    []
+  );
+
+  const glassCardClass =
+    'landing-liquid-glass app-lg-specular-card rounded-[24px] sm:rounded-[28px] border border-glass-border bg-bg-secondary/45';
+
   return (
     <div
-      className="fixed inset-0 z-50 bg-bg-primary text-text-primary overflow-y-auto overflow-x-hidden custom-scrollbar"
+      className="landing-page fixed inset-0 z-50 bg-bg-primary text-text-primary overflow-y-auto overflow-x-hidden custom-scrollbar"
       style={{
         WebkitOverflowScrolling: 'touch'
       }}
     >
+      <div
+        className="pointer-events-none fixed inset-0 z-0"
+        aria-hidden="true"
+        style={{
+          backgroundImage:
+            'radial-gradient(ellipse 65% 32% at 50% 0%, rgba(16, 185, 129, 0.08), transparent 72%)',
+        }}
+      />
       <Helmet>
         <title>Calculadora de Calorías, Macros y Déficit Calórico para Gimnasio | Pro Fitness Glass</title>
         <meta
@@ -205,7 +227,7 @@ export default function MacroCalculatorPage({ onBack }) {
       </Helmet>
 
       <main
-        className="max-w-5xl mx-auto px-3.5 sm:px-6 pb-8 sm:pb-12"
+        className="relative z-10 max-w-5xl mx-auto px-3.5 sm:px-6 pb-8 sm:pb-12"
         style={{
           paddingTop: 'calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 1rem)',
           paddingBottom: 'calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 2rem)'
@@ -214,56 +236,59 @@ export default function MacroCalculatorPage({ onBack }) {
         {/* Clean Integrated Header (No full-bleed borders or browser gap) */}
         <nav aria-label="Navegación de herramientas" className="flex flex-col gap-3.5 mb-7 sm:mb-10">
           <div className="flex items-center justify-between gap-2.5 w-full">
-            {/* Logo + Marca + Badge Gratis */}
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 group cursor-pointer min-w-0"
-              title="Pro Fitness Glass - App de Gimnasio 100% Gratis"
-            >
-              <img
-                src="/icons/icon-96.png"
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = '/logo.webp';
-                }}
-                alt="Pro Fitness Glass"
-                loading="eager"
-                decoding="async"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-contain shadow-xs ring-1 ring-black/10 dark:ring-white/10 group-hover:scale-105 transition-transform shrink-0"
-              />
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="font-black text-sm sm:text-base tracking-tight text-text-primary leading-none group-hover:text-accent transition-colors truncate">
-                  Pro Fitness Glass
-                </span>
-                <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="hidden xs:inline">100%</span> Gratis
-                </span>
-              </div>
-            </Link>
-
-            {/* Acciones: Volver a la App / Empezar Gratis */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <button
-                type="button"
+            <div className="flex items-center gap-2.5 min-w-0">
+              <LiquidGlassBackButton
+                size="md"
                 onClick={() => (onBack ? onBack() : navigate(isAuthenticated ? '/dashboard' : '/'))}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 ring-1 ring-black/10 dark:ring-white/10 text-xs font-bold text-text-secondary hover:text-text-primary active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+                data-glisse-refraction="off"
+                ariaLabel={isAuthenticated ? 'Volver a la App' : 'Volver al Inicio'}
+                title={isAuthenticated ? 'Volver a la App' : 'Volver al Inicio'}
+              />
+              {/* Logo + Marca + Badge Gratis */}
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 group cursor-pointer min-w-0"
+                title="Pro Fitness Glass - App de Gimnasio 100% Gratis"
               >
-                <FaChevronLeft className="text-accent text-[11px] shrink-0" />
-                <span className="sm:hidden">{isAuthenticated ? 'App' : 'Inicio'}</span>
-                <span className="hidden sm:inline">{isAuthenticated ? 'Volver a la App' : 'Inicio'}</span>
-              </button>
+                <img
+                  src="/icons/icon-96.png"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/logo.webp';
+                  }}
+                  alt="Pro Fitness Glass"
+                  loading="eager"
+                  decoding="async"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-contain shadow-xs ring-1 ring-black/10 dark:ring-white/10 group-hover:scale-105 transition-transform shrink-0"
+                />
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="font-black text-sm sm:text-base tracking-tight text-text-primary leading-none group-hover:text-accent transition-colors truncate">
+                    Pro Fitness Glass
+                  </span>
+                  <span className="hidden xs:inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="hidden sm:inline">100%</span> Gratis
+                  </span>
+                </div>
+              </Link>
+            </div>
 
+            {/* Acción principal */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {!isAuthenticated && (
-                <button
+                <Button
                   type="button"
+                  variant="filled"
+                  tint="var(--color-accent)"
+                  size="sm"
+                  data-glisse-refraction="off"
                   onClick={() => navigate('/register')}
-                  className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full bg-accent text-accent-contrast text-xs font-black shadow-md shadow-accent/25 hover:opacity-90 active:scale-95 transition-all shrink-0 cursor-pointer whitespace-nowrap"
+                  className="app-lg-accent-cta !min-h-[36px] !rounded-full !px-4 !text-xs !font-extrabold !text-[var(--btn-accent-text,#09090b)] inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap"
                 >
-                  <span className="sm:hidden">Macros</span>
+                  <span className="sm:hidden">Empezar</span>
                   <span className="hidden sm:inline">Registrar Dieta Gratis</span>
                   <FaArrowRight className="text-[11px] shrink-0" />
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -289,8 +314,8 @@ export default function MacroCalculatorPage({ onBack }) {
         {/* Interactive Calculator Grid */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start mb-10 sm:mb-14">
           {/* Left Panel: Inputs */}
-          <div className="lg:col-span-5 p-4 sm:p-7 rounded-[24px] sm:rounded-[28px] bg-black/5 dark:bg-white/[0.04] border border-black/10 dark:border-white/10 backdrop-blur-xl shadow-xl space-y-4 sm:space-y-5">
-            <div className="flex items-center gap-3 pb-3.5 border-b border-black/5 dark:border-white/10">
+          <div className={`lg:col-span-5 ${glassCardClass} p-4 sm:p-7 space-y-4 sm:space-y-5`}>
+            <div className="flex items-center gap-3 pb-3.5 border-b border-glass-border">
               <div className="p-2.5 sm:p-3 rounded-2xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30 shrink-0">
                 <FaWeightScale className="text-lg sm:text-xl" />
               </div>
@@ -300,47 +325,30 @@ export default function MacroCalculatorPage({ onBack }) {
               </div>
             </div>
 
-            {/* Sex Toggle with FontAwesome Icons */}
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setSex('male')}
-                className={`py-2.5 px-3 rounded-xl font-black text-xs sm:text-sm transition-all border flex items-center justify-center gap-2 ${
-                  sex === 'male'
-                    ? 'bg-accent text-accent-contrast border-accent shadow-md shadow-accent/20'
-                    : 'bg-black/5 dark:bg-white/5 text-text-secondary border-black/10 dark:border-white/10'
-                }`}
-              >
-                <FaMars className="text-sm" />
-                <span>Hombre</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSex('female')}
-                className={`py-2.5 px-3 rounded-xl font-black text-xs sm:text-sm transition-all border flex items-center justify-center gap-2 ${
-                  sex === 'female'
-                    ? 'bg-accent text-accent-contrast border-accent shadow-md shadow-accent/20'
-                    : 'bg-black/5 dark:bg-white/5 text-text-secondary border-black/10 dark:border-white/10'
-                }`}
-              >
-                <FaVenus className="text-sm" />
-                <span>Mujer</span>
-              </button>
-            </div>
+            {/* Sex Toggle — Glisse GlassSegmentedTabs */}
+            <GlassSegmentedTabs
+              fullWidth
+              preset="tools"
+              size="md"
+              ariaLabel="Sexo biológico"
+              value={sex}
+              onChange={setSex}
+              items={sexTabs}
+            />
 
-            {/* Weight, Height, Age with Touch Steppers */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
+            {/* Weight, Height, Age with Touch Steppers + Glisse Sliders */}
+            <div className="grid grid-cols-1 gap-3">
               {/* Weight */}
-              <div className="p-3 rounded-2xl bg-black/[0.03] dark:bg-white/[0.03] border border-black/5 dark:border-white/10">
-                <div className="flex justify-between items-center mb-1.5">
+              <div className="p-3 rounded-2xl bg-black/[0.03] dark:bg-white/[0.03] border border-glass-border space-y-2">
+                <div className="flex justify-between items-center">
                   <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary">Peso Corporal</label>
-                  <span className="text-xs font-black text-emerald-400">{weight} kg</span>
+                  <span className="text-xs font-black text-emerald-400 tabular-nums">{weight} kg</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setWeight((w) => Math.max(35, Number(w) - 1))}
-                    className="w-9 h-9 rounded-lg bg-black/5 dark:bg-white/10 text-text-primary flex items-center justify-center active:scale-95 shrink-0"
+                    className="w-9 h-9 rounded-lg bg-black/5 dark:bg-white/10 text-text-primary flex items-center justify-center active:scale-95 shrink-0 cursor-pointer"
                   >
                     <FaMinus className="text-[10px]" />
                   </button>
@@ -350,29 +358,40 @@ export default function MacroCalculatorPage({ onBack }) {
                     max="220"
                     value={weight}
                     onChange={(e) => setWeight(e.target.value)}
-                    className="w-full py-1.5 rounded-lg bg-bg-primary border border-black/10 dark:border-white/15 text-center font-black text-base text-text-primary"
+                    className="w-full py-1.5 rounded-lg bg-bg-primary border border-glass-border text-center font-black text-base text-text-primary tabular-nums"
                   />
                   <button
                     type="button"
                     onClick={() => setWeight((w) => Math.min(220, Number(w) + 1))}
-                    className="w-9 h-9 rounded-lg bg-black/5 dark:bg-white/10 text-text-primary flex items-center justify-center active:scale-95 shrink-0"
+                    className="w-9 h-9 rounded-lg bg-black/5 dark:bg-white/10 text-text-primary flex items-center justify-center active:scale-95 shrink-0 cursor-pointer"
                   >
                     <FaPlus className="text-[10px]" />
                   </button>
                 </div>
+                <div className="px-1">
+                  <Slider
+                    min={35}
+                    max={220}
+                    step={1}
+                    value={Math.min(220, Math.max(35, Number(weight) || 70))}
+                    onValueChange={(val) => setWeight(Math.round(val))}
+                    aria-label="Deslizante de peso corporal en kilogramos"
+                    style={{ '--lg-fill': '#10b981', '--lg-ring': 'rgba(16, 185, 129, 0.4)' }}
+                  />
+                </div>
               </div>
 
               {/* Height */}
-              <div className="p-3 rounded-2xl bg-black/[0.03] dark:bg-white/[0.03] border border-black/5 dark:border-white/10">
-                <div className="flex justify-between items-center mb-1.5">
+              <div className="p-3 rounded-2xl bg-black/[0.03] dark:bg-white/[0.03] border border-glass-border space-y-2">
+                <div className="flex justify-between items-center">
                   <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary">Altura</label>
-                  <span className="text-xs font-black text-emerald-400">{height} cm</span>
+                  <span className="text-xs font-black text-emerald-400 tabular-nums">{height} cm</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setHeight((h) => Math.max(120, Number(h) - 1))}
-                    className="w-9 h-9 rounded-lg bg-black/5 dark:bg-white/10 text-text-primary flex items-center justify-center active:scale-95 shrink-0"
+                    className="w-9 h-9 rounded-lg bg-black/5 dark:bg-white/10 text-text-primary flex items-center justify-center active:scale-95 shrink-0 cursor-pointer"
                   >
                     <FaMinus className="text-[10px]" />
                   </button>
@@ -382,29 +401,40 @@ export default function MacroCalculatorPage({ onBack }) {
                     max="230"
                     value={height}
                     onChange={(e) => setHeight(e.target.value)}
-                    className="w-full py-1.5 rounded-lg bg-bg-primary border border-black/10 dark:border-white/15 text-center font-black text-base text-text-primary"
+                    className="w-full py-1.5 rounded-lg bg-bg-primary border border-glass-border text-center font-black text-base text-text-primary tabular-nums"
                   />
                   <button
                     type="button"
                     onClick={() => setHeight((h) => Math.min(230, Number(h) + 1))}
-                    className="w-9 h-9 rounded-lg bg-black/5 dark:bg-white/10 text-text-primary flex items-center justify-center active:scale-95 shrink-0"
+                    className="w-9 h-9 rounded-lg bg-black/5 dark:bg-white/10 text-text-primary flex items-center justify-center active:scale-95 shrink-0 cursor-pointer"
                   >
                     <FaPlus className="text-[10px]" />
                   </button>
                 </div>
+                <div className="px-1">
+                  <Slider
+                    min={120}
+                    max={230}
+                    step={1}
+                    value={Math.min(230, Math.max(120, Number(height) || 175))}
+                    onValueChange={(val) => setHeight(Math.round(val))}
+                    aria-label="Deslizante de altura en centímetros"
+                    style={{ '--lg-fill': '#10b981', '--lg-ring': 'rgba(16, 185, 129, 0.4)' }}
+                  />
+                </div>
               </div>
 
               {/* Age */}
-              <div className="p-3 rounded-2xl bg-black/[0.03] dark:bg-white/[0.03] border border-black/5 dark:border-white/10">
-                <div className="flex justify-between items-center mb-1.5">
+              <div className="p-3 rounded-2xl bg-black/[0.03] dark:bg-white/[0.03] border border-glass-border space-y-2">
+                <div className="flex justify-between items-center">
                   <label className="text-[10px] font-black uppercase tracking-wider text-text-secondary">Edad</label>
-                  <span className="text-xs font-black text-emerald-400">{age} años</span>
+                  <span className="text-xs font-black text-emerald-400 tabular-nums">{age} años</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setAge((a) => Math.max(14, Number(a) - 1))}
-                    className="w-9 h-9 rounded-lg bg-black/5 dark:bg-white/10 text-text-primary flex items-center justify-center active:scale-95 shrink-0"
+                    className="w-9 h-9 rounded-lg bg-black/5 dark:bg-white/10 text-text-primary flex items-center justify-center active:scale-95 shrink-0 cursor-pointer"
                   >
                     <FaMinus className="text-[10px]" />
                   </button>
@@ -414,15 +444,26 @@ export default function MacroCalculatorPage({ onBack }) {
                     max="95"
                     value={age}
                     onChange={(e) => setAge(e.target.value)}
-                    className="w-full py-1.5 rounded-lg bg-bg-primary border border-black/10 dark:border-white/15 text-center font-black text-base text-text-primary"
+                    className="w-full py-1.5 rounded-lg bg-bg-primary border border-glass-border text-center font-black text-base text-text-primary tabular-nums"
                   />
                   <button
                     type="button"
                     onClick={() => setAge((a) => Math.min(95, Number(a) + 1))}
-                    className="w-9 h-9 rounded-lg bg-black/5 dark:bg-white/10 text-text-primary flex items-center justify-center active:scale-95 shrink-0"
+                    className="w-9 h-9 rounded-lg bg-black/5 dark:bg-white/10 text-text-primary flex items-center justify-center active:scale-95 shrink-0 cursor-pointer"
                   >
                     <FaPlus className="text-[10px]" />
                   </button>
+                </div>
+                <div className="px-1">
+                  <Slider
+                    min={14}
+                    max={95}
+                    step={1}
+                    value={Math.min(95, Math.max(14, Number(age) || 25))}
+                    onValueChange={(val) => setAge(Math.round(val))}
+                    aria-label="Deslizante de edad en años"
+                    style={{ '--lg-fill': '#10b981', '--lg-ring': 'rgba(16, 185, 129, 0.4)' }}
+                  />
                 </div>
               </div>
             </div>
@@ -491,7 +532,7 @@ export default function MacroCalculatorPage({ onBack }) {
           {/* Right Panel: Calories & Macros Breakdown */}
           <div className="lg:col-span-7 space-y-4 sm:space-y-6">
             {/* Calories Hero Card */}
-            <div className="p-5 sm:p-7 rounded-[24px] sm:rounded-[28px] bg-gradient-to-br from-emerald-500/15 via-accent/10 to-transparent border border-emerald-500/30 backdrop-blur-xl shadow-xl">
+            <div className={`${glassCardClass} p-5 sm:p-7 !border-emerald-500/30`}>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center text-center sm:text-left">
                 <div className="sm:col-span-2">
                   <span className="text-[11px] font-black uppercase tracking-widest text-emerald-400 block mb-1">
@@ -635,7 +676,7 @@ export default function MacroCalculatorPage({ onBack }) {
             </div>
 
             {/* CTA to AI Nutrition Tracker */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-accent/15 to-blue-500/15 border border-emerald-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className={`${glassCardClass} p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4`}>
               <div className="text-center sm:text-left">
                 <h3 className="font-black text-text-primary text-sm sm:text-base flex items-center justify-center sm:justify-start gap-2">
                   <FaHeartPulse className="text-emerald-400 shrink-0" />
@@ -645,12 +686,16 @@ export default function MacroCalculatorPage({ onBack }) {
                   En <strong>Pro Fitness Glass</strong> puedes describir tu plato o escanear el código de barras y la IA calcula tus calorías y macros al segundo.
                 </p>
               </div>
-              <button
+              <Button
+                type="button"
+                variant="filled"
+                tint="var(--color-accent)"
+                data-glisse-refraction="off"
                 onClick={() => navigate(isAuthenticated ? '/nutrition' : '/register')}
-                className="w-full sm:w-auto shrink-0 px-5 py-3 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/25 hover:bg-emerald-400 active:bg-emerald-600 transition-colors whitespace-nowrap"
+                className="app-lg-accent-cta w-full sm:w-auto shrink-0 !min-h-[44px] !rounded-full !px-6 !text-xs !font-extrabold uppercase tracking-wider !text-[var(--btn-accent-text,#09090b)] whitespace-nowrap justify-center"
               >
                 {isAuthenticated ? 'Abrir Mi Nutrición' : 'Controlar Mis Macros Gratis'}
-              </button>
+              </Button>
             </div>
           </div>
         </section>

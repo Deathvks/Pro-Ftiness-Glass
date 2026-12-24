@@ -2,8 +2,8 @@
 import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { Button } from 'glisse';
 import {
-  FaChevronLeft,
   FaDumbbell,
   FaStopwatch,
   FaCircleCheck,
@@ -17,6 +17,7 @@ import {
   FaCodeBranch,
   FaCircleQuestion,
 } from 'react-icons/fa6';
+import LiquidGlassBackButton from '../components/LiquidGlassBackButton';
 import PublicPageFooter from '../components/PublicPageFooter';
 import { PUBLIC_EXERCISES, PUBLIC_ROUTINES, findExerciseBySlug } from '../data/fitnessCatalog';
 import useAppStore from '../store/useAppStore';
@@ -118,11 +119,22 @@ export default function PublicExerciseDetailPage() {
     ],
   };
 
+  const glassCardClass =
+    'landing-liquid-glass app-lg-specular-card rounded-[24px] sm:rounded-[28px] border border-glass-border bg-bg-secondary/45';
+
   return (
     <div
-      className="fixed inset-0 z-50 bg-bg-primary text-text-primary overflow-y-auto overflow-x-hidden custom-scrollbar"
+      className="landing-page fixed inset-0 z-50 bg-bg-primary text-text-primary overflow-y-auto overflow-x-hidden custom-scrollbar"
       style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
     >
+      <div
+        className="pointer-events-none fixed inset-0 z-0"
+        aria-hidden="true"
+        style={{
+          backgroundImage:
+            'radial-gradient(ellipse 65% 32% at 50% 0%, var(--color-accent-transparent), transparent 72%)',
+        }}
+      />
       <Helmet>
         <title>{fullTitle}</title>
         <meta name="description" content={exercise.seoDescription} />
@@ -139,7 +151,7 @@ export default function PublicExerciseDetailPage() {
       </Helmet>
 
       <main
-        className="max-w-4xl mx-auto px-4 sm:px-6 pb-12"
+        className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pb-12"
         style={{
           paddingTop: 'calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 1.25rem)',
           paddingBottom: 'calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 2.5rem)',
@@ -147,20 +159,27 @@ export default function PublicExerciseDetailPage() {
       >
 
         <nav aria-label="Ruta de navegación" className="flex items-center justify-between gap-2 pb-5">
-          <Link
-            to="/ejercicios"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs font-bold text-text-secondary hover:text-accent transition-colors"
-          >
-            <FaChevronLeft className="text-[11px] shrink-0" />
-            <span>Todos los Ejercicios</span>
-          </Link>
-          <Link
-            to="/calculadora-1rm"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent/15 border border-accent/30 text-xs font-black text-accent"
+          <div className="flex items-center gap-2.5">
+            <LiquidGlassBackButton
+              size="md"
+              onClick={() => navigate('/ejercicios')}
+              data-glisse-refraction="off"
+              ariaLabel="Todos los ejercicios"
+              title="Todos los ejercicios"
+            />
+            <span className="text-xs sm:text-sm font-bold text-text-secondary">Todos los Ejercicios</span>
+          </div>
+          <Button
+            type="button"
+            variant="glass"
+            size="sm"
+            data-glisse-refraction="off"
+            onClick={() => navigate('/calculadora-1rm')}
+            className="app-lg-news-pill !min-h-[36px] !rounded-full !px-4 !text-xs !font-bold !text-accent inline-flex items-center gap-1.5"
           >
             <FaCalculator className="text-[11px] shrink-0" />
             <span>Calculadora 1RM</span>
-          </Link>
+          </Button>
         </nav>
 
         <header className="mb-6">
@@ -380,21 +399,24 @@ export default function PublicExerciseDetailPage() {
           </section>
         )}
 
-        <div className="p-6 rounded-[28px] bg-gradient-to-br from-accent/20 via-purple-500/15 to-blue-500/15 border border-accent/30 text-center mb-10">
-          <h2 className="text-xl font-black text-text-primary mb-2">
+        <div className={`${glassCardClass} p-6 sm:p-8 text-center mb-10`}>
+          <h2 className="text-xl font-black text-text-primary mb-2 text-balance">
             Registra tus series de {exercise.shortName} gratis
           </h2>
-          <p className="text-xs sm:text-sm text-text-secondary mb-4">
+          <p className="text-xs sm:text-sm text-text-secondary mb-5 text-pretty">
             Calcula tu 1RM y aplica sobrecarga progresiva en cada sesión sin límites en Pro Fitness Glass.
           </p>
-          <button
+          <Button
             type="button"
+            variant="filled"
+            tint="var(--color-accent)"
+            data-glisse-refraction="off"
             onClick={() => navigate(isAuthenticated ? '/routines' : '/register')}
-            className="px-6 py-3 rounded-2xl bg-accent text-accent-contrast font-black text-xs sm:text-sm inline-flex items-center gap-2 shadow-lg shadow-accent/25 cursor-pointer"
+            className="app-lg-accent-cta !min-h-[46px] !rounded-full !px-7 !text-xs sm:!text-sm !font-extrabold !text-[var(--btn-accent-text,#09090b)] inline-flex items-center gap-2"
           >
             <FaBolt className="text-xs shrink-0" />
             <span>{isAuthenticated ? 'Añadir a mis rutinas' : 'Empezar gratis ahora'}</span>
-          </button>
+          </Button>
         </div>
 
         <PublicPageFooter />

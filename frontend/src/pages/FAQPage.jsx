@@ -1,14 +1,22 @@
 /* frontend/src/pages/FAQPage.jsx */
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { 
-  FaArrowLeft, 
-  FaMagnifyingGlass, 
-  FaCircleQuestion, 
-  FaChevronDown, 
-  FaCircleInfo
+import { Button, SearchField } from 'glisse';
+import {
+  FaMagnifyingGlass,
+  FaCircleQuestion,
+  FaChevronDown,
+  FaCircleInfo,
+  FaNewspaper,
+  FaLayerGroup,
+  FaBolt,
+  FaDumbbell,
+  FaMicrochip,
+  FaShieldHalved,
 } from 'react-icons/fa6';
+import LiquidGlassBackButton from '../components/LiquidGlassBackButton';
+import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import PublicPageFooter from '../components/PublicPageFooter';
 import useAppStore from '../store/useAppStore';
 import { supportEmail } from '../config/mailContacts';
@@ -106,12 +114,12 @@ const FAQ_DATA = [
   }
 ];
 
-const CATEGORIES = [
-  { id: 'all', label: 'Todas las Preguntas' },
-  { id: 'general', label: 'General y Gratuidad' },
-  { id: 'training', label: 'Entrenamientos y Rutinas' },
-  { id: 'tech', label: 'Nutrición e IA' },
-  { id: 'security', label: 'Cuenta y Seguridad' }
+const CATEGORY_TABS = [
+  { value: 'all', label: 'Todas', icon: FaLayerGroup },
+  { value: 'general', label: 'General', icon: FaBolt },
+  { value: 'training', label: 'Entreno', icon: FaDumbbell },
+  { value: 'tech', label: 'Nutri e IA', icon: FaMicrochip },
+  { value: 'security', label: 'Seguridad', icon: FaShieldHalved },
 ];
 
 export default function FAQPage() {
@@ -120,58 +128,7 @@ export default function FAQPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [openIndices, setOpenIndices] = useState(new Set([0, 1])); // Primeras dos abiertas por defecto
-
-  const categoriesRef = useRef(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const dragInfoRef = useRef({ isDown: false, startX: 0, scrollLeft: 0, moved: false });
-
-  const handleMouseDown = (e) => {
-    if (!categoriesRef.current) return;
-    dragInfoRef.current = {
-      isDown: true,
-      startX: e.pageX - categoriesRef.current.offsetLeft,
-      scrollLeft: categoriesRef.current.scrollLeft,
-      moved: false
-    };
-    setIsDragging(true);
-  };
-
-  const handleMouseLeave = () => {
-    dragInfoRef.current.isDown = false;
-    setIsDragging(false);
-  };
-
-  const handleMouseUp = () => {
-    dragInfoRef.current.isDown = false;
-    setTimeout(() => {
-      setIsDragging(false);
-      dragInfoRef.current.moved = false;
-    }, 50);
-  };
-
-  const handleMouseMove = (e) => {
-    if (!dragInfoRef.current.isDown || !categoriesRef.current) return;
-    const x = e.pageX - categoriesRef.current.offsetLeft;
-    const walk = x - dragInfoRef.current.startX;
-    if (Math.abs(walk) > 4) {
-      dragInfoRef.current.moved = true;
-    }
-    categoriesRef.current.scrollLeft = dragInfoRef.current.scrollLeft - walk;
-  };
-
-  const handleWheel = (e) => {
-    if (categoriesRef.current && (e.deltaY !== 0 || e.deltaX !== 0)) {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        categoriesRef.current.scrollLeft += e.deltaY;
-      }
-    }
-  };
-
-  const handleCategoryClick = (catId) => {
-    if (dragInfoRef.current.moved) return;
-    setSelectedCategory(catId);
-  };
+  const [openQuestions, setOpenQuestions] = useState(() => new Set([FAQ_DATA[0].question, FAQ_DATA[1].question]));
 
   const handleBack = () => {
     if (window.history.length > 1) {
@@ -181,14 +138,11 @@ export default function FAQPage() {
     }
   };
 
-  const toggleAccordion = (index) => {
-    setOpenIndices((prev) => {
+  const toggleAccordion = (question) => {
+    setOpenQuestions((prev) => {
       const next = new Set(prev);
-      if (next.has(index)) {
-        next.delete(index);
-      } else {
-        next.add(index);
-      }
+      if (next.has(question)) next.delete(question);
+      else next.add(question);
       return next;
     });
   };
@@ -219,8 +173,14 @@ export default function FAQPage() {
     }))
   };
 
+  const glassCardClass =
+    'landing-liquid-glass app-lg-specular-card rounded-[24px] border border-glass-border bg-bg-secondary/45';
+
   return (
-    <div className="fixed inset-0 z-50 bg-bg-primary text-text-primary overflow-y-auto overflow-x-hidden custom-scrollbar">
+    <div
+      className="landing-page fixed inset-0 z-50 bg-bg-primary text-text-primary overflow-y-auto overflow-x-hidden custom-scrollbar"
+      style={{ WebkitOverflowScrolling: 'touch' }}
+    >
       <Helmet>
         <title>Preguntas Frecuentes (FAQ) sobre Pro Fitness Glass | Dudas y Respuestas Oficiales</title>
         <meta
@@ -244,136 +204,195 @@ export default function FAQPage() {
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>
 
-      <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10" style={{ paddingTop: 'calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 1.5rem)' }}>
+      {/* Halo ambiental estático ultra-ligero (sin blur) */}
+      <div
+        className="pointer-events-none fixed inset-0 z-0"
+        aria-hidden="true"
+        style={{
+          backgroundImage:
+            'radial-gradient(ellipse 65% 32% at 50% 0%, var(--color-accent-transparent), transparent 72%)',
+        }}
+      />
 
-        {/* Navegación superior */}
-        <nav aria-label="Navegación principal de FAQ" className="flex items-center justify-between mb-8 flex-wrap gap-4">
-          <button
-            onClick={handleBack}
-            className="flex items-center gap-2 px-4 py-2 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 ring-1 ring-black/5 dark:ring-white/10 rounded-full text-text-secondary font-bold hover:text-text-primary transition-all active:scale-95 text-sm"
-          >
-            <FaArrowLeft size={14} />
-            <span>Volver</span>
-          </button>
-
-          <div className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm font-semibold">
-            <Link to="/sobre-nosotros" className="px-3.5 py-1.5 rounded-full bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1.5">
-              <FaCircleInfo size={14} />
-              <span>¿Quiénes Somos?</span>
-            </Link>
-            <Link to="/noticias" className="hidden sm:inline-block px-3.5 py-1.5 rounded-full bg-black/5 dark:bg-white/5 text-text-secondary hover:text-text-primary transition-colors">
-              Guías Técnicas
+      {/* Cabecera sticky Liquid Glass (Glisse) */}
+      <header
+        className="sticky top-0 z-30 border-b border-glass-border bg-bg-primary/85 backdrop-blur-xl"
+        style={{ paddingTop: 'var(--safe-top, env(safe-area-inset-top, 0px))' }}
+      >
+        <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <LiquidGlassBackButton
+              size="md"
+              onClick={handleBack}
+              data-glisse-refraction="off"
+            />
+            <Link to="/" className="flex items-center gap-2 min-w-0">
+              <img
+                src="/icons/icon-96.png"
+                alt="Pro Fitness Glass"
+                className="w-8 h-8 rounded-xl object-contain shrink-0"
+              />
+              <span className="text-sm sm:text-base font-extrabold tracking-tight truncate text-text-primary">
+                Pro Fitness Glass
+              </span>
             </Link>
           </div>
-        </nav>
 
+          <nav aria-label="Navegación principal de FAQ" className="hidden md:flex items-center gap-2">
+            <Button
+              type="button"
+              variant="glass"
+              size="sm"
+              data-glisse-refraction="off"
+              onClick={() => navigate('/sobre-nosotros')}
+              className="app-lg-news-pill !min-h-[36px] !rounded-full !px-4 !text-xs !font-semibold !text-text-secondary hover:!text-text-primary inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <FaCircleInfo size={12} className="opacity-80" />
+              <span>¿Quiénes Somos?</span>
+            </Button>
+            <Button
+              type="button"
+              variant="glass"
+              size="sm"
+              data-glisse-refraction="off"
+              onClick={() => navigate('/noticias')}
+              className="app-lg-news-pill !min-h-[36px] !rounded-full !px-4 !text-xs !font-semibold !text-text-secondary hover:!text-text-primary inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <FaNewspaper size={12} className="opacity-80" />
+              <span>Guías y Artículos</span>
+            </Button>
+          </nav>
+
+          <Button
+            type="button"
+            variant="filled"
+            tint="var(--color-accent)"
+            size="sm"
+            data-glisse-refraction="off"
+            onClick={() => navigate(isAuthenticated ? '/dashboard' : '/register')}
+            className="app-lg-accent-cta !min-h-[36px] !rounded-full !px-4 !text-xs !font-extrabold !text-[var(--btn-accent-text,#09090b)] whitespace-nowrap shrink-0"
+          >
+            {isAuthenticated ? 'Mi Panel' : (
+              <>
+                <span className="sm:hidden">Empezar</span>
+                <span className="hidden sm:inline">Crear Cuenta</span>
+              </>
+            )}
+          </Button>
+        </div>
+      </header>
+
+      <div className="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-6">
         {/* Encabezado */}
-        <header className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-400 font-bold text-xs uppercase tracking-wider mb-4">
-            <FaCircleQuestion size={14} />
+        <header className="text-center mb-8 sm:mb-10">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-accent/12 border border-accent/25 text-accent font-bold text-[11px] sm:text-xs uppercase tracking-wider mb-4">
+            <FaCircleQuestion size={13} />
             <span>Centro de Ayuda y Respuestas Oficiales</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-text-primary tracking-tight leading-tight mb-4">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-text-primary tracking-tight leading-tight text-balance mb-4">
             Preguntas Frecuentes (FAQ)
           </h1>
 
-          <p className="max-w-2xl mx-auto text-sm sm:text-base text-text-secondary leading-relaxed">
-            Encuentra respuestas claras e inmediatas sobre el funcionamiento de Pro Fitness Glass, nuestra política de gratuidad, herramientas científicas y características técnicas.
+          <p className="max-w-2xl mx-auto text-sm sm:text-base text-text-secondary leading-relaxed text-pretty">
+            Encuentra respuestas claras sobre el funcionamiento de Pro Fitness Glass, nuestra política de gratuidad, herramientas científicas y características técnicas.
           </p>
         </header>
 
-        {/* Buscador de Preguntas */}
-        <div className="relative mb-6">
-          <FaMagnifyingGlass className="absolute left-4 top-1/2 -translate-y-1/2 text-text-tertiary" size={16} />
-          <input
-            type="text"
+        {/* Buscador Glisse (mismo patrón probado que Noticias) */}
+        <div className="max-w-2xl mx-auto mb-5">
+          <SearchField
+            size="lg"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar duda (ej: ¿es gratis?, temporizador, 1RM, Android, rutinas...)"
-            className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-bg-secondary/50 border border-glass-border focus:border-accent text-text-primary placeholder:text-text-tertiary text-sm sm:text-base outline-none transition-all shadow-inner backdrop-blur-md"
+            onValueChange={setSearchQuery}
+            placeholder="Buscar duda (ej: gratis, temporizador, 1RM, Android, rutinas...)"
+            aria-label="Buscar preguntas frecuentes"
+            icon={<FaMagnifyingGlass className="text-xs text-text-tertiary" />}
+            className="app-lg-news-search w-full"
           />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-text-tertiary hover:text-text-primary px-2 py-1 bg-black/10 dark:bg-white/10 rounded-lg"
-            >
-              Borrar
-            </button>
+          {searchQuery.trim() && (
+            <p className="text-xs font-semibold text-text-secondary mt-2 px-1 text-center">
+              {filteredFAQs.length} resultado{filteredFAQs.length === 1 ? '' : 's'} para «{searchQuery.trim()}»
+            </p>
           )}
         </div>
 
-        {/* Pestañas de categorías */}
-        <div
-          ref={categoriesRef}
-          onMouseDown={handleMouseDown}
-          onMouseLeave={handleMouseLeave}
-          onMouseUp={handleMouseUp}
-          onMouseMove={handleMouseMove}
-          onWheel={handleWheel}
-          className={`flex items-center gap-2 overflow-x-auto py-1.5 mb-8 hide-scrollbar scrollbar-none sm:flex-wrap select-none ${
-            isDragging ? 'cursor-grabbing' : 'cursor-grab sm:cursor-default'
-          }`}
-          style={{
-            scrollbarWidth: 'none',
-            msOverflowStyle: 'none',
-            WebkitOverflowScrolling: 'touch'
-          }}
-        >
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => handleCategoryClick(cat.id)}
-              className={`faq-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-colors border outline-none select-none !transform-none !translate-y-0 hover:!translate-y-0 active:!translate-y-0 hover:!transform-none active:!transform-none ${
-                selectedCategory === cat.id
-                  ? 'bg-accent text-white border-accent shadow-sm'
-                  : 'bg-bg-secondary/40 text-text-secondary border-glass-border hover:text-text-primary hover:bg-black/10 dark:hover:bg-white/10 hover:border-glass-border/80'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
+        {/* Pestañas deslizantes Glisse (TabBar) */}
+        <div className="mb-8">
+          <GlassSegmentedTabs
+            scrollable
+            preset="categories"
+            size="lg"
+            ariaLabel="Categorías de preguntas frecuentes"
+            value={selectedCategory}
+            onChange={setSelectedCategory}
+            items={CATEGORY_TABS}
+          />
         </div>
 
-        {/* Lista de Acordeones */}
+        {/* Lista de Acordeones (Liquid Glass ligero sin backdrop-blur por tarjeta) */}
         {filteredFAQs.length === 0 ? (
-          <div className="p-8 text-center rounded-2xl bg-bg-secondary/30 border border-glass-border text-text-secondary my-8">
-            <FaCircleQuestion size={36} className="mx-auto text-text-tertiary mb-3" />
-            <h3 className="text-base font-bold text-text-primary mb-1">No encontramos preguntas para esa búsqueda</h3>
-            <p className="text-xs text-text-secondary">Prueba con palabras como "gratis", "rutinas", "1RM", "Android" o borra el filtro.</p>
+          <div className={`${glassCardClass} p-8 sm:p-10 text-center my-8`}>
+            <FaCircleQuestion size={32} className="mx-auto text-text-tertiary mb-3" />
+            <h3 className="text-base font-bold text-text-primary mb-1">
+              No encontramos preguntas para esa búsqueda
+            </h3>
+            <p className="text-xs sm:text-sm text-text-secondary mb-4">
+              Prueba con palabras como «gratis», «rutinas», «1RM», «Android» o borra el filtro.
+            </p>
+            <Button
+              type="button"
+              variant="glass"
+              size="sm"
+              data-glisse-refraction="off"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedCategory('all');
+              }}
+              className="app-lg-news-pill !min-h-[38px] !rounded-full !px-5 !text-xs !font-bold !text-text-primary"
+            >
+              Mostrar todas
+            </Button>
           </div>
         ) : (
-          <div className="space-y-3 sm:space-y-4 mb-12">
-            {filteredFAQs.map((faq, index) => {
-              const isOpen = openIndices.has(index);
+          <div className="space-y-3 mb-12">
+            {filteredFAQs.map((faq) => {
+              const isOpen = openQuestions.has(faq.question);
               return (
                 <article
-                  key={index}
-                  className={`rounded-2xl border transition-all duration-200 overflow-hidden backdrop-blur-md ${
-                    isOpen
-                      ? 'bg-bg-secondary/60 border-accent/40 shadow-lg'
-                      : 'bg-bg-secondary/30 border-glass-border hover:border-glass-border/80'
+                  key={faq.question}
+                  className={`${glassCardClass} overflow-hidden transition-colors duration-150 ${
+                    isOpen ? '!border-accent/40' : 'hover:!border-glass-border'
                   }`}
                 >
                   <button
-                    onClick={() => toggleAccordion(index)}
+                    type="button"
+                    onClick={() => toggleAccordion(faq.question)}
                     aria-expanded={isOpen}
-                    className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 outline-none select-none"
+                    className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 outline-none select-none cursor-pointer"
                   >
-                    <div className="flex items-center gap-3">
-                      <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-                      <h2 className="text-sm sm:text-base font-bold text-text-primary tracking-tight">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 transition-colors ${
+                          isOpen ? 'bg-accent' : 'bg-accent/55'
+                        }`}
+                      />
+                      <h2 className="text-sm sm:text-base font-bold text-text-primary tracking-tight leading-snug">
                         {faq.question}
                       </h2>
                     </div>
-                    <div className={`p-1.5 rounded-lg text-text-secondary transition-transform shrink-0 ${isOpen ? 'rotate-180 text-accent' : ''}`}>
-                      <FaChevronDown size={14} />
-                    </div>
+                    <span
+                      className={`w-8 h-8 rounded-full bg-black/5 dark:bg-white/[0.06] border border-glass-border flex items-center justify-center shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-accent' : 'text-text-secondary'
+                      }`}
+                    >
+                      <FaChevronDown size={12} />
+                    </span>
                   </button>
 
                   {isOpen && (
-                    <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-text-secondary leading-relaxed border-t border-glass-border/40 animate-[fade-in_0.2s_ease-out]">
-                      <p>{faq.answer}</p>
+                    <div className="px-5 pb-5 pt-3 text-xs sm:text-sm text-text-secondary leading-relaxed border-t border-glass-border/60">
+                      <p className="text-pretty">{faq.answer}</p>
                     </div>
                   )}
                 </article>
@@ -383,27 +402,36 @@ export default function FAQPage() {
         )}
 
         {/* Caja de ayuda adicional */}
-        <section className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-bg-secondary/60 via-bg-secondary/40 to-accent/10 border border-glass-border text-center backdrop-blur-xl">
-          <FaCircleQuestion size={32} className="mx-auto text-accent mb-3" />
-          <h2 className="text-xl sm:text-2xl font-black text-text-primary mb-2">
+        <section className={`${glassCardClass} p-7 sm:p-10 text-center`}>
+          <div className="w-12 h-12 rounded-2xl bg-accent/15 border border-accent/25 text-accent flex items-center justify-center mx-auto mb-4">
+            <FaCircleQuestion size={20} />
+          </div>
+          <h2 className="text-xl sm:text-3xl font-black text-text-primary tracking-tight text-balance mb-2.5">
             ¿Tienes alguna otra duda o propuesta?
           </h2>
-          <p className="text-xs sm:text-sm text-text-secondary max-w-lg mx-auto mb-6">
+          <p className="text-xs sm:text-sm text-text-secondary max-w-lg mx-auto mb-7 leading-relaxed text-pretty">
             Pro Fitness Glass está en evolución constante y escuchamos directamente a nuestra comunidad de atletas para seguir añadiendo mejoras.
           </p>
-          <div className="flex items-center justify-center gap-3 flex-wrap">
-            <Link
-              to="/sobre-nosotros"
-              className="px-5 py-2.5 rounded-xl bg-accent text-white font-bold text-xs sm:text-sm hover:brightness-110 shadow-md shadow-accent/25 transition-all"
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Button
+              type="button"
+              variant="filled"
+              tint="var(--color-accent)"
+              data-glisse-refraction="off"
+              onClick={() => navigate('/sobre-nosotros')}
+              className="app-lg-accent-cta w-full sm:w-auto !min-h-[46px] !rounded-full !px-6 !text-xs sm:!text-sm !font-extrabold !text-[var(--btn-accent-text,#09090b)] justify-center"
             >
               Conocer al Creador y Misión
-            </Link>
-            <button
+            </Button>
+            <Button
+              type="button"
+              variant="glass"
+              data-glisse-refraction="off"
               onClick={() => navigate(isAuthenticated ? '/support' : '/login')}
-              className="px-5 py-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-glass-border font-bold text-xs sm:text-sm text-text-primary hover:bg-black/10 dark:hover:bg-white/10 transition-all"
+              className="app-lg-news-pill w-full sm:w-auto !min-h-[46px] !rounded-full !px-6 !text-xs sm:!text-sm !font-bold !text-text-primary justify-center"
             >
               Contactar Soporte
-            </button>
+            </Button>
           </div>
         </section>
 
