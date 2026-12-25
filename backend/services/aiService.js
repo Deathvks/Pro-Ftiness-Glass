@@ -212,10 +212,14 @@ export const generateStructuredJson = async (systemPrompt, userPrompt, options =
   const isAdmin = !!options.isAdmin;
   const preferredModel = options.preferFastModel ? MODEL_USER : (isAdmin ? MODEL_ADMIN : MODEL_USER);
   const temperature = typeof options.temperature === 'number' ? options.temperature : 0.4;
+  const maxOutputTokens =
+    Number.isFinite(Number(options.maxOutputTokens)) && Number(options.maxOutputTokens) > 0
+      ? Math.min(4096, Math.round(Number(options.maxOutputTokens)))
+      : 2048;
 
   try {
     const genAI = getGenAI();
-    const estimatedTokens = Math.ceil((String(systemPrompt).length + String(userPrompt).length) / 4);
+    const estimatedTokens = Math.ceil((String(systemPrompt).length + String(userPrompt).length) / 4) + maxOutputTokens;
     await checkAndIterateLimits(estimatedTokens, isAdmin);
 
     return await executeWithModelFallback({
@@ -228,6 +232,7 @@ export const generateStructuredJson = async (systemPrompt, userPrompt, options =
           generationConfig: {
             responseMimeType: 'application/json',
             temperature,
+            maxOutputTokens,
           },
         }),
       generateFn: async (model, usedModel) => {
