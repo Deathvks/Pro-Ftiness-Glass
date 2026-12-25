@@ -23,6 +23,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { trackRetentionEvent } from './services/notificationService';
 import { getPushTarget } from './config/pushRoutes';
 import { hasUnseenChristmasMission } from './utils/christmasTheme';
+import { readSecurityBadgeState } from './utils/securityBadges';
 import './utils/reportTelemetry';
 import BiometricLockOverlay from './components/BiometricLockOverlay';
 import PwaQuickLockOverlay from './components/PwaQuickLockOverlay';
@@ -321,8 +322,9 @@ export default function App() {
     const asesoriaSeen = ['trainer', 'admin'].includes(userProfile?.role) || localStorage.getItem(`visited_asesoria_${uid}`) === 'true';
     const guiasSeen = localStorage.getItem(`visited_guias_${uid}`) === 'true';
     const gymPassSeen = localStorage.getItem(`visited_gym_pass_v1_${uid}`) === 'true';
+    const securitySeen = !readSecurityBadgeState(uid).hasUnseen;
     const christmasMissionSeen = !hasUnseenChristmasMission(userProfile, unlockedBadges);
-    return hubSeen && tutorialsSeen && challengesSeen && asesoriaSeen && guiasSeen && gymPassSeen && christmasMissionSeen;
+    return hubSeen && tutorialsSeen && challengesSeen && asesoriaSeen && guiasSeen && gymPassSeen && securitySeen && christmasMissionSeen;
   }, [userProfile, unlockedBadges]);
 
   useEffect(() => {

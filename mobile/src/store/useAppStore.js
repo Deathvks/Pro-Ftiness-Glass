@@ -283,16 +283,18 @@ const useAppStore = create((set, get) => ({
         asesoriaSeen: true,
         challengesSeen: true,
         gymPassSeen: true,
+        securityBiometricSeen: true,
     },
     syncHubHighlights: async (userId) => {
         if (!userId) return;
         try {
-            const [guiasVal, tutorialsVal, asesoriaVal, challengesVal, gymPassVal] = await Promise.all([
+            const [guiasVal, tutorialsVal, asesoriaVal, challengesVal, gymPassVal, securityBiometricVal] = await Promise.all([
                 AsyncStorage.getItem(`visited_guias_${userId}`),
                 AsyncStorage.getItem(`tutorials_opened_from_hub_${userId}`),
                 AsyncStorage.getItem(`visited_asesoria_${userId}`),
                 AsyncStorage.getItem(`visited_challenges_v2_${userId}`),
                 AsyncStorage.getItem(`visited_gym_pass_v1_${userId}`),
+                AsyncStorage.getItem(`visited_security_biometric_v1_${userId}`),
             ]);
             set((state) => {
                 const prev = state.hubHighlights;
@@ -302,13 +304,15 @@ const useAppStore = create((set, get) => ({
                 const nextAsesoria = asesoriaVal === 'true' || (sameUser && prev.asesoriaSeen === true && prev._markedAsesoria === true);
                 const nextChallenges = challengesVal === 'true' || (sameUser && prev.challengesSeen === true && prev._markedChallenges === true);
                 const nextGymPass = gymPassVal === 'true' || (sameUser && prev.gymPassSeen === true && prev._markedGymPass === true);
+                const nextSecurityBiometric = securityBiometricVal === 'true' || (sameUser && prev.securityBiometricSeen === true && prev._markedSecurityBiometric === true);
                 if (
                     sameUser &&
                     prev.guiasSeen === nextGuias &&
                     prev.tutorialsSeen === nextTutorials &&
                     prev.asesoriaSeen === nextAsesoria &&
                     prev.challengesSeen === nextChallenges &&
-                    prev.gymPassSeen === nextGymPass
+                    prev.gymPassSeen === nextGymPass &&
+                    prev.securityBiometricSeen === nextSecurityBiometric
                 ) {
                     return state;
                 }
@@ -320,11 +324,13 @@ const useAppStore = create((set, get) => ({
                         asesoriaSeen: nextAsesoria,
                         challengesSeen: nextChallenges,
                         gymPassSeen: nextGymPass,
+                        securityBiometricSeen: nextSecurityBiometric,
                         _markedGuias: sameUser ? Boolean(prev._markedGuias) : false,
                         _markedTutorials: sameUser ? Boolean(prev._markedTutorials) : false,
                         _markedAsesoria: sameUser ? Boolean(prev._markedAsesoria) : false,
                         _markedChallenges: sameUser ? Boolean(prev._markedChallenges) : false,
                         _markedGymPass: sameUser ? Boolean(prev._markedGymPass) : false,
+                        _markedSecurityBiometric: sameUser ? Boolean(prev._markedSecurityBiometric) : false,
                     },
                 };
             });
@@ -337,13 +343,14 @@ const useAppStore = create((set, get) => ({
             asesoria: { storage: 'visited_asesoria_', field: 'asesoriaSeen', mark: '_markedAsesoria' },
             challenges: { storage: 'visited_challenges_v2_', field: 'challengesSeen', mark: '_markedChallenges' },
             gymPass: { storage: 'visited_gym_pass_v1_', field: 'gymPassSeen', mark: '_markedGymPass' },
+            securityBiometric: { storage: 'visited_security_biometric_v1_', field: 'securityBiometricSeen', mark: '_markedSecurityBiometric' },
         };
         const meta = keyMap[key];
         if (!meta || !userId) return;
         set((state) => {
             const prev = state.hubHighlights?.userId === userId
                 ? state.hubHighlights
-                : { userId, guiasSeen: true, tutorialsSeen: true, asesoriaSeen: true, challengesSeen: true, gymPassSeen: true };
+                : { userId, guiasSeen: true, tutorialsSeen: true, asesoriaSeen: true, challengesSeen: true, gymPassSeen: true, securityBiometricSeen: true };
             return {
                 hubHighlights: {
                     ...prev,

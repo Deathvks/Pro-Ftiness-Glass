@@ -276,25 +276,12 @@ export default function Hub() {
   const hasOpenedTutorials = highlightsReady ? Boolean(hubHighlights.tutorialsSeen) : true;
   const visitedGuias = highlightsReady ? Boolean(hubHighlights.guiasSeen) : true;
   const visitedGymPass = highlightsReady ? Boolean(hubHighlights.gymPassSeen) : true;
+  const visitedSecurityBiometric = highlightsReady ? Boolean(hubHighlights.securityBiometricSeen) : true;
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [showModeSwitcher, setShowModeSwitcher] = useState(false);
   const [showGymPass, setShowGymPass] = useState(false);
   const [gymPassCount, setGymPassCount] = useState(0);
-  const [visitedSecurityBiometric, setVisitedSecurityBiometric] = useState(true);
   const { appMode, allowedModes, setAppMode } = useAppMode(userProfile);
-
-  const syncSecurityBiometricBadge = useCallback(async () => {
-    if (!userProfile?.id) {
-      setVisitedSecurityBiometric(true);
-      return;
-    }
-    try {
-      const seen = await AsyncStorage.getItem(`visited_security_biometric_v1_${userProfile.id}`);
-      setVisitedSecurityBiometric(seen === 'true');
-    } catch {
-      setVisitedSecurityBiometric(true);
-    }
-  }, [userProfile?.id]);
 
   useEffect(() => {
     void loadGymPasses(userProfile?.id).then(items => setGymPassCount(items.length));
@@ -319,10 +306,9 @@ export default function Hub() {
     if (userProfile?.id) {
       syncHubHighlights?.(userProfile.id);
       syncChristmasMissionSeen?.(userProfile.id);
-      void syncSecurityBiometricBadge();
       fetchUnreadChats?.();
     }
-  }, [userProfile?.id, fetchUnreadChats, syncChristmasMissionSeen, syncHubHighlights, syncSecurityBiometricBadge]);
+  }, [userProfile?.id, fetchUnreadChats, syncChristmasMissionSeen, syncHubHighlights]);
 
   useFocusEffect(
     useCallback(() => {
@@ -330,7 +316,6 @@ export default function Hub() {
         if (userProfile?.id) {
           syncHubHighlights?.(userProfile.id);
           syncChristmasMissionSeen?.(userProfile.id);
-          void syncSecurityBiometricBadge();
         }
       }, 300);
       try {
@@ -340,7 +325,7 @@ export default function Hub() {
         }
       } catch {}
       return () => clearTimeout(timer);
-    }, [setShowTutorialsCenter, userProfile?.id, syncChristmasMissionSeen, syncHubHighlights, syncSecurityBiometricBadge]),
+    }, [setShowTutorialsCenter, userProfile?.id, syncChristmasMissionSeen, syncHubHighlights]),
   );
 
   const handleOpenTutorials = () => {

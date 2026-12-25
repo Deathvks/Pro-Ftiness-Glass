@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   View,
   Text,
@@ -254,26 +253,28 @@ export default function SettingsScreen() {
   const [dataTransferTab, setDataTransferTab] = useState<'import' | 'export'>('import');
   const [showBiometricSheet, setShowBiometricSheet] = useState(false);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
-  const [visitedSecurityBiometric, setVisitedSecurityBiometric] = useState(true);
+  const hubHighlights = useAppStore(state => (state as any).hubHighlights);
+  const syncHubHighlights = useAppStore(state => (state as any).syncHubHighlights);
+  const markHubHighlightSeen = useAppStore(state => (state as any).markHubHighlightSeen);
+  const visitedSecurityBiometric =
+    userProfile?.id && hubHighlights?.userId === userProfile.id
+      ? Boolean(hubHighlights.securityBiometricSeen)
+      : true;
 
   useEffect(() => {
     if (!userProfile?.id) {
       setBiometricEnabled(false);
-      setVisitedSecurityBiometric(true);
       return;
     }
     readBiometricSettings(userProfile.id)
       .then((cfg) => setBiometricEnabled(Boolean(cfg.enabled)))
       .catch(() => {});
-    AsyncStorage.getItem(`visited_security_biometric_v1_${userProfile.id}`)
-      .then((seen) => setVisitedSecurityBiometric(seen === 'true'))
-      .catch(() => setVisitedSecurityBiometric(true));
-  }, [userProfile?.id]);
+    syncHubHighlights?.(userProfile.id);
+  }, [userProfile?.id, syncHubHighlights]);
 
   const handleOpenBiometricSheet = () => {
-    setVisitedSecurityBiometric(true);
     if (userProfile?.id) {
-      AsyncStorage.setItem(`visited_security_biometric_v1_${userProfile.id}`, 'true').catch(() => {});
+      markHubHighlightSeen?.(userProfile.id, 'securityBiometric');
     }
     setShowBiometricSheet(true);
   };
