@@ -1,22 +1,22 @@
 {
-  "version": "7.26.0",
-  "releaseNotes": "Actualización v7.26.0: nuevo Pase de Gym offline (QR y código de barras), mejoras en la seguridad de tu cuenta y correcciones de estabilidad.",
+  "version": "7.27.0",
+  "releaseNotes": "Actualización v7.27.0: inicio de sesión con Passkeys (Face ID y huella), bloqueo rápido en web/PWA, confirmación reforzada para acciones sensibles y mejoras visuales en el Dashboard.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.26.0)",
-    "subtitle": "Más comodidad al entrar a tu gimnasio y mayor tranquilidad para tu cuenta.",
+    "title": "Novedades Pro Fitness Glass (v7.27.0)",
+    "subtitle": "Entra en un toque con Face ID o huella y disfruta de una cuenta aún más protegida.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
-        "title": "Nuevo Pase de Gym Offline (QR y Código de Barras)",
-        "description": "Guarda tu tarjeta de gimnasio, taquilla o parking en el menú Explorar. Sube una captura o escanea el código y la app lo redibuja súper nítido a pantalla completa sobre blanco para los tornos, incluso sin cobertura. (Compatible con códigos estáticos.)"
+        "title": "Passkeys: Entra con Face ID o Huella",
+        "description": "Configura una Passkey desde Ajustes → Seguridad para iniciar sesión en un solo toque en web y PWA, sin escribir contraseña ni códigos adicionales. (Compatible con iCloud, Google Password Manager y Windows Hello.)"
       },
       {
-        "title": "Mayor Protección de tu Cuenta",
-        "description": "Ahora te avisamos con detalle si se inicia sesión desde un dispositivo o país nuevo, puedes cerrar esa sesión con un toque y al cambiar tu contraseña se cierran automáticamente las demás sesiones abiertas."
+        "title": "Bloqueo Rápido y Protección Reforzada",
+        "description": "Activa el bloqueo rápido en tu navegador/PWA al volver tras unos minutos fuera, y en acciones críticas como cambiar correo, contraseña, 2FA o borrar la cuenta te pediremos confirmar tu identidad."
       },
       {
-        "title": "Mejoras en Sesiones y Escáner",
-        "description": "Consulta la ubicación aproximada de tus dispositivos conectados desde Ajustes, además de mensajes de error más claros en el escáner de alimentos y mayor estabilidad en el reemplazo de ejercicios con IA."
+        "title": "Mayor Claridad en tu Dashboard",
+        "description": "Añadimos encabezados compactos para identificar cada sección de un vistazo, además de mejoras de rendimiento, privacidad en cierre de sesión y una limpieza más completa de caché en dispositivos compartidos."
       }
     ]
   }
