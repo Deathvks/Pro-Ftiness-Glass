@@ -1,0 +1,390 @@
+/* frontend/src/pages/Landing3D.css */
+/* Coreografía 3D exclusiva para la Landing Page (GPU transform + opacity).
+   Distinta de /sobre-nosotros: rejilla en perspectiva en hero, paralaje en capas,
+   carrusel Coverflow 3D interactivo, cascada Bento alternada con tilt desktop,
+   anillo orbital del entrenador y portal luminoso en el CTA final. */
+
+/* --- 1. REJILLA 3D EN PERSPECTIVA DEL HERO --- */
+.pfg-land-grid-wrap {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(1400px, 180vw);
+  height: 560px;
+  transform: translateX(-50%);
+  perspective: 680px;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  opacity: calc(1 - (var(--pfg-hero-p, 0) * 1.15));
+  mask-image: radial-gradient(ellipse 68% 68% at 50% 44%, #000 18%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 68% 68% at 50% 44%, #000 18%, transparent 78%);
+}
+
+.pfg-land-grid-plane {
+  position: absolute;
+  inset: -120px -60px -40px;
+  transform-origin: 50% 28%;
+  transform:
+    rotateX(68deg)
+    translate3d(0, calc(var(--pfg-hero-p, 0) * 110px), -40px);
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-accent) 18%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-accent) 18%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+  will-change: transform;
+}
+
+html:not(.dark) .pfg-land-grid-plane {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-accent) 22%, rgba(15, 23, 42, 0.08)) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-accent) 22%, rgba(15, 23, 42, 0.08)) 1px, transparent 1px);
+}
+
+/* --- 2. RECESIÓN EN Z DEL HERO Y PARALAJE DE PRISMAS --- */
+.pfg-land-hero-depth {
+  transform-origin: 50% 35%;
+  transform:
+    perspective(1100px)
+    translate3d(0, calc(var(--pfg-hero-p, 0) * 44px), 0)
+    scale(calc(1 - (var(--pfg-hero-p, 0) * 0.07)));
+  opacity: calc(1 - (var(--pfg-hero-p, 0) * 0.36));
+  will-change: transform, opacity;
+}
+
+.pfg-land-prism-parallax-left {
+  transform: translate3d(
+    calc(var(--pfg-hero-p, 0) * -86px),
+    calc(var(--pfg-hero-p, 0) * -130px),
+    0
+  ) rotateY(calc(var(--pfg-hero-p, 0) * -18deg));
+  opacity: calc(1 - (var(--pfg-hero-p, 0) * 0.72));
+  will-change: transform, opacity;
+}
+
+.pfg-land-prism-parallax-left-low {
+  transform: translate3d(
+    calc(var(--pfg-hero-p, 0) * -58px),
+    calc(var(--pfg-hero-p, 0) * 95px),
+    0
+  ) rotateY(calc(var(--pfg-hero-p, 0) * -14deg));
+  opacity: calc(1 - (var(--pfg-hero-p, 0) * 0.8));
+  will-change: transform, opacity;
+}
+
+.pfg-land-prism-parallax-right {
+  transform: translate3d(
+    calc(var(--pfg-hero-p, 0) * 92px),
+    calc(var(--pfg-hero-p, 0) * -105px),
+    0
+  ) rotateY(calc(var(--pfg-hero-p, 0) * 20deg));
+  opacity: calc(1 - (var(--pfg-hero-p, 0) * 0.75));
+  will-change: transform, opacity;
+}
+
+/* --- 3. GALERÍA COVERFLOW 3D --- */
+.pfg-land-coverflow-stage {
+  perspective: 1150px;
+  perspective-origin: 50% 48%;
+}
+
+.pfg-land-coverflow-scroller {
+  transform-style: preserve-3d;
+  padding-inline: max(16px, calc(50% - 108px));
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 640px) {
+  .pfg-land-coverflow-scroller {
+    padding-inline: max(24px, calc(50% - 132px));
+  }
+}
+
+.pfg-land-coverflow-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.pfg-land-coverflow-slide {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
+  box-shadow:
+    0 28px 54px -20px rgba(0, 0, 0, 0.5),
+    0 12px 24px -12px color-mix(in srgb, var(--color-accent) 18%, rgba(0, 0, 0, 0.3));
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.pfg-land-coverflow-slide[data-active='true'] {
+  box-shadow:
+    0 38px 74px -20px rgba(0, 0, 0, 0.62),
+    0 18px 34px -14px color-mix(in srgb, var(--color-accent) 34%, rgba(0, 0, 0, 0.35)),
+    0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, rgba(255, 255, 255, 0.2));
+}
+
+.pfg-land-coverflow-floor {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: min(680px, 84%);
+  height: 44px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--color-accent) 26%, transparent) 0%,
+    rgba(168, 85, 247, 0.14) 45%,
+    transparent 76%
+  );
+  filter: blur(18px);
+}
+
+/* --- 4. TILT 3D POR RATÓN (SOLO DESKTOP) --- */
+.pfg-land-tilt {
+  transform-style: preserve-3d;
+  transform: perspective(950px) rotateX(var(--lrx, 0deg)) rotateY(var(--lry, 0deg));
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, border-color 220ms ease;
+}
+
+.pfg-land-tilt[data-tilting='true'] {
+  transition: transform 70ms linear, box-shadow 240ms ease, border-color 220ms ease;
+  box-shadow: 0 26px 52px -18px rgba(0, 0, 0, 0.34);
+}
+
+.pfg-land-tilt-pop {
+  transform: translateZ(26px);
+  transform-style: preserve-3d;
+}
+
+.pfg-land-tilt-pop-sm {
+  transform: translateZ(14px);
+}
+
+/* --- 5. CASCADAS 3D ALTERNADAS POR SCROLL --- */
+@keyframes pfg-land-cascade-left {
+  from {
+    opacity: 0.15;
+    transform: perspective(1000px) translate3d(-26px, 46px, -44px) rotateY(13deg) rotateX(10deg) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1000px) translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes pfg-land-cascade-right {
+  from {
+    opacity: 0.15;
+    transform: perspective(1000px) translate3d(26px, 46px, -44px) rotateY(-13deg) rotateX(10deg) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1000px) translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes pfg-land-desk-settle {
+  from {
+    opacity: 0.18;
+    transform: perspective(1050px) translate3d(0, 42px, -36px) rotateX(15deg) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1050px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes pfg-land-portal-pop {
+  from {
+    opacity: 0.22;
+    transform: perspective(1100px) translate3d(0, 48px, -70px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1100px) translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* --- 6. ANILLO ORBITAL DEL ENTRENADOR + BORDE VIVO DEL CTA FINAL --- */
+@keyframes pfg-land-orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pfg-land-trainer-orbit {
+  position: absolute;
+  inset: -10px;
+  border-radius: 9999px;
+  padding: 2.5px;
+  background: conic-gradient(
+    from 0deg,
+    var(--color-accent) 0%,
+    transparent 24%,
+    #a855f7 50%,
+    transparent 74%,
+    var(--color-accent) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.pfg-land-trainer-badge-3d {
+  transform: translateX(-50%) translateZ(34px);
+}
+
+.pfg-land-cta-shell {
+  position: relative;
+  border-radius: 40px;
+  padding: 2px;
+  box-shadow:
+    0 32px 64px -24px rgba(0, 0, 0, 0.48),
+    0 0 42px -12px color-mix(in srgb, var(--color-accent) 32%, transparent);
+}
+
+.pfg-land-cta-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pfg-land-cta-ring::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 150%;
+  aspect-ratio: 1 / 1;
+  translate: -50% -50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0%,
+    var(--color-accent) 16%,
+    #a855f7 30%,
+    transparent 48%,
+    #38bdf8 68%,
+    var(--color-accent) 86%,
+    transparent 100%
+  );
+  opacity: 0.95;
+}
+
+/* Clases de entrada 3D por scroll */
+.pfg-land-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pfg-land-trainer-orbit {
+    animation: pfg-land-orbit-spin 16s linear infinite;
+  }
+
+  .pfg-land-cta-ring::before {
+    animation: pfg-land-orbit-spin 10s linear infinite;
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .pfg-land-reveal[data-reveal='left'] {
+      animation: pfg-land-cascade-left auto cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation-timeline: view(block);
+      animation-range: entry 0% cover 30%;
+      transform-origin: 35% 85%;
+    }
+
+    .pfg-land-reveal[data-reveal='right'] {
+      animation: pfg-land-cascade-right auto cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation-timeline: view(block);
+      animation-range: entry 0% cover 30%;
+      transform-origin: 65% 85%;
+    }
+
+    .pfg-land-reveal[data-reveal='desk'] {
+      animation: pfg-land-desk-settle auto cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation-timeline: view(block);
+      animation-range: entry 0% cover 28%;
+      transform-origin: 50% 95%;
+    }
+
+    .pfg-land-reveal[data-reveal='portal'] {
+      animation: pfg-land-portal-pop auto cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation-timeline: view(block);
+      animation-range: entry 0% cover 34%;
+      transform-origin: 50% 70%;
+    }
+  }
+
+  @supports not ((animation-timeline: view()) and (animation-range: entry)) {
+    .pfg-land-reveal {
+      opacity: 0;
+      transform: perspective(950px) translate3d(0, 36px, -30px) rotateX(12deg) scale(0.95);
+      transition:
+        transform 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--pfg-reveal-delay, 0ms),
+        opacity 500ms ease var(--pfg-reveal-delay, 0ms);
+    }
+
+    .pfg-land-reveal[data-revealed='true'] {
+      opacity: 1;
+      transform: perspective(950px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+    }
+  }
+}
+
+/* MÓVIL: mantener la perspectiva 3D nítida pero sin desplazamientos laterales que puedan rozar bordes */
+@media (max-width: 639px) {
+  .pfg-land-grid-wrap {
+    height: 360px;
+    width: 140vw;
+  }
+
+  .pfg-land-grid-plane {
+    background-size: 42px 42px;
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .pfg-land-reveal[data-reveal='left'],
+    .pfg-land-reveal[data-reveal='right'] {
+      animation-name: pfg-land-desk-settle;
+      transform-origin: 50% 92%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfg-land-grid-plane,
+  .pfg-land-hero-depth,
+  .pfg-land-prism-parallax-left,
+  .pfg-land-prism-parallax-left-low,
+  .pfg-land-prism-parallax-right,
+  .pfg-land-tilt {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .pfg-land-trainer-orbit,
+  .pfg-land-cta-ring::before {
+    animation: none !important;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .pfg-land-tilt {
+    transform: none !important;
+  }
+}

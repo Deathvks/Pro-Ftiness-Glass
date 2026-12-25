@@ -14,6 +14,7 @@ import { Helmet } from 'react-helmet-async';
 import packageJson from '../../package.json';
 import socialService from '../services/socialService';
 import PublicPageFooter from '../components/PublicPageFooter';
+import './Landing3D.css';
 const LandingGlassShowcase = React.lazy(() => import('../components/LandingGlassShowcase'));
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -80,7 +81,7 @@ const FloatingHeroElements = () => (
         />
 
         {/* Prisma flotante superior izquierdo: Sobrecarga Progresiva */}
-        <div className="absolute top-[148px] left-[3%] xl:left-[6%]">
+        <div className="absolute top-[148px] left-[3%] xl:left-[6%] pfg-land-prism-parallax-left">
             <div className="pfg-float-depth-a landing-glass-prism app-lg-specular-card rounded-[24px] px-4 py-3 flex items-center gap-3 min-w-[215px]">
                 <div
                     className="w-10 h-10 rounded-[14px] text-white flex items-center justify-center shrink-0 border border-white/30"
@@ -99,7 +100,7 @@ const FloatingHeroElements = () => (
         </div>
 
         {/* Prisma flotante medio izquierdo: Macros IA */}
-        <div className="absolute top-[430px] left-[4%] xl:left-[8%]">
+        <div className="absolute top-[492px] left-[2.5%] xl:left-[4%] pfg-land-prism-parallax-left-low">
             <div className="pfg-float-depth-b landing-glass-prism app-lg-specular-card rounded-[24px] px-4 py-3 flex items-center gap-3 min-w-[205px]">
                 <div
                     className="w-10 h-10 rounded-[14px] text-white flex items-center justify-center shrink-0 border border-white/30"
@@ -118,7 +119,7 @@ const FloatingHeroElements = () => (
         </div>
 
         {/* Prisma flotante inferior derecho: Recuperación SNC */}
-        <div className="absolute top-[445px] right-[3%] xl:right-[6%]">
+        <div className="absolute top-[492px] right-[2.5%] xl:right-[4%] pfg-land-prism-parallax-right">
             <div className="pfg-float-depth-a landing-glass-prism app-lg-specular-card rounded-[24px] px-4 py-3 flex items-center gap-3 min-w-[205px]">
                 <div
                     className="w-10 h-10 rounded-[14px] text-white flex items-center justify-center shrink-0 border border-white/30"
@@ -198,7 +199,45 @@ const GymBot = ({ isDocked }) => (
     </div>
 );
 
-const ScrollRevealCard = ({ children, delay = 0, className = "" }) => {
+const LandingTiltCard3D = ({ children, className = '', maxTilt = 7 }) => {
+    const ref = useRef(null);
+
+    const handleMove = (e) => {
+        const el = ref.current;
+        if (!el || e.pointerType === 'touch') return;
+        const rect = el.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const px = (e.clientX - rect.left) / rect.width;
+        const py = (e.clientY - rect.top) / rect.height;
+        const ry = (px - 0.5) * 2 * maxTilt;
+        const rx = (0.5 - py) * 2 * maxTilt;
+        el.setAttribute('data-tilting', 'true');
+        el.style.setProperty('--lrx', `${rx.toFixed(2)}deg`);
+        el.style.setProperty('--lry', `${ry.toFixed(2)}deg`);
+    };
+
+    const handleLeave = () => {
+        const el = ref.current;
+        if (!el) return;
+        el.removeAttribute('data-tilting');
+        el.style.setProperty('--lrx', '0deg');
+        el.style.setProperty('--lry', '0deg');
+    };
+
+    return (
+        <div
+            ref={ref}
+            onPointerMove={handleMove}
+            onPointerLeave={handleLeave}
+            onPointerCancel={handleLeave}
+            className={`pfg-land-tilt ${className}`}
+        >
+            {children}
+        </div>
+    );
+};
+
+const ScrollRevealCard = ({ children, delay = 0, className = "", variant = "" }) => {
     const ref = useRef(null);
 
     useEffect(() => {
@@ -209,7 +248,8 @@ const ScrollRevealCard = ({ children, delay = 0, className = "" }) => {
     return (
         <div
             ref={ref}
-            className={`pfg-reveal-card ${className}`}
+            data-reveal={variant || undefined}
+            className={`${variant ? 'pfg-land-reveal' : 'pfg-reveal-card'} ${className}`}
             style={delay ? { '--pfg-reveal-delay': `${delay}ms` } : undefined}
         >
             {children}
@@ -217,21 +257,21 @@ const ScrollRevealCard = ({ children, delay = 0, className = "" }) => {
     );
 };
 
-const FeatureCard = ({ icon: Icon, title, desc, delay }) => (
-    <ScrollRevealCard delay={delay} className="h-full">
-        <div className="landing-liquid-glass app-lg-specular-card h-full p-6 sm:p-8 rounded-[32px] flex flex-col items-center text-center hover:ring-1 hover:ring-accent/50 hover:-translate-y-1.5 group relative overflow-hidden">
-            <div className="relative z-10 p-4 rounded-[20px] bg-accent/10 text-accent mb-6 group-hover:bg-accent group-hover:text-accent-contrast transition-[transform,background-color] duration-300 group-hover:scale-110 ring-1 ring-accent/30 shadow-sm">
+const FeatureCard = ({ icon: Icon, title, desc, delay, reveal = 'left' }) => (
+    <ScrollRevealCard delay={delay} variant={reveal} className="h-full">
+        <LandingTiltCard3D maxTilt={6} className="landing-liquid-glass app-lg-specular-card h-full p-6 sm:p-8 rounded-[32px] flex flex-col items-center text-center hover:ring-1 hover:ring-accent/50 group relative">
+            <div className="pfg-land-tilt-pop relative z-10 p-4 rounded-[20px] bg-accent/10 text-accent mb-6 group-hover:bg-accent group-hover:text-accent-contrast transition-[transform,background-color] duration-300 group-hover:scale-110 ring-1 ring-accent/30 shadow-sm">
                 <Icon size={32} strokeWidth={1.5} />
             </div>
-            <h3 className="relative z-10 font-bold text-text-primary text-xl mb-3">{title}</h3>
+            <h3 className="pfg-land-tilt-pop-sm relative z-10 font-bold text-text-primary text-xl mb-3">{title}</h3>
             <p className="relative z-10 text-sm font-medium text-text-secondary leading-relaxed">{desc}</p>
-        </div>
+        </LandingTiltCard3D>
     </ScrollRevealCard>
 );
 
-const BentoCard = ({ children, className = "", delay = 0, bgIcon: BgIcon, bgIconColor = "text-text-primary" }) => (
-    <ScrollRevealCard delay={delay} className={className}>
-        <div className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-accent/50 group relative overflow-hidden">
+const BentoCard = ({ children, className = "", delay = 0, bgIcon: BgIcon, bgIconColor = "text-text-primary", reveal = "left" }) => (
+    <ScrollRevealCard delay={delay} variant={reveal} className={className}>
+        <LandingTiltCard3D maxTilt={5} className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-accent/50 group relative overflow-hidden">
             {BgIcon && (
                 <div className={`absolute -bottom-12 -right-12 opacity-[0.035] group-hover:opacity-[0.08] transition-opacity duration-500 pointer-events-none ${bgIconColor}`}>
                     <BgIcon size={240} />
@@ -239,7 +279,7 @@ const BentoCard = ({ children, className = "", delay = 0, bgIcon: BgIcon, bgIcon
             )}
 
             {children}
-        </div>
+        </LandingTiltCard3D>
     </ScrollRevealCard>
 );
 
@@ -276,6 +316,9 @@ const DeferredLandingSection = ({ children, minHeight = 420 }) => {
 
 const MockupGallery = () => {
     const scrollRef = useRef(null);
+    const slideRefs = useRef([]);
+    const rafRef = useRef(null);
+    const initializedRef = useRef(false);
     const images = [
         { src: '/mockups/01_dashboard.webp', alt: 'Panel de inicio y resumen diario de progreso en Pro Fitness Glass' },
         { src: '/mockups/02_entrenamiento.webp', alt: 'Registro de entrenamientos, sobrecarga progresiva y avisos inteligentes en el gimnasio' },
@@ -288,9 +331,85 @@ const MockupGallery = () => {
         { src: '/mockups/09_apariencia.webp', alt: 'Personalización de temas visuales Liquid Glass, Galaxia, OLED y acentos dinámicos' }
     ];
 
+    const applyCoverflow = () => {
+        const scroller = scrollRef.current;
+        if (!scroller) return;
+        const reduced =
+            typeof window !== 'undefined' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
+        const maxAngle = reduced ? 0 : isMobile ? 22 : 30;
+        const scrollerRect = scroller.getBoundingClientRect();
+        const center = scrollerRect.left + scrollerRect.width / 2;
+        const span = Math.max(220, scrollerRect.width * (isMobile ? 0.68 : 0.42));
+
+        slideRefs.current.forEach((slide) => {
+            if (!slide) return;
+            const rect = slide.getBoundingClientRect();
+            const slideCenter = rect.left + rect.width / 2;
+            const norm = Math.max(-1.45, Math.min(1.45, (slideCenter - center) / span));
+            const absNorm = Math.abs(norm);
+            const rotateY = reduced ? 0 : -norm * maxAngle;
+            const scale = reduced ? 1 : Math.max(0.76, 1.04 - absNorm * 0.18);
+            const translateZ = reduced ? 0 : Math.max(-110, 26 - absNorm * 82);
+            const opacity = Math.max(0.42, 1 - absNorm * 0.34);
+
+            slide.style.transform = `translate3d(0, 0, ${translateZ.toFixed(1)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+            slide.style.opacity = opacity.toFixed(3);
+            slide.style.zIndex = String(Math.round(30 - absNorm * 10));
+            if (absNorm < 0.24) {
+                slide.setAttribute('data-active', 'true');
+            } else {
+                slide.removeAttribute('data-active');
+            }
+        });
+    };
+
+    const scheduleCoverflow = () => {
+        if (rafRef.current !== null) return;
+        rafRef.current = requestAnimationFrame(() => {
+            rafRef.current = null;
+            applyCoverflow();
+        });
+    };
+
+    const centerSlide = (index, behavior = 'smooth') => {
+        const scroller = scrollRef.current;
+        const slide = slideRefs.current[index];
+        if (!scroller || !slide) return;
+        const targetLeft = slide.offsetLeft - (scroller.clientWidth - slide.clientWidth) / 2;
+        scroller.scrollTo({ left: Math.max(0, targetLeft), behavior });
+    };
+
+    useEffect(() => {
+        const scroller = scrollRef.current;
+        if (!scroller) return undefined;
+
+        if (!initializedRef.current) {
+            initializedRef.current = true;
+            requestAnimationFrame(() => {
+                centerSlide(1, 'instant');
+                applyCoverflow();
+            });
+        } else {
+            applyCoverflow();
+        }
+
+        const onResize = () => scheduleCoverflow();
+        window.addEventListener('resize', onResize, { passive: true });
+        return () => {
+            window.removeEventListener('resize', onResize);
+            if (rafRef.current !== null) {
+                cancelAnimationFrame(rafRef.current);
+                rafRef.current = null;
+            }
+        };
+    }, []);
+
     const scroll = (direction) => {
         if (scrollRef.current) {
-            const scrollAmount = window.innerWidth > 640 ? 320 : 250;
+            const scrollAmount = window.innerWidth > 640 ? 290 : 235;
             scrollRef.current.scrollBy({
                 left: direction === 'left' ? -scrollAmount : scrollAmount,
                 behavior: 'smooth'
@@ -300,57 +419,61 @@ const MockupGallery = () => {
 
     return (
         <div className="w-full mt-14 mb-8 relative z-20 group">
-            <ScrollRevealCard delay={200}>
-                        <Button
-                            type="button"
-                            variant="glass"
-                            size="lg"
-                            data-glisse-refraction="off"
-                            onClick={() => scroll('left')}
-                            aria-label="Desplazar galería a la izquierda"
-                            icon={<ChevronLeft size={22} strokeWidth={2.5} />}
-                            className="app-lg-back-btn hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 z-30 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                        />
-                        <Button
-                            type="button"
-                            variant="glass"
-                            size="lg"
-                            data-glisse-refraction="off"
-                            onClick={() => scroll('right')}
-                            aria-label="Desplazar galería a la derecha"
-                            icon={<ChevronRight size={22} strokeWidth={2.5} />}
-                            className="app-lg-back-btn hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 z-30 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                        />
+            <ScrollRevealCard delay={120} variant="desk">
+                <div className="pfg-land-coverflow-stage relative">
+                    <div className="pfg-land-coverflow-floor" aria-hidden="true" />
+                    <Button
+                        type="button"
+                        variant="glass"
+                        size="lg"
+                        data-glisse-refraction="off"
+                        onClick={() => scroll('left')}
+                        aria-label="Desplazar galería a la izquierda"
+                        icon={<ChevronLeft size={22} strokeWidth={2.5} />}
+                        className="app-lg-back-btn hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 z-40 opacity-85 hover:opacity-100 transition-opacity duration-200"
+                    />
+                    <Button
+                        type="button"
+                        variant="glass"
+                        size="lg"
+                        data-glisse-refraction="off"
+                        onClick={() => scroll('right')}
+                        aria-label="Desplazar galería a la derecha"
+                        icon={<ChevronRight size={22} strokeWidth={2.5} />}
+                        className="app-lg-back-btn hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 z-40 opacity-85 hover:opacity-100 transition-opacity duration-200"
+                    />
 
-                        <div
-                            ref={scrollRef}
-                            tabIndex={0}
-                            role="region"
-                            aria-label="Capturas interactivas de Pro Fitness Glass"
-                            className="landing-mockup-scroller flex gap-5 sm:gap-7 overflow-x-auto py-10 px-4 sm:px-12 snap-x snap-mandatory hide-scrollbar relative focus:outline-none"
-                            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
-                        >
-                            {images.map((img, i) => (
-                                <div
-                                    key={i}
-                                    className="pfg-carousel-slide landing-liquid-glass app-lg-specular-card snap-center shrink-0 w-[235px] sm:w-[276px] p-1.5 relative hover:-translate-y-2 rounded-[2rem] sm:rounded-[2.3rem]"
-                                >
-                            <img
-                                src={img.src}
-                                alt={img.alt}
-                                width={600}
-                                height={1067}
-                                className="w-full h-auto object-contain rounded-[1.65rem] sm:rounded-[1.95rem]"
-                                loading="lazy"
-                                decoding="async"
-                            />
-                        </div>
-                    ))}
+                    <div
+                        ref={scrollRef}
+                        onScroll={scheduleCoverflow}
+                        tabIndex={0}
+                        role="region"
+                        aria-label="Capturas interactivas en 3D de Pro Fitness Glass"
+                        className="pfg-land-coverflow-scroller flex items-center gap-2 sm:gap-4 overflow-x-auto py-12 sm:py-14 snap-x snap-mandatory relative focus:outline-none"
+                    >
+                        {images.map((img, i) => (
+                            <button
+                                key={i}
+                                ref={(el) => { slideRefs.current[i] = el; }}
+                                type="button"
+                                onClick={() => centerSlide(i)}
+                                aria-label={`Centrar captura: ${img.alt}`}
+                                className="pfg-land-coverflow-slide landing-liquid-glass app-lg-specular-card snap-center shrink-0 w-[216px] sm:w-[264px] p-1.5 relative rounded-[2rem] sm:rounded-[2.3rem] cursor-pointer focus:outline-none"
+                            >
+                                <img
+                                    src={img.src}
+                                    alt={img.alt}
+                                    width={600}
+                                    height={1067}
+                                    className="w-full h-auto object-contain rounded-[1.65rem] sm:rounded-[1.95rem] pointer-events-none select-none"
+                                    loading="lazy"
+                                    decoding="async"
+                                />
+                            </button>
+                        ))}
+                    </div>
                 </div>
             </ScrollRevealCard>
-            <style>{`
-                .hide-scrollbar::-webkit-scrollbar { display: none; }
-            `}</style>
         </div>
     );
 };
@@ -440,6 +563,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
             const maxScroll = Math.max(1, target.scrollHeight - target.clientHeight);
             if (pageRef.current) {
                 pageRef.current.style.setProperty('--pfg-scroll-p', Math.min(1, scrollTop / maxScroll).toFixed(4));
+                pageRef.current.style.setProperty('--pfg-hero-p', Math.min(1, scrollTop / 560).toFixed(4));
             }
             const shouldBeDocked = scrollTop > 50;
 
@@ -638,6 +762,11 @@ const LandingPage = ({ onLogin, onRegister }) => {
                         className="flex-grow flex flex-col items-center px-4 pb-24 text-center w-full max-w-7xl mx-auto overflow-x-hidden relative z-10"
                         style={{ paddingTop: 'calc(var(--safe-top, 0px) + 5.75rem)' }}
                     >
+                        {/* Rejilla 3D en perspectiva del Hero (se desvanece al bajar) */}
+                        <div className="pfg-land-grid-wrap" aria-hidden="true">
+                            <div className="pfg-land-grid-plane" />
+                        </div>
+
                         {/* Resplandores radiales ligeros (sin filter:blur) detrás del Hero */}
                         <div
                             className="pointer-events-none absolute top-4 left-[4%] w-[420px] h-[420px] rounded-full opacity-25 -z-10"
@@ -653,6 +782,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                         {/* Espaciador reservado para la mascota GymBot entre el Header y la Versión */}
                         <div className="h-24 sm:h-24 md:h-12 lg:h-8 w-full mb-4 sm:mb-6 pointer-events-none" aria-hidden="true"></div>
 
+                        <div className="pfg-land-hero-depth flex flex-col items-center w-full">
                         <div className="pfg-motion-rise inline-flex items-center gap-2 mb-8 flex-wrap justify-center" style={{ '--pfg-delay': '40ms' }}>
                             <div className="landing-liquid-glass app-lg-specular-card inline-flex items-center gap-3 px-5 py-2 rounded-full">
                                 <span className="inline-flex rounded-full h-2.5 w-2.5 bg-accent shadow-[0_0_8px_var(--color-accent)]"></span>
@@ -751,6 +881,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 Sin tarjeta de crédito. <span className="text-accent font-extrabold tracking-wide">100% Gratuito.</span>
                             </p>
                         </div>
+                        </div>
 
                         {/* --- MOCKUPS GALLERY --- */}
                         <DeferredLandingSection minHeight={480}>
@@ -779,8 +910,8 @@ const LandingPage = ({ onLogin, onRegister }) => {
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full text-left">
 
-                                <BentoCard className="md:col-span-2" delay={100} bgIcon={Dumbbell} bgIconColor="text-blue-500">
-                                    <div className="w-14 h-14 bg-blue-500/10 text-blue-500 rounded-[20px] ring-1 ring-blue-500/30 flex items-center justify-center mb-8 group-hover:scale-110 group-hover:bg-blue-500 group-hover:text-white transition-all duration-300 shadow-sm relative z-10">
+                                <BentoCard className="md:col-span-2" delay={100} reveal="left" bgIcon={Dumbbell} bgIconColor="text-blue-500">
+                                    <div className="pfg-land-tilt-pop w-14 h-14 bg-blue-500/10 text-blue-500 rounded-[20px] ring-1 ring-blue-500/30 flex items-center justify-center mb-8 group-hover:scale-110 group-hover:bg-blue-500 group-hover:text-white transition-all duration-300 shadow-sm relative z-10">
                                         <FaDumbbell className="text-2xl" />
                                     </div>
                                     <h3 className="text-3xl font-extrabold tracking-tight text-text-primary mb-4 group-hover:text-blue-400 transition-colors relative z-10">Diario de Gimnasio y Rutinas de Pesas</h3>
@@ -796,8 +927,8 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     </div>
                                 </BentoCard>
 
-                                <BentoCard delay={200} bgIcon={Bot} bgIconColor="text-purple-500">
-                                    <div className="w-14 h-14 bg-purple-500/10 text-purple-500 rounded-[20px] ring-1 ring-purple-500/30 flex items-center justify-center mb-8 group-hover:scale-110 group-hover:bg-purple-500 group-hover:text-white transition-all duration-300 shadow-sm relative z-10">
+                                <BentoCard delay={200} reveal="right" bgIcon={Bot} bgIconColor="text-purple-500">
+                                    <div className="pfg-land-tilt-pop w-14 h-14 bg-purple-500/10 text-purple-500 rounded-[20px] ring-1 ring-purple-500/30 flex items-center justify-center mb-8 group-hover:scale-110 group-hover:bg-purple-500 group-hover:text-white transition-all duration-300 shadow-sm relative z-10">
                                         <Sparkles size={28} strokeWidth={2} />
                                     </div>
                                     <h3 className="text-2xl font-extrabold tracking-tight text-text-primary mb-4 group-hover:text-purple-400 transition-colors relative z-10">IA Integrada</h3>
@@ -809,8 +940,8 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     </div>
                                 </BentoCard>
 
-                                <BentoCard delay={300} bgIcon={Apple} bgIconColor="text-green-500">
-                                    <div className="w-14 h-14 bg-green-500/10 text-green-500 rounded-[20px] ring-1 ring-green-500/30 flex items-center justify-center mb-8 group-hover:scale-110 group-hover:bg-green-500 group-hover:text-white transition-all duration-300 shadow-sm relative z-10">
+                                <BentoCard delay={300} reveal="left" bgIcon={Apple} bgIconColor="text-green-500">
+                                    <div className="pfg-land-tilt-pop w-14 h-14 bg-green-500/10 text-green-500 rounded-[20px] ring-1 ring-green-500/30 flex items-center justify-center mb-8 group-hover:scale-110 group-hover:bg-green-500 group-hover:text-white transition-all duration-300 shadow-sm relative z-10">
                                         <FaUtensils className="text-2xl" />
                                     </div>
                                     <h3 className="text-2xl font-extrabold tracking-tight text-text-primary mb-4 group-hover:text-green-400 transition-colors relative z-10">Nutrición & Macros</h3>
@@ -819,8 +950,8 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     </p>
                                 </BentoCard>
 
-                                <BentoCard delay={400} bgIcon={LineChart} bgIconColor="text-yellow-500">
-                                    <div className="w-14 h-14 bg-yellow-500/10 text-yellow-500 rounded-[20px] ring-1 ring-yellow-500/30 flex items-center justify-center mb-8 group-hover:scale-110 group-hover:bg-yellow-500 group-hover:text-white transition-all duration-300 shadow-sm relative z-10">
+                                <BentoCard delay={400} reveal="desk" bgIcon={LineChart} bgIconColor="text-yellow-500">
+                                    <div className="pfg-land-tilt-pop w-14 h-14 bg-yellow-500/10 text-yellow-500 rounded-[20px] ring-1 ring-yellow-500/30 flex items-center justify-center mb-8 group-hover:scale-110 group-hover:bg-yellow-500 group-hover:text-white transition-all duration-300 shadow-sm relative z-10">
                                         <LineChart size={28} strokeWidth={2} />
                                     </div>
                                     <h3 className="text-2xl font-extrabold tracking-tight text-text-primary mb-4 group-hover:text-yellow-500 transition-colors relative z-10">Análisis Visual</h3>
@@ -829,8 +960,8 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     </p>
                                 </BentoCard>
 
-                                <BentoCard delay={500} bgIcon={Globe} bgIconColor="text-orange-500">
-                                    <div className="w-14 h-14 bg-orange-500/10 text-orange-500 rounded-[20px] ring-1 ring-orange-500/30 flex items-center justify-center mb-8 group-hover:scale-110 group-hover:bg-orange-500 group-hover:text-white transition-all duration-300 shadow-sm relative z-10">
+                                <BentoCard delay={500} reveal="right" bgIcon={Globe} bgIconColor="text-orange-500">
+                                    <div className="pfg-land-tilt-pop w-14 h-14 bg-orange-500/10 text-orange-500 rounded-[20px] ring-1 ring-orange-500/30 flex items-center justify-center mb-8 group-hover:scale-110 group-hover:bg-orange-500 group-hover:text-white transition-all duration-300 shadow-sm relative z-10">
                                         <Users size={28} strokeWidth={2} />
                                     </div>
                                     <h3 className="text-2xl font-extrabold tracking-tight text-text-primary mb-4 group-hover:text-orange-400 transition-colors relative z-10">Comunidad</h3>
@@ -870,9 +1001,9 @@ const LandingPage = ({ onLogin, onRegister }) => {
                         {/* --- HIGHLIGHT ENTRENADOR PERSONAL --- */}
                         <div className="w-full mt-32 relative z-10">
                             <div className="landing-deferred-section">
-                            <ScrollRevealCard>
+                            <ScrollRevealCard variant="desk">
                                 <div className="relative group w-full">
-                                    <div className="landing-liquid-glass app-lg-specular-card w-full rounded-[32px] relative hover:ring-1 hover:ring-accent/50 text-left overflow-hidden">
+                                    <LandingTiltCard3D maxTilt={2.5} className="landing-liquid-glass app-lg-specular-card w-full rounded-[32px] relative hover:ring-1 hover:ring-accent/50 text-left overflow-hidden">
                                         <div className="absolute -top-24 -right-24 opacity-[0.04] pointer-events-none text-accent">
                                             <ShieldCheck size={360} />
                                         </div>
@@ -937,24 +1068,25 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                             </div>
                                         </div>
                                     </div>
-                                </div>
+                                </LandingTiltCard3D>
                                 </div>
                             </ScrollRevealCard>
                             </div>
                         </div>
 
                         {/* --- ENTRENADOR SECTION --- */}
-                    <div className="relative z-20 px-4 sm:px-6 mb-32 mt-12 max-w-6xl mx-auto w-full">
+                    <div className="relative z-20 px-4 sm:px-6 mt-12 max-w-6xl mx-auto w-full">
                         <div className="landing-deferred-section">
-                        <ScrollRevealCard>
-                            <div className="landing-liquid-glass app-lg-specular-card flex flex-col md:flex-row items-center gap-10 p-8 md:p-12 rounded-[40px] relative">
+                        <ScrollRevealCard variant="desk">
+                            <LandingTiltCard3D maxTilt={3} className="landing-liquid-glass app-lg-specular-card flex flex-col md:flex-row items-center gap-10 p-8 md:p-12 rounded-[40px] relative">
                                 <div className="absolute top-0 right-0 w-80 h-80 rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none opacity-40" style={{ background: 'radial-gradient(circle, var(--color-accent) 0%, transparent 70%)' }}></div>
                                 
-                                <div className="shrink-0 relative group">
+                                <div className="shrink-0 relative group" style={{ transformStyle: 'preserve-3d' }}>
+                                    <div className="pfg-land-trainer-orbit" aria-hidden="true" />
                                     <div className="w-48 h-48 md:w-64 md:h-64 rounded-full overflow-hidden ring-4 ring-accent/20 bg-accent/5 shadow-2xl relative z-10 transition-transform duration-700 group-hover:scale-[1.03]">
                                                     <img src="/trainer-profile.jpg" alt="Entrenador" loading="lazy" decoding="async" className="w-full h-full object-cover rounded-full" />
                                     </div>
-                                    <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 bg-accent text-accent-contrast px-6 py-2 rounded-full font-black text-sm tracking-widest uppercase shadow-lg whitespace-nowrap z-20 flex items-center gap-2">
+                                    <div className="pfg-land-trainer-badge-3d absolute -bottom-4 left-1/2 bg-accent text-accent-contrast px-6 py-2 rounded-full font-black text-sm tracking-widest uppercase shadow-lg whitespace-nowrap z-20 flex items-center gap-2">
                                         <ShieldCheck size={16} /> Preparador Oficial
                                     </div>
                                 </div>
@@ -970,13 +1102,13 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                         <span className="px-4 py-2 bg-black/5 dark:bg-white/10 rounded-xl text-sm font-bold flex items-center gap-2 text-text-primary"><Activity size={16} className="text-accent"/> Certificado Oficial</span>
                                     </div>
                                 </div>
-                            </div>
+                            </LandingTiltCard3D>
                         </ScrollRevealCard>
                         </div>
                     </div>
 
                         {/* --- SECCIÓN 2: CARACTERÍSTICAS TÉCNICAS --- */}
-                        <div className="w-full mt-32 relative z-10">
+                        <div className="w-full mt-20 sm:mt-24 relative z-10">
                             <div className="landing-deferred-section">
                             <ScrollRevealCard>
                                 <h2 className="text-4xl md:text-5xl font-black tracking-tight text-center mb-16">
@@ -990,24 +1122,28 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     title="PWA Instalable"
                                     desc="Instálala como una app nativa en iOS y Android. Funciona incluso sin internet."
                                     delay={100}
+                                    reveal="left"
                                 />
                                 <FeatureCard
                                     icon={Shield}
                                     title="Privacidad Total"
                                     desc="Tus fotos y datos son privados. Tú tienes el control total de lo que compartes."
                                     delay={200}
+                                    reveal="desk"
                                 />
                                 <FeatureCard
                                     icon={Trophy}
                                     title="Gamificación"
                                     desc="Gana XP, sube de nivel y desbloquea medallas por tu constancia en el gym."
                                     delay={300}
+                                    reveal="desk"
                                 />
                                 <FeatureCard
                                     icon={Zap}
                                     title="Rápido y Fluido"
                                     desc="Interfaz Glassmorphism ultra optimizada para ser rápida en cualquier dispositivo."
                                     delay={400}
+                                    reveal="right"
                                 />
                             </div>
                             </div>
@@ -1032,13 +1168,14 @@ const LandingPage = ({ onLogin, onRegister }) => {
                             </ScrollRevealCard>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                                <ScrollRevealCard delay={50} className="h-full">
+                                <ScrollRevealCard delay={50} variant="left" className="h-full">
+                                    <LandingTiltCard3D maxTilt={5} className="h-full rounded-[32px]">
                                     <a
                                         href="/rutinas"
-                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-amber-500/60 flex flex-col justify-between hover:-translate-y-1.5 group relative overflow-hidden"
+                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-amber-500/60 flex flex-col justify-between group relative overflow-hidden"
                                     >
                                         <div>
-                                            <div className="w-14 h-14 rounded-[20px] bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-amber-500 group-hover:text-slate-950 transition-all duration-300">
+                                            <div className="pfg-land-tilt-pop w-14 h-14 rounded-[20px] bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-amber-500 group-hover:text-slate-950 transition-all duration-300">
                                                 <FaListCheck className="text-2xl" />
                                             </div>
                                             <span className="inline-block text-[11px] font-black uppercase tracking-widest text-amber-400 mb-2">Programación de Gimnasio</span>
@@ -1053,15 +1190,17 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                             Explorar Rutinas de Gimnasio <ArrowRight size={16} />
                                         </span>
                                     </a>
+                                    </LandingTiltCard3D>
                                 </ScrollRevealCard>
 
-                                <ScrollRevealCard delay={100} className="h-full">
+                                <ScrollRevealCard delay={100} variant="desk" className="h-full">
+                                    <LandingTiltCard3D maxTilt={5} className="h-full rounded-[32px]">
                                     <a
                                         href="/ejercicios"
-                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-blue-500/60 flex flex-col justify-between hover:-translate-y-1.5 group relative overflow-hidden"
+                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-blue-500/60 flex flex-col justify-between group relative overflow-hidden"
                                     >
                                         <div>
-                                            <div className="w-14 h-14 rounded-[20px] bg-blue-500/15 text-blue-400 ring-1 ring-blue-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-blue-500 group-hover:text-white transition-all duration-300">
+                                            <div className="pfg-land-tilt-pop w-14 h-14 rounded-[20px] bg-blue-500/15 text-blue-400 ring-1 ring-blue-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-blue-500 group-hover:text-white transition-all duration-300">
                                                 <FaHeartPulse className="text-2xl" />
                                             </div>
                                             <span className="inline-block text-[11px] font-black uppercase tracking-widest text-blue-400 mb-2">Técnica y Biomecánica</span>
@@ -1076,15 +1215,17 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                             Ver Guía de Ejercicios <ArrowRight size={16} />
                                         </span>
                                     </a>
+                                    </LandingTiltCard3D>
                                 </ScrollRevealCard>
 
-                                <ScrollRevealCard delay={150} className="h-full">
+                                <ScrollRevealCard delay={150} variant="right" className="h-full">
+                                    <LandingTiltCard3D maxTilt={5} className="h-full rounded-[32px]">
                                     <a
                                         href="/calculadora-1rm"
-                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-accent/60 flex flex-col justify-between hover:-translate-y-1.5 group relative overflow-hidden"
+                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-accent/60 flex flex-col justify-between group relative overflow-hidden"
                                     >
                                         <div>
-                                            <div className="w-14 h-14 rounded-[20px] bg-accent/15 text-accent ring-1 ring-accent/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-accent group-hover:text-accent-contrast transition-all duration-300">
+                                            <div className="pfg-land-tilt-pop w-14 h-14 rounded-[20px] bg-accent/15 text-accent ring-1 ring-accent/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-accent group-hover:text-accent-contrast transition-all duration-300">
                                                 <FaDumbbell className="text-2xl" />
                                             </div>
                                             <span className="inline-block text-[11px] font-black uppercase tracking-widest text-accent mb-2">Fuerza e Hipertrofia</span>
@@ -1099,15 +1240,17 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                             Abrir Calculadora 1RM <ArrowRight size={16} />
                                         </span>
                                     </a>
+                                    </LandingTiltCard3D>
                                 </ScrollRevealCard>
 
-                                <ScrollRevealCard delay={200} className="h-full">
+                                <ScrollRevealCard delay={200} variant="left" className="h-full">
+                                    <LandingTiltCard3D maxTilt={5} className="h-full rounded-[32px]">
                                     <a
                                         href="/calculadora-calorias-macros"
-                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-emerald-500/60 flex flex-col justify-between hover:-translate-y-1.5 group relative overflow-hidden"
+                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-emerald-500/60 flex flex-col justify-between group relative overflow-hidden"
                                     >
                                         <div>
-                                            <div className="w-14 h-14 rounded-[20px] bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-emerald-500 group-hover:text-slate-950 transition-all duration-300">
+                                            <div className="pfg-land-tilt-pop w-14 h-14 rounded-[20px] bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-emerald-500 group-hover:text-slate-950 transition-all duration-300">
                                                 <FaUtensils className="text-2xl" />
                                             </div>
                                             <span className="inline-block text-[11px] font-black uppercase tracking-widest text-emerald-400 mb-2">Nutrición Deportiva</span>
@@ -1122,15 +1265,17 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                             Calcular Calorías y Macros <ArrowRight size={16} />
                                         </span>
                                     </a>
+                                    </LandingTiltCard3D>
                                 </ScrollRevealCard>
 
-                                <ScrollRevealCard delay={250} className="h-full">
+                                <ScrollRevealCard delay={250} variant="desk" className="h-full">
+                                    <LandingTiltCard3D maxTilt={5} className="h-full rounded-[32px]">
                                     <a
                                         href="/noticias"
-                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-purple-500/60 flex flex-col justify-between hover:-translate-y-1.5 group relative overflow-hidden"
+                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-purple-500/60 flex flex-col justify-between group relative overflow-hidden"
                                     >
                                         <div>
-                                            <div className="w-14 h-14 rounded-[20px] bg-purple-500/15 text-purple-400 ring-1 ring-purple-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-purple-500 group-hover:text-white transition-all duration-300">
+                                            <div className="pfg-land-tilt-pop w-14 h-14 rounded-[20px] bg-purple-500/15 text-purple-400 ring-1 ring-purple-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-purple-500 group-hover:text-white transition-all duration-300">
                                                 <FaNewspaper className="text-2xl" />
                                             </div>
                                             <span className="inline-block text-[11px] font-black uppercase tracking-widest text-purple-400 mb-2">Evidencia Científica</span>
@@ -1145,15 +1290,17 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                             Explorar Artículos y Guías <ArrowRight size={16} />
                                         </span>
                                     </a>
+                                    </LandingTiltCard3D>
                                 </ScrollRevealCard>
 
-                                <ScrollRevealCard delay={300} className="h-full">
+                                <ScrollRevealCard delay={300} variant="right" className="h-full">
+                                    <LandingTiltCard3D maxTilt={5} className="h-full rounded-[32px]">
                                     <a
                                         href="/faq"
-                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-cyan-500/60 flex flex-col justify-between hover:-translate-y-1.5 group relative overflow-hidden"
+                                        className="landing-liquid-glass app-lg-specular-card h-full p-8 rounded-[32px] hover:ring-1 hover:ring-cyan-500/60 flex flex-col justify-between group relative overflow-hidden"
                                     >
                                         <div>
-                                            <div className="w-14 h-14 rounded-[20px] bg-cyan-500/15 text-cyan-400 ring-1 ring-cyan-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-cyan-500 group-hover:text-slate-950 transition-all duration-300">
+                                            <div className="pfg-land-tilt-pop w-14 h-14 rounded-[20px] bg-cyan-500/15 text-cyan-400 ring-1 ring-cyan-500/30 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-cyan-500 group-hover:text-slate-950 transition-all duration-300">
                                                 <FaCircleQuestion className="text-2xl" />
                                             </div>
                                             <span className="inline-block text-[11px] font-black uppercase tracking-widest text-cyan-400 mb-2">Dudas y Plataforma</span>
@@ -1168,6 +1315,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                             Ver Preguntas Frecuentes <ArrowRight size={16} />
                                         </span>
                                     </a>
+                                    </LandingTiltCard3D>
                                 </ScrollRevealCard>
                             </div>
                             </div>
@@ -1176,7 +1324,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                         {/* --- SECCIÓN: COMPARATIVA FRENTE A OTRAS APPS DE GIMNASIO (SEO) --- */}
                         <div className="w-full mt-32 max-w-5xl mx-auto px-4 text-left relative z-10">
                             <div className="landing-deferred-section">
-                            <ScrollRevealCard>
+                            <ScrollRevealCard variant="desk">
                                 <div className="text-center mb-12">
                                     <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/10 ring-1 ring-accent/30 mb-4">
                                         <FaTrophy className="text-accent text-xs" />
@@ -1232,7 +1380,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                         {/* --- SECCIÓN: PREGUNTAS FRECUENTES DE GIMNASIO (SEO FAQ) --- */}
                         <div className="w-full mt-32 max-w-5xl mx-auto px-4 text-left relative z-10">
                             <div className="landing-deferred-section">
-                            <ScrollRevealCard>
+                            <ScrollRevealCard variant="desk">
                                 <div className="text-center mb-12">
                                     <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-500/10 ring-1 ring-purple-500/30 mb-4">
                                         <FaCircleQuestion className="text-purple-400 text-xs" />
@@ -1287,7 +1435,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                         {/* --- SECCIÓN: TRANSPARENCIA Y USO DE DATOS --- */}
                         <div className="w-full mt-32 max-w-5xl mx-auto px-4 text-left relative z-10">
                             <div className="landing-deferred-section">
-                            <ScrollRevealCard>
+                            <ScrollRevealCard variant="desk">
                                 <div className="landing-liquid-glass app-lg-specular-card p-8 md:p-12 rounded-[32px] relative overflow-hidden">
                                     <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
                                         <Shield size={200} />
@@ -1332,8 +1480,9 @@ const LandingPage = ({ onLogin, onRegister }) => {
                         {/* --- CTA FINAL --- */}
                         <div className="mt-32 w-full max-w-4xl relative z-20" data-glisse-refraction="off">
                             <div className="landing-deferred-section">
-                            <ScrollRevealCard delay={200}>
-                                <div className="p-[1.5px] rounded-[40px] bg-gradient-to-r from-accent/60 via-purple-500/40 to-accent/60 shadow-xl">
+                            <ScrollRevealCard delay={120} variant="portal">
+                                <div className="pfg-land-cta-shell">
+                                    <div className="pfg-land-cta-ring" aria-hidden="true" />
                                     <div className="landing-liquid-glass app-lg-specular-card rounded-[38px] p-12 md:p-20 text-center relative overflow-hidden group">
                                         <div className="relative z-10">
                                             <h2 className="text-4xl md:text-6xl font-black mb-8 tracking-tight">¿Listo para el cambio?</h2>
