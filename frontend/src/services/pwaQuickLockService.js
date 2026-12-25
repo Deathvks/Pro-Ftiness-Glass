@@ -13,6 +13,75 @@ export const PWA_LOCK_TIMEOUT_OPTIONS = [
 ];
 
 const getStorageKey = (userId) => `pfg_pwa_quick_lock_${userId || 'default'}`;
+const getLastBgKey = (userId) => `pfg_pwa_lock_last_bg_${userId || 'default'}`;
+const getSessionUnlockedKey = (userId) => `pfg_pwa_lock_unlocked_${userId || 'default'}`;
+
+export const markPwaSessionUnlocked = (userId) => {
+  if (!userId) return;
+  try {
+    sessionStorage.setItem(getSessionUnlockedKey(userId), '1');
+    localStorage.removeItem(getLastBgKey(userId));
+  } catch {
+    // ignore
+  }
+};
+
+export const isPwaSessionUnlocked = (userId) => {
+  if (!userId) return false;
+  try {
+    return sessionStorage.getItem(getSessionUnlockedKey(userId)) === '1';
+  } catch {
+    return false;
+  }
+};
+
+export const recordPwaBackgroundTimestamp = (userId) => {
+  if (!userId) return;
+  try {
+    localStorage.setItem(getLastBgKey(userId), String(Date.now()));
+  } catch {
+    // ignore
+  }
+};
+
+export const readPwaBackgroundTimestamp = (userId) => {
+  if (!userId) return null;
+  try {
+    const raw = localStorage.getItem(getLastBgKey(userId));
+    const num = raw ? Number(raw) : NaN;
+    return Number.isFinite(num) && num > 0 ? num : null;
+  } catch {
+    return null;
+  }
+};
+
+export const clearPwaBackgroundTimestamp = (userId) => {
+  if (!userId) return;
+  try {
+    localStorage.removeItem(getLastBgKey(userId));
+    sessionStorage.removeItem(getSessionUnlockedKey(userId));
+  } catch {
+    // ignore
+  }
+};
+
+export const shouldLockOnColdStart = (userId, settings) => {
+  if (!userId || !settings?.enabled) return false;
+  try {
+    if (sessionStorage.getItem('pfg_pwa_just_logged_in') === '1') {
+      sessionStorage.removeItem('pfg_pwa_just_logged_in');
+      markPwaSessionUnlocked(userId);
+      return false;
+    }
+  } catch {
+    // ignore
+  }
+  if (isPwaSessionUnlocked(userId)) return false;
+  if (Number(settings.timeoutSeconds) === 0) return true;
+  const lastBg = readPwaBackgroundTimestamp(userId);
+  if (!lastBg) return true;
+  return Date.now() - lastBg >= Number(settings.timeoutSeconds) * 1000;
+};
 
 export const isPwaQuickLockSupported = () => {
   try {
@@ -55,6 +124,11 @@ export const savePwaQuickLockSettings = (userId, next) => {
   if (!userId || typeof localStorage === 'undefined') return normalized;
   try {
     localStorage.setItem(getStorageKey(userId), JSON.stringify(normalized));
+    if (normalized.enabled) {
+      markPwaSessionUnlocked(userId);
+    } else {
+      clearPwaBackgroundTimestamp(userId);
+    }
     window.dispatchEvent(
       new CustomEvent('pfg:pwa-lock-settings-changed', {
         detail: { userId, settings: normalized },

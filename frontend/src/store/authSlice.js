@@ -249,6 +249,7 @@ export const createAuthSlice = (set, get) => {
 
         localStorage.removeItem('fittrack_token');
         localStorage.setItem('pro_fitness_token', token);
+        try { sessionStorage.setItem('pfg_pwa_just_logged_in', '1'); } catch {}
 
         // Al establecer isAuthenticated: true, el componente MainAppLayout se montará.
         // Guardamos userProfile inmediatamente para tener la foto y datos disponibles.
@@ -268,6 +269,7 @@ export const createAuthSlice = (set, get) => {
 
         localStorage.removeItem('fittrack_token');
         localStorage.setItem('pro_fitness_token', token);
+        try { sessionStorage.setItem('pfg_pwa_just_logged_in', '1'); } catch {}
 
         set({
             token,
@@ -298,6 +300,7 @@ export const createAuthSlice = (set, get) => {
 
         localStorage.removeItem('fittrack_token');
         localStorage.setItem('pro_fitness_token', token);
+        try { sessionStorage.setItem('pfg_pwa_just_logged_in', '1'); } catch {}
 
         set({
             token,
@@ -328,6 +331,7 @@ export const createAuthSlice = (set, get) => {
 
         localStorage.removeItem('fittrack_token');
         localStorage.setItem('pro_fitness_token', token);
+        try { sessionStorage.setItem('pfg_pwa_just_logged_in', '1'); } catch {}
 
         set({
             token,
@@ -358,6 +362,7 @@ export const createAuthSlice = (set, get) => {
 
         localStorage.removeItem('fittrack_token');
         localStorage.setItem('pro_fitness_token', token);
+        try { sessionStorage.setItem('pfg_pwa_just_logged_in', '1'); } catch {}
 
         set({
             token,
@@ -387,6 +392,7 @@ export const createAuthSlice = (set, get) => {
 
         localStorage.removeItem('fittrack_token');
         localStorage.setItem('pro_fitness_token', token);
+        try { sessionStorage.setItem('pfg_pwa_just_logged_in', '1'); } catch {}
 
         set({
             token,
@@ -417,6 +423,7 @@ export const createAuthSlice = (set, get) => {
 
         localStorage.removeItem('fittrack_token');
         localStorage.setItem('pro_fitness_token', token);
+        try { sessionStorage.setItem('pfg_pwa_just_logged_in', '1'); } catch {}
 
         set({
             token,
@@ -446,6 +453,7 @@ export const createAuthSlice = (set, get) => {
 
         localStorage.removeItem('fittrack_token');
         localStorage.setItem('pro_fitness_token', token);
+        try { sessionStorage.setItem('pfg_pwa_just_logged_in', '1'); } catch {}
 
         set({
             token,
@@ -465,6 +473,7 @@ export const createAuthSlice = (set, get) => {
 
         localStorage.removeItem('fittrack_token');
         localStorage.setItem('pro_fitness_token', token);
+        try { sessionStorage.setItem('pfg_pwa_just_logged_in', '1'); } catch {}
 
         // Limpiamos el estado pendiente y marcamos autenticado.
         set({

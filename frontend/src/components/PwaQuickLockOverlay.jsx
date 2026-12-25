@@ -4,24 +4,44 @@ import { Button } from 'glisse';
 import { FaFingerprint, FaRightFromBracket, FaShieldHalved } from 'react-icons/fa6';
 import useSudoStore from '../store/sudoStore';
 import {
+  clearPwaBackgroundTimestamp,
   isPwaQuickLockSupported,
+  markPwaSessionUnlocked,
+  readPwaBackgroundTimestamp,
   readPwaQuickLockSettings,
+  recordPwaBackgroundTimestamp,
+  shouldLockOnColdStart,
   verifyWithPasskeyForUnlock,
 } from '../services/pwaQuickLockService';
 
 export default function PwaQuickLockOverlay({ isAuthenticated, userId, onLogout }) {
   const supported = isPwaQuickLockSupported();
   const [settings, setSettings] = useState(() => readPwaQuickLockSettings(userId));
-  const [isLocked, setIsLocked] = useState(false);
+  const [isLocked, setIsLocked] = useState(() => {
+    if (!supported || !isAuthenticated || !userId) return false;
+    const initialSettings = readPwaQuickLockSettings(userId);
+    return shouldLockOnColdStart(userId, initialSettings);
+  });
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState('');
-  const hiddenAtRef = useRef(null);
+  const verifyingRef = useRef(false);
+  const isLockedRef = useRef(isLocked);
 
   useEffect(() => {
-    setSettings(readPwaQuickLockSettings(userId));
-    setIsLocked(false);
-    hiddenAtRef.current = null;
-  }, [userId]);
+    isLockedRef.current = isLocked;
+  }, [isLocked]);
+
+  useEffect(() => {
+    if (!supported || !isAuthenticated || !userId) {
+      setIsLocked(false);
+      return;
+    }
+    const nextSettings = readPwaQuickLockSettings(userId);
+    setSettings(nextSettings);
+    const lockNow = shouldLockOnColdStart(userId, nextSettings);
+    setIsLocked(lockNow);
+    setError('');
+  }, [supported, isAuthenticated, userId]);
 
   useEffect(() => {
     const onSettingsChanged = (event) => {
@@ -31,7 +51,7 @@ export default function PwaQuickLockOverlay({ isAuthenticated, userId, onLogout 
       if (!event.detail.settings?.enabled) {
         setIsLocked(false);
         setError('');
-        hiddenAtRef.current = null;
+        clearPwaBackgroundTimestamp(userId);
       }
     };
     window.addEventListener('pfg:pwa-lock-settings-changed', onSettingsChanged);
@@ -41,27 +61,43 @@ export default function PwaQuickLockOverlay({ isAuthenticated, userId, onLogout 
   useEffect(() => {
     if (!supported || !isAuthenticated || !userId || !settings.enabled) return undefined;
 
+    const handleHidden = () => {
+      if (verifyingRef.current || isLockedRef.current) return;
+      recordPwaBackgroundTimestamp(userId);
+    };
+
+    const handleVisible = () => {
+      if (verifyingRef.current || isLockedRef.current) return;
+      const lastBg = readPwaBackgroundTimestamp(userId);
+      if (!lastBg) return;
+      const elapsedMs = Date.now() - lastBg;
+      if (elapsedMs >= settings.timeoutSeconds * 1000) {
+        setError('');
+        setIsLocked(true);
+      }
+    };
+
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
-        hiddenAtRef.current = Date.now();
-        return;
-      }
-      if (document.visibilityState === 'visible' && hiddenAtRef.current) {
-        const elapsedMs = Date.now() - hiddenAtRef.current;
-        hiddenAtRef.current = null;
-        if (elapsedMs >= settings.timeoutSeconds * 1000) {
-          setError('');
-          setIsLocked(true);
-        }
+        handleHidden();
+      } else if (document.visibilityState === 'visible') {
+        handleVisible();
       }
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handleHidden);
+    window.addEventListener('pageshow', handleVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handleHidden);
+      window.removeEventListener('pageshow', handleVisible);
+    };
   }, [supported, isAuthenticated, userId, settings.enabled, settings.timeoutSeconds]);
 
   const handleUnlock = useCallback(async () => {
-    if (verifying) return;
+    if (verifyingRef.current) return;
+    verifyingRef.current = true;
     setVerifying(true);
     setError('');
     try {
@@ -70,6 +106,7 @@ export default function PwaQuickLockOverlay({ isAuthenticated, userId, onLogout 
         if (result.sudoToken) {
           useSudoStore.getState().setSudoToken(result.sudoToken, result.expiresAt);
         }
+        markPwaSessionUnlocked(userId);
         setIsLocked(false);
         setError('');
       } else if (!result.cancelled) {
@@ -77,8 +114,12 @@ export default function PwaQuickLockOverlay({ isAuthenticated, userId, onLogout 
       }
     } finally {
       setVerifying(false);
+      // En iOS Safari el diálogo de Face ID lanza visibilitychange al cerrarse
+      window.setTimeout(() => {
+        verifyingRef.current = false;
+      }, 450);
     }
-  }, [verifying]);
+  }, [userId]);
 
   if (!supported || !isAuthenticated || !isLocked) return null;
 
@@ -125,6 +166,7 @@ export default function PwaQuickLockOverlay({ isAuthenticated, userId, onLogout 
           <button
             type="button"
             onClick={() => {
+              clearPwaBackgroundTimestamp(userId);
               setIsLocked(false);
               onLogout?.();
             }}
