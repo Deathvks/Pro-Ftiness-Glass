@@ -47,8 +47,8 @@ const resolveBaseUrl = () => {
     if (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1')) {
       return envUrl;
     }
-    // Fallback con la IP local de desarrollo
-    return envUrl || 'http://192.168.1.27:3001/api';
+    // Fallback con la IP local de desarrollo (o API canónica en builds de producción)
+    return envUrl || (__DEV__ ? 'http://192.168.1.36:3001/api' : 'https://profitnessglass.es/api');
   }
 
   // 2. En emulador o simulador local
