@@ -374,9 +374,17 @@ export default function PasskeyModal({ isOpen, onClose, userId, onCountChange })
                       <FaLock size={13} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-text-primary leading-tight">
-                        Bloqueo rápido de pestaña
-                      </p>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-bold text-text-primary leading-tight">
+                          Bloqueo rápido de pestaña
+                        </p>
+                        {!lockSettings.enabled && (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/15 border border-accent/30 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-accent">
+                            <span className="size-1.5 rounded-full bg-accent animate-pulse" aria-hidden="true" />
+                            Nuevo
+                          </span>
+                        )}
+                      </div>
                       <p className="text-[11px] text-text-secondary mt-0.5">
                         Pide tu Passkey al volver tras salir de la app
                       </p>

@@ -36,6 +36,7 @@ import BiometricLockModal from '../components/BiometricLockModal';
 import PasskeyModal from '../components/PasskeyModal';
 import { isBiometricPlatformSupported, readBiometricSettings } from '../services/biometricLockService';
 import { isPasskeySupported, listPasskeys } from '../services/passkeyService';
+import { markSecurityBadgeSeen, readSecurityBadgeState } from '../utils/securityBadges';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { isIosBrowserNonStandalone } from '../utils/platformUtils';
 
@@ -84,7 +85,7 @@ const SectionTitle = ({ icon: Icon, title, desktopOnly = false }) => (
   </div>
 );
 
-const SettingsItem = ({ icon: Icon, title, subtitle, onClick, action, danger }) => {
+const SettingsItem = ({ icon: Icon, title, subtitle, onClick, action, danger, badgeLabel }) => {
   const Component = onClick ? 'button' : 'div';
   return (
     <Component
@@ -101,7 +102,15 @@ const SettingsItem = ({ icon: Icon, title, subtitle, onClick, action, danger }) 
         </div>
       )}
       <div className="flex-1 min-w-0">
-        <div className="text-sm font-bold leading-tight">{title}</div>
+        <div className="text-sm font-bold leading-tight flex items-center gap-2 flex-wrap">
+          <span>{title}</span>
+          {badgeLabel && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/15 border border-accent/30 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-accent">
+              <span className="size-1.5 rounded-full bg-accent animate-pulse" aria-hidden="true" />
+              {badgeLabel}
+            </span>
+          )}
+        </div>
         {subtitle && <div className={`text-[10px] sm:text-xs font-medium mt-0.5 ${danger ? 'text-red-500/70' : 'text-text-secondary'}`}>{subtitle}</div>}
       </div>
       {action && <div className="shrink-0 ml-1 sm:ml-2">{action}</div>}
@@ -177,10 +186,34 @@ export default function SettingsScreen({
   const [showPasskeyModal, setShowPasskeyModal] = useState(false);
   const passkeySupported = isPasskeySupported();
   const [passkeyCount, setPasskeyCount] = useState(null);
+  const [securityBadges, setSecurityBadges] = useState(() => readSecurityBadgeState(userProfile?.id));
 
   useEffect(() => {
     setBiometricEnabled(readBiometricSettings(userProfile?.id).enabled);
+    setSecurityBadges(readSecurityBadgeState(userProfile?.id));
   }, [userProfile?.id]);
+
+  const sectionsWithBadges = useMemo(
+    () =>
+      SETTINGS_SECTIONS.map((section) =>
+        section.id === 'security' && securityBadges.hasUnseen
+          ? { ...section, badge: true, badgeLabel: 'Nuevo' }
+          : section
+      ),
+    [securityBadges.hasUnseen]
+  );
+
+  const handleOpenPasskeyModal = () => {
+    markSecurityBadgeSeen(userProfile?.id, 'passkeys');
+    setSecurityBadges(readSecurityBadgeState(userProfile?.id));
+    setShowPasskeyModal(true);
+  };
+
+  const handleOpenBiometricModal = () => {
+    markSecurityBadgeSeen(userProfile?.id, 'biometric');
+    setSecurityBadges(readSecurityBadgeState(userProfile?.id));
+    setShowBiometricModal(true);
+  };
 
   const [isUpdatingEmailPref, setIsUpdatingEmailPref] = useState(false);
   const [isUpdatingPrivacy, setIsUpdatingPrivacy] = useState(false);
@@ -574,9 +607,9 @@ export default function SettingsScreen({
       </div>
 
       <div className="flex flex-col md:flex-row gap-6 lg:gap-8 items-start">
-        {isMobile && !activeTab && <MobileSectionList id="tutorial-settings-tabs" label="Apartados de Ajustes" sections={SETTINGS_SECTIONS} onSelect={handleSelectSection} />}
+        {isMobile && !activeTab && <MobileSectionList id="tutorial-settings-tabs" label="Apartados de Ajustes" sections={sectionsWithBadges} onSelect={handleSelectSection} />}
         {!isMobile && <div id="tutorial-settings-tabs" className="hidden w-64 shrink-0 flex-col gap-2 py-1 px-1 md:sticky md:top-4 md:z-20 md:flex">
-          {SETTINGS_SECTIONS.map(tab => (
+          {sectionsWithBadges.map(tab => (
             <button
               key={tab.id}
               type="button"
@@ -593,7 +626,19 @@ export default function SettingsScreen({
               `}
             >
               <tab.icon size={20} className={activeTab === tab.id ? 'animate-[pulse_2s_ease-in-out_infinite]' : ''} />
-              <span className="text-sm md:text-base">{tab.label}</span>
+              <span className="text-sm md:text-base flex-1 text-left">{tab.label}</span>
+              {tab.badgeLabel && (
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-wide ${
+                    activeTab === tab.id
+                      ? 'bg-white/25 text-accent-contrast'
+                      : 'bg-accent/15 border border-accent/30 text-accent'
+                  }`}
+                >
+                  <span className={`size-1.5 rounded-full animate-pulse ${activeTab === tab.id ? 'bg-current' : 'bg-accent'}`} aria-hidden="true" />
+                  {tab.badgeLabel}
+                </span>
+              )}
             </button>
           ))}
         </div>}
@@ -1012,7 +1057,8 @@ export default function SettingsScreen({
                 icon={FaKey}
                 title="Passkeys (Face ID / Huella)"
                 subtitle={passkeySupported ? 'Inicia sesión en 1 toque sin contraseña' : 'Disponible en navegadores web / PWA con HTTPS'}
-                onClick={() => setShowPasskeyModal(true)}
+                onClick={handleOpenPasskeyModal}
+                badgeLabel={!securityBadges.passkeysSeen ? 'Nuevo' : undefined}
                 action={
                   <div className={`px-3 py-1.5 rounded-[10px] text-[10px] font-black tracking-widest shrink-0 ${!passkeySupported ? 'bg-black/10 dark:bg-white/10 text-text-muted' : passkeyCount > 0 ? 'bg-green-500/20 text-green-500' : 'bg-black/10 dark:bg-white/10 text-text-muted'}`}>
                     {!passkeySupported ? 'WEB' : passkeyCount > 0 ? `${passkeyCount} ${passkeyCount === 1 ? 'ACTIVA' : 'ACTIVAS'}` : 'CONFIGURAR'}
@@ -1025,7 +1071,8 @@ export default function SettingsScreen({
                   icon={FaFingerprint}
                   title="Desbloqueo con huella o rostro"
                   subtitle="Protege el acceso a la app en este dispositivo"
-                  onClick={() => setShowBiometricModal(true)}
+                  onClick={handleOpenBiometricModal}
+                  badgeLabel={!securityBadges.biometricSeen ? 'Nuevo' : undefined}
                   action={
                     <div className={`px-3 py-1.5 rounded-[10px] text-[10px] font-black tracking-widest shrink-0 ${biometricEnabled ? 'bg-green-500/20 text-green-500' : 'bg-black/10 dark:bg-white/10 text-text-muted'}`}>
                       {biometricEnabled ? 'ACTIVADO' : 'DESACTIVADO'}

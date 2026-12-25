@@ -280,7 +280,21 @@ export default function Hub() {
   const [showModeSwitcher, setShowModeSwitcher] = useState(false);
   const [showGymPass, setShowGymPass] = useState(false);
   const [gymPassCount, setGymPassCount] = useState(0);
+  const [visitedSecurityBiometric, setVisitedSecurityBiometric] = useState(true);
   const { appMode, allowedModes, setAppMode } = useAppMode(userProfile);
+
+  const syncSecurityBiometricBadge = useCallback(async () => {
+    if (!userProfile?.id) {
+      setVisitedSecurityBiometric(true);
+      return;
+    }
+    try {
+      const seen = await AsyncStorage.getItem(`visited_security_biometric_v1_${userProfile.id}`);
+      setVisitedSecurityBiometric(seen === 'true');
+    } catch {
+      setVisitedSecurityBiometric(true);
+    }
+  }, [userProfile?.id]);
 
   useEffect(() => {
     void loadGymPasses(userProfile?.id).then(items => setGymPassCount(items.length));
@@ -305,9 +319,10 @@ export default function Hub() {
     if (userProfile?.id) {
       syncHubHighlights?.(userProfile.id);
       syncChristmasMissionSeen?.(userProfile.id);
+      void syncSecurityBiometricBadge();
       fetchUnreadChats?.();
     }
-  }, [userProfile?.id, fetchUnreadChats, syncChristmasMissionSeen, syncHubHighlights]);
+  }, [userProfile?.id, fetchUnreadChats, syncChristmasMissionSeen, syncHubHighlights, syncSecurityBiometricBadge]);
 
   useFocusEffect(
     useCallback(() => {
@@ -315,6 +330,7 @@ export default function Hub() {
         if (userProfile?.id) {
           syncHubHighlights?.(userProfile.id);
           syncChristmasMissionSeen?.(userProfile.id);
+          void syncSecurityBiometricBadge();
         }
       }, 300);
       try {
@@ -324,7 +340,7 @@ export default function Hub() {
         }
       } catch {}
       return () => clearTimeout(timer);
-    }, [setShowTutorialsCenter, userProfile?.id, syncChristmasMissionSeen, syncHubHighlights]),
+    }, [setShowTutorialsCenter, userProfile?.id, syncChristmasMissionSeen, syncHubHighlights, syncSecurityBiometricBadge]),
   );
 
   const handleOpenTutorials = () => {
@@ -667,6 +683,16 @@ export default function Hub() {
                       description="Cuenta, privacidad y notificaciones"
                       colors={colors}
                       iosBadgeColor="#8E8E93"
+                      badge={!visitedSecurityBiometric}
+                      rightContent={
+                        !visitedSecurityBiometric ? (
+                          <View style={{ backgroundColor: colors.tint + '22', borderWidth: 1, borderColor: colors.tint + '4D', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
+                            <Text style={{ fontSize: 10, fontWeight: '900', color: colors.tint, textTransform: 'uppercase' }}>
+                              Nuevo
+                            </Text>
+                          </View>
+                        ) : null
+                      }
                       isLast={!isTrainer && !showAdminButton}
                       onPress={() => router.push('/settings' as any)}
                     />

@@ -32,9 +32,10 @@ import { TUTORIAL_COMPLETION_ACTIONS } from '../data/tutorials';
 import { hasUnseenChristmasMission } from '../utils/christmasTheme';
 import AppModeSwitcherModal from '../components/AppModeSwitcherModal';
 import { APP_MODES, getHomeViewForMode, isModeAllowedForUser, useAppMode } from '../utils/appMode';
+import { readSecurityBadgeState } from '../utils/securityBadges';
 const CoachingPromoModal = lazy(() => import('../components/CoachingPromoModal'));
 
-const HubButton = ({ id, icon: Icon, title, description, onClick, onPreload, isComingSoon, badge, highlight = false }) => (
+const HubButton = ({ id, icon: Icon, title, description, onClick, onPreload, isComingSoon, badge, badgeLabel, highlight = false }) => (
   <button 
     id={id}
     onClick={onClick}
@@ -58,6 +59,11 @@ const HubButton = ({ id, icon: Icon, title, description, onClick, onPreload, isC
           )}
           {highlight && !isComingSoon ? (
             <span className="rounded-full bg-accent px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-accent-contrast shadow-sm">Pulsa aquí</span>
+          ) : badgeLabel && !isComingSoon ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 border border-accent/30 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-accent">
+              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+              {badgeLabel}
+            </span>
           ) : badge && !isComingSoon && (
             <span className="inline-block w-2.5 h-2.5 shrink-0 bg-accent rounded-full animate-pulse shadow-[0_0_8px_rgba(0,0,0,0.5)] dark:shadow-[0_0_8px_rgba(255,255,255,0.3)] mt-0.5 relative">
               <span className="absolute inset-0 rounded-full bg-accent animate-ping opacity-75"></span>
@@ -97,6 +103,7 @@ export default function Hub({ setView }) {
   const [showGymPass, setShowGymPass] = useState(false);
   const [gymPassCount, setGymPassCount] = useState(0);
   const [visitedGymPass, setVisitedGymPass] = useState(true);
+  const [hasUnseenSecurity, setHasUnseenSecurity] = useState(false);
   const { appMode, allowedModes, setAppMode } = useAppMode(userProfile);
 
   useEffect(() => {
@@ -167,6 +174,7 @@ export default function Hub({ setView }) {
         setVisitedAsesoria(localStorage.getItem(`visited_asesoria_${userProfile.id}`) === 'true');
         setVisitedGuias(localStorage.getItem(`visited_guias_${userProfile.id}`) === 'true');
         setShowChristmasMissionDot(hasUnseenChristmasMission(userProfile, unlockedBadges));
+        setHasUnseenSecurity(readSecurityBadgeState(userProfile.id).hasUnseen);
       };
       syncBadges();
       window.addEventListener('hub-badges-updated', syncBadges);
@@ -355,6 +363,8 @@ export default function Hub({ setView }) {
             title="Ajustes"
             description="Cuenta, privacidad y notificaciones"
             onClick={() => setView('settings')}
+            badge={hasUnseenSecurity}
+            badgeLabel={hasUnseenSecurity ? 'Nuevo' : undefined}
           />
 
           {(userProfile?.role === 'admin' || userProfile?.role === 'trainer') && (

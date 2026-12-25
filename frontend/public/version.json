@@ -1,22 +1,22 @@
 {
-  "version": "7.27.0",
-  "releaseNotes": "Actualización v7.27.0: inicio de sesión con Passkeys (Face ID y huella), bloqueo rápido en web/PWA, confirmación reforzada para acciones sensibles y mejoras visuales en el Dashboard.",
+  "version": "7.27.1",
+  "releaseNotes": "Actualización v7.27.1: bloqueo rápido en PWA corregido al cerrar y reabrir la app, nuevos indicadores en Hub → Ajustes → Seguridad para localizar Passkeys y el bloqueo biométrico, y limpieza general de rendimiento.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.27.0)",
-    "subtitle": "Entra en un toque con Face ID o huella y disfruta de una cuenta aún más protegida.",
+    "title": "Novedades Pro Fitness Glass (v7.27.1)",
+    "subtitle": "Bloqueo rápido más fiable en PWA y acceso guiado a los nuevos métodos de seguridad.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
-        "title": "Passkeys: Entra con Face ID o Huella",
-        "description": "Configura una Passkey desde Ajustes → Seguridad para iniciar sesión en un solo toque en web y PWA, sin escribir contraseña ni códigos adicionales. (Compatible con iCloud, Google Password Manager y Windows Hello.)"
+        "title": "Bloqueo Rápido en PWA Mejorado",
+        "description": "El bloqueo con Passkey (Face ID / huella) ahora también se mantiene tras cerrar y volver a abrir la app en tu móvil, sin bucles ni avisos repetidos justo después de iniciar sesión."
       },
       {
-        "title": "Bloqueo Rápido y Protección Reforzada",
-        "description": "Activa el bloqueo rápido en tu navegador/PWA al volver tras unos minutos fuera, y en acciones críticas como cambiar correo, contraseña, 2FA o borrar la cuenta te pediremos confirmar tu identidad."
+        "title": "Nuevos Métodos de Seguridad Fáciles de Encontrar",
+        "description": "Hemos marcado el recorrido Hub → Ajustes → Seguridad para que encuentres al instante las Passkeys, el bloqueo rápido de pestaña y el desbloqueo biométrico."
       },
       {
-        "title": "Mayor Claridad en tu Dashboard",
-        "description": "Añadimos encabezados compactos para identificar cada sección de un vistazo, además de mejoras de rendimiento, privacidad en cierre de sesión y una limpieza más completa de caché en dispositivos compartidos."
+        "title": "App Más Ligera y Rápida",
+        "description": "Limpieza profunda de código y dependencias sin uso para reducir peso y mejorar el rendimiento general."
       }
     ]
   }

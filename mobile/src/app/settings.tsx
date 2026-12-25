@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   View,
   Text,
@@ -253,16 +254,29 @@ export default function SettingsScreen() {
   const [dataTransferTab, setDataTransferTab] = useState<'import' | 'export'>('import');
   const [showBiometricSheet, setShowBiometricSheet] = useState(false);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [visitedSecurityBiometric, setVisitedSecurityBiometric] = useState(true);
 
   useEffect(() => {
     if (!userProfile?.id) {
       setBiometricEnabled(false);
+      setVisitedSecurityBiometric(true);
       return;
     }
     readBiometricSettings(userProfile.id)
       .then((cfg) => setBiometricEnabled(Boolean(cfg.enabled)))
       .catch(() => {});
+    AsyncStorage.getItem(`visited_security_biometric_v1_${userProfile.id}`)
+      .then((seen) => setVisitedSecurityBiometric(seen === 'true'))
+      .catch(() => setVisitedSecurityBiometric(true));
   }, [userProfile?.id]);
+
+  const handleOpenBiometricSheet = () => {
+    setVisitedSecurityBiometric(true);
+    if (userProfile?.id) {
+      AsyncStorage.setItem(`visited_security_biometric_v1_${userProfile.id}`, 'true').catch(() => {});
+    }
+    setShowBiometricSheet(true);
+  };
 
   // Estados de preferencias sociales y muro
   const [workoutVisibility, setWorkoutVisibility] = useState<'public' | 'friends' | 'private'>('friends');
@@ -873,14 +887,23 @@ export default function SettingsScreen() {
                       </View>
 
                       <View style={{ flex: 1, marginRight: 8 }}>
-                        <Text
-                          style={[
-                            styles.menuRowTitle,
-                            { color: isDanger ? '#ef4444' : colors.text },
-                          ]}
-                        >
-                          {section.label}
-                        </Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <Text
+                            style={[
+                              styles.menuRowTitle,
+                              { color: isDanger ? '#ef4444' : colors.text },
+                            ]}
+                          >
+                            {section.label}
+                          </Text>
+                          {section.id === 'security' && !visitedSecurityBiometric && (
+                            <View style={{ backgroundColor: colors.tint + '22', borderWidth: 1, borderColor: colors.tint + '4D', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 }}>
+                              <Text style={{ fontSize: 9, fontWeight: '900', color: colors.tint, textTransform: 'uppercase' }}>
+                                Nuevo
+                              </Text>
+                            </View>
+                          )}
+                        </View>
                         <Text style={[styles.menuRowSubtitle, { color: colors.textSecondary }]}>
                           {section.subtitle}
                         </Text>
@@ -1866,7 +1889,7 @@ export default function SettingsScreen() {
 
                     {/* Bloqueo biométrico (huella / rostro) */}
                     <TouchableOpacity
-                      onPress={() => setShowBiometricSheet(true)}
+                      onPress={handleOpenBiometricSheet}
                       activeOpacity={0.7}
                       style={[styles.settingRowItem, { backgroundColor: subtleItemBg }]}
                     >
@@ -1874,9 +1897,18 @@ export default function SettingsScreen() {
                         <FontAwesome5 name="fingerprint" size={19} color={colors.tint} />
                       </View>
                       <View style={{ flex: 1, marginRight: 8 }}>
-                        <Text style={[styles.rowItemTitle, { color: colors.text }]}>
-                          Desbloqueo con huella o rostro
-                        </Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <Text style={[styles.rowItemTitle, { color: colors.text }]}>
+                            Desbloqueo con huella o rostro
+                          </Text>
+                          {!visitedSecurityBiometric && (
+                            <View style={{ backgroundColor: colors.tint + '22', borderWidth: 1, borderColor: colors.tint + '4D', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 }}>
+                              <Text style={{ fontSize: 9, fontWeight: '900', color: colors.tint, textTransform: 'uppercase' }}>
+                                Nuevo
+                              </Text>
+                            </View>
+                          )}
+                        </View>
                         <Text style={[styles.rowItemSubtitle, { color: colors.textSecondary }]}>
                           Protege el acceso a la app en este dispositivo
                         </Text>
