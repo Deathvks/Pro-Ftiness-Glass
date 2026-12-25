@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { FaDumbbell } from 'react-icons/fa6';
 import GlassCard from '../GlassCard';
 import apiClient from '../../services/apiClient';
 import { useToast } from '../../hooks/useToast';
@@ -251,6 +252,14 @@ export default function ActivationSection({
 
   return (
     <div className="space-y-4 mb-8">
+      {showTodayHero && (
+        <div className="flex items-center gap-2 px-1 -mb-1.5">
+          <FaDumbbell size={12} className="text-accent shrink-0" />
+          <span className="text-[11px] font-black uppercase tracking-[0.14em] text-text-secondary">
+            {t('Plan de hoy', { defaultValue: 'Plan de hoy' })}
+          </span>
+        </div>
+      )}
       {showTodayHero && (
         <GlassCard className="glass relative p-5 sm:p-6 rounded-[28px] overflow-hidden border border-accent-border bg-accent-transparent shadow-lg">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

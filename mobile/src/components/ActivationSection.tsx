@@ -11,6 +11,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GlassView } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
+import { FontAwesome5 } from '@expo/vector-icons';
 import {
   Check,
   CheckCircle2,
@@ -295,6 +296,14 @@ export function ActivationSection({
 
   return (
     <View style={styles.container}>
+      {showTodayHero && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4, marginBottom: -4 }}>
+          <FontAwesome5 name="dumbbell" size={11} color={colors.tint} />
+          <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.3, color: colors.textSecondary, textTransform: 'uppercase' }}>
+            Plan de hoy
+          </Text>
+        </View>
+      )}
       {showTodayHero && (
         <View
           style={[

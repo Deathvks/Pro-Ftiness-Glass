@@ -1,5 +1,7 @@
 /* frontend/src/store/authSlice.js */
 import * as authService from '../services/authService';
+import * as passkeyService from '../services/passkeyService';
+import { clearSudoToken } from './sudoStore';
 import * as userService from '../services/userService';
 import { clearDevicePush, updatePushPreferences } from '../services/notificationService';
 import { APP_VERSION, CURRENT_WELCOME_TITLE, hasSeenCurrentWelcome, isNewerVersion } from '../config/version';
@@ -37,14 +39,94 @@ const getCachedUserProfile = () => {
 };
 
 // Esta función se encarga de limpiar el almacenamiento local relacionado con la sesión.
-const clearAuthStorage = () => {
-    localStorage.removeItem('pro_fitness_token');
-    localStorage.removeItem(INITIAL_CACHE_KEY);
-    localStorage.removeItem('lastView');
-    localStorage.removeItem('templateRoutinesSearchQuery');
-    localStorage.removeItem('templateRoutinesSelectedCategory');
-    localStorage.removeItem('templateRoutinesSelectedDifficulty');
-    localStorage.removeItem('templateRoutinesShowFilters');
+const deleteIndexedDbSafe = (dbName) => {
+    try {
+        if (typeof indexedDB === 'undefined') return;
+        const req = indexedDB.deleteDatabase(dbName);
+        req.onerror = () => {};
+        req.onblocked = () => {};
+    } catch {
+        // ignore
+    }
+};
+
+const purgePrivateBrowserCaches = ({ clearOfflineQueue = false } = {}) => {
+    try {
+        if (typeof caches !== 'undefined') {
+            caches.delete('api-read-cache').catch(() => {});
+            caches.delete('user-uploads-cache').catch(() => {});
+        }
+    } catch {
+        // ignore
+    }
+    if (clearOfflineQueue) {
+        deleteIndexedDbSafe('workbox-background-sync');
+        deleteIndexedDbSafe('PFGBugReportDB');
+    }
+    try {
+        if (typeof navigator !== 'undefined' && navigator.serviceWorker?.controller) {
+            navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_PRIVATE_CACHES' });
+        }
+    } catch {
+        // ignore
+    }
+};
+
+const clearAuthStorage = ({ isManualLogout = false } = {}) => {
+    const keysToRemove = [
+        'pro_fitness_token',
+        'fittrack_token',
+        INITIAL_CACHE_KEY,
+        'lastView',
+        'templateRoutinesSearchQuery',
+        'templateRoutinesSelectedCategory',
+        'templateRoutinesSelectedDifficulty',
+        'templateRoutinesShowFilters',
+        'pfg_social_feed_cache',
+        'pfg_social_feed_scope',
+        'viewed_stories_cache',
+        'user_gym',
+        'pfg_last_login_check_date',
+        'pfg_pending_target_view',
+        'onboarding_data',
+        'temp_onboarding_data',
+        'onboarding_step',
+        'pending_ref',
+        'bug_report_draft',
+    ];
+
+    if (isManualLogout) {
+        keysToRemove.push('offline_sync_queue');
+    }
+
+    for (const key of keysToRemove) {
+        try {
+            localStorage.removeItem(key);
+        } catch {
+            // ignore
+        }
+    }
+
+    try {
+        for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+            const k = localStorage.key(i);
+            if (k && (k.startsWith('user_gym_') || k.startsWith('pfg_unread_'))) {
+                localStorage.removeItem(k);
+            }
+        }
+    } catch {
+        // ignore
+    }
+
+    try {
+        if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.clear();
+        }
+    } catch {
+        // ignore
+    }
+
+    purgePrivateBrowserCaches({ clearOfflineQueue: isManualLogout });
 };
 
 // Definimos el "slice" o parte del store que gestiona la autenticación y el perfil.
@@ -176,6 +258,23 @@ export const createAuthSlice = (set, get) => {
             twoFactorPending: null,
             userProfile: user || null, // Guardamos el usuario si existe
             sessionExpired: false // Reiniciamos por si acaso
+        });
+    },
+
+    // Inicia sesión con Passkey (Face ID / Touch ID / Huella / Windows Hello)
+    handlePasskeyLogin: async ({ email = '', rememberMe = true } = {}) => {
+        const response = await passkeyService.loginWithPasskey({ email, rememberMe });
+        const { token, user } = response;
+
+        localStorage.removeItem('fittrack_token');
+        localStorage.setItem('pro_fitness_token', token);
+
+        set({
+            token,
+            isAuthenticated: true,
+            twoFactorPending: null,
+            userProfile: user || null,
+            sessionExpired: false
         });
     },
 
@@ -385,8 +484,9 @@ export const createAuthSlice = (set, get) => {
 
     // Cierra sesión (LOGOUT MANUAL)
     handleLogout: () => {
+        clearSudoToken();
         if (get().isAuthenticated) void clearDevicePush().catch(() => console.warn('No se pudo desvincular el dispositivo push.'));
-        clearAuthStorage();
+        clearAuthStorage({ isManualLogout: true });
         // MODIFICACIÓN: No limpiamos el estado del workout para que persista
         // get().clearWorkoutState(); 
         get().clearDataState();

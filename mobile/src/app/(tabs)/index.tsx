@@ -768,6 +768,12 @@ export default function Dashboard() {
       </View>
 
       {/* 2. GAMIFICACION CON ESCUDO DE RACHA */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4, marginBottom: 8 }}>
+        <FontAwesome5 name="fire" size={11} color={colors.tint} />
+        <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.3, color: colors.textSecondary, textTransform: 'uppercase' }}>
+          Nivel y racha
+        </Text>
+      </View>
       <TourTarget id="#tour-gamification">
       <TouchableOpacity
         onPress={() => setShowXPModal(true)}
@@ -928,7 +934,14 @@ export default function Dashboard() {
       />
 
       {!isZeroDayUser && (
-      <View style={{ flexDirection: 'row', gap: 12, marginBottom: 20 }}>
+      <View style={{ marginBottom: 20 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4, marginBottom: 8 }}>
+        <FontAwesome5 name="trophy" size={11} color={colors.tint} />
+        <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.3, color: colors.textSecondary, textTransform: 'uppercase' }}>
+          Resúmenes y récords
+        </Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
         {/* Resumen Semanal */}
         <TouchableOpacity
           activeOpacity={canOpenWeeklyRecap ? 0.7 : 1}
@@ -1022,6 +1035,7 @@ export default function Dashboard() {
           </View>
         </TouchableOpacity>
       </View>
+      </View>
       )}
 
       {!isZeroDayUser && (
@@ -1090,6 +1104,14 @@ export default function Dashboard() {
       )}
 
       {/* MICRO-RETO ACTIVO */}
+      {(activeMicroChallenge || (!hideThemeDiscovery && referralCount < 7)) && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4, marginBottom: 8 }}>
+          <FontAwesome5 name="bolt" size={11} color={colors.tint} />
+          <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.3, color: colors.textSecondary, textTransform: 'uppercase' }}>
+            Retos y novedades
+          </Text>
+        </View>
+      )}
       {activeMicroChallenge && (
         <View
           style={[
@@ -1364,6 +1386,12 @@ export default function Dashboard() {
       )}
 
       {/* 5. DASHBOARD INSIGHTS */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4, marginBottom: 8, marginTop: 4 }}>
+        <FontAwesome5 name="chart-line" size={11} color={colors.tint} />
+        <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.3, color: colors.textSecondary, textTransform: 'uppercase' }}>
+          Análisis y objetivos
+        </Text>
+      </View>
       <DashboardInsights workoutLog={workoutLog} bodyWeightLog={bodyWeightLog} colors={colors} />
 
       {/* 6. STATS GRID 2x2 (META SEMANAL / CALORÍAS / TIEMPO / QUEMADAS) */}

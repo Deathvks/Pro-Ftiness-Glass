@@ -61,12 +61,15 @@ import {
 } from 'lucide-react-native';
 import { File as ExpoFile, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { FontAwesome5 } from '@expo/vector-icons';
 
 import GlobalHeader from '@/components/GlobalHeader';
 import ThemeBackground from '@/components/ThemeBackground';
 import { LiquidGlassSwitch } from '@/components/ui/LiquidGlassSwitch';
 import { getThemedModalCardColor } from '@/components/ui/ModalThemeBackground';
 import { WorkoutDataTransferModal } from '@/components/modals/WorkoutDataTransferModal';
+import { BiometricLockSheet } from '@/components/modals/BiometricLockSheet';
+import { readBiometricSettings } from '@/services/biometricLockService';
 import { TourTarget } from '@/components/tutorials/TourTarget';
 import { useRegisterTourScroll } from '@/components/tutorials/tourRegistry';
 import useAppStore from '@/store/useAppStore';
@@ -248,6 +251,18 @@ export default function SettingsScreen() {
   // Modales
   const [showDataTransferModal, setShowDataTransferModal] = useState(false);
   const [dataTransferTab, setDataTransferTab] = useState<'import' | 'export'>('import');
+  const [showBiometricSheet, setShowBiometricSheet] = useState(false);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+
+  useEffect(() => {
+    if (!userProfile?.id) {
+      setBiometricEnabled(false);
+      return;
+    }
+    readBiometricSettings(userProfile.id)
+      .then((cfg) => setBiometricEnabled(Boolean(cfg.enabled)))
+      .catch(() => {});
+  }, [userProfile?.id]);
 
   // Estados de preferencias sociales y muro
   const [workoutVisibility, setWorkoutVisibility] = useState<'public' | 'friends' | 'private'>('friends');
@@ -1849,6 +1864,46 @@ export default function SettingsScreen() {
                       </View>
                     </TouchableOpacity>
 
+                    {/* Bloqueo biométrico (huella / rostro) */}
+                    <TouchableOpacity
+                      onPress={() => setShowBiometricSheet(true)}
+                      activeOpacity={0.7}
+                      style={[styles.settingRowItem, { backgroundColor: subtleItemBg }]}
+                    >
+                      <View style={[styles.rowIconCircle, { backgroundColor: colors.tint + '15' }]}>
+                        <FontAwesome5 name="fingerprint" size={19} color={colors.tint} />
+                      </View>
+                      <View style={{ flex: 1, marginRight: 8 }}>
+                        <Text style={[styles.rowItemTitle, { color: colors.text }]}>
+                          Desbloqueo con huella o rostro
+                        </Text>
+                        <Text style={[styles.rowItemSubtitle, { color: colors.textSecondary }]}>
+                          Protege el acceso a la app en este dispositivo
+                        </Text>
+                      </View>
+                      <View
+                        style={[
+                          styles.badgePill,
+                          {
+                            backgroundColor: biometricEnabled
+                              ? 'rgba(16, 185, 129, 0.2)'
+                              : 'rgba(255, 255, 255, 0.1)',
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.badgePillText,
+                            {
+                              color: biometricEnabled ? '#10b981' : colors.textSecondary,
+                            },
+                          ]}
+                        >
+                          {biometricEnabled ? 'ACTIVADO' : 'DESACTIVADO'}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+
                     {/* Exportar datos */}
                     <View style={[styles.settingRowItem, { backgroundColor: subtleItemBg }]}>
                       <View style={[styles.rowIconCircle, { backgroundColor: colors.tint + '15' }]}>
@@ -2370,6 +2425,13 @@ export default function SettingsScreen() {
       </Animated.ScrollView>
 
       {/* Modal de importación y exportación de entrenamientos CSV */}
+      <BiometricLockSheet
+        visible={showBiometricSheet}
+        userId={userProfile?.id}
+        onClose={() => setShowBiometricSheet(false)}
+        onSettingsChange={(cfg) => setBiometricEnabled(Boolean(cfg.enabled))}
+      />
+
       <WorkoutDataTransferModal
         visible={showDataTransferModal}
         isOpen={showDataTransferModal}

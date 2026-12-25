@@ -1,5 +1,6 @@
 /* frontend/src/services/apiClient.js */
 import useAppStore from '../store/useAppStore';
+import { clearSudoToken, getValidSudoToken, requestSudoVerification } from '../store/sudoStore';
 import { Capacitor } from '@capacitor/core';
 import { APP_VERSION } from '../config/version';
 
@@ -27,7 +28,7 @@ const API_BASE_URL = resolveApiBaseUrl();
 
 const apiClient = async (endpoint, options = {}) => {
     const token = useAppStore.getState().token;
-    const { body, queueWhenOffline = true, ...customConfig } = options;
+    const { body, queueWhenOffline = true, _sudoRetried = false, ...customConfig } = options;
 
     // Headers por defecto.
     const headers = { ...customConfig.headers };
@@ -56,6 +57,11 @@ const apiClient = async (endpoint, options = {}) => {
 
     if (token) {
         headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const sudoToken = getValidSudoToken();
+    if (sudoToken && !headers['X-Sudo-Token']) {
+        headers['X-Sudo-Token'] = sudoToken;
     }
 
     const config = {
@@ -154,8 +160,9 @@ const apiClient = async (endpoint, options = {}) => {
 
             let errorMessage = getStatusFallback(response.status);
 
+            let errorData = null;
             try {
-                const errorData = await response.json();
+                errorData = await response.json();
                 
                 // Priorizamos el mensaje de error específico de nuestra API
                 if (errorData.error) {
@@ -166,18 +173,27 @@ const apiClient = async (endpoint, options = {}) => {
                 } else if (errorData.message) {
                     errorMessage = errorData.message;
                 }
-
-                const err = new Error(errorMessage);
-                err.data = errorData; // Adjuntamos los datos completos
-                err.status = response.status; // FUNDAMENTAL para useOfflineSync
-                throw err;
-            } catch (parseError) {
-                if (parseError.data) throw parseError; // Ya es nuestro error personalizado
-
-                const fallbackErr = new Error(errorMessage);
-                fallbackErr.status = response.status;
-                throw fallbackErr;
+            } catch {
+                // respuesta no JSON; usamos fallback de estado HTTP
             }
+
+            // Sudo Mode: si una acción sensible pide re-confirmación, abrimos SudoModal y reintentamos 1 vez
+            if (
+                response.status === 403 &&
+                errorData?.code === 'SUDO_REQUIRED' &&
+                !_sudoRetried &&
+                typeof endpoint === 'string' &&
+                !endpoint.startsWith('/auth/sudo')
+            ) {
+                clearSudoToken();
+                await requestSudoVerification(errorMessage);
+                return apiClient(endpoint, { ...options, _sudoRetried: true });
+            }
+
+            const err = new Error(errorMessage);
+            if (errorData) err.data = errorData; // Adjuntamos los datos completos
+            err.status = response.status; // FUNDAMENTAL para useOfflineSync
+            throw err;
         }
 
         if (response.status === 204) {

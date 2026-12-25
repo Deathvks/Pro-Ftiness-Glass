@@ -69,7 +69,7 @@ import ActivationSection from '../components/Dashboard/ActivationSection';
 import TrainerPlanBanner from '../components/TrainerPlanBanner';
 const RewardsModal = lazy(() => import('../components/RewardsModal'));
 import { useAppTheme } from '../hooks/useAppTheme';
-import { FaGift, FaShareNodes, FaSun, FaUmbrellaBeach, FaBolt } from 'react-icons/fa6';
+import { FaGift, FaShareNodes, FaSun, FaUmbrellaBeach, FaBolt, FaChartLine } from 'react-icons/fa6';
 
 let _lastCompletedRoutinesSyncAt = 0;
 let _lastChallengesCache = { key: null, ts: 0, data: [] };
@@ -203,6 +203,15 @@ const getStreakCountdown = (lastActivityDate, now = new Date()) => {
   const minutes = totalMinutes % 60;
   return { expired: false, days, hours, minutes };
 };
+
+const DashboardSectionHeader = ({ icon: Icon, title }) => (
+  <div className="flex items-center gap-2 px-1 mb-2.5">
+    <Icon size={12} className="text-accent shrink-0" aria-hidden="true" />
+    <span className="text-[11px] font-black uppercase tracking-[0.14em] text-text-secondary">
+      {title}
+    </span>
+  </div>
+);
 
 const BentoStatCard = ({ title, value, unit, icon: Icon, onClick, subtext, iconColor = "text-accent", onInfoClick }) => (
   <GlassCard
@@ -1099,7 +1108,9 @@ const Dashboard = ({ setView }) => {
       />
 
       {workoutLog && workoutLog.length > 0 && (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+      <div className="mb-8">
+      <DashboardSectionHeader icon={FaTrophy} title={t('Resúmenes y récords', { defaultValue: 'Resúmenes y récords' })} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <GlassCard
           onClick={() => canOpenWeeklyRecap && setShowWeeklyRecap(true)}
           className={`glass relative p-5 rounded-[28px] overflow-hidden isolate min-h-[112px] h-full flex items-center group transition-all duration-300 ${canOpenWeeklyRecap ? 'cursor-pointer hover:-translate-y-1 hover:shadow-xl' : 'cursor-default opacity-80'}`}
@@ -1178,10 +1189,15 @@ const Dashboard = ({ setView }) => {
           </div>
         </GlassCard>
       </div>
+      </div>
       )}
 
 
       <TrainerPlanBanner onOpenRoutines={() => setView('routines', { forceTab: 'myRoutines' })} />
+
+      {(activeMicroChallenge || ((nextThemeTarget || !christmasUnlockedDashboard) && !hideThemeDiscovery)) && (
+        <DashboardSectionHeader icon={FaBolt} title={t('Retos y novedades', { defaultValue: 'Retos y novedades' })} />
+      )}
 
       {activeMicroChallenge && (
         <GlassCard className="glass p-4 sm:p-5 rounded-[26px] mb-6 border-none ring-1 ring-accent/25 bg-accent/5">
@@ -1384,6 +1400,7 @@ const Dashboard = ({ setView }) => {
       )}
 
       <div className="mb-10">
+        <DashboardSectionHeader icon={FaChartLine} title={t('Análisis y objetivos', { defaultValue: 'Análisis y objetivos' })} />
         <DashboardInsights setView={setView} />
       </div>
 

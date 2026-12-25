@@ -2,6 +2,7 @@
 import express from 'express';
 import twoFactorController from '../controllers/twoFactorController.js';
 import authenticateToken from '../middleware/authenticateToken.js';
+import { requireSudo } from '../middleware/requireSudo.js';
 
 const router = express.Router();
 
@@ -35,6 +36,6 @@ router.post('/enable/email', twoFactorController.verifyAndEnableEmail);
 
 // 7. Desactivar 2FA (cualquier método activo)
 // CAMBIO: Se cambia de DELETE a POST para coincidir con la llamada del cliente
-router.post('/disable', twoFactorController.disable2FA);
+router.post('/disable', requireSudo, twoFactorController.disable2FA);
 
 export default router;

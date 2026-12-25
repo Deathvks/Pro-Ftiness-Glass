@@ -15,6 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { SegmentedControl } from '@expo/ui/community/segmented-control';
 import * as Haptics from 'expo-haptics';
 
 import useAppStore from '@/store/useAppStore';
@@ -220,6 +221,34 @@ export function LiquidGlassSlidingTabs<T extends string = string>({
     ],
   }));
 
+  const hasIcons = useMemo(() => items.some(item => typeof item.renderIcon === 'function'), [items]);
+  const useNativeIosSegmented = Platform.OS === 'ios' && nativeGlassAvailable && !hasIcons && items.length >= 2;
+  const nativeValues = useMemo(() => items.map(item => item.label), [items]);
+  const handleNativeChange = useCallback(
+    (event: { nativeEvent: { selectedSegmentIndex: number } }) => {
+      const idx = event?.nativeEvent?.selectedSegmentIndex;
+      const item = items[idx];
+      if (!item || item.disabled || idx === activeIndex) return;
+      triggerSelectionHaptic();
+      onSelect(item.key);
+    },
+    [activeIndex, items, onSelect]
+  );
+
+  if (useNativeIosSegmented) {
+    return (
+      <View style={styles.nativeSegmentedWrap}>
+        <SegmentedControl
+          values={nativeValues}
+          selectedIndex={activeIndex}
+          appearance={isDark ? 'dark' : 'light'}
+          onChange={handleNativeChange}
+          style={{ width: '100%' }}
+        />
+      </View>
+    );
+  }
+
   return (
     <View
       style={[
@@ -319,6 +348,10 @@ export function LiquidGlassSlidingTabs<T extends string = string>({
 }
 
 const styles = StyleSheet.create({
+  nativeSegmentedWrap: {
+    width: '100%',
+    justifyContent: 'center',
+  },
   track: {
     width: '100%',
     borderCurve: 'continuous',

@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { LogIn, ArrowLeft, Smartphone, Mail, Sparkles, Lock, Eye, EyeOff, User } from 'lucide-react';
 import { FcGoogle } from 'react-icons/fc';
 import { FaDiscord, FaGithub } from 'react-icons/fa';
-import { FaXTwitter } from 'react-icons/fa6';
+import { FaXTwitter, FaFingerprint } from 'react-icons/fa6';
 import { Button, Checkbox, Input } from 'glisse';
 import GlassCard from '../components/GlassCard';
 import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
@@ -16,6 +16,7 @@ import GoogleTermsModal from '../components/GoogleTermsModal';
 import PrivacyPolicy from './PrivacyPolicy';
 import { useGoogleLogin } from '@react-oauth/google';
 import { resend2FACode, initGoogleAuth, signInWithGoogle } from '../services/authService';
+import { isPasskeySupported } from '../services/passkeyService';
 import EmailVerification from '../components/EmailVerification';
 import SEOHead from '../components/SEOHead';
 import { Capacitor } from '@capacitor/core';
@@ -23,6 +24,7 @@ import { useLocation } from 'react-router-dom';
 
 const LoginScreen = ({ showRegister, showForgotPassword }) => {
     const handleLogin = useAppStore(state => state.handleLogin);
+    const handlePasskeyLogin = useAppStore(state => state.handlePasskeyLogin);
     const handleGoogleLogin = useAppStore(state => state.handleGoogleLogin);
     const handleDiscordLogin = useAppStore(state => state.handleDiscordLogin);
     const handleFacebookLogin = useAppStore(state => state.handleFacebookLogin);
@@ -49,6 +51,8 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
 
     const [errors, setErrors] = useState({});
     const [isLoading, setIsLoading] = useState(false);
+    const [isPasskeyLoading, setIsPasskeyLoading] = useState(false);
+    const passkeySupported = isPasskeySupported();
 
     const [showGoogleModal, setShowGoogleModal] = useState(false);
     const [showPolicy, setShowPolicy] = useState(false);
@@ -422,6 +426,28 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
         }
     };
 
+    const handlePasskeyClick = async () => {
+        if (isLoading || isPasskeyLoading || !passkeySupported) return;
+        setErrors({});
+        setIsPasskeyLoading(true);
+        try {
+            localStorage.removeItem('temp_onboarding_data');
+            localStorage.removeItem('onboarding_data');
+            localStorage.removeItem('onboarding_step');
+            localStorage.removeItem('pending_ref');
+
+            await handlePasskeyLogin({ email, rememberMe });
+        } catch (err) {
+            if (!err?.cancelled) {
+                const msg = err?.message || 'No se pudo iniciar sesión con Passkey.';
+                addToast(msg, 'error');
+                setErrors({ api: msg });
+            }
+        } finally {
+            setIsPasskeyLoading(false);
+        }
+    };
+
     const handleOtpChange = (element, index) => {
         if (isNaN(element.value)) return false;
         const newOtp = [...otp];
@@ -715,12 +741,27 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
                             variant="filled"
                             size="lg"
                             loading={isLoading}
-                            disabled={isLoading}
+                            disabled={isLoading || isPasskeyLoading}
                             icon={!isLoading ? <LogIn size={18} /> : undefined}
                             className="app-lg-accent-cta w-full justify-center rounded-[20px] py-3.5 text-sm font-black mt-2"
                         >
                             Iniciar Sesión
                         </Button>
+
+                        {passkeySupported && (
+                            <Button
+                                type="button"
+                                variant="glass"
+                                size="lg"
+                                loading={isPasskeyLoading}
+                                disabled={isLoading || isPasskeyLoading}
+                                onClick={handlePasskeyClick}
+                                icon={!isPasskeyLoading ? <FaFingerprint size={17} className="text-accent" /> : undefined}
+                                className="w-full justify-center rounded-[20px] py-3 text-sm font-bold border border-glass-border text-text-primary hover:border-accent/50 transition-colors"
+                            >
+                                Entrar con Passkey / Face ID
+                            </Button>
+                        )}
                     </form>
 
                     <div className="relative flex py-5 items-center z-10">

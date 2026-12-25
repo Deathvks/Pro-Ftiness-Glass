@@ -64,7 +64,7 @@ const awardMutualReferralBonus = async (user) => {
 };
 
 // --- HELPER PARA CREAR O ACTUALIZAR SESIÓN ---
-const createUserSession = async (userId, token, req, method = 'password') => {
+export const createUserSession = async (userId, token, req, method = 'password') => {
   try {
     const ip = getCleanClientIp(req) || 'IP desconocida';
     const userAgent = req.headers['user-agent'] || '';
@@ -157,7 +157,7 @@ const createUserSession = async (userId, token, req, method = 'password') => {
 };
 
 // --- HELPER PARA GAMIFICACIÓN DIARIA ---
-const handleDailyLoginGamification = async (user) => {
+export const handleDailyLoginGamification = async (user) => {
   try {
     const now = new Date();
     const today = now.toISOString().split('T')[0];

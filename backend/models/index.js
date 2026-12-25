@@ -26,6 +26,7 @@ import PushDeliveryLog from './pushDeliveryLogModel.js';
 import EmailDeliveryLog from './emailDeliveryLogModel.js';
 import './emailConsentEventModel.js';
 import UserSession from './userSessionModel.js';
+import UserPasskey from './userPasskeyModel.js';
 import Friendship from './friendshipModel.js';
 import BugReport from './bugReportModel.js';
 import AppRating from './appRatingModel.js';
@@ -144,6 +145,9 @@ PushDeliveryLog.belongsTo(User, { foreignKey: 'user_id' });
 User.hasMany(UserSession, { foreignKey: 'user_id', onDelete: 'CASCADE', as: 'Sessions' });
 UserSession.belongsTo(User, { foreignKey: 'user_id' });
 
+User.hasMany(UserPasskey, { foreignKey: 'user_id', onDelete: 'CASCADE', as: 'Passkeys' });
+UserPasskey.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+
 User.hasMany(AppRating, { foreignKey: 'user_id' });
 AppRating.belongsTo(User, { foreignKey: 'user_id' });
 User.hasMany(BugReport, { foreignKey: 'user_id', as: 'reports' });
@@ -246,6 +250,7 @@ const models = {
   PushDeliveryLog,
   EmailDeliveryLog,
   UserSession,
+  UserPasskey,
   Friendship,
   BugReport,
     AppRating,

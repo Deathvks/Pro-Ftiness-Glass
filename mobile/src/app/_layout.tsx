@@ -45,6 +45,7 @@ import { StarterPlanUpgradeModal } from '@/components/modals/StarterPlanUpgradeM
 import { GymPassPromoModal } from '@/components/modals/GymPassPromoModal';
 import { ChristmasUnlockModal } from '@/components/modals/ChristmasUnlockModal';
 import { ChristmasRetroBonusModal } from '@/components/modals/ChristmasRetroBonusModal';
+import { BiometricLockOverlay } from '@/components/BiometricLockOverlay';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -966,6 +967,14 @@ export default function RootLayout() {
           blocked={welcomeVisible || forceResetVisible || emailVerifyVisible || twoFactorVisible || milestoneVisible || inAuthOrOnboarding || inWorkoutFlow}
         />
         <TourOverlay />
+        <BiometricLockOverlay
+          isAuthenticated={isAuthenticated && !inAuthOrOnboarding}
+          userId={userProfile?.id}
+          onLogout={() => {
+            void useAppStore.getState().handleLogout?.();
+            router.replace('/login');
+          }}
+        />
         <ToastContainer />
       </ThemeProvider>
     </GestureHandlerRootView>

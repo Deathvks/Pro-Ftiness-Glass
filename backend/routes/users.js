@@ -3,6 +3,7 @@ import express from 'express';
 import userController from '../controllers/userController.js';
 import { body, validationResult } from 'express-validator';
 import authenticateToken from '../middleware/authenticateToken.js';
+import { requireSudo, requireSudoIfChangingCredentials } from '../middleware/requireSudo.js';
 import { upload, uploadProfileImage } from '../services/uploadService.js';
 import fs from 'fs/promises';
 
@@ -26,7 +27,7 @@ router.use(authenticateToken);
 router.get('/me', userController.getMyProfile);
 
 // GET /api/users/me/export (Exportar datos en JSON o CSV)
-router.get('/me/export', userController.exportMyData);
+router.get('/me/export', requireSudo, userController.exportMyData);
 
 // POST /api/users/me/gamification (Actualizar progreso - Admin/Dev o uso interno)
 router.post(
@@ -101,6 +102,7 @@ router.put(
             .withMessage('La contraseña actual es requerida para cambiarla.')
     ],
     handleValidationErrors,
+    requireSudoIfChangingCredentials,
     userController.updateMyAccount
 );
 
@@ -113,12 +115,14 @@ router.post('/claim-christmas-xp-bonus', userController.claimChristmasXpBonus);
 // DELETE /api/users/me/data (Limpiar datos del usuario)
 router.delete(
     '/me/data',
+    requireSudo,
     userController.clearMyData
 );
 
 // DELETE /api/users/me (Borrar cuenta de usuario)
 router.delete(
     '/me',
+    requireSudo,
     userController.deleteMyAccount
 );
 

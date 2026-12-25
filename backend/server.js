@@ -19,6 +19,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 import authRoutes from './routes/auth.js';
+import passkeyRoutes from './routes/passkeyRoutes.js';
+import sudoRoutes from './routes/sudoRoutes.js';
 import bodyweightRoutes from './routes/bodyweight.js';
 import bodyMeasurementRoutes from './routes/bodyMeasurements.js';
 import creatinaRoutes from './routes/creatina.js';
@@ -210,6 +212,8 @@ app.use(express.static(staticPath, {
 }));
 
 // --- Rutas API ---
+app.use('/api/auth/passkeys', passkeyRoutes);
+app.use('/api/auth/sudo', sudoRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/email-preferences', emailPreferencesRoutes);
 app.use('/api/bodyweight', bodyweightRoutes);

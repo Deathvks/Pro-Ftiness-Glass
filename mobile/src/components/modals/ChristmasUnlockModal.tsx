@@ -11,9 +11,10 @@ import {
   View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Gift, LockOpen, Palette, Snowflake, Sparkles, X, Zap } from 'lucide-react-native';
+import { Gift, LockOpen, Palette, Snowflake, Sparkles, Zap } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import useAppStore from '@/store/useAppStore';
+import { LiquidCloseButton } from '@/components/ui/GlassButton';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -226,14 +227,14 @@ export function ChristmasUnlockModal() {
             ))}
           </View>
 
-          <TouchableOpacity
+          <LiquidCloseButton
             onPress={handleClose}
-            accessibilityLabel="Cerrar"
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            size={36}
+            iconSize={18}
+            theme="dark"
+            iconColor="#ffffff"
             style={styles.closeBtn}
-          >
-            <X size={20} color="rgba(255,255,255,0.75)" />
-          </TouchableOpacity>
+          />
 
           <View style={styles.emblemWrap}>
             <LinearGradient
@@ -341,12 +342,6 @@ const styles = StyleSheet.create({
     top: 14,
     right: 14,
     zIndex: 20,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
   },
   emblemWrap: {
     position: 'relative',

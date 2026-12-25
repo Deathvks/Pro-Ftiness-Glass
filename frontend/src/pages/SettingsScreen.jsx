@@ -11,7 +11,7 @@ import {
   Bug, Download, Vibrate, Volume2, Timer, Sliders, Globe, Clock, MapPin, Youtube, Play, LockOpen, Lock,
   FileSpreadsheet, UploadCloud, Scale, WifiOff, HardDrive, Trash2, CheckCircle2, AlertCircle, RefreshCw, Sparkles
 } from 'lucide-react';
-import { FaMeteor } from 'react-icons/fa6'; 
+import { FaMeteor, FaFingerprint, FaKey } from 'react-icons/fa6'; 
 import useAppStore from '../store/useAppStore';
 import { useShallow } from 'zustand/react/shallow';
 import { APP_VERSION } from '../config/version';
@@ -32,6 +32,10 @@ import GlassCard from '../components/GlassCard';
 import LiquidGlassBackButton from '../components/LiquidGlassBackButton';
 import MobileSectionList from '../components/MobileSectionList';
 import WorkoutDataTransferModal from '../components/WorkoutDataTransferModal';
+import BiometricLockModal from '../components/BiometricLockModal';
+import PasskeyModal from '../components/PasskeyModal';
+import { isBiometricPlatformSupported, readBiometricSettings } from '../services/biometricLockService';
+import { isPasskeySupported, listPasskeys } from '../services/passkeyService';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { isIosBrowserNonStandalone } from '../utils/platformUtils';
 
@@ -167,6 +171,16 @@ export default function SettingsScreen({
 
   const [showDataTransferModal, setShowDataTransferModal] = useState(false);
   const [dataTransferTab, setDataTransferTab] = useState('import');
+  const [showBiometricModal, setShowBiometricModal] = useState(false);
+  const biometricSupported = isBiometricPlatformSupported();
+  const [biometricEnabled, setBiometricEnabled] = useState(() => readBiometricSettings(userProfile?.id).enabled);
+  const [showPasskeyModal, setShowPasskeyModal] = useState(false);
+  const passkeySupported = isPasskeySupported();
+  const [passkeyCount, setPasskeyCount] = useState(null);
+
+  useEffect(() => {
+    setBiometricEnabled(readBiometricSettings(userProfile?.id).enabled);
+  }, [userProfile?.id]);
 
   const [isUpdatingEmailPref, setIsUpdatingEmailPref] = useState(false);
   const [isUpdatingPrivacy, setIsUpdatingPrivacy] = useState(false);
@@ -209,6 +223,19 @@ export default function SettingsScreen({
   };
 
   const { activeTab, isMobile, highlight, setActiveTab } = useSectionNavigation(SETTINGS_SECTIONS, 'workout', scrollRef);
+
+  useEffect(() => {
+    if (activeTab !== 'security' || !passkeySupported || !userProfile?.id) return;
+    let active = true;
+    listPasskeys()
+      .then((items) => {
+        if (active) setPasskeyCount(items.length);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [activeTab, passkeySupported, userProfile?.id]);
   const handleSelectSection = (sectionId) => {
     if (sectionId === 'profile') {
       setView('physicalProfileEditor');
@@ -982,6 +1009,32 @@ export default function SettingsScreen({
               />
 
               <SettingsItem
+                icon={FaKey}
+                title="Passkeys (Face ID / Huella)"
+                subtitle={passkeySupported ? 'Inicia sesión en 1 toque sin contraseña' : 'Disponible en navegadores web / PWA con HTTPS'}
+                onClick={() => setShowPasskeyModal(true)}
+                action={
+                  <div className={`px-3 py-1.5 rounded-[10px] text-[10px] font-black tracking-widest shrink-0 ${!passkeySupported ? 'bg-black/10 dark:bg-white/10 text-text-muted' : passkeyCount > 0 ? 'bg-green-500/20 text-green-500' : 'bg-black/10 dark:bg-white/10 text-text-muted'}`}>
+                    {!passkeySupported ? 'WEB' : passkeyCount > 0 ? `${passkeyCount} ${passkeyCount === 1 ? 'ACTIVA' : 'ACTIVAS'}` : 'CONFIGURAR'}
+                  </div>
+                }
+              />
+
+              {biometricSupported && (
+                <SettingsItem
+                  icon={FaFingerprint}
+                  title="Desbloqueo con huella o rostro"
+                  subtitle="Protege el acceso a la app en este dispositivo"
+                  onClick={() => setShowBiometricModal(true)}
+                  action={
+                    <div className={`px-3 py-1.5 rounded-[10px] text-[10px] font-black tracking-widest shrink-0 ${biometricEnabled ? 'bg-green-500/20 text-green-500' : 'bg-black/10 dark:bg-white/10 text-text-muted'}`}>
+                      {biometricEnabled ? 'ACTIVADO' : 'DESACTIVADO'}
+                    </div>
+                  }
+                />
+              )}
+
+              <SettingsItem
                 icon={Download}
                 title="Exportar Datos y Entrenamientos"
                 subtitle="Copia de seguridad en JSON o Excel (CSV)"
@@ -1277,6 +1330,22 @@ export default function SettingsScreen({
           )}
       </div>}
       </div>
+
+      {biometricSupported && (
+        <BiometricLockModal
+          isOpen={showBiometricModal}
+          onClose={() => setShowBiometricModal(false)}
+          userId={userProfile?.id}
+          onSettingsChange={(next) => setBiometricEnabled(Boolean(next?.enabled))}
+        />
+      )}
+
+      <PasskeyModal
+        isOpen={showPasskeyModal}
+        onClose={() => setShowPasskeyModal(false)}
+        userId={userProfile?.id}
+        onCountChange={(count) => setPasskeyCount(count)}
+      />
 
       <WorkoutDataTransferModal
         isOpen={showDataTransferModal}

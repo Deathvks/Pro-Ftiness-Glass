@@ -4,7 +4,7 @@ self.__WB_DISABLE_DEV_LOGS = true;
 
 import { precacheAndRoute, cleanupOutdatedCaches, matchPrecache } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
-import { StaleWhileRevalidate, NetworkFirst, NetworkOnly, CacheFirst } from 'workbox-strategies';
+import { StaleWhileRevalidate, NetworkOnly, CacheFirst } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 import { BackgroundSyncPlugin } from 'workbox-background-sync';
@@ -21,27 +21,43 @@ self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
+const deleteCacheNames = async (names) => {
+  if (!('caches' in self)) return;
+  await Promise.all(names.map((name) => caches.delete(name).catch(() => {})));
+};
+
+const clearWorkboxSyncDB = () =>
+  new Promise((resolve) => {
+    try {
+      if (!('indexedDB' in self)) return resolve();
+      const req = indexedDB.deleteDatabase('workbox-background-sync');
+      req.onsuccess = () => resolve();
+      req.onerror = () => resolve();
+      req.onblocked = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+
+const clearPrivateCaches = async () => {
+  await deleteCacheNames(['api-read-cache', 'user-uploads-cache']);
+  await clearWorkboxSyncDB();
+};
+
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    (async () => {
-      try {
-        if ('caches' in self) {
-          await caches.delete('api-read-cache');
-        }
-      } catch (e) {
-        console.warn('[SW] Error eliminando api-read-cache en activación:', e);
-      }
-    })()
-  );
+  event.waitUntil(deleteCacheNames(['api-read-cache']));
 });
 
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
+  if (event.data && event.data.type === 'CLEAR_PRIVATE_CACHES') {
+    event.waitUntil(clearPrivateCaches());
+  }
   if (event.data && (event.data.type === 'CLEAR_CACHES' || event.data.type === 'PURGE_CACHES')) {
     event.waitUntil(
-      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).then(clearWorkboxSyncDB)
     );
   }
 });
@@ -199,54 +215,36 @@ registerRoute(
   })
 );
 
-// C. API - Lectura (GET) -> NetworkFirst (Intenta red, si falla usa caché)
-// NOTA CRÍTICA: Excluimos explícitamente endpoints dinámicos, autenticación, admin, chat, asesorías y notificaciones
-// para garantizar que NUNCA se sirvan datos desfasados, bloqueos o errores de timeout prematuro desde caché.
+// C. API - Lectura (GET) -> SIEMPRE NetworkOnly
+// Seguridad PWA: ninguna respuesta privada de /api/ (entrenamientos, nutrición, peso,
+// perfil, chat, admin, etc.) se guarda en Cache Storage compartida del navegador.
 registerRoute(
-  ({ url, request }) => {
-    if (request.method !== 'GET') return false;
-    if (!url.pathname.startsWith('/api/') || url.pathname === emailUnsubscribePath) return false;
-    if (
-      url.pathname.startsWith('/api/auth') ||
-      url.pathname.startsWith('/api/users') ||
-      url.pathname.startsWith('/api/social') ||
-      url.pathname.startsWith('/api/admin') ||
-      url.pathname.startsWith('/api/chat') ||
-      url.pathname.startsWith('/api/trainer') ||
-      url.pathname.startsWith('/api/notifications') ||
-      url.pathname.startsWith('/api/reports') ||
-      url.pathname.startsWith('/api/ratings') ||
-      url.pathname.startsWith('/api/sessions') ||
-      url.pathname.startsWith('/api/stories') ||
-      url.pathname.startsWith('/api/ai') ||
-      url.pathname.startsWith('/api/2fa') ||
-      url.pathname.startsWith('/api/exercise-list') ||
-      url.pathname.startsWith('/api/exercises') ||
-      url.pathname.startsWith('/api/news') ||
-      url.pathname.startsWith('/api/system-settings')
-    ) {
-      return false;
-    }
-    return true;
-  },
-  new NetworkFirst({
-    cacheName: 'api-read-cache',
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 100,
-        maxAgeSeconds: 24 * 60 * 60, // 24 horas
-      }),
-    ],
-    networkTimeoutSeconds: 3, // Reducido a 3s para nunca congelar ni retrasar la navegación
-  })
+  ({ url, request }) => request.method === 'GET' && url.pathname.startsWith('/api/'),
+  new NetworkOnly()
 );
 
-// D. API - Escritura (POST, PUT, DELETE) -> Background Sync
+// D. API - Escritura (POST, PUT, DELETE) -> Background Sync solo para registros no sensibles
+// Excluimos auth, 2fa, passkeys, sudo, usuarios, admin, chat, asesoría, sesiones, reportes y avisos
+// para que ninguna credencial ni operación sensible quede en IndexedDB.
+const SENSITIVE_API_PREFIXES = [
+  '/api/auth',
+  '/api/2fa',
+  '/api/users',
+  '/api/admin',
+  '/api/chat',
+  '/api/trainer',
+  '/api/sessions',
+  '/api/reports',
+  '/api/notifications',
+  '/api/email-preferences',
+];
+
 registerRoute(
-  ({ url, request }) =>
-    url.pathname.startsWith('/api/') &&
-    url.pathname !== emailUnsubscribePath &&
-    request.method !== 'GET',
+  ({ url, request }) => {
+    if (!url.pathname.startsWith('/api/') || url.pathname === emailUnsubscribePath) return false;
+    if (request.method === 'GET') return false;
+    return !SENSITIVE_API_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
+  },
   new NetworkOnly({
     plugins: [
       new BackgroundSyncPlugin('api-mutation-queue', {

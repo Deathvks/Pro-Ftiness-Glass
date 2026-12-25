@@ -33,6 +33,7 @@ import { FontAwesome5 } from '@expo/vector-icons';
 import { useAppColors } from '@/hooks/useAppColors';
 import { useToast } from '@/hooks/useToast';
 import useAppStore from '@/store/useAppStore';
+import { LiquidCloseButton } from '@/components/ui/GlassButton';
 import { getContrastTextColor } from '@/utils/colorUtils';
 import {
   getJsBarcodeFormat,
@@ -402,12 +403,7 @@ export function GymPassModal({
                   </Text>
                 </View>
               </View>
-              <TouchableOpacity
-                onPress={onClose}
-                style={[styles.circleBtn, { backgroundColor: subtleBg }]}
-              >
-                <FontAwesome5 name="times" size={17} color={colors.text} />
-              </TouchableOpacity>
+              <LiquidCloseButton onPress={onClose} size={40} iconSize={18} />
             </View>
 
             <ScrollView
@@ -666,12 +662,13 @@ export function GymPassModal({
               <Text style={styles.fullscreenTitle} numberOfLines={1}>
                 {fullscreenPass.name}
               </Text>
-              <TouchableOpacity
+              <LiquidCloseButton
                 onPress={() => setFullscreenPass(null)}
-                style={styles.fullscreenClose}
-              >
-                <FontAwesome5 name="times" size={19} color="#111827" />
-              </TouchableOpacity>
+                size={42}
+                iconSize={19}
+                theme="light"
+                iconColor="#111827"
+              />
             </View>
 
             <View style={styles.fullscreenCenter}>

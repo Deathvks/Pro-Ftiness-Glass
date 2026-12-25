@@ -115,6 +115,8 @@ export default defineConfig({
       injectManifest: {
         globPatterns: [
           'index.html',
+          'theme-init.js',
+          'storage-bootstrap.js',
           'manifest.webmanifest',
           'favicon.ico',
           'logo.webp',
@@ -139,77 +141,8 @@ export default defineConfig({
         const releaseVersion = JSON.parse(
           readFileSync(new URL('./public/version.json', import.meta.url), 'utf8')
         ).version;
-        const storageBootstrap = `<script data-pfg-storage-bootstrap>
-          (() => {
-            const appVersion = ${JSON.stringify(releaseVersion)};
-            const clearCommunityStorage = () => {
-              localStorage.removeItem('pfg_social_feed_cache');
-              localStorage.removeItem('pfg_social_feed_scope');
-              localStorage.removeItem('viewed_stories_cache');
-              localStorage.removeItem('user_gym');
-              for (let index = localStorage.length - 1; index >= 0; index -= 1) {
-                const key = localStorage.key(index);
-                if (key?.startsWith('user_gym_')) localStorage.removeItem(key);
-              }
-            };
-
-            try {
-              const params = new URLSearchParams(window.location.search);
-              if (['reset', 'repair', 'clear', 'clean'].some((key) => params.has(key))) {
-                localStorage.clear();
-                sessionStorage.clear();
-                if ('caches' in window) caches.delete('api-read-cache').catch(() => {});
-                const cleanUrl = window.location.origin + window.location.pathname.replace(/\\/$/, '') + '/login';
-                window.location.replace(cleanUrl);
-                return;
-              }
-
-              const versionKey = 'pfg_app_version';
-              const previousVersion = localStorage.getItem(versionKey);
-              if (previousVersion !== appVersion) {
-                localStorage.removeItem('pfg_auto_reloaded_version');
-                localStorage.removeItem('pfg_crash_loop_count');
-                localStorage.removeItem('profitness_insights_expanded');
-                try {
-                  const rawCache = localStorage.getItem('pfg_cached_initial_state_v1');
-                  if (rawCache) {
-                    const parsed = JSON.parse(rawCache);
-                    if (!(parsed?.userProfile && typeof parsed.userProfile === 'object' && parsed.userProfile.id)) {
-                      localStorage.removeItem('pfg_cached_initial_state_v1');
-                    }
-                  }
-                } catch {
-                  localStorage.removeItem('pfg_cached_initial_state_v1');
-                }
-                clearCommunityStorage();
-                localStorage.removeItem('pfg_pending_target_view');
-                localStorage.setItem('lastView', 'dashboard');
-                if ('caches' in window) {
-                  const preserved = new Set(['exercise-offline-cache', 'remote-exercise-images-cache', 'vite-hashed-assets']);
-                  caches.keys().then((keys) => Promise.all(
-                    keys.filter((key) => !preserved.has(key) && !key.startsWith('workbox-precache'))
-                      .map((key) => caches.delete(key))
-                  )).catch(() => {});
-                }
-                sessionStorage.clear();
-                localStorage.setItem(versionKey, appVersion);
-                localStorage.setItem('pfg_cache_version', appVersion);
-              } else {
-                const crashCount = parseInt(localStorage.getItem('pfg_crash_loop_count') || '0', 10);
-                if (crashCount >= 1) {
-                  localStorage.removeItem('pfg_cached_initial_state_v1');
-                  localStorage.removeItem('pfg_cache_version');
-                  clearCommunityStorage();
-                  localStorage.setItem('lastView', 'dashboard');
-                  sessionStorage.clear();
-                  if (crashCount >= 3) localStorage.clear();
-                }
-              }
-            } catch (error) {
-              console.warn('[AppBootstrap] No se pudo sanear el estado local:', error);
-            }
-          })();
-        </script>`;
+        const appVersionMeta = `<meta name="pfg-app-version" content="${String(releaseVersion).replace(/"/g, '&quot;')}">`;
+        const storageBootstrap = `<script src="/storage-bootstrap.js"></script>`;
 
         // 1. Eliminar modulepreload pesados innecesarios en el arranque inicial
         let cleaned = html.replace(/<link\s+[^>]*rel=["']modulepreload["'][^>]*href=["'][^"']*vendor-recharts[^"']*["'][^>]*>\s*/gi, '');
@@ -229,7 +162,7 @@ export default defineConfig({
             return hrefMatch ? `<link rel="preload" as="style" crossorigin href="${hrefMatch[1]}">` : '';
           })
           .filter(Boolean);
-        const injectedInHead = [...cssPreloads, ...preloadLinks, ...scriptTags].join('\n  ');
+        const injectedInHead = [appVersionMeta, ...cssPreloads, ...preloadLinks, ...scriptTags].join('\n  ');
         const injectedAtBodyEnd = [...cssLinks, storageBootstrap].join('\n  ');
         cleaned = cleaned.replace('</head>', `  ${injectedInHead}\n</head>`);
         return cleaned.replace('</body>', `  ${injectedAtBodyEnd}\n</body>`);

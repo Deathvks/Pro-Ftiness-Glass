@@ -24,6 +24,9 @@ import { trackRetentionEvent } from './services/notificationService';
 import { getPushTarget } from './config/pushRoutes';
 import { hasUnseenChristmasMission } from './utils/christmasTheme';
 import './utils/reportTelemetry';
+import BiometricLockOverlay from './components/BiometricLockOverlay';
+import PwaQuickLockOverlay from './components/PwaQuickLockOverlay';
+import SudoModal from './components/SudoModal';
 
 import InitialLoadingSkeleton from './components/InitialLoadingSkeleton';
 import NewsLoadingSkeleton from './components/News/NewsLoadingSkeleton';
@@ -1120,6 +1123,27 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
           <OfflineDownloadFloatingBar navigate={navigateInternal} />
         </Suspense>
       )}
+      {isAuthenticated && !isPublicRoute && (
+        <BiometricLockOverlay
+          isAuthenticated={isAuthenticated}
+          userId={userProfile?.id}
+          onLogout={() => {
+            performLogout();
+            navigate('/login', { replace: true });
+          }}
+        />
+      )}
+      {isAuthenticated && !isPublicRoute && (
+        <PwaQuickLockOverlay
+          isAuthenticated={isAuthenticated}
+          userId={userProfile?.id}
+          onLogout={() => {
+            performLogout();
+            navigate('/login', { replace: true });
+          }}
+        />
+      )}
+      {isAuthenticated && <SudoModal />}
 
       {((isInitialLoad && !isPublicRoute) || isCheckingLaunchUrl) ? (
         <InitialLoadingSkeleton />

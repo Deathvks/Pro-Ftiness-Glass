@@ -1,6 +1,7 @@
 /* frontend/src/services/userService.js */
-import apiClient from './apiClient';
+import apiClient, { API_BASE_URL } from './apiClient';
 import useAppStore from '../store/useAppStore';
+import { clearSudoToken, getValidSudoToken, requestSudoVerification } from '../store/sudoStore';
 
 export const getMyProfile = (options = {}) => {
   return apiClient('/users/me', options);
@@ -52,17 +53,32 @@ export const deleteMyAccount = (password) => {
  * @param {'json' | 'csv'} format 
  * @returns {Promise<Blob>}
  */
-export const exportMyData = async (format = 'json') => {
+export const exportMyData = async (format = 'json', _sudoRetried = false) => {
   const token = useAppStore.getState().token;
-  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+  const headers = {
+    'Authorization': `Bearer ${token}`,
+  };
+  const sudoToken = getValidSudoToken();
+  if (sudoToken) {
+    headers['X-Sudo-Token'] = sudoToken;
+  }
 
   // Usamos fetch directamente para manejar la respuesta como Blob (archivo)
   const response = await fetch(`${API_BASE_URL}/users/me/export?format=${format}`, {
     method: 'GET',
-    headers: {
-      'Authorization': `Bearer ${token}`
-    }
+    credentials: 'include',
+    headers,
   });
+
+  if (response.status === 403 && !_sudoRetried) {
+    const data = await response.json().catch(() => ({}));
+    if (data?.code === 'SUDO_REQUIRED') {
+      clearSudoToken();
+      await requestSudoVerification(data?.error || 'Confirma tu identidad para exportar tus datos.');
+      return exportMyData(format, true);
+    }
+    throw new Error(data?.error || 'No tienes permiso para exportar estos datos.');
+  }
 
   if (!response.ok) {
     throw new Error('Error al exportar los datos. Inténtalo de nuevo.');

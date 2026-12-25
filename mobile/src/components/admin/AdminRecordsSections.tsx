@@ -3,6 +3,7 @@ import { Image, Linking, Modal, Pressable, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Activity, AlertTriangle, Check, CheckSquare, ChevronDown, ChevronUp, Clock, Copy, Cpu, Database, FileCheck, FileWarning, HardDrive, Info, Layers, Radio, RefreshCw, Star, Trash2, Users, X, Zap } from 'lucide-react-native';
+import { LiquidCloseButton } from '@/components/ui/GlassButton';
 import apiClient, { BACKEND_BASE_URL } from '@/services/apiClient';
 import { adminWrite } from '@/services/adminService';
 import { SocialUserAvatar } from '@/components/social/SocialUserAvatar';
@@ -641,12 +642,14 @@ export function AdminReports() {
         onPress={() => setPreviewSource(null)}
         style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', alignItems: 'center', padding: 16, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }}
       >
-        <Pressable
+        <LiquidCloseButton
           onPress={() => setPreviewSource(null)}
-          style={{ position: 'absolute', top: insets.top + 14, right: 16, width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}
-        >
-          <X color="#fff" size={22} />
-        </Pressable>
+          size={42}
+          iconSize={20}
+          theme="dark"
+          iconColor="#ffffff"
+          style={{ position: 'absolute', top: insets.top + 14, right: 16, zIndex: 10 }}
+        />
         {!!previewSource && (
           <Image
             source={previewSource}
