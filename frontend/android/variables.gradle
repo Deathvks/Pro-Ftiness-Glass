@@ -1,5 +1,7 @@
 ext {
     firebaseMessagingVersion = '23.4.1'
+    firebaseAppCheckPlayIntegrityVersion = '17.1.2'
+    firebaseAppCheckDebugVersion = '17.1.2'
     minSdkVersion = 24
     compileSdkVersion = 36
     targetSdkVersion = 36

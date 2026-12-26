@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { File as ExpoFile } from 'expo-file-system';
 import { APP_VERSION } from '../config/version';
+import { attachAppCheckHeaderIfNeeded } from './appCheckService';
 
 const getMetroIp = () => {
   const hostUri = Constants.expoConfig?.hostUri;
@@ -86,6 +87,10 @@ const apiClient = async (endpoint, options = {}) => {
 
     if (token) {
         headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    if (platform === 'native') {
+        await attachAppCheckHeaderIfNeeded(headers, endpoint, platform);
     }
 
     const config = {

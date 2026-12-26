@@ -3,6 +3,7 @@ import useAppStore from '../store/useAppStore';
 import { clearSudoToken, getValidSudoToken, requestSudoVerification } from '../store/sudoStore';
 import { Capacitor } from '@capacitor/core';
 import { APP_VERSION } from '../config/version';
+import { attachAppCheckHeaderIfNeeded } from './appCheckService';
 
 const CANONICAL_API_BASE_URL = 'https://profitnessglass.es/api';
 
@@ -62,6 +63,10 @@ const apiClient = async (endpoint, options = {}) => {
     const sudoToken = getValidSudoToken();
     if (sudoToken && !headers['X-Sudo-Token']) {
         headers['X-Sudo-Token'] = sudoToken;
+    }
+
+    if (platform === 'native') {
+        await attachAppCheckHeaderIfNeeded(headers, endpoint, platform);
     }
 
     const config = {

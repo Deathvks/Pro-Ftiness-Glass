@@ -1,4 +1,6 @@
 /* backend/middleware/requireTurnstile.js */
+import { verifyAppCheckRequest } from './verifyAppCheck.js';
+
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const VERIFY_TIMEOUT_MS = 10_000;
 const MAX_TOKEN_LENGTH = 2048;
@@ -58,9 +60,18 @@ export const requireTurnstile = (expectedAction, options = {}) => {
       return next();
     }
 
-    // Permitimos peticiones nativas puras (sin cabecera Origin de navegador) en rutas de auth
-    // hasta que nativo incorpore App Check / Play Integrity.
+    // En clientes nativos (Android/iOS) verificamos criptográficamente con Firebase App Check
+    // (Play Integrity / App Attest / DeviceCheck). Mientras APP_CHECK_ENFORCE no sea true,
+    // los tokens inválidos se rechazan siempre (403) y los ausentes solo se registran (modo monitor)
+    // para no bloquear builds antiguos ya publicados en tienda.
     if (allowNativeBypass && isNativeClientRequest(req)) {
+      const appCheckResult = await verifyAppCheckRequest(req);
+      if (!appCheckResult.ok) {
+        return res.status(appCheckResult.status).json({
+          error: appCheckResult.error,
+          code: appCheckResult.code,
+        });
+      }
       return next();
     }
 

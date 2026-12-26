@@ -2,35 +2,10 @@
 import models from '../models/index.js';
 import { Op } from 'sequelize';
 import pushService, { isSupportedPushEndpoint } from './pushService.js';
-import admin from 'firebase-admin';
-import fs from 'fs';
-import path from 'path';
+import admin, { isFirebaseAdminReady } from '../config/firebaseAdmin.js';
 import { hasPushConsent, PUSH_PURPOSES } from '../config/pushConsent.js';
 import { getPushContent } from '../config/pushContent.js';
 import { emitToUser } from './socketBus.js';
-
-// 1. Inicializar Firebase Admin (Solo una vez)
-try {
-  let serviceAccount = null;
-  const serviceAccountPath = path.resolve('firebase-admin.json');
-
-  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
-    serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-  } else if (fs.existsSync(serviceAccountPath)) {
-    serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
-  }
-
-  if (serviceAccount && !admin.apps.length) {
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount)
-    });
-    console.log('✅ Firebase Admin Inicializado correctamente para notificaciones nativas.');
-  } else if (!serviceAccount) {
-    console.warn('⚠️ Credenciales de Firebase Admin no encontradas (ni local ni en ENV). Las notificaciones nativas fallarán.');
-  }
-} catch (error) {
-  console.error('❌ Error inicializando Firebase Admin:', error.message);
-}
 
 const { Notification, PushSubscription, PushDeliveryLog, User } = models;
 
@@ -67,7 +42,7 @@ const isNonTransactionalPush = ({ type, title, pushPurpose }) => {
   return false;
 };
 
-export const hasFirebasePush = () => admin.apps.length > 0;
+export const hasFirebasePush = () => isFirebaseAdminReady();
 
 export const createNotification = async (userId, { type = 'info', title, message, data = null, pushPurpose = 'service' }, { endpoint } = {}) => {
   let inAppSaved = false;

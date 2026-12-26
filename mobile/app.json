@@ -125,7 +125,8 @@
         }
       ],
       "./plugins/withNativeRestTimer",
-      "./plugins/withLocalAndroidBuild"
+      "./plugins/withLocalAndroidBuild",
+      "./plugins/withNetworkSecurityConfig"
     ],
     "experiments": {
       "typedRoutes": true,
