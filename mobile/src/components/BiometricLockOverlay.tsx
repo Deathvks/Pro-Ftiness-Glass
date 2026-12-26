@@ -50,6 +50,14 @@ export function BiometricLockOverlay({
   const [unlocking, setUnlocking] = useState(false);
   const [sensorLabel, setSensorLabel] = useState('huella o rostro');
   const [errorMsg, setErrorMsg] = useState('');
+  const setAppLocked = useAppStore((s) => (s as any).setAppLocked);
+
+  useEffect(() => {
+    setAppLocked?.(Boolean(locked && isAuthenticated));
+    return () => {
+      setAppLocked?.(false);
+    };
+  }, [locked, isAuthenticated, setAppLocked]);
 
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const isPromptingRef = useRef(false);
@@ -306,7 +314,8 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    zIndex: 9998,
+    zIndex: 999990,
+    elevation: 999990,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 26,

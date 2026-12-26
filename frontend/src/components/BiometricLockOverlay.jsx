@@ -1,5 +1,6 @@
 /* frontend/src/components/BiometricLockOverlay.jsx */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { App as CapApp } from '@capacitor/app';
 import { Button } from 'glisse';
 import { FaFingerprint, FaLock, FaRightFromBracket, FaShieldHalved } from 'react-icons/fa6';
@@ -145,10 +146,10 @@ export default function BiometricLockOverlay({ isAuthenticated, userId, onLogout
     };
   }, [supported, isAuthenticated, userId]);
 
-  if (!locked || !isAuthenticated) return null;
+  if (!locked || !isAuthenticated || typeof document === 'undefined') return null;
 
-  return (
-    <div className="fixed inset-0 z-[9998] bg-bg-primary flex flex-col items-center justify-between px-6 py-10 pt-[calc(2.5rem+var(--safe-top,env(safe-area-inset-top,0px)))] pb-[calc(2rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] text-center overflow-hidden">
+  return createPortal(
+    <div className="fixed inset-0 z-[1000000] bg-bg-primary flex flex-col items-center justify-between px-6 py-10 pt-[calc(2.5rem+var(--safe-top,env(safe-area-inset-top,0px)))] pb-[calc(2rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] text-center overflow-hidden">
       {/* Resplandor de fondo */}
       <div
         aria-hidden="true"
@@ -237,6 +238,7 @@ export default function BiometricLockOverlay({ isAuthenticated, userId, onLogout
           <span>Verificación local segura</span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

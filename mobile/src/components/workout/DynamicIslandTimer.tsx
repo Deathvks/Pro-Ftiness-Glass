@@ -399,14 +399,14 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: 'rgba(0, 0, 0, 0.45)',
-    zIndex: 99998,
+    zIndex: 1200,
   },
   islandWrapper: {
     position: 'absolute',
     left: 0,
     right: 0,
     alignItems: 'center',
-    zIndex: 99999,
+    zIndex: 1201,
   },
   islandContainer: {
     backgroundColor: '#000000',

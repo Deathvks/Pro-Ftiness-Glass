@@ -769,6 +769,7 @@ export default function RootLayout() {
   const previewTheme = useAppStore(state => state.themeTest?.name);
   const showWelcomeModal = useAppStore(state => Boolean((state as any).showWelcomeModal));
   const tourActive = useAppStore(state => Boolean((state as any).tourActive));
+  const isAppLocked = useAppStore(state => Boolean((state as any).isAppLocked));
   const cookieConsent = useAppStore(state => (state as any).cookieConsent);
   const isDark = !['light', 'ocean', 'desert'].includes(theme);
 
@@ -904,69 +905,73 @@ export default function RootLayout() {
           <Stack.Screen name="active-cardio" options={{ headerShown: false, animation: 'slide_from_right' }} />
           <Stack.Screen name="share/routine/[id]" options={{ headerShown: false, animation: 'slide_from_right' }} />
         </Stack>
-        <FloatingActiveWorkoutBar />
-        <DynamicIslandTimer />
-        <RestTimerModal />
-        <OfflineDownloadFloatingBar />
-        <StoryHost />
-        <VersionUpdater />
-        <WelcomeModal visible={welcomeVisible} />
-        <ChristmasUnlockModal />
-        <ChristmasRetroBonusModal visible={!welcomeVisible && !forceResetVisible && !emailVerifyVisible} />
-        <DomainMigrationModal />
-        <CookieConsentBanner />
-        <ForcePasswordResetModal visible={forceResetVisible} />
-        <EmailVerificationModal
-          visible={emailVerifyVisible}
-          currentEmail={userProfile?.email}
-          onEmailUpdated={() => {
-            void useAppStore.getState().fetchInitialData?.();
-          }}
-          onCodeSent={() => {
-            setDismissedEmailVerify(true);
-          }}
-          onClose={() => setDismissedEmailVerify(true)}
-        />
-        <TwoFactorPromoModal
-          visible={twoFactorVisible}
-          onConfigure={() => {
-            if (userProfile?.id) {
-              AsyncStorage.setItem(`two_factor_promo_dismissed_${userProfile.id}`, 'true').catch(() => {});
-            }
-            try {
-              localStorage?.setItem('has_seen_2fa_promo', 'true');
-            } catch {}
-            setShow2FAPromo(false);
-            router.push('/two-factor-setup');
-          }}
-          onClose={() => {
-            if (userProfile?.id) {
-              AsyncStorage.setItem(`two_factor_promo_dismissed_${userProfile.id}`, 'true').catch(() => {});
-            }
-            try {
-              localStorage?.setItem('has_seen_2fa_promo', 'true');
-            } catch {}
-            setShow2FAPromo(false);
-          }}
-        />
-        <MilestoneLevelUpModal
-          visible={milestoneVisible}
-          level={milestoneLevel || 10}
-          onClose={() => {
-            if (userProfile?.id && milestoneLevel) {
-              AsyncStorage.setItem(`seen_milestone_level_${userProfile.id}`, String(milestoneLevel)).catch(() => {});
-              void useAppStore.getState().unlockMilestone?.(milestoneLevel);
-            }
-            setMilestoneLevel(null);
-          }}
-        />
-        <StarterPlanUpgradeModal
-          blocked={welcomeVisible || forceResetVisible || emailVerifyVisible || twoFactorVisible || milestoneVisible}
-        />
-        <GymPassPromoModal
-          blocked={welcomeVisible || forceResetVisible || emailVerifyVisible || twoFactorVisible || milestoneVisible || inAuthOrOnboarding || inWorkoutFlow}
-        />
-        <TourOverlay />
+        {!isAppLocked && (
+          <>
+            <FloatingActiveWorkoutBar />
+            <DynamicIslandTimer />
+            <RestTimerModal />
+            <OfflineDownloadFloatingBar />
+            <StoryHost />
+            <VersionUpdater />
+            <WelcomeModal visible={welcomeVisible} />
+            <ChristmasUnlockModal />
+            <ChristmasRetroBonusModal visible={!welcomeVisible && !forceResetVisible && !emailVerifyVisible} />
+            <DomainMigrationModal />
+            <CookieConsentBanner />
+            <ForcePasswordResetModal visible={forceResetVisible} />
+            <EmailVerificationModal
+              visible={emailVerifyVisible}
+              currentEmail={userProfile?.email}
+              onEmailUpdated={() => {
+                void useAppStore.getState().fetchInitialData?.();
+              }}
+              onCodeSent={() => {
+                setDismissedEmailVerify(true);
+              }}
+              onClose={() => setDismissedEmailVerify(true)}
+            />
+            <TwoFactorPromoModal
+              visible={twoFactorVisible}
+              onConfigure={() => {
+                if (userProfile?.id) {
+                  AsyncStorage.setItem(`two_factor_promo_dismissed_${userProfile.id}`, 'true').catch(() => {});
+                }
+                try {
+                  localStorage?.setItem('has_seen_2fa_promo', 'true');
+                } catch {}
+                setShow2FAPromo(false);
+                router.push('/two-factor-setup');
+              }}
+              onClose={() => {
+                if (userProfile?.id) {
+                  AsyncStorage.setItem(`two_factor_promo_dismissed_${userProfile.id}`, 'true').catch(() => {});
+                }
+                try {
+                  localStorage?.setItem('has_seen_2fa_promo', 'true');
+                } catch {}
+                setShow2FAPromo(false);
+              }}
+            />
+            <MilestoneLevelUpModal
+              visible={milestoneVisible}
+              level={milestoneLevel || 10}
+              onClose={() => {
+                if (userProfile?.id && milestoneLevel) {
+                  AsyncStorage.setItem(`seen_milestone_level_${userProfile.id}`, String(milestoneLevel)).catch(() => {});
+                  void useAppStore.getState().unlockMilestone?.(milestoneLevel);
+                }
+                setMilestoneLevel(null);
+              }}
+            />
+            <StarterPlanUpgradeModal
+              blocked={welcomeVisible || forceResetVisible || emailVerifyVisible || twoFactorVisible || milestoneVisible}
+            />
+            <GymPassPromoModal
+              blocked={welcomeVisible || forceResetVisible || emailVerifyVisible || twoFactorVisible || milestoneVisible || inAuthOrOnboarding || inWorkoutFlow}
+            />
+            <TourOverlay />
+          </>
+        )}
         <BiometricLockOverlay
           isAuthenticated={isAuthenticated && !inAuthOrOnboarding}
           userId={userProfile?.id}

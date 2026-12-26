@@ -137,6 +137,8 @@ const useAppStore = create((set, get) => ({
         // Rehidratar entrenamiento activo y temporizador de descanso tras initLocalStorage()
         get().hydrateWorkoutFromStorage?.();
     },
+    isAppLocked: false,
+    setAppLocked: (locked) => set({ isAppLocked: Boolean(locked) }),
     themePreference: initialThemePref,
     theme: resolveTheme(initialThemePref),
     setTheme: (pref) => {

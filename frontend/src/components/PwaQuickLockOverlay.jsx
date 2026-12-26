@@ -1,5 +1,6 @@
 /* frontend/src/components/PwaQuickLockOverlay.jsx */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from 'glisse';
 import { FaFingerprint, FaRightFromBracket, FaShieldHalved } from 'react-icons/fa6';
 import useSudoStore from '../store/sudoStore';
@@ -121,10 +122,10 @@ export default function PwaQuickLockOverlay({ isAuthenticated, userId, onLogout 
     }
   }, [userId]);
 
-  if (!supported || !isAuthenticated || !isLocked) return null;
+  if (!supported || !isAuthenticated || !isLocked || typeof document === 'undefined') return null;
 
-  return (
-    <div className="fixed inset-0 z-[200] bg-bg-primary/95 backdrop-blur-2xl flex items-center justify-center p-6 animate-[fade-in_0.18s_ease-out]">
+  return createPortal(
+    <div className="fixed inset-0 z-[1000000] bg-bg-primary flex items-center justify-center p-6 animate-[fade-in_0.18s_ease-out]">
       <div className="w-full max-w-sm rounded-[32px] border border-glass-border bg-bg-primary/80 shadow-2xl p-7 text-center flex flex-col items-center gap-5">
         <div className="relative">
           <div className="w-20 h-20 rounded-3xl bg-accent/15 border border-accent/30 text-accent flex items-center justify-center shadow-lg shadow-accent/15">
@@ -177,6 +178,7 @@ export default function PwaQuickLockOverlay({ isAuthenticated, userId, onLogout 
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
