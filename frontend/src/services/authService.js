@@ -28,10 +28,12 @@ export const logoutUser = async () => {
     return apiClient('/auth/logout', { method: 'POST' });
 };
 
-export const resendVerificationEmail = (email) => {
+export const resendVerificationEmail = (email, turnstileToken) => {
+    const body = { email };
+    if (turnstileToken) body['cf-turnstile-response'] = turnstileToken;
     return apiClient('/auth/resend-verification', {
         method: 'POST',
-        body: { email }
+        body
     });
 };
 
@@ -42,10 +44,12 @@ export const updateEmailForVerification = (newEmail) => {
     });
 };
 
-export const forgotPassword = (email) => {
+export const forgotPassword = (email, turnstileToken) => {
+    const body = { email };
+    if (turnstileToken) body['cf-turnstile-response'] = turnstileToken;
     return apiClient('/auth/forgot-password', {
         method: 'POST',
-        body: { email },
+        body,
     });
 };
 

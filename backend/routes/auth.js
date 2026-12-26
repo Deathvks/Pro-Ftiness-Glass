@@ -4,6 +4,7 @@ import { body } from 'express-validator';
 import authController from '../controllers/authController.js';
 import rateLimit from 'express-rate-limit';
 import authenticateToken from '../middleware/authenticateToken.js';
+import { requireTurnstile } from '../middleware/requireTurnstile.js';
 
 const router = express.Router();
 
@@ -26,7 +27,7 @@ const registerLimiter = rateLimit({
 // Validador reutilizable para el código de referido (acepta null o vacío)
 const referralValidator = body('referralCode').optional({ nullable: true, checkFalsy: true }).isString().trim();
 
-router.post('/register', registerLimiter, [
+router.post('/register', registerLimiter, requireTurnstile('signup'), [
   body('username', 'El nombre de usuario es requerido')
     .not().isEmpty()
     .trim()
@@ -44,7 +45,7 @@ router.post('/verify-email', authLimiter, [
   body('code', 'El código de verificación debe tener seis dígitos').isString().trim().matches(/^\d{6}$/)
 ], authController.verifyEmail);
 
-router.post('/resend-verification', authLimiter, [
+router.post('/resend-verification', authLimiter, requireTurnstile('resend_verification'), [
   body('email', 'Por favor, incluye un email válido').isEmail().toLowerCase().trim()
 ], authController.resendVerificationEmail);
 
@@ -52,7 +53,7 @@ router.put('/update-email-verification', authenticateToken, [
   body('email', 'Por favor, incluye un email válido').isEmail().toLowerCase().trim()
 ], authController.updateEmailForVerification);
 
-router.post('/login', authLimiter, [
+router.post('/login', authLimiter, requireTurnstile('login'), [
   body('email', 'Por favor, ingresa tu email o nombre de usuario').not().isEmpty().toLowerCase().trim(),
   body('password', 'La contraseña es requerida').not().isEmpty()
 ], authController.loginUser);
@@ -91,7 +92,7 @@ router.post('/spotify-login', authLimiter, [
 
 router.post('/logout', authController.logoutUser);
 
-router.post('/forgot-password', authLimiter, [
+router.post('/forgot-password', authLimiter, requireTurnstile('forgot_password'), [
   body('email', 'Por favor, incluye un email válido').isEmail().toLowerCase().trim(),
 ], authController.forgotPassword);
 

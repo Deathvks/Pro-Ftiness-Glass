@@ -18,6 +18,7 @@ import { useGoogleLogin } from '@react-oauth/google';
 import { resend2FACode, initGoogleAuth, signInWithGoogle } from '../services/authService';
 import { isPasskeySupported } from '../services/passkeyService';
 import EmailVerification from '../components/EmailVerification';
+import TurnstileWidget, { isTurnstileEnabled } from '../components/TurnstileWidget';
 import SEOHead from '../components/SEOHead';
 import { Capacitor } from '@capacitor/core';
 import { useLocation } from 'react-router-dom';
@@ -62,6 +63,9 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
     // Añadido para gestionar cuentas no verificadas
     const [showVerification, setShowVerification] = useState(false);
     const [unverifiedEmail, setUnverifiedEmail] = useState('');
+    const turnstileEnabled = isTurnstileEnabled();
+    const [turnstileToken, setTurnstileToken] = useState('');
+    const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
     useEffect(() => {
         initGoogleAuth();
@@ -398,6 +402,12 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
             setErrors(formErrors);
             return;
         }
+        if (turnstileEnabled && !turnstileToken) {
+            const msg = 'Completa la verificación de seguridad para iniciar sesión.';
+            addToast(msg, 'warning');
+            setErrors({ api: msg });
+            return;
+        }
         setErrors({});
         setIsLoading(true);
         try {
@@ -408,7 +418,12 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
             // Si hace un login normal con su cuenta correctamente, podemos borrar el ref
             localStorage.removeItem('pending_ref');
 
-            await handleLogin({ email, password, rememberMe });
+            await handleLogin({
+                email,
+                password,
+                rememberMe,
+                ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {}),
+            });
             setIsLoading(false);
         } catch (err) {
             // Manejar específicamente el error de "Cuenta no verificada"
@@ -421,6 +436,8 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
                 addToast(errorMessage, 'error');
                 setErrors({ api: errorMessage });
             }
+            setTurnstileToken('');
+            setTurnstileResetKey((k) => k + 1);
             setPassword('');
             setIsLoading(false);
         }
@@ -736,12 +753,24 @@ const LoginScreen = ({ showRegister, showForgotPassword }) => {
                             </div>
                         </div>
 
+                        <TurnstileWidget
+                            action="login"
+                            resetKey={turnstileResetKey}
+                            onVerify={(token) => {
+                                setTurnstileToken(token);
+                                if (token) {
+                                    setErrors((prev) => (prev.api ? { ...prev, api: '' } : prev));
+                                }
+                            }}
+                            className="mt-1"
+                        />
+
                         <Button
                             type="submit"
                             variant="filled"
                             size="lg"
                             loading={isLoading}
-                            disabled={isLoading || isPasskeyLoading}
+                            disabled={isLoading || isPasskeyLoading || (turnstileEnabled && !turnstileToken)}
                             icon={!isLoading ? <LogIn size={18} /> : undefined}
                             className="app-lg-accent-cta w-full justify-center rounded-[20px] py-3.5 text-sm font-black mt-2"
                         >

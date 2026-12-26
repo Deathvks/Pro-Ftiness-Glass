@@ -6,6 +6,7 @@ import GlassCard from './GlassCard';
 import Spinner from './Spinner';
 import { useToast } from '../hooks/useToast';
 import { resendVerificationEmail, updateEmailForVerification } from '../services/authService';
+import TurnstileWidget, { isTurnstileEnabled } from './TurnstileWidget';
 import useModalLock from '../hooks/useModalLock';
 
 const EmailVerificationModal = ({ currentEmail, onEmailUpdated, onCodeSent }) => {
@@ -21,6 +22,9 @@ const EmailVerificationModal = ({ currentEmail, onEmailUpdated, onCodeSent }) =>
   const [newEmail, setNewEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
+  const turnstileEnabled = isTurnstileEnabled();
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const { addToast } = useToast();
 
   // Vigilante por si el email cambia en caliente
@@ -41,16 +45,22 @@ const EmailVerificationModal = ({ currentEmail, onEmailUpdated, onCodeSent }) =>
 
   const handleResendToCurrentEmail = async () => {
     if (resendCooldown > 0 || isDummyEmail) return;
+    if (turnstileEnabled && !turnstileToken) {
+      addToast('Completa la verificación de seguridad para enviar el código.', 'warning');
+      return;
+    }
 
     setIsLoading(true);
     try {
-      await resendVerificationEmail(currentEmail);
+      await resendVerificationEmail(currentEmail, turnstileToken);
       addToast('Código de verificación enviado.', 'success');
       setResendCooldown(10);
       onCodeSent(); // Cambia al Paso 2 (los 6 dígitos)
     } catch (error) {
       addToast(error.message || 'Error al enviar el código', 'error');
     } finally {
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
       setIsLoading(false);
     }
   };
@@ -106,9 +116,15 @@ const EmailVerificationModal = ({ currentEmail, onEmailUpdated, onCodeSent }) =>
                 <p className="font-bold text-text-primary text-lg break-all">{currentEmail}</p>
               </div>
 
+              <TurnstileWidget
+                action="resend_verification"
+                resetKey={turnstileResetKey}
+                onVerify={(token) => setTurnstileToken(token)}
+              />
+
               <button
               onClick={handleResendToCurrentEmail}
-              disabled={isLoading || resendCooldown > 0}
+              disabled={isLoading || resendCooldown > 0 || (turnstileEnabled && !turnstileToken)}
               className="flex items-center justify-center w-full rounded-md bg-accent text-bg-secondary font-semibold py-3 transition hover:scale-105 hover:shadow-lg shadow-accent/20 disabled:opacity-70">
               
                 {isLoading ? <Spinner size="sm" /> : resendCooldown > 0 ? `Reenviar en ${resendCooldown}s` : 'Enviar código'}

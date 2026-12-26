@@ -3,6 +3,7 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import models from '../models/index.js';
 import { sendPartnerInquiryEmail } from '../services/emailService.js';
+import { requireTurnstile } from '../middleware/requireTurnstile.js';
 import {
   STRICT_EMAIL_RE,
   isBlockedEmailDomain,
@@ -20,7 +21,7 @@ const partnerLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-router.post('/partner-inquiry', partnerLimiter, async (req, res) => {
+router.post('/partner-inquiry', partnerLimiter, requireTurnstile('partner_inquiry', { allowNativeBypass: false }), async (req, res) => {
   try {
     const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
       ? req.body

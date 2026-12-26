@@ -15,6 +15,7 @@ import { useToast } from '../hooks/useToast';
 import { registerUser, signInWithGoogle, initGoogleAuth } from '../services/authService';
 import useAppStore from '../store/useAppStore';
 import EmailVerification from '../components/EmailVerification';
+import TurnstileWidget, { isTurnstileEnabled } from '../components/TurnstileWidget';
 import GoogleTermsModal from '../components/GoogleTermsModal';
 import PrivacyPolicy from './PrivacyPolicy';
 import EmotionalOnboarding from './EmotionalOnboarding';
@@ -62,6 +63,9 @@ const RegisterScreen = ({ showLogin }) => {
     const [coachingEmailConsent, setCoachingEmailConsent] = useState(false);
     const [website, setWebsite] = useState('');
     const [authTab, setAuthTab] = useState('register');
+    const turnstileEnabled = isTurnstileEnabled();
+    const [turnstileToken, setTurnstileToken] = useState('');
+    const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
     useEffect(() => {
         initGoogleAuth();
@@ -507,7 +511,8 @@ const RegisterScreen = ({ showLogin }) => {
                 coachingEmailConsent,
                 emailConsentVersion: EMAIL_CONSENT_VERSION,
                 referralCode: currentRef,
-                website
+                website,
+                ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {}),
             });
 
             addToast(response.message, 'success');
@@ -542,6 +547,8 @@ const RegisterScreen = ({ showLogin }) => {
                 setErrors({ api: errorMessage });
             }
             addToast(errorMessage, 'error');
+            setTurnstileToken('');
+            setTurnstileResetKey((k) => k + 1);
             setPassword('');
         } finally {
             setIsLoading(false);
@@ -873,12 +880,19 @@ const RegisterScreen = ({ showLogin }) => {
                             ))}
                         </div>
 
+                        <TurnstileWidget
+                            action="signup"
+                            resetKey={turnstileResetKey}
+                            onVerify={(token) => setTurnstileToken(token)}
+                            className="mt-1"
+                        />
+
                         <Button
                             type="submit"
                             variant="filled"
                             size="lg"
                             loading={isLoading}
-                            disabled={isLoading || !isValidPassword || !confirmPassword || password !== confirmPassword || !acceptedTerms}
+                            disabled={isLoading || !isValidPassword || !confirmPassword || password !== confirmPassword || !acceptedTerms || (turnstileEnabled && !turnstileToken)}
                             className="app-lg-accent-cta w-full justify-center rounded-[18px] lg:rounded-[20px] py-3.5 text-xs sm:text-sm font-black mt-1"
                         >
                             Crear Cuenta Gratis

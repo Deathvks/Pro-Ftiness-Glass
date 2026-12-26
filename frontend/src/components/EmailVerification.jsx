@@ -6,6 +6,7 @@ import GlassCard from './GlassCard';
 import Spinner from './Spinner';
 import { useToast } from '../hooks/useToast';
 import { verifyEmail, resendVerificationEmail } from '../services/authService';
+import TurnstileWidget, { isTurnstileEnabled } from './TurnstileWidget';
 import useAppStore from '../store/useAppStore';
 
 const EmailVerification = ({ email, onBack, onSuccess, backButtonText = 'Volver al registro' }) => {
@@ -16,6 +17,9 @@ const EmailVerification = ({ email, onBack, onSuccess, backButtonText = 'Volver 
   const fetchInitialData = useAppStore((state) => state.fetchInitialData);
   const [resendCooldown, setResendCooldown] = useState(10); // Iniciar con 10 segundos
   const inputRefs = useRef([]);
+  const turnstileEnabled = isTurnstileEnabled();
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   useEffect(() => {
     let timer;
@@ -111,13 +115,20 @@ const EmailVerification = ({ email, onBack, onSuccess, backButtonText = 'Volver 
 
   const handleResendCode = async () => {
     if (resendCooldown > 0) return;
+    if (turnstileEnabled && !turnstileToken) {
+      addToast('Completa la verificación de seguridad antes de reenviar.', 'warning');
+      return;
+    }
 
     try {
-      await resendVerificationEmail(email);
+      await resendVerificationEmail(email, turnstileToken);
       addToast('Se ha reenviado un nuevo código de verificación.', 'success');
       setResendCooldown(10); // Reiniciar cooldown de 10 segundos
     } catch (error) {
       addToast(error.message || 'Error al reenviar el código.', 'error');
+    } finally {
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
     }
   };
 
@@ -170,9 +181,14 @@ const EmailVerification = ({ email, onBack, onSuccess, backButtonText = 'Volver 
                     </form>
 
                     <div className="mt-6 flex flex-col gap-3">
+                        <TurnstileWidget
+                          action="resend_verification"
+                          resetKey={turnstileResetKey}
+                          onVerify={(token) => setTurnstileToken(token)}
+                        />
                         <button
               onClick={handleResendCode}
-              disabled={resendCooldown > 0}
+              disabled={resendCooldown > 0 || (turnstileEnabled && !turnstileToken)}
               className="text-sm text-accent hover:text-accent/80 transition disabled:opacity-50 disabled:cursor-not-allowed">
               
                             {resendCooldown > 0 ? `Reenviar en ${resendCooldown}s` : '¿No recibiste el código? Reenviar'}

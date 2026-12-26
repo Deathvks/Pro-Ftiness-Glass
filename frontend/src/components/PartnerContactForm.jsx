@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Button } from 'glisse';
 import { FaCheck, FaCircleCheck, FaPaperPlane, FaTriangleExclamation } from 'react-icons/fa6';
 import apiClient from '../services/apiClient';
+import TurnstileWidget, { isTurnstileEnabled } from './TurnstileWidget';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const BLOCKED_DOMAINS = new Set(['example.com', 'example.org', 'example.net', 'test.com']);
@@ -67,6 +68,9 @@ export default function PartnerContactForm({
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState(null);
   const [success, setSuccess] = useState(null);
+  const turnstileEnabled = isTurnstileEnabled();
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const update = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -90,6 +94,10 @@ export default function PartnerContactForm({
       setFieldErrors(errs);
       return;
     }
+    if (turnstileEnabled && !turnstileToken) {
+      setServerError('Completa la verificación de seguridad para enviar tu solicitud.');
+      return;
+    }
 
     setFieldErrors({});
     setSubmitting(true);
@@ -106,6 +114,7 @@ export default function PartnerContactForm({
           message: form.message.trim(),
           website: form.website,
           consent: form.consent,
+          ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {}),
         },
       });
       setSuccess(
@@ -122,12 +131,16 @@ export default function PartnerContactForm({
         website: '',
         consent: false,
       });
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
     } catch (err) {
       setServerError(
         err?.response?.data?.error ||
           err?.message ||
           'No se pudo enviar tu mensaje ahora mismo. Inténtalo más tarde.'
       );
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -357,11 +370,20 @@ export default function PartnerContactForm({
             </div>
           )}
 
+          <TurnstileWidget
+            action="partner_inquiry"
+            resetKey={turnstileResetKey}
+            onVerify={(token) => {
+              setTurnstileToken(token);
+              if (token) setServerError(null);
+            }}
+          />
+
           <Button
             type="submit"
             variant="filled"
             tint="var(--color-accent)"
-            disabled={submitting}
+            disabled={submitting || (turnstileEnabled && !turnstileToken)}
             icon={<FaPaperPlane size={13} />}
             className="w-full sm:w-auto !rounded-full !px-7 !py-3.5 !text-sm !font-black !text-[var(--btn-accent-text,#09090b)]"
           >

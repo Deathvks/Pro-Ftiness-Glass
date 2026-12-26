@@ -5,12 +5,16 @@ import GlassCard from '../components/GlassCard';
 import Spinner from '../components/Spinner';
 import { useToast } from '../hooks/useToast';
 import { forgotPassword } from '../services/authService';
+import TurnstileWidget, { isTurnstileEnabled } from '../components/TurnstileWidget';
 import SEOHead from '../components/SEOHead';
 
 const ForgotPasswordScreen = ({ showLogin }) => {
     const [email, setEmail] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [isSubmitted, setIsSubmitted] = useState(false);
+    const turnstileEnabled = isTurnstileEnabled();
+    const [turnstileToken, setTurnstileToken] = useState('');
+    const [turnstileResetKey, setTurnstileResetKey] = useState(0);
     const { addToast } = useToast();
 
     const handleSubmit = async (e) => {
@@ -19,14 +23,20 @@ const ForgotPasswordScreen = ({ showLogin }) => {
             addToast('Por favor, introduce un email válido.', 'error');
             return;
         }
+        if (turnstileEnabled && !turnstileToken) {
+            addToast('Completa la verificación de seguridad para continuar.', 'warning');
+            return;
+        }
 
         setIsLoading(true);
         try {
-            const response = await forgotPassword(email);
+            const response = await forgotPassword(email, turnstileToken);
             addToast(response.message, 'success');
             setIsSubmitted(true);
         } catch (err) {
             addToast(err.message || 'Error al enviar la solicitud.', 'error');
+            setTurnstileToken('');
+            setTurnstileResetKey((k) => k + 1);
         } finally {
             setIsLoading(false);
         }
@@ -74,9 +84,14 @@ const ForgotPasswordScreen = ({ showLogin }) => {
                                             onChange={(e) => setEmail(e.target.value)}
                                         />
                                     </div>
+                                    <TurnstileWidget
+                                        action="forgot_password"
+                                        resetKey={turnstileResetKey}
+                                        onVerify={(token) => setTurnstileToken(token)}
+                                    />
                                     <button
                                         type="submit"
-                                        disabled={isLoading}
+                                        disabled={isLoading || (turnstileEnabled && !turnstileToken)}
                                         className="flex items-center justify-center gap-2 w-full rounded-[20px] bg-accent text-accent-contrast font-bold text-lg py-4 transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:hover:scale-100 shadow-lg shadow-accent/20"
                                     >
                                         {isLoading ? <Spinner size={24} color="white" /> : (
