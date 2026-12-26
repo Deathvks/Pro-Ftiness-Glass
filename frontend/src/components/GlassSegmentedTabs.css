@@ -253,8 +253,8 @@ html.light-theme .app-glisse-segmented .lg-tab-lens::before,
 html.desert-theme:not(.dark) .app-glisse-segmented .lg-tab-lens::before,
 html.ocean-theme:not(.dark) .app-glisse-segmented .lg-tab-lens::before {
   box-shadow:
-    0 1px 4px rgba(15, 23, 42, 0.08),
-    0 0 0 0.5px rgba(15, 23, 42, 0.08);
+    0 0 0 0.5px rgba(15, 23, 42, 0.09),
+    0 0 3px rgba(15, 23, 42, 0.05);
 }
 
 html.dark .app-glisse-segmented:is(.lg-tab-bar, .lg-segmented) {
@@ -300,8 +300,8 @@ html.dark .app-glisse-segmented > .lg-tab-bar-glass.lg-glass[data-rim] {
 
 html.dark .app-glisse-segmented .lg-tab-lens::before {
   box-shadow:
-    0 1px 4px rgba(0, 0, 0, 0.22),
-    0 0 0 0.5px rgba(255, 255, 255, 0.16);
+    0 0 0 0.5px rgba(255, 255, 255, 0.16),
+    0 0 3px rgba(0, 0, 0, 0.20);
 }
 
 html.dark .app-glisse-segmented[data-gliding] .lg-tab-lens.lg-glass {

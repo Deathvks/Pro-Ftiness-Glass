@@ -27,7 +27,7 @@ export default function AuthWaveHero({
       <svg
         aria-hidden="true"
         viewBox="0 0 390 310"
-        preserveAspectRatio="xMidYMax slice"
+        preserveAspectRatio="none"
         className="pointer-events-none absolute inset-0 w-full h-full"
       >
         <defs>
@@ -85,17 +85,27 @@ export default function AuthWaveHero({
               d="M0 178 C88 214, 176 202, 268 166 C322 145, 360 140, 390 144 L390 310 L0 310 Z"
               fill={`url(#${gradPrefix}-bg)`}
             />
-            <path
-              d="M0 296 C95 268, 185 264, 290 280 C332 286, 366 284, 390 276 L390 310 L0 310 Z"
-              style={{ fill: 'var(--bg-primary)' }}
-            />
           </>
         )}
       </svg>
 
+      {!isRegister && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 390 48"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute bottom-0 left-0 right-0 w-full h-[36px] sm:h-[42px]"
+        >
+          <path
+            d="M0 32 C95 4, 185 0, 290 16 C332 22, 366 20, 390 12 L390 48 L0 48 Z"
+            style={{ fill: 'var(--bg-primary)' }}
+          />
+        </svg>
+      )}
+
       <div
-        className={`relative z-10 flex flex-col justify-between px-6 ${
-          isRegister ? 'min-h-[230px] pb-14' : 'min-h-[246px] pb-11'
+        className={`relative z-10 flex flex-col justify-between px-6 sm:px-8 max-w-2xl mx-auto ${
+          isRegister ? 'min-h-[230px] pb-14' : 'min-h-[246px] pb-14 sm:pb-16'
         }`}
       >
         <div className="flex items-center gap-2.5 self-start">
