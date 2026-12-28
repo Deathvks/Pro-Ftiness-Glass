@@ -120,7 +120,7 @@ export default function NutritionPartnersPage() {
         <title>Tiendas de Nutrición y Nutricionistas | Pro Fitness Glass</title>
         <meta
           name="description"
-          content="Alíate con Pro Fitness Glass: códigos de referido, visibilidad ante atletas activos y colaboraciones escalables para tiendas de nutrición, marcas y nutricionistas."
+          content="Alíate con Pro Fitness Glass: códigos de referido y visibilidad ante atletas activos para tiendas de nutrición, marcas y nutricionistas."
         />
         <link rel="canonical" href="https://profitnessglass.es/tiendas-nutricion" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />

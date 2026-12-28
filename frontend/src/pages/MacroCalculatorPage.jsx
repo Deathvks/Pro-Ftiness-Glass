@@ -204,10 +204,10 @@ export default function MacroCalculatorPage({ onBack }) {
         }}
       />
       <Helmet>
-        <title>Calculadora de Calorías, Macros y Déficit Calórico para Gimnasio | Pro Fitness Glass</title>
+        <title>Calculadora de Calorías y Macros | Pro Fitness Glass</title>
         <meta
           name="description"
-          content="Calcula gratis tus calorías diarias (TDEE), tasa metabólica basal (Mifflin-St Jeor) y gramos exactos de proteínas, carbohidratos y grasas para definición, recomposición o volumen muscular."
+          content="Calcula gratis tus calorías (TDEE), TMB (Mifflin-St Jeor) y gramos de proteínas, carbohidratos y grasas para definición o volumen."
         />
         <meta
           name="keywords"

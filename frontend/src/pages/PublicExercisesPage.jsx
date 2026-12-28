@@ -100,10 +100,10 @@ export default function PublicExercisesPage({ onBack }) {
         }}
       />
       <Helmet>
-        <title>Ejercicios de Gimnasio y Rutinas de Hipertrofia (Guía Técnica) | Pro Fitness Glass</title>
+        <title>Guía de Ejercicios de Gimnasio | Pro Fitness Glass</title>
         <meta
           name="description"
-          content="Aprende la técnica correcta de los mejores ejercicios de gimnasio para pecho, espalda, piernas, glúteos, hombros y brazos, junto con las mejores rutinas Push Pull Legs y Torso Pierna."
+          content="Técnica biomecánica de ejercicios de gimnasio para pecho, espalda, piernas, glúteos, hombros y brazos con rutinas PPL y Torso Pierna."
         />
         <meta
           name="keywords"

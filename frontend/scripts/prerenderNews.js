@@ -480,7 +480,7 @@ export function buildNewsIndexHtml(baseHtml, articles) {
   </main>`;
 
   const newsIndexHtml = injectMeta(baseHtml, {
-    title: 'Noticias y Guías de Élite de Fitness y Nutrición',
+    title: 'Noticias de Fitness y Nutrición | Pro Fitness Glass',
     description: 'Aprende con artículos basados en evidencia científica, optimiza tus comidas y domina tu rendimiento en el gimnasio con Pro Fitness Glass.',
     image: `${BASE_URL}/og-preview.jpg`,
     url: `${BASE_URL}/noticias`,
@@ -771,8 +771,8 @@ async function main() {
   };
 
   let calc1rmHtml = injectMeta(baseHtml, {
-    title: 'Calculadora de 1RM (Repetición Máxima) y Porcentajes',
-    description: 'Calcula gratis tu 1RM (Repetición Máxima) en Press de Banca, Sentadilla, Peso Muerto y Press Militar con las fórmulas de Epley, Brzycki y Lander.',
+    title: 'Calculadora de 1RM y Porcentajes | Pro Fitness Glass',
+    description: 'Calcula gratis tu 1RM en Press de Banca, Sentadilla y Peso Muerto con Epley, Brzycki y Lander y obtén tu tabla de porcentajes.',
     image: `${BASE_URL}/og-preview.jpg`,
     url: `${BASE_URL}/calculadora-1rm`,
     type: 'website',
@@ -860,8 +860,8 @@ async function main() {
   };
 
   let calcMacrosHtml = injectMeta(baseHtml, {
-    title: 'Calculadora de Calorías, Macros y Déficit Calórico',
-    description: 'Calcula gratis tus calorías diarias (TDEE), TMB (Mifflin-St Jeor) y reparto exacto de proteínas, carbohidratos y grasas para definición o volumen.',
+    title: 'Calculadora de Calorías y Macros | Pro Fitness Glass',
+    description: 'Calcula gratis tus calorías (TDEE), TMB (Mifflin-St Jeor) y gramos de proteínas, carbohidratos y grasas para definición o volumen.',
     image: `${BASE_URL}/og-preview.jpg`,
     url: `${BASE_URL}/calculadora-calorias-macros`,
     type: 'website',
@@ -934,8 +934,8 @@ async function main() {
   };
 
   let ejerciciosHtml = injectMeta(baseHtml, {
-    title: 'Ejercicios de Gimnasio y Rutinas de Hipertrofia',
-    description: 'Técnica correcta de ejercicios de gimnasio para pecho, espalda, piernas, glúteos, hombros y brazos, con rutinas Push Pull Legs y Torso Pierna.',
+    title: 'Guía de Ejercicios de Gimnasio | Pro Fitness Glass',
+    description: 'Técnica biomecánica de ejercicios de gimnasio para pecho, espalda, piernas, glúteos, hombros y brazos con rutinas PPL y Torso Pierna.',
     image: `${BASE_URL}/og-preview.jpg`,
     url: `${BASE_URL}/ejercicios`,
     type: 'website',
@@ -1081,8 +1081,8 @@ async function main() {
     </section>
   </main>`;
   const rutinasIndexHtml = injectMeta(baseHtml, {
-    title: 'Rutinas de Gimnasio para Hipertrofia (PPL, Torso Pierna)',
-    description: 'Explora las mejores rutinas de gimnasio día a día: Push Pull Legs, Torso Pierna 4 días, Full Body y Arnold Split con series, repeticiones y RIR.',
+    title: 'Rutinas de Gimnasio e Hipertrofia | Pro Fitness Glass',
+    description: 'Explora las mejores rutinas de gimnasio día a día: Push Pull Legs, Torso Pierna 4 días, Full Body y Arnold Split con series, reps y RIR.',
     image: `${BASE_URL}/og-preview.jpg`,
     url: `${BASE_URL}/rutinas`,
     type: 'website',
@@ -1307,7 +1307,7 @@ async function main() {
   </main>`;
   let entrenadoresHtml = injectMeta(baseHtml, {
     title: 'Entrenadores Personales y Gimnasios | Pro Fitness Glass',
-    description: 'Colabora con Pro Fitness Glass como entrenador personal o gimnasio. Gestiona clientes, asigna rutinas con vídeo, controla su progreso y escala tu asesoría.',
+    description: 'Colabora como entrenador personal o gimnasio: gestiona clientes, asigna rutinas con vídeo, sigue su progreso y escala tu asesoría.',
     image: `${BASE_URL}/og-entrenadores.jpg`,
     url: `${BASE_URL}/entrenadores`,
     type: 'website'
@@ -1335,7 +1335,7 @@ async function main() {
   </main>`;
   let tiendasHtml = injectMeta(baseHtml, {
     title: 'Tiendas de Nutrición y Nutricionistas | Pro Fitness Glass',
-    description: 'Alíate con Pro Fitness Glass: códigos de referido, visibilidad ante atletas activos y colaboraciones escalables para tiendas de nutrición, marcas y nutricionistas.',
+    description: 'Alíate con Pro Fitness Glass: códigos de referido y visibilidad ante atletas activos para tiendas de nutrición, marcas y nutricionistas.',
     image: `${BASE_URL}/og-tiendas-nutricion.jpg`,
     url: `${BASE_URL}/tiendas-nutricion`,
     type: 'website'
@@ -1363,7 +1363,7 @@ async function main() {
     </section>
   </main>`;
   let guiasHtml = injectMeta(baseHtml, {
-    title: 'Guías Prácticas de Cafeína, Creatina y Fuerza | Pro Fitness Glass',
+    title: 'Guías de Cafeína, Creatina y Fuerza | Pro Fitness Glass',
     description: 'Protocolo científico de descarga de cafeína en 7 días, dosis real de creatina, descansos entre bloques de fuerza y semanas de deload.',
     image: `${BASE_URL}/og-preview.jpg`,
     url: `${BASE_URL}/guias`,

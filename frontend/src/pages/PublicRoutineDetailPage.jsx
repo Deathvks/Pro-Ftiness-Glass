@@ -29,8 +29,8 @@ export default function PublicRoutineDetailPage() {
   // Vista índice /rutinas cuando no hay slug
   if (!slug) {
     const indexUrl = `${BASE_URL}/rutinas`;
-    const indexTitle = 'Rutinas de Gimnasio para Hipertrofia (PPL, Torso Pierna, Full Body) | Pro Fitness Glass';
-    const indexDesc = 'Explora las mejores rutinas de gimnasio día a día: Push Pull Legs, Torso Pierna 4 días, Full Body y Arnold Split con series, repeticiones y RIR.';
+    const indexTitle = 'Rutinas de Gimnasio e Hipertrofia | Pro Fitness Glass';
+    const indexDesc = 'Explora las mejores rutinas de gimnasio día a día: Push Pull Legs, Torso Pierna 4 días, Full Body y Arnold Split con series, reps y RIR.';
     const collectionSchema = {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',

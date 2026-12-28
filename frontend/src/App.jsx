@@ -1070,8 +1070,8 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
   const seoConfig = useMemo(() => {
     if (isLandingPage) {
         return {
-            title: "Pro Fitness Glass | App de Gimnasio Gratis, Rutinas y Nutrición IA",
-            description: "Registra tus entrenamientos de gimnasio, aplica sobrecarga progresiva en tus rutinas de hipertrofia y fuerza, calcula tu 1RM y controla calorías y macros con IA gratis.",
+            title: "Pro Fitness Glass | App de Gym, Rutinas y Macros IA",
+            description: "Registra entrenamientos de gimnasio, sobrecarga progresiva, rutinas, 1RM, calorías y macros con IA. 100% gratis y sin anuncios.",
             noIndex: false
         };
     }

@@ -180,10 +180,10 @@ export default function OneRMCalculatorPage({ onBack }) {
         }}
       />
       <Helmet>
-        <title>Calculadora de 1RM (Repetición Máxima) para Gimnasio y Pesas | Pro Fitness Glass</title>
+        <title>Calculadora de 1RM y Porcentajes | Pro Fitness Glass</title>
         <meta
           name="description"
-          content="Calcula gratis tu 1RM (Repetición Máxima) en Press de Banca, Sentadilla, Peso Muerto y Press Militar con las fórmulas de Epley, Brzycki y Lander. Descubre tu tabla de porcentajes para hipertrofia y fuerza."
+          content="Calcula gratis tu 1RM en Press de Banca, Sentadilla y Peso Muerto con Epley, Brzycki y Lander y obtén tu tabla de porcentajes."
         />
         <meta
           name="keywords"

@@ -414,7 +414,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
       <div className="min-h-full px-4 sm:px-6 py-6 max-w-6xl mx-auto flex flex-col gap-8 animate-[fade-in_0.4s_ease-out]">
         {/* SEO HEAD */}
         <Helmet>
-          <title>Noticias y Artículos de Fitness y Nutrición | Pro Fitness Glass</title>
+          <title>Noticias de Fitness y Nutrición | Pro Fitness Glass</title>
           <meta
             name="description"
             content="Descubre artículos científicos sobre hipertrofia, suplementación, nutrición deportiva y novedades de Pro Fitness Glass."

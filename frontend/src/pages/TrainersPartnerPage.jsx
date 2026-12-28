@@ -120,7 +120,7 @@ export default function TrainersPartnerPage() {
         <title>Entrenadores Personales y Gimnasios | Pro Fitness Glass</title>
         <meta
           name="description"
-          content="Colabora con Pro Fitness Glass como entrenador personal o gimnasio. Gestiona clientes, asigna rutinas con vídeo, controla su progreso y escala tu asesoría."
+          content="Colabora como entrenador personal o gimnasio: gestiona clientes, asigna rutinas con vídeo, sigue su progreso y escala tu asesoría."
         />
         <link rel="canonical" href="https://profitnessglass.es/entrenadores" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />

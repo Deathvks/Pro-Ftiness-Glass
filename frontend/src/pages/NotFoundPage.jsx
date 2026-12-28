@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Search, Home, ArrowLeft } from 'lucide-react';
 import useAppStore from '../store/useAppStore';
@@ -7,11 +7,40 @@ import { getHomeViewForMode, readStoredAppMode } from '../utils/appMode';
 const NotFoundPage = ({ navigate }) => {
   const userProfile = useAppStore((state) => state.userProfile);
   const homeView = getHomeViewForMode(readStoredAppMode(userProfile), userProfile);
+
+  useEffect(() => {
+    // Evitar que el canonical/hreflang estático de index.html se quede en páginas 404 (Soft 404)
+    const removed = [];
+    document
+      .querySelectorAll('link[rel="canonical"], link[rel="alternate"][hreflang]')
+      .forEach((el) => {
+        const parent = el.parentNode;
+        const next = el.nextSibling;
+        if (parent) {
+          parent.removeChild(el);
+          removed.push({ el, parent, next });
+        }
+      });
+
+    return () => {
+      removed.forEach(({ el, parent, next }) => {
+        if (!document.head.contains(el) && !el.isConnected) {
+          if (next && next.parentNode === parent) {
+            parent.insertBefore(el, next);
+          } else {
+            parent.appendChild(el);
+          }
+        }
+      });
+    };
+  }, []);
+
   return (
     <>
       <Helmet>
-        <title>Página no encontrada - Pro Fitness Glass</title>
+        <title>Página no encontrada | Pro Fitness Glass</title>
         <meta name="robots" content="noindex, nofollow" />
+        <meta name="description" content="La página que buscas no existe o ha sido movida en Pro Fitness Glass." />
       </Helmet>
 
       <div className="flex flex-col items-center justify-center min-h-[80vh] px-6 text-center animate-[fade-in_0.3s_ease-out]">

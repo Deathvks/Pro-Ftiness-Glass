@@ -606,10 +606,10 @@ const LandingPage = ({ onLogin, onRegister }) => {
                 <div className="pfg-scroll-progress-bar" />
             </div>
             <Helmet>
-                <title>Pro Fitness Glass | App de Gimnasio Gratis, Rutinas y Nutrición IA</title>
+                <title>Pro Fitness Glass | App de Gym, Rutinas y Macros IA</title>
                 <meta
                     name="description"
-                    content="Registra tus entrenamientos de gimnasio, aplica sobrecarga progresiva en tus rutinas de hipertrofia y fuerza, calcula tu 1RM y controla calorías y macros con IA gratis."
+                    content="Registra entrenamientos de gimnasio, sobrecarga progresiva, rutinas, 1RM, calorías y macros con IA. 100% gratis y sin anuncios."
                 />
                 <link rel="canonical" href="https://profitnessglass.es/" />
                 <link rel="alternate" hrefLang="es" href="https://profitnessglass.es/" />
