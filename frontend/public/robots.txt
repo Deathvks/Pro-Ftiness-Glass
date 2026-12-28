@@ -12,6 +12,8 @@ Allow: /ejercicios
 Allow: /ejercicios/
 Allow: /rutinas
 Allow: /rutinas/
+Allow: /entrenadores
+Allow: /tiendas-nutricion
 Allow: /aviso-legal
 Allow: /login
 Allow: /register

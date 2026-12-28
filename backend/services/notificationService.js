@@ -83,11 +83,12 @@ export const createNotification = async (userId, { type = 'info', title, message
       : data;
 
     // FIX: Generamos la fecha explícitamente en la app para asegurar UTC y evitar desfases de la BD
+    const safeMessage = String(message ?? '').trim() || String(title ?? '').trim() || 'Nueva notificación';
     const notice = await Notification.create({
       user_id: userId,
       type,
       title,
-      message,
+      message: safeMessage,
       data: enrichedData,
       created_at: now,
       updated_at: now
@@ -98,7 +99,7 @@ export const createNotification = async (userId, { type = 'info', title, message
       id: notice.id,
       type,
       title,
-      message,
+      message: safeMessage,
       data,
       created_at: now,
     });

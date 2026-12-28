@@ -47,7 +47,7 @@ const notifyUser = async (userId, payload) => {
     await createNotification(userId, {
       type: payload.type || 'info',
       title: payload.title,
-      message: payload.body,
+      message: payload.body ?? payload.message,
       data: { url: payload.url },
       pushPurpose: payload.pushPurpose ?? null
     });
