@@ -1,5 +1,6 @@
 /* backend/server.js */
-import 'dotenv/config';
+import './instrument.js';
+import * as Sentry from '@sentry/node';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -360,6 +361,7 @@ app.get('/f478a2e99b0c41d6832fb91e0a8d5c3f.txt', (req, res) => {
 // Rutas HTML dinámicas para /noticias y /noticias/:slug (fallback SEO para artículos nuevos y 404 real)
 app.get(['/noticias', '/noticias/:slug'], serveDynamicNewsHtml);
 
+Sentry.setupExpressErrorHandler(app);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 3001;

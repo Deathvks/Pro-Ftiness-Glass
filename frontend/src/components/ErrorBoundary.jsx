@@ -1,6 +1,7 @@
 import ModalPortal from './ModalPortal';
 /* frontend/src/components/ErrorBoundary.jsx */
 import React from 'react';
+import * as Sentry from '@sentry/react';
 import { AlertTriangle, RefreshCw, Trash2, LogOut, Wrench } from 'lucide-react';
 
 class ErrorBoundary extends React.Component {
@@ -20,6 +21,11 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error("ErrorBoundary caught an error:", error, errorInfo);
+    Sentry.captureException(error, {
+      extra: {
+        componentStack: errorInfo?.componentStack,
+      },
+    });
     try {
       const currentCrashes = parseInt(localStorage.getItem('pfg_crash_loop_count') || '0', 10);
       const nextCrashes = currentCrashes + 1;

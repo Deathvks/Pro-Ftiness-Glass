@@ -37,6 +37,7 @@
     "@hello-pangea/dnd": "^18.0.1",
     "@heroicons/react": "^2.2.0",
     "@react-oauth/google": "^0.12.2",
+    "@sentry/react": "^11.29.0",
     "@simplewebauthn/browser": "^14.2.0",
     "capacitor-native-settings": "^8.1.0",
     "date-fns": "^4.1.0",
