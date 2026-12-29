@@ -6,6 +6,7 @@ import { Button } from 'glisse';
 import apiClient from '../services/apiClient';
 import ConfirmationModal from '../components/ConfirmationModal';
 import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
+import TiltStatCard from '../components/TiltStatCard';
 import { useToast } from '../hooks/useToast';
 import useAppStore from '../store/useAppStore';
 
@@ -283,39 +284,93 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
         </div>
       </div>
 
-      <div id="tutorial-security-tiles" className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <div
-          className="bg-black/5 dark:bg-white/5 p-4 rounded-2xl flex flex-col items-center justify-center ring-1 ring-black/5 dark:ring-white/10"
-          title="Incluye logins fallidos, escaneos honeypot e intentos desde IPs bloqueadas">
-          <i className="fa-solid fa-triangle-exclamation text-red text-xl mb-1.5"></i>
-          <span className="text-2xl font-black text-text-primary">{stats.attacks ?? stats.failedLogins ?? 0}</span>
-          <span className="text-[10px] text-text-secondary text-center uppercase tracking-wider font-bold">Ataques</span>
-          <span className="text-[9px] text-text-secondary text-center font-medium mt-1">
-            {stats.failedLogins ?? 0} login · {stats.blockedAttempts ?? 0} bloqueos/escaneos
-          </span>
-        </div>
-        <div className="bg-black/5 dark:bg-white/5 p-4 rounded-2xl flex flex-col items-center justify-center ring-1 ring-black/5 dark:ring-white/10">
-          <i className="fa-solid fa-circle-check text-green-500 text-xl mb-1.5"></i>
-          <span className="text-2xl font-black text-text-primary">{stats.successfulLogins ?? 0}</span>
-          <span className="text-[10px] text-text-secondary text-center uppercase tracking-wider font-bold">Éxitos</span>
-        </div>
-        <div className="bg-black/5 dark:bg-white/5 p-4 rounded-2xl flex flex-col items-center justify-center ring-1 ring-black/5 dark:ring-white/10">
-          <i className="fa-solid fa-robot text-orange-500 text-xl mb-1.5"></i>
-          <span className="text-2xl font-black text-text-primary">{stats.autoBans ?? 0}</span>
-          <span className="text-[10px] text-text-secondary text-center uppercase tracking-wider font-bold">Auto-Bans</span>
-        </div>
-        <div className="bg-black/5 dark:bg-white/5 p-4 rounded-2xl flex flex-col items-center justify-center ring-1 ring-black/5 dark:ring-white/10">
-          <i className="fa-solid fa-ban text-red text-xl mb-1.5"></i>
-          <span className="text-2xl font-black text-text-primary">{stats.blockedIps ?? 0}</span>
-          <span className="text-[10px] text-text-secondary text-center uppercase tracking-wider font-bold">IPs únicas bloqueadas</span>
-          {(stats.blockedAttempts > 0 || stats.totalBlockedIps > 0) && (
-            <span className="text-[9px] text-text-secondary text-center font-medium mt-1">
-              {stats.blockedAttempts > 0 ? `${stats.blockedAttempts} intentos bloqueados` : ''}
-              {stats.blockedAttempts > 0 && stats.totalBlockedIps > 0 ? ' · ' : ''}
-              {stats.totalBlockedIps > 0 ? `${stats.totalBlockedIps} en lista` : ''}
+      <div id="tutorial-security-tiles" className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4 mb-6">
+        <TiltStatCard
+          accentColor="#ef4444"
+          className="p-4 sm:p-5 min-h-[144px]"
+          title="Incluye logins fallidos, escaneos honeypot e intentos desde IPs bloqueadas"
+        >
+          <div className="flex flex-col items-center justify-center text-center h-full gap-1">
+            <div className="pfg-stat-pop-lg">
+              <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-red-500/15 text-red-500 flex items-center justify-center mb-1.5">
+                <i className="fa-solid fa-triangle-exclamation text-lg"></i>
+              </div>
+            </div>
+            <span className="pfg-stat-pop-lg pfg-stat-value-3d text-2xl sm:text-3xl font-black text-text-primary tabular-nums">
+              {stats.attacks ?? stats.failedLogins ?? 0}
             </span>
-          )}
-        </div>
+            <span className="pfg-stat-pop-md text-[10px] text-text-secondary text-center uppercase tracking-wider font-bold">
+              Ataques
+            </span>
+            <span className="pfg-stat-pop-md text-[9px] text-text-secondary text-center font-medium mt-0.5 leading-snug">
+              {stats.failedLogins ?? 0} login · {stats.blockedAttempts ?? 0} bloqueos/escaneos
+            </span>
+          </div>
+        </TiltStatCard>
+
+        <TiltStatCard
+          accentColor="#10b981"
+          className="p-4 sm:p-5 min-h-[144px]"
+        >
+          <div className="flex flex-col items-center justify-center text-center h-full gap-1">
+            <div className="pfg-stat-pop-lg">
+              <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-1.5">
+                <i className="fa-solid fa-circle-check text-lg"></i>
+              </div>
+            </div>
+            <span className="pfg-stat-pop-lg pfg-stat-value-3d text-2xl sm:text-3xl font-black text-text-primary tabular-nums">
+              {stats.successfulLogins ?? 0}
+            </span>
+            <span className="pfg-stat-pop-md text-[10px] text-text-secondary text-center uppercase tracking-wider font-bold">
+              Éxitos
+            </span>
+          </div>
+        </TiltStatCard>
+
+        <TiltStatCard
+          accentColor="#f97316"
+          className="p-4 sm:p-5 min-h-[144px]"
+        >
+          <div className="flex flex-col items-center justify-center text-center h-full gap-1">
+            <div className="pfg-stat-pop-lg">
+              <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-orange-500/15 text-orange-500 flex items-center justify-center mb-1.5">
+                <i className="fa-solid fa-robot text-lg"></i>
+              </div>
+            </div>
+            <span className="pfg-stat-pop-lg pfg-stat-value-3d text-2xl sm:text-3xl font-black text-text-primary tabular-nums">
+              {stats.autoBans ?? 0}
+            </span>
+            <span className="pfg-stat-pop-md text-[10px] text-text-secondary text-center uppercase tracking-wider font-bold">
+              Auto-Bans
+            </span>
+          </div>
+        </TiltStatCard>
+
+        <TiltStatCard
+          accentColor="#e11d48"
+          className="p-4 sm:p-5 min-h-[144px]"
+        >
+          <div className="flex flex-col items-center justify-center text-center h-full gap-1">
+            <div className="pfg-stat-pop-lg">
+              <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mb-1.5">
+                <i className="fa-solid fa-ban text-lg"></i>
+              </div>
+            </div>
+            <span className="pfg-stat-pop-lg pfg-stat-value-3d text-2xl sm:text-3xl font-black text-text-primary tabular-nums">
+              {stats.blockedIps ?? 0}
+            </span>
+            <span className="pfg-stat-pop-md text-[10px] text-text-secondary text-center uppercase tracking-wider font-bold">
+              IPs únicas bloqueadas
+            </span>
+            {(stats.blockedAttempts > 0 || stats.totalBlockedIps > 0) && (
+              <span className="pfg-stat-pop-md text-[9px] text-text-secondary text-center font-medium mt-0.5 leading-snug">
+                {stats.blockedAttempts > 0 ? `${stats.blockedAttempts} intentos bloqueados` : ''}
+                {stats.blockedAttempts > 0 && stats.totalBlockedIps > 0 ? ' · ' : ''}
+                {stats.totalBlockedIps > 0 ? `${stats.totalBlockedIps} en lista` : ''}
+              </span>
+            )}
+          </div>
+        </TiltStatCard>
       </div>
 
       <div className="bg-black/5 dark:bg-white/5 p-4 rounded-2xl ring-1 ring-black/5 dark:ring-white/10 mb-6 h-[250px] w-full">
