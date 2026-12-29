@@ -3,6 +3,16 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend
 } from 'recharts';
 import { Button } from 'glisse';
+import {
+  FaBan,
+  FaCircleCheck,
+  FaGlobe,
+  FaLockOpen,
+  FaPlus,
+  FaRobot,
+  FaShieldHalved,
+  FaTriangleExclamation,
+} from 'react-icons/fa6';
 import apiClient from '../services/apiClient';
 import ConfirmationModal from '../components/ConfirmationModal';
 import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
@@ -257,7 +267,7 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
         {!hideTitle && (
           <div className="flex flex-col gap-1">
             <h2 className={`text-xl md:text-2xl font-bold whitespace-nowrap tracking-tight items-center gap-2.5 text-text-primary ${hideMobileTitle ? 'hidden md:flex' : 'flex'}`}>
-              <i className="fa-solid fa-shield-halved text-accent text-2xl"></i>
+              <FaShieldHalved className="text-accent text-2xl shrink-0" aria-hidden="true" />
               Ciberseguridad Avanzada
             </h2>
             <p className="text-sm text-text-secondary">Inteligencia de amenazas, auditoría y bloqueos.</p>
@@ -293,7 +303,7 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
           <div className="flex flex-col items-center justify-center text-center h-full gap-1">
             <div className="pfg-stat-pop-lg">
               <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-red-500/15 text-red-500 flex items-center justify-center mb-1.5">
-                <i className="fa-solid fa-triangle-exclamation text-lg"></i>
+                <FaTriangleExclamation className="text-lg" aria-hidden="true" />
               </div>
             </div>
             <span className="pfg-stat-pop-lg pfg-stat-value-3d text-2xl sm:text-3xl font-black text-text-primary tabular-nums">
@@ -315,7 +325,7 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
           <div className="flex flex-col items-center justify-center text-center h-full gap-1">
             <div className="pfg-stat-pop-lg">
               <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-1.5">
-                <i className="fa-solid fa-circle-check text-lg"></i>
+                <FaCircleCheck className="text-lg" aria-hidden="true" />
               </div>
             </div>
             <span className="pfg-stat-pop-lg pfg-stat-value-3d text-2xl sm:text-3xl font-black text-text-primary tabular-nums">
@@ -334,7 +344,7 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
           <div className="flex flex-col items-center justify-center text-center h-full gap-1">
             <div className="pfg-stat-pop-lg">
               <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-orange-500/15 text-orange-500 flex items-center justify-center mb-1.5">
-                <i className="fa-solid fa-robot text-lg"></i>
+                <FaRobot className="text-lg" aria-hidden="true" />
               </div>
             </div>
             <span className="pfg-stat-pop-lg pfg-stat-value-3d text-2xl sm:text-3xl font-black text-text-primary tabular-nums">
@@ -353,7 +363,7 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
           <div className="flex flex-col items-center justify-center text-center h-full gap-1">
             <div className="pfg-stat-pop-lg">
               <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mb-1.5">
-                <i className="fa-solid fa-ban text-lg"></i>
+                <FaBan className="text-lg" aria-hidden="true" />
               </div>
             </div>
             <span className="pfg-stat-pop-lg pfg-stat-value-3d text-2xl sm:text-3xl font-black text-text-primary tabular-nums">
@@ -468,7 +478,7 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
                   </div>
                   {(log.country || log.city) && (
                     <div className="flex items-center gap-1.5 text-[10px] font-bold text-text-secondary bg-black/5 dark:bg-white/5 px-2 py-1 rounded-lg">
-                      <i className="fa-solid fa-globe text-[10px]"></i>
+                      <FaGlobe className="text-[10px] shrink-0" aria-hidden="true" />
                       {log.city ? log.city + ', ' : ''}{log.country || 'Desconocido'}
                     </div>
                   )}
@@ -514,7 +524,7 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
         <div className="space-y-4">
           <form noValidate onSubmit={handleBlockIp} className="bg-red/5 p-5 rounded-2xl ring-1 ring-red/20 mb-6">
             <h3 className="text-sm font-bold text-red mb-4 flex items-center gap-2">
-              <i className="fa-solid fa-shield-halved text-sm"></i> Bloquear Nueva IP Manualmente
+              <FaShieldHalved className="text-sm shrink-0" aria-hidden="true" /> Bloquear Nueva IP Manualmente
             </h3>
             <div className="space-y-4">
               <div>
@@ -546,14 +556,14 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
                 size="md"
                 className="app-lg-danger-cta w-full justify-center font-bold text-sm rounded-2xl"
               >
-                <i className="fa-solid fa-plus text-xs"></i> Añadir a Lista Negra
+                <FaPlus className="text-xs shrink-0" aria-hidden="true" /> Añadir a Lista Negra
               </Button>
             </div>
           </form>
 
           <div className="flex items-center justify-between mb-3">
             <h3 className="font-bold flex items-center gap-2 text-text-primary">
-              <i className="fa-solid fa-ban text-red text-sm"></i> IPs en Lista Negra Activa
+              <FaBan className="text-red text-sm shrink-0" aria-hidden="true" /> IPs en Lista Negra Activa
             </h3>
             <span className="text-xs bg-red/20 text-red px-2.5 py-0.5 rounded-full font-bold">
               {blacklist.length} en total
@@ -598,7 +608,7 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
                       title="Desbloquear IP"
                       aria-label={`Desbloquear IP ${item.ipAddress}`}
                     >
-                      <i className="fa-solid fa-lock-open text-sm"></i>
+                      <FaLockOpen className="text-sm" aria-hidden="true" />
                     </Button>
                   </div>
                 );
