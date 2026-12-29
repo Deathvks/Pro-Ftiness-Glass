@@ -18,17 +18,17 @@ export default function TiltStatCard({
 }) {
   const cardRef = useRef(null);
 
-  const handlePointerMove = (e) => {
-    if (e.pointerType !== 'mouse') return;
+  const applyTilt = (e) => {
     const el = cardRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
 
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
-    const rx = (0.5 - py) * 2 * maxTilt;
-    const ry = (px - 0.5) * 2 * maxTilt;
+    const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    const tiltStrength = e.pointerType === 'touch' ? maxTilt * 1.15 : maxTilt;
+    const rx = (0.5 - py) * 2 * tiltStrength;
+    const ry = (px - 0.5) * 2 * tiltStrength;
     const slx = (0.5 - px) * 14;
     const sly = 10 + (0.5 - py) * 8;
 
@@ -39,6 +39,17 @@ export default function TiltStatCard({
     el.style.setProperty('--sgy', `${(py * 100).toFixed(1)}%`);
     el.style.setProperty('--slx', `${slx.toFixed(1)}px`);
     el.style.setProperty('--sly', `${sly.toFixed(1)}px`);
+  };
+
+  const handlePointerDown = (e) => {
+    if (e.pointerType === 'touch') {
+      applyTilt(e);
+    }
+  };
+
+  const handlePointerMove = (e) => {
+    if (e.pointerType === 'touch' && !cardRef.current?.dataset.tilting) return;
+    applyTilt(e);
   };
 
   const handlePointerLeave = () => {
@@ -62,11 +73,13 @@ export default function TiltStatCard({
       <div
         ref={cardRef}
         onClick={onClick}
+        onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerLeave}
         onPointerLeave={handlePointerLeave}
         onPointerCancel={handlePointerLeave}
         className={`pfg-stat-card group ${onClick ? 'cursor-pointer' : ''} ${className}`.trim()}
-        style={mergedStyle}
+        style={{ touchAction: 'pan-y', ...mergedStyle }}
         {...props}
       >
         <div className="pfg-stat-slab" aria-hidden="true" />

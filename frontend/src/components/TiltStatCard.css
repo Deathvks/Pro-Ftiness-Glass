@@ -242,11 +242,79 @@
 }
 
 @media (hover: none) {
-  /* En móvil: quitar ligera inclinación de reposo para alinear simetría, pero mantener grosor 3D real */
+  /* En móvil: animación 3D suave y desfasada + barrido de brillo para que se perciba el volumen sin tocar */
   .pfg-stat-card {
     --srx: 0deg;
     --sry: 0deg;
-    --sg-opacity: 0.35;
+    --sg-opacity: 0.72;
+    animation: pfg-stat-float-3d 6.4s ease-in-out infinite;
+  }
+
+  .pfg-stat-card[data-tilting='true'] {
+    animation: none;
+  }
+
+  .pfg-stat-glare::after {
+    content: '';
+    position: absolute;
+    inset: -40%;
+    background: linear-gradient(
+      115deg,
+      transparent 38%,
+      rgba(255, 255, 255, 0.16) 50%,
+      transparent 62%
+    );
+    transform: translateX(-110%);
+    animation: pfg-stat-sheen 7s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  :root:not(.dark) .pfg-stat-glare::after {
+    background: linear-gradient(
+      115deg,
+      transparent 38%,
+      rgba(255, 255, 255, 0.45) 50%,
+      transparent 62%
+    );
+  }
+
+  .pfg-stat-perspective:nth-child(2) .pfg-stat-card,
+  .pfg-stat-perspective:nth-child(2) .pfg-stat-glare::after {
+    animation-delay: -1.6s;
+  }
+
+  .pfg-stat-perspective:nth-child(3) .pfg-stat-card,
+  .pfg-stat-perspective:nth-child(3) .pfg-stat-glare::after {
+    animation-delay: -3.2s;
+  }
+
+  .pfg-stat-perspective:nth-child(4) .pfg-stat-card,
+  .pfg-stat-perspective:nth-child(4) .pfg-stat-glare::after {
+    animation-delay: -4.8s;
+  }
+}
+
+@keyframes pfg-stat-float-3d {
+  0%, 100% {
+    transform: translateY(0px) rotateX(2.5deg) rotateY(-3.5deg);
+  }
+  25% {
+    transform: translateY(-2.5px) rotateX(-2deg) rotateY(3.2deg);
+  }
+  50% {
+    transform: translateY(-4px) rotateX(-3.2deg) rotateY(2deg);
+  }
+  75% {
+    transform: translateY(-1.5px) rotateX(2deg) rotateY(-2.5deg);
+  }
+}
+
+@keyframes pfg-stat-sheen {
+  0%, 58% {
+    transform: translateX(-110%);
+  }
+  84%, 100% {
+    transform: translateX(110%);
   }
 }
 
@@ -255,7 +323,9 @@
   .pfg-stat-pop-lg,
   .pfg-stat-pop-md,
   .pfg-stat-slab,
-  .pfg-stat-glare {
+  .pfg-stat-glare,
+  .pfg-stat-glare::after {
+    animation: none !important;
     transform: none !important;
     transition: border-color 180ms ease, box-shadow 220ms ease !important;
   }
