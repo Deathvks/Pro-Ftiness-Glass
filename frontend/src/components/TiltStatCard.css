@@ -1,25 +1,25 @@
 /* frontend/src/components/TiltStatCard.css */
 .pfg-stat-perspective {
-  perspective: 820px;
+  perspective: 860px;
   perspective-origin: 50% 45%;
   height: 100%;
   min-width: 0;
-  padding-bottom: 6px; /* espacio para el grosor 3D inferior */
+  padding-bottom: 6px;
+  contain: layout style;
 }
 
 /* IMPORTANTE: sin backdrop-filter, sin overflow:hidden y sin opacity<1 aquí
-   para que Chromium NO aplane transform-style: preserve-3d en los hijos */
+   para que Chromium NO aplane transform-style: preserve-3d en los hijos.
+   Durante el movimiento SOLO muta transform (compositor GPU puro → 120 fps). */
 .pfg-stat-card {
   --pfg-stat-accent: var(--color-accent);
-  --srx: 4deg;
+  --srx: 3.5deg;
   --sry: 0deg;
   --sty: 0px;
   --sc: 1;
-  --sgx: 32%;
-  --sgy: 18%;
+  --sgtx: -20px;
+  --sgty: -30px;
   --sg-opacity: 0.45;
-  --slx: 0px;
-  --sly: 10px;
 
   position: relative;
   height: 100%;
@@ -27,149 +27,178 @@
   border-radius: 28px;
   transform-style: preserve-3d;
   overflow: visible;
-  transform: translateY(var(--sty)) rotateX(var(--srx)) rotateY(var(--sry)) scale3d(var(--sc), var(--sc), var(--sc));
-  transition: transform 380ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  transform: translate3d(0, var(--sty), 0) rotateX(var(--srx)) rotateY(var(--sry)) scale3d(var(--sc), var(--sc), 1);
+  transition: transform 340ms cubic-bezier(0.2, 0.9, 0.25, 1);
   will-change: transform;
 }
 
 .pfg-stat-card[data-tilting='true'] {
-  --sty: -10px;
-  --sc: 1.03;
+  --sty: -8px;
+  --sc: 1.02;
   --sg-opacity: 1;
-  transition: transform 55ms linear;
+  /* Sin transición al seguir el puntero: respuesta instantánea 1:1 a 120 Hz */
+  transition: none;
 }
 
-/* Bloque trasero extruido: da grosor físico real a la tarjeta de cristal */
+/* Variante más contenida para tarjetas anchas (ej. Nutrición) */
+.pfg-stat-card--wide {
+  --srx: 1.8deg;
+  border-radius: 32px;
+}
+
+.pfg-stat-card--wide[data-tilting='true'] {
+  --sty: -6px;
+  --sc: 1.01;
+}
+
+/* Bloque trasero extruido: grosor físico real sin animar box-shadow en cada frame */
 .pfg-stat-slab {
   position: absolute;
   inset: 0;
-  border-radius: 28px;
-  transform: translateZ(-12px) translateY(6px);
+  border-radius: inherit;
+  transform: translate3d(0, 6px, -12px);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--pfg-stat-accent) 22%, #090d16) 0%,
+    color-mix(in srgb, var(--pfg-stat-accent) 22%, #0a0f1a) 0%,
     rgba(6, 9, 15, 0.92) 100%
   );
-  border: 1px solid color-mix(in srgb, var(--pfg-stat-accent) 30%, rgba(255, 255, 255, 0.1));
+  border: 1px solid color-mix(in srgb, var(--pfg-stat-accent) 28%, rgba(255, 255, 255, 0.1));
   box-shadow:
-    0 22px 38px -12px rgba(0, 0, 0, 0.72),
-    0 10px 26px -10px color-mix(in srgb, var(--pfg-stat-accent) 36%, transparent);
+    0 20px 34px -14px rgba(0, 0, 0, 0.68),
+    0 8px 22px -10px color-mix(in srgb, var(--pfg-stat-accent) 32%, transparent);
   pointer-events: none;
-  transition: box-shadow 260ms ease, transform 260ms ease;
+  backface-visibility: hidden;
+  transition: transform 280ms cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
 :root:not(.dark) .pfg-stat-slab {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--pfg-stat-accent) 26%, #cbd5e1) 0%,
-    color-mix(in srgb, var(--pfg-stat-accent) 16%, #94a3b8) 100%
+    color-mix(in srgb, var(--pfg-stat-accent) 18%, #e2e8f0) 0%,
+    color-mix(in srgb, var(--pfg-stat-accent) 14%, #cbd5e1) 100%
   );
-  border-color: color-mix(in srgb, var(--pfg-stat-accent) 28%, rgba(15, 23, 42, 0.16));
+  border-color: color-mix(in srgb, var(--pfg-stat-accent) 22%, rgba(15, 23, 42, 0.12));
   box-shadow:
-    0 20px 34px -14px rgba(15, 23, 42, 0.34),
-    0 8px 22px -10px color-mix(in srgb, var(--pfg-stat-accent) 26%, transparent);
+    0 18px 30px -16px rgba(15, 23, 42, 0.26),
+    0 8px 20px -12px color-mix(in srgb, var(--pfg-stat-accent) 20%, transparent);
 }
 
 .pfg-stat-card[data-tilting='true'] .pfg-stat-slab {
-  transform: translateZ(-16px) translateY(10px);
-  box-shadow:
-    0 36px 56px -16px rgba(0, 0, 0, 0.78),
-    0 14px 36px -10px color-mix(in srgb, var(--pfg-stat-accent) 48%, transparent);
+  transform: translate3d(0, 10px, -16px);
 }
 
 /* Superficie frontal de cristal (el backdrop-filter vive AQUÍ, no en el padre 3D) */
 .pfg-stat-glare-wrap {
   position: absolute;
   inset: 0;
-  border-radius: 28px;
+  border-radius: inherit;
   overflow: hidden;
-  transform: translateZ(0px);
+  transform: translateZ(0);
   background:
     linear-gradient(
       145deg,
-      rgba(255, 255, 255, 0.11) 0%,
-      rgba(255, 255, 255, 0.02) 38%,
-      rgba(0, 0, 0, 0.16) 100%
+      rgba(255, 255, 255, 0.1) 0%,
+      rgba(255, 255, 255, 0.02) 40%,
+      rgba(0, 0, 0, 0.14) 100%
     ),
     var(--glass-bg);
-  border: 1.25px solid color-mix(in srgb, var(--pfg-stat-accent) 24%, var(--glass-border));
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1.25px solid color-mix(in srgb, var(--pfg-stat-accent) 22%, var(--glass-border));
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
-    inset 1px 0 0 rgba(255, 255, 255, 0.1),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.36),
-    inset 0 0 28px color-mix(in srgb, var(--pfg-stat-accent) 9%, transparent);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.3),
+    inset 1px 0 0 rgba(255, 255, 255, 0.08),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.34);
   pointer-events: none;
   z-index: 1;
-  transition: border-color 220ms ease, box-shadow 240ms ease;
+  backface-visibility: hidden;
 }
 
 :root:not(.dark) .pfg-stat-glare-wrap {
   background:
     linear-gradient(
       145deg,
-      rgba(255, 255, 255, 0.72) 0%,
-      rgba(255, 255, 255, 0.25) 42%,
-      rgba(15, 23, 42, 0.05) 100%
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(255, 255, 255, 0.38) 46%,
+      rgba(15, 23, 42, 0.04) 100%
     ),
     var(--glass-bg);
+  border-color: color-mix(in srgb, var(--pfg-stat-accent) 18%, rgba(255, 255, 255, 0.85));
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.95),
-    inset 1px 0 0 rgba(255, 255, 255, 0.65),
-    inset 0 -2px 0 rgba(15, 23, 42, 0.1),
-    inset 0 0 24px color-mix(in srgb, var(--pfg-stat-accent) 8%, transparent);
+    inset 0 2px 0 rgba(255, 255, 255, 0.96),
+    inset 1px 0 0 rgba(255, 255, 255, 0.72),
+    inset 0 -2px 0 rgba(15, 23, 42, 0.08);
 }
 
-.pfg-stat-card[data-tilting='true'] .pfg-stat-glare-wrap {
-  border-color: color-mix(in srgb, var(--pfg-stat-accent) 58%, rgba(255, 255, 255, 0.35));
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
-    inset 1px 0 0 rgba(255, 255, 255, 0.16),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.4),
-    inset 0 0 38px color-mix(in srgb, var(--pfg-stat-accent) 18%, transparent);
-}
-
-/* Halo superior del color de acento */
+/* Halo estático del color de acento (0 coste de repintado) */
 .pfg-stat-ambient {
   position: absolute;
   inset: 0;
   background:
     radial-gradient(
-      180px circle at 20% 16%,
-      color-mix(in srgb, var(--pfg-stat-accent) 26%, transparent),
-      transparent 68%
+      190px circle at 18% 16%,
+      color-mix(in srgb, var(--pfg-stat-accent) 22%, transparent),
+      transparent 70%
     ),
     radial-gradient(
-      140px circle at 88% 92%,
-      color-mix(in srgb, var(--pfg-stat-accent) 14%, transparent),
-      transparent 72%
+      150px circle at 88% 90%,
+      color-mix(in srgb, var(--pfg-stat-accent) 12%, transparent),
+      transparent 74%
     );
   pointer-events: none;
 }
 
-/* Brillo especular dinámico que recorre el cristal al inclinar */
+/* Orbe especular pre-renderizado movido SOLO con translate3d (0 repintado a 120 fps) */
 .pfg-stat-glare {
   position: absolute;
-  inset: -1px;
-  background:
-    radial-gradient(
-      240px circle at var(--sgx) var(--sgy),
-      rgba(255, 255, 255, 0.28),
-      rgba(255, 255, 255, 0.08) 36%,
-      transparent 68%
-    );
+  top: 0;
+  left: 0;
+  width: 260px;
+  height: 260px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.06) 42%,
+    transparent 70%
+  );
+  transform: translate3d(var(--sgtx), var(--sgty), 0);
   opacity: var(--sg-opacity);
   transition: opacity 220ms ease;
+  will-change: transform, opacity;
   pointer-events: none;
 }
 
 :root:not(.dark) .pfg-stat-glare {
   background: radial-gradient(
-    240px circle at var(--sgx) var(--sgy),
-    rgba(255, 255, 255, 0.7),
-    rgba(255, 255, 255, 0.18) 38%,
-    transparent 68%
+    circle,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(255, 255, 255, 0.16) 42%,
+    transparent 70%
+  );
+}
+
+/* Capa de barrido diagonal independiente (solo móvil, puro transform GPU) */
+.pfg-stat-sheen {
+  display: none;
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 40%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 60%
+  );
+  pointer-events: none;
+  will-change: transform;
+}
+
+:root:not(.dark) .pfg-stat-sheen {
+  background: linear-gradient(
+    115deg,
+    transparent 40%,
+    rgba(255, 255, 255, 0.48) 50%,
+    transparent 60%
   );
 }
 
@@ -184,137 +213,127 @@
 }
 
 .pfg-stat-pop-md {
-  transform: translateZ(20px);
+  transform: translate3d(0, 0, 18px);
   transform-style: preserve-3d;
-  transition: transform 280ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  transition: transform 260ms cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
 .pfg-stat-pop-lg {
-  transform: translateZ(36px);
+  transform: translate3d(0, 0, 32px);
   transform-style: preserve-3d;
-  transition: transform 280ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  transition: transform 260ms cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
 .pfg-stat-card[data-tilting='true'] .pfg-stat-pop-md {
-  transform: translateZ(28px);
+  transform: translate3d(0, 0, 26px);
 }
 
 .pfg-stat-card[data-tilting='true'] .pfg-stat-pop-lg {
-  transform: translateZ(52px);
+  transform: translate3d(0, 0, 44px);
 }
 
-/* Cuando la cifra está dentro de .pfg-stat-pop-md */
 .pfg-stat-pop-md .pfg-stat-pop-lg {
-  transform: translateZ(20px);
+  transform: translate3d(0, 0, 16px);
 }
 
 .pfg-stat-card[data-tilting='true'] .pfg-stat-pop-md .pfg-stat-pop-lg {
-  transform: translateZ(28px);
+  transform: translate3d(0, 0, 22px);
 }
 
 /* Pastilla del icono como botón 3D elevado sobre el cristal */
 .pfg-stat-icon-3d {
-  border: 1px solid color-mix(in srgb, var(--pfg-stat-accent) 32%, rgba(255, 255, 255, 0.14));
+  border: 1px solid color-mix(in srgb, var(--pfg-stat-accent) 30%, rgba(255, 255, 255, 0.16));
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
-    0 4px 0 color-mix(in srgb, var(--pfg-stat-accent) 32%, rgba(0, 0, 0, 0.55)),
-    0 12px 20px -4px rgba(0, 0, 0, 0.55),
-    0 0 18px -2px color-mix(in srgb, var(--pfg-stat-accent) 35%, transparent);
-  transition: transform 220ms cubic-bezier(0.2, 0.9, 0.25, 1), box-shadow 220ms ease;
+    0 4px 0 color-mix(in srgb, var(--pfg-stat-accent) 30%, rgba(0, 0, 0, 0.48)),
+    0 10px 18px -4px rgba(0, 0, 0, 0.48);
 }
 
 :root:not(.dark) .pfg-stat-icon-3d {
-  border-color: color-mix(in srgb, var(--pfg-stat-accent) 26%, rgba(255, 255, 255, 0.7));
+  border-color: color-mix(in srgb, var(--pfg-stat-accent) 22%, rgba(255, 255, 255, 0.85));
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
-    0 4px 0 color-mix(in srgb, var(--pfg-stat-accent) 28%, rgba(15, 23, 42, 0.16)),
-    0 10px 18px -4px rgba(15, 23, 42, 0.22);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    0 4px 0 color-mix(in srgb, var(--pfg-stat-accent) 22%, rgba(15, 23, 42, 0.12)),
+    0 10px 16px -6px rgba(15, 23, 42, 0.16);
 }
 
-/* Cifra principal flotando con sombra desplazada */
+/* Sombra de texto estática (mucho más rápida que filter: drop-shadow animado) */
 .pfg-stat-value-3d {
-  filter: drop-shadow(var(--slx) var(--sly) 10px rgba(0, 0, 0, 0.45));
-  transition: filter 120ms ease;
+  text-shadow: 0 6px 14px rgba(0, 0, 0, 0.34);
 }
 
 :root:not(.dark) .pfg-stat-value-3d {
-  filter: drop-shadow(var(--slx) 6px 8px rgba(15, 23, 42, 0.14));
+  text-shadow: 0 4px 10px rgba(15, 23, 42, 0.1);
 }
 
 @media (hover: none) {
-  /* En móvil: animación 3D suave y desfasada + barrido de brillo para que se perciba el volumen sin tocar */
   .pfg-stat-card {
     --srx: 0deg;
     --sry: 0deg;
-    --sg-opacity: 0.72;
+    --sg-opacity: 0.4;
     animation: pfg-stat-float-3d 6.4s ease-in-out infinite;
+  }
+
+  .pfg-stat-card--wide {
+    animation: pfg-stat-float-3d-wide 7.6s ease-in-out infinite;
   }
 
   .pfg-stat-card[data-tilting='true'] {
     animation: none;
   }
 
-  .pfg-stat-glare::after {
-    content: '';
-    position: absolute;
-    inset: -40%;
-    background: linear-gradient(
-      115deg,
-      transparent 38%,
-      rgba(255, 255, 255, 0.16) 50%,
-      transparent 62%
-    );
-    transform: translateX(-110%);
-    animation: pfg-stat-sheen 7s ease-in-out infinite;
-    pointer-events: none;
-  }
-
-  :root:not(.dark) .pfg-stat-glare::after {
-    background: linear-gradient(
-      115deg,
-      transparent 38%,
-      rgba(255, 255, 255, 0.45) 50%,
-      transparent 62%
-    );
+  .pfg-stat-sheen {
+    display: block;
+    transform: translate3d(-110%, 0, 0);
+    animation: pfg-stat-sheen 7.2s ease-in-out infinite;
   }
 
   .pfg-stat-perspective:nth-child(2) .pfg-stat-card,
-  .pfg-stat-perspective:nth-child(2) .pfg-stat-glare::after {
+  .pfg-stat-perspective:nth-child(2) .pfg-stat-sheen {
     animation-delay: -1.6s;
   }
 
   .pfg-stat-perspective:nth-child(3) .pfg-stat-card,
-  .pfg-stat-perspective:nth-child(3) .pfg-stat-glare::after {
+  .pfg-stat-perspective:nth-child(3) .pfg-stat-sheen {
     animation-delay: -3.2s;
   }
 
   .pfg-stat-perspective:nth-child(4) .pfg-stat-card,
-  .pfg-stat-perspective:nth-child(4) .pfg-stat-glare::after {
+  .pfg-stat-perspective:nth-child(4) .pfg-stat-sheen {
     animation-delay: -4.8s;
   }
 }
 
 @keyframes pfg-stat-float-3d {
   0%, 100% {
-    transform: translateY(0px) rotateX(2.5deg) rotateY(-3.5deg);
+    transform: translate3d(0, 0, 0) rotateX(2.4deg) rotateY(-3.2deg);
   }
   25% {
-    transform: translateY(-2.5px) rotateX(-2deg) rotateY(3.2deg);
+    transform: translate3d(0, -2.5px, 0) rotateX(-1.8deg) rotateY(3deg);
   }
   50% {
-    transform: translateY(-4px) rotateX(-3.2deg) rotateY(2deg);
+    transform: translate3d(0, -4px, 0) rotateX(-3deg) rotateY(1.8deg);
   }
   75% {
-    transform: translateY(-1.5px) rotateX(2deg) rotateY(-2.5deg);
+    transform: translate3d(0, -1.5px, 0) rotateX(1.8deg) rotateY(-2.4deg);
+  }
+}
+
+@keyframes pfg-stat-float-3d-wide {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotateX(1.6deg) rotateY(-1.8deg);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0) rotateX(-1.6deg) rotateY(1.8deg);
   }
 }
 
 @keyframes pfg-stat-sheen {
   0%, 58% {
-    transform: translateX(-110%);
+    transform: translate3d(-110%, 0, 0);
   }
   84%, 100% {
-    transform: translateX(110%);
+    transform: translate3d(110%, 0, 0);
   }
 }
 
@@ -324,9 +343,9 @@
   .pfg-stat-pop-md,
   .pfg-stat-slab,
   .pfg-stat-glare,
-  .pfg-stat-glare::after {
+  .pfg-stat-sheen {
     animation: none !important;
     transform: none !important;
-    transition: border-color 180ms ease, box-shadow 220ms ease !important;
+    transition: none !important;
   }
 }
