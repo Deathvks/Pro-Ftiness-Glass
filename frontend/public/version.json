@@ -1,22 +1,18 @@
 {
-  "version": "7.28.0",
-  "releaseNotes": "Actualización v7.28.0: nueva gráfica circular interactiva de macros en Nutrición, gráficas redondas con guía en Analítica de Noticias, foto de perfil visible en móvil y medición más precisa sin bots.",
+  "version": "7.28.1",
+  "releaseNotes": "Actualización v7.28.1: al pulsar Actualizar para cargar una nueva versión en la PWA o app, ya no vuelve a pedir Passkey ni biometría innecesariamente.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.28.0)",
-    "subtitle": "Gráficas circulares renovadas en Nutrición y analítica de visitas mucho más clara y precisa.",
+    "title": "Novedades Pro Fitness Glass (v7.28.1)",
+    "subtitle": "Actualizaciones de versión más cómodas sin volver a pedir Passkey al recargar.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
-        "title": "Nueva Gráfica Circular en Nutrición",
-        "description": "Rediseñamos la vista de gráfico de macros con anillos redondeados, centro dinámico con calorías y objetivo, tooltips sólidos sin superposiciones y resaltado sincronizado con cada tarjeta."
+        "title": "Actualización Sin Pedir Passkey",
+        "description": "Al recargar la app tras pulsar Actualizar por una nueva versión (o al recuperar un módulo tras un despliegue), tu sesión ya desbloqueada se mantiene abierta sin volver a pedir Face ID, huella o Passkey."
       },
       {
-        "title": "Gráficas Redondas y Guía en Analítica",
-        "description": "Ahora puedes ver de un vistazo de dónde vienen tus visitas, qué dispositivo usan, si tienen cuenta, qué secciones abren y desde qué países entran, con resumen automático y guía integrada."
-      },
-      {
-        "title": "Foto de Perfil en Móvil y Datos Reales",
-        "description": "Corregimos la foto del visitante en la vista móvil y el detalle de visitas, arreglamos la detección de visitas directas y añadimos el filtro de solo humanos (ignorando bots conocidos)."
+        "title": "Seguridad Intacta en Arranques Reales",
+        "description": "El bloqueo rápido sigue protegiendo tu cuenta al cerrar y reabrir la app o tras superar el tiempo de espera en segundo plano."
       }
     ]
   }

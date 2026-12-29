@@ -14,6 +14,7 @@ import {
   shouldLockOnColdStart,
   verifyWithPasskeyForUnlock,
 } from '../services/pwaQuickLockService';
+import { consumeReloadUnlockBypass, isReloadUnlockBypassActive } from '../utils/appRecovery';
 
 export default function PwaQuickLockOverlay({ isAuthenticated, userId, onLogout }) {
   const supported = isPwaQuickLockSupported();
@@ -30,6 +31,14 @@ export default function PwaQuickLockOverlay({ isAuthenticated, userId, onLogout 
 
   useEffect(() => {
     isLockedRef.current = isLocked;
+    if (typeof window !== 'undefined') {
+      window.__pfg_pwa_is_locked = isLocked;
+    }
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.__pfg_pwa_is_locked = false;
+      }
+    };
   }, [isLocked]);
 
   useEffect(() => {
@@ -39,6 +48,12 @@ export default function PwaQuickLockOverlay({ isAuthenticated, userId, onLogout 
     }
     const nextSettings = readPwaQuickLockSettings(userId);
     setSettings(nextSettings);
+    if (!nextSettings.enabled) {
+      consumeReloadUnlockBypass();
+      setIsLocked(false);
+      setError('');
+      return;
+    }
     const lockNow = shouldLockOnColdStart(userId, nextSettings);
     setIsLocked(lockNow);
     setError('');
@@ -63,7 +78,7 @@ export default function PwaQuickLockOverlay({ isAuthenticated, userId, onLogout 
     if (!supported || !isAuthenticated || !userId || !settings.enabled) return undefined;
 
     const handleHidden = () => {
-      if (verifyingRef.current || isLockedRef.current) return;
+      if (verifyingRef.current || isLockedRef.current || isReloadUnlockBypassActive()) return;
       recordPwaBackgroundTimestamp(userId);
     };
 

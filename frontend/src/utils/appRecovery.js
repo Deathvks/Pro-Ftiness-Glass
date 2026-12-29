@@ -3,7 +3,51 @@ const ANTI_LOOP_WINDOW_MS = 45000;
 const MIN_RELOAD_INTERVAL_MS = 8000;
 const MAX_RELOADS_PER_WINDOW = 2;
 const CHUNK_RELOAD_COOLDOWN_MS = 20000;
+const RELOAD_UNLOCK_BYPASS_KEY = "pfg_lock_reload_bypass_until";
+const RELOAD_UNLOCK_BYPASS_MS = 20000;
 let chunkRecoveryPromise = null;
+
+export const grantReloadUnlockBypass = () => {
+  if (typeof window === "undefined") return false;
+  try {
+    if (window.__pfg_pwa_is_locked || window.__pfg_bio_is_locked) {
+      return false;
+    }
+    localStorage.setItem(RELOAD_UNLOCK_BYPASS_KEY, String(Date.now() + RELOAD_UNLOCK_BYPASS_MS));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const isReloadUnlockBypassActive = () => {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = localStorage.getItem(RELOAD_UNLOCK_BYPASS_KEY);
+    if (!raw) return false;
+    const expiresAt = Number(raw);
+    if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) {
+      localStorage.removeItem(RELOAD_UNLOCK_BYPASS_KEY);
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const consumeReloadUnlockBypass = () => {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = localStorage.getItem(RELOAD_UNLOCK_BYPASS_KEY);
+    if (!raw) return false;
+    localStorage.removeItem(RELOAD_UNLOCK_BYPASS_KEY);
+    const expiresAt = Number(raw);
+    return Number.isFinite(expiresAt) && Date.now() <= expiresAt;
+  } catch {
+    return false;
+  }
+};
 
 export const clearAppRuntimeCache = async () => {
   const cleanupTasks = [];
@@ -119,6 +163,7 @@ export const reloadAppWithoutStaleCache = async ({ path, force = false } = {}) =
   const targetPath = path || "/";
   const freshUrl = new URL(targetPath, window.location.origin);
   freshUrl.searchParams.set("pfg_fresh", String(now));
+  grantReloadUnlockBypass();
   window.location.replace(freshUrl.toString());
   return true;
 };
@@ -148,6 +193,7 @@ export const recoverFromChunkError = async ({ force = false } = {}) => {
 
     const freshUrl = new URL(window.location.href);
     freshUrl.searchParams.set("pfg_fresh", String(now));
+    grantReloadUnlockBypass();
     window.location.replace(freshUrl.toString());
     return true;
   })();

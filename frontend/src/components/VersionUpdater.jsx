@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { Button, Glass } from 'glisse';
 import { APP_VERSION, hasSeenCurrentWelcome, isNewerVersion } from '../config/version';
 import useAppStore from '../store/useAppStore';
+import { grantReloadUnlockBypass } from '../utils/appRecovery';
 
 const SWUpdaterCore = () => {
   const [pendingRemoteVersion, setPendingRemoteVersion] = useState(null);
@@ -226,6 +227,7 @@ const SWUpdaterCore = () => {
     const navigateToFreshApp = () => {
       if (navigated) return;
       navigated = true;
+      grantReloadUnlockBypass();
       const freshUrl = new URL(window.location.pathname || '/', window.location.origin);
       freshUrl.searchParams.set('pfg_fresh', String(Date.now()));
       window.location.replace(freshUrl.toString());

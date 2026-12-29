@@ -11,12 +11,14 @@ import {
   readBiometricSettings,
   verifyBiometricIdentity,
 } from '../services/biometricLockService';
+import { consumeReloadUnlockBypass } from '../utils/appRecovery';
 
 export default function BiometricLockOverlay({ isAuthenticated, userId, onLogout }) {
   const supported = isBiometricPlatformSupported();
   const [locked, setLocked] = useState(() => {
     if (!supported || !isAuthenticated || !userId) return false;
-    return readBiometricSettings(userId).enabled;
+    if (!readBiometricSettings(userId).enabled) return false;
+    return !consumeReloadUnlockBypass();
   });
   const [unlocking, setUnlocking] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -66,6 +68,17 @@ export default function BiometricLockOverlay({ isAuthenticated, userId, onLogout
     }
   }, [supported]);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.__pfg_bio_is_locked = locked;
+    }
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.__pfg_bio_is_locked = false;
+      }
+    };
+  }, [locked]);
+
   // Evaluar bloqueo al iniciar sesión / cambiar usuario (cold start)
   useEffect(() => {
     if (!supported) return;
@@ -80,9 +93,16 @@ export default function BiometricLockOverlay({ isAuthenticated, userId, onLogout
       prevUserIdRef.current = userId;
       const cfg = readBiometricSettings(userId);
       if (cfg.enabled) {
-        hasAutoPromptedRef.current = false;
-        setLocked(true);
+        if (consumeReloadUnlockBypass()) {
+          lastUnlockedAtRef.current = Date.now();
+          lastBackgroundAtRef.current = null;
+          setLocked(false);
+        } else {
+          hasAutoPromptedRef.current = false;
+          setLocked(true);
+        }
       } else {
+        consumeReloadUnlockBypass();
         setLocked(false);
       }
     }

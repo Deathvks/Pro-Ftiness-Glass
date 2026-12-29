@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { startAuthentication } from '@simplewebauthn/browser';
 import apiClient from './apiClient';
 import { isPasskeySupported } from './passkeyService';
+import { consumeReloadUnlockBypass } from '../utils/appRecovery';
 
 export const PWA_LOCK_TIMEOUT_OPTIONS = [
   { value: 0, label: 'Al instante' },
@@ -67,6 +68,11 @@ export const clearPwaBackgroundTimestamp = (userId) => {
 
 export const shouldLockOnColdStart = (userId, settings) => {
   if (!userId || !settings?.enabled) return false;
+  // Tras una recarga por nueva versión / recuperación de chunk no volver a pedir Passkey
+  if (consumeReloadUnlockBypass()) {
+    markPwaSessionUnlocked(userId);
+    return false;
+  }
   try {
     if (sessionStorage.getItem('pfg_pwa_just_logged_in') === '1') {
       sessionStorage.removeItem('pfg_pwa_just_logged_in');
