@@ -296,13 +296,12 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
 
       <div id="tutorial-security-tiles" className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4 mb-6">
         <TiltStatCard
-          accentColor="#ef4444"
           className="p-4 sm:p-5 min-h-[144px]"
           title="Incluye logins fallidos, escaneos honeypot e intentos desde IPs bloqueadas"
         >
           <div className="flex flex-col items-center justify-center text-center h-full gap-1">
             <div className="pfg-stat-pop-lg">
-              <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-red-500/15 text-red-500 flex items-center justify-center mb-1.5">
+              <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-black/5 dark:bg-white/5 text-red-500 flex items-center justify-center mb-1.5">
                 <FaTriangleExclamation className="text-lg" aria-hidden="true" />
               </div>
             </div>
@@ -319,12 +318,11 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
         </TiltStatCard>
 
         <TiltStatCard
-          accentColor="#10b981"
           className="p-4 sm:p-5 min-h-[144px]"
         >
           <div className="flex flex-col items-center justify-center text-center h-full gap-1">
             <div className="pfg-stat-pop-lg">
-              <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-1.5">
+              <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-black/5 dark:bg-white/5 text-emerald-500 flex items-center justify-center mb-1.5">
                 <FaCircleCheck className="text-lg" aria-hidden="true" />
               </div>
             </div>
@@ -338,12 +336,11 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
         </TiltStatCard>
 
         <TiltStatCard
-          accentColor="#f97316"
           className="p-4 sm:p-5 min-h-[144px]"
         >
           <div className="flex flex-col items-center justify-center text-center h-full gap-1">
             <div className="pfg-stat-pop-lg">
-              <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-orange-500/15 text-orange-500 flex items-center justify-center mb-1.5">
+              <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-black/5 dark:bg-white/5 text-orange-500 flex items-center justify-center mb-1.5">
                 <FaRobot className="text-lg" aria-hidden="true" />
               </div>
             </div>
@@ -357,12 +354,11 @@ const SecurityDashboard = ({ onBack, hideMobileTitle = false, hideTitle = false 
         </TiltStatCard>
 
         <TiltStatCard
-          accentColor="#e11d48"
           className="p-4 sm:p-5 min-h-[144px]"
         >
           <div className="flex flex-col items-center justify-center text-center h-full gap-1">
             <div className="pfg-stat-pop-lg">
-              <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mb-1.5">
+              <div className="pfg-stat-icon-3d w-10 h-10 rounded-2xl bg-black/5 dark:bg-white/5 text-rose-500 flex items-center justify-center mb-1.5">
                 <FaBan className="text-lg" aria-hidden="true" />
               </div>
             </div>
