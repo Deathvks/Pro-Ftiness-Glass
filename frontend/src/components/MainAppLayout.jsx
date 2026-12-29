@@ -1,5 +1,5 @@
 /* frontend/src/components/MainAppLayout.jsx */
-import React, { Suspense, lazy, useEffect, useState, useRef, startTransition } from 'react';
+import React, { Suspense, lazy, useEffect, useState, useRef, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { Cog8ToothIcon as SettingsIcon, UserIcon } from '@heroicons/react/24/outline';
 import { CheckCircleIcon } from '@heroicons/react/24/solid';
@@ -92,6 +92,34 @@ const ACCENT_UNLOCK_REWARDS = {
   ],
 };
 
+const NavProgressOverlay = ({ label = '', showPill = false }) => {
+  if (typeof document === 'undefined' || !document.body) return null;
+  return createPortal(
+    <>
+      <div
+        role="progressbar"
+        aria-label={label ? `Cargando ${label}` : 'Cargando sección'}
+        aria-busy="true"
+        className="fixed top-0 left-0 right-0 h-[3px] z-[99990] overflow-hidden pointer-events-none bg-black/5 dark:bg-white/10"
+      >
+        <div className="pfg-nav-progress-bar" />
+      </div>
+      {showPill && (
+        <div
+          className="fixed left-1/2 -translate-x-1/2 z-[99980] pointer-events-none animate-[fade-in_0.16s_ease-out]"
+          style={{ top: 'calc(var(--safe-top, 0px) + 0.75rem)' }}
+        >
+          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-bg-primary/95 border border-glass-border shadow-lg text-xs font-bold text-text-primary whitespace-nowrap">
+            <RefreshCw size={13} className="animate-spin text-accent shrink-0" />
+            <span>{label ? `Cargando ${label}…` : 'Cargando…'}</span>
+          </div>
+        </div>
+      )}
+    </>,
+    document.body
+  );
+};
+
 const LoadingFallback = ({ onGoHome }) => {
   const [showRescue, setShowRescue] = React.useState(false);
   const [showProgressHint, setShowProgressHint] = React.useState(false);
@@ -100,7 +128,7 @@ const LoadingFallback = ({ onGoHome }) => {
   React.useEffect(() => {
     const hintTimer = setTimeout(() => {
       setShowProgressHint(true);
-    }, 2500);
+    }, 200);
 
     const timer = setTimeout(() => {
       setShowRescue(true);
@@ -134,12 +162,13 @@ const LoadingFallback = ({ onGoHome }) => {
 
   return (
     <div className="w-full px-4 py-6 max-w-4xl mx-auto space-y-4 relative">
+      <NavProgressOverlay showPill={false} />
       <div className="space-y-4 animate-pulse pointer-events-none">
         <div className="h-36 rounded-3xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10 flex items-center justify-center">
           {showProgressHint && (
-            <div className="flex items-center gap-2.5 text-xs font-semibold text-text-muted animate-[fade-in_0.3s_ease-out]">
+            <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-bg-primary/90 border border-glass-border text-xs font-semibold text-text-primary shadow-sm animate-[fade-in_0.18s_ease-out]">
               <RefreshCw className="w-4 h-4 animate-spin text-accent" />
-              <span>Cargando componentes de la sección...</span>
+              <span>Cargando sección...</span>
             </div>
           )}
         </div>
@@ -400,7 +429,20 @@ export default function MainAppLayout({
   useOfflineSync();
   const { activeTheme, accent } = useAppTheme();
   const [showModeSwitcher, setShowModeSwitcher] = useState(false);
+  const [isNavPending, startNavTransition] = useTransition();
+  const [pendingViewLabel, setPendingViewLabel] = useState('');
+  const [showPendingPill, setShowPendingPill] = useState(false);
   const isLevel20Accent = ['supernova', 'plasma', 'eternal-flame', 'abyssal-vortex', 'cosmic-gold'].includes(accent);
+
+  useEffect(() => {
+    if (!isNavPending) {
+      setShowPendingPill(false);
+      setPendingViewLabel('');
+      return undefined;
+    }
+    const pillTimer = setTimeout(() => setShowPendingPill(true), 180);
+    return () => clearTimeout(pillTimer);
+  }, [isNavPending]);
 
 
   // Workaround para re-calcular env(safe-area-inset-top) en iOS PWA al cambiar el tema
@@ -766,8 +808,14 @@ export default function MainAppLayout({
         mainContentRef.current.scrollTo({ top: 0, behavior: 'smooth' });
       }
       setViewResetKey(prev => prev + 1);
-    } else {
+    } else if (options.fromSwipe) {
       navigate(itemId);
+    } else {
+      const targetItem = navItems.find(i => i.id === itemId);
+      setPendingViewLabel(typeof targetItem?.label === 'string' ? targetItem.label : '');
+      startNavTransition(() => {
+        navigate(itemId);
+      });
     }
   };
 
@@ -1414,13 +1462,7 @@ export default function MainAppLayout({
 
   const handleGlisseNavChange = (nextId) => {
     if (!nextId) return;
-    if (nextId === view) {
-      handleNavClick(nextId);
-      return;
-    }
-    startTransition(() => {
-      handleNavClick(nextId);
-    });
+    handleNavClick(nextId);
   };
 
   const handleGlissePreloadFromEvent = (e) => {
@@ -1966,6 +2008,10 @@ export default function MainAppLayout({
           handleNavClick('twoFactorSetup');
         }}
       />
+
+      {isNavPending && (
+        <NavProgressOverlay label={pendingViewLabel} showPill={showPendingPill} />
+      )}
     </div>
   );
 }

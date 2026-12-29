@@ -1,18 +1,18 @@
 {
-  "version": "7.28.1",
-  "releaseNotes": "Actualización v7.28.1: al pulsar Actualizar para cargar una nueva versión en la PWA o app, ya no vuelve a pedir Passkey ni biometría innecesariamente.",
+  "version": "7.28.2",
+  "releaseNotes": "Actualización v7.28.2: nuevo indicador fluido de carga al cambiar entre vistas y secciones (barra superior de progreso y aviso discreto solo cuando tarda en cargar).",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.28.1)",
-    "subtitle": "Actualizaciones de versión más cómodas sin volver a pedir Passkey al recargar.",
+    "title": "Novedades Pro Fitness Glass (v7.28.2)",
+    "subtitle": "Navegación más clara: ahora siempre sabes al instante cuando una sección se está cargando.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
-        "title": "Actualización Sin Pedir Passkey",
-        "description": "Al recargar la app tras pulsar Actualizar por una nueva versión (o al recuperar un módulo tras un despliegue), tu sesión ya desbloqueada se mantiene abierta sin volver a pedir Face ID, huella o Passkey."
+        "title": "Indicador Instantáneo al Cambiar de Vista",
+        "description": "Añadimos una barra de progreso superior a 120 fps y un aviso compacto (Cargando…) si una sección tarda más de 180 ms, evitando la sensación de que la app se queda congelada."
       },
       {
-        "title": "Seguridad Intacta en Arranques Reales",
-        "description": "El bloqueo rápido sigue protegiendo tu cuenta al cerrar y reabrir la app o tras superar el tiempo de espera en segundo plano."
+        "title": "Sin Parpadeos en Secciones Ya Cargadas",
+        "description": "Si la vista ya está en caché el cambio sigue siendo inmediato y limpio, y en cargas directas el indicador de espera aparece mucho antes."
       }
     ]
   }
