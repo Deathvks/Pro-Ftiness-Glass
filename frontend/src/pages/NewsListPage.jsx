@@ -680,7 +680,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                     </span>
                   </div>
 
-                  <h2 className="text-lg sm:text-2xl lg:text-2xl xl:text-3xl font-black text-text-primary tracking-tight leading-snug group-hover:text-accent transition-colors line-clamp-3">
+                  <h2 className="text-lg sm:text-2xl lg:text-2xl xl:text-3xl font-black text-text-primary tracking-tight leading-snug pb-[0.18em] group-hover:text-accent transition-colors line-clamp-3">
                     <a
                       href={`/noticias/${featuredArticle.slug}`}
                       onClick={(e) => {
@@ -701,7 +701,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                 </div>
 
                 <div className="pt-3.5 sm:pt-4 border-t border-black/5 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <img
                       src={featuredArticle.author_avatar || "/logo.webp"}
                       alt="Autor"
@@ -712,7 +712,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                       className="w-7 h-7 rounded-full object-contain bg-black/5 dark:bg-white/5 p-0.5 border border-glass-border shrink-0 shadow-xs"
                     />
                     <div className="flex flex-col min-w-0">
-                      <span className="text-xs font-bold text-text-primary leading-tight truncate">
+                      <span className="text-xs font-bold text-text-primary leading-snug pb-0.5 truncate">
                         {featuredArticle.author_name || 'Equipo Científico PFG'}
                       </span>
                       <span className="text-[10px] text-text-tertiary">
@@ -801,7 +801,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                 </div>
 
                 <div className="p-3.5 flex flex-col gap-2 grow justify-between">
-                  <h3 className="text-xs sm:text-sm font-bold text-text-primary group-hover:text-accent transition-colors line-clamp-2 leading-snug">
+                  <h3 className="text-xs sm:text-sm font-bold text-text-primary group-hover:text-accent transition-colors line-clamp-2 leading-snug pb-[0.12em]">
                     {popArt.title}
                   </h3>
 
@@ -953,7 +953,7 @@ export default function NewsListPage({ onBack, navigate: customNavigate }) {
                       </span>
                     </div>
 
-                    <h3 className="text-base sm:text-lg font-bold text-text-primary group-hover:text-accent transition-colors line-clamp-2 leading-snug">
+                    <h3 className="text-base sm:text-lg font-bold text-text-primary group-hover:text-accent transition-colors line-clamp-2 leading-snug pb-[0.12em]">
                       {art.title}
                     </h3>
 
