@@ -19,7 +19,7 @@
   --sc: 1;
   --sgtx: -20px;
   --sgty: -30px;
-  --sg-opacity: 0.45;
+  --sg-opacity: 0;
 
   position: relative;
   height: 100%;
@@ -35,7 +35,7 @@
 .pfg-stat-card[data-tilting='true'] {
   --sty: -8px;
   --sc: 1.02;
-  --sg-opacity: 1;
+  --sg-opacity: 0.72;
   /* Sin transición al seguir el puntero: respuesta instantánea 1:1 a 120 Hz */
   transition: none;
 }
@@ -59,11 +59,11 @@
   transform: translate3d(0, 6px, -12px);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--pfg-stat-accent) 22%, #0a0f1a) 0%,
-    rgba(6, 9, 15, 0.94) 100%
+    color-mix(in srgb, var(--pfg-stat-accent) 26%, color-mix(in srgb, var(--bg-secondary, #1e293b) 88%, #0f172a)) 0%,
+    color-mix(in srgb, var(--pfg-stat-accent) 12%, #090d16) 100%
   );
-  border: 1px solid color-mix(in srgb, var(--pfg-stat-accent) 28%, rgba(255, 255, 255, 0.1));
-  box-shadow: 0 14px 24px -14px rgba(0, 0, 0, 0.62);
+  border: 1px solid color-mix(in srgb, var(--pfg-stat-accent) 30%, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 16px 28px -14px rgba(0, 0, 0, 0.72);
   pointer-events: none;
   backface-visibility: hidden;
   transition: transform 280ms cubic-bezier(0.2, 0.9, 0.25, 1);
@@ -93,17 +93,16 @@
   transform: translateZ(0);
   background:
     linear-gradient(
-      145deg,
-      rgba(255, 255, 255, 0.11) 0%,
-      rgba(255, 255, 255, 0.03) 38%,
-      rgba(0, 0, 0, 0.16) 100%
+      155deg,
+      rgba(255, 255, 255, 0.055) 0%,
+      rgba(255, 255, 255, 0.015) 36%,
+      rgba(0, 0, 0, 0.18) 100%
     ),
-    color-mix(in srgb, var(--bg-secondary, #0f172a) 90%, transparent);
-  border: 1.25px solid color-mix(in srgb, var(--pfg-stat-accent) 24%, var(--glass-border));
+    color-mix(in srgb, var(--bg-secondary, #0f172a) 94%, #020617);
+  border: 1px solid color-mix(in srgb, var(--pfg-stat-accent) 22%, rgba(255, 255, 255, 0.11));
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.3),
-    inset 1px 0 0 rgba(255, 255, 255, 0.08),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.34);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.42);
   pointer-events: none;
   z-index: 1;
   backface-visibility: hidden;
@@ -130,16 +129,30 @@
   inset: 0;
   background:
     radial-gradient(
+      180px circle at 16% 18%,
+      color-mix(in srgb, var(--pfg-stat-accent) 12%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      150px circle at 88% 92%,
+      color-mix(in srgb, var(--pfg-stat-accent) 6%, transparent),
+      transparent 74%
+    );
+  pointer-events: none;
+}
+
+:root:not(.dark) .pfg-stat-ambient {
+  background:
+    radial-gradient(
       190px circle at 18% 16%,
-      color-mix(in srgb, var(--pfg-stat-accent) 22%, transparent),
+      color-mix(in srgb, var(--pfg-stat-accent) 16%, transparent),
       transparent 70%
     ),
     radial-gradient(
       150px circle at 88% 90%,
-      color-mix(in srgb, var(--pfg-stat-accent) 12%, transparent),
+      color-mix(in srgb, var(--pfg-stat-accent) 9%, transparent),
       transparent 74%
     );
-  pointer-events: none;
 }
 
 /* Orbe especular pre-renderizado movido SOLO con translate3d (0 repintado a 120 fps) */
@@ -152,8 +165,8 @@
   border-radius: 9999px;
   background: radial-gradient(
     circle,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(255, 255, 255, 0.06) 42%,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.035) 42%,
     transparent 70%
   );
   transform: translate3d(var(--sgtx), var(--sgty), 0);
@@ -180,7 +193,7 @@
   background: linear-gradient(
     115deg,
     transparent 40%,
-    rgba(255, 255, 255, 0.14) 50%,
+    rgba(255, 255, 255, 0.08) 50%,
     transparent 60%
   );
   pointer-events: none;
@@ -236,10 +249,10 @@
 
 /* Sombra más ligera y sin doble capa pesada en scroll */
 .pfg-stat-icon-3d {
-  border: 1px solid color-mix(in srgb, var(--pfg-stat-accent) 30%, rgba(255, 255, 255, 0.16));
+  border: 1px solid color-mix(in srgb, var(--pfg-stat-accent) 26%, rgba(255, 255, 255, 0.12));
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.26),
-    0 3px 0 color-mix(in srgb, var(--pfg-stat-accent) 28%, rgba(0, 0, 0, 0.45));
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 4px 10px -2px rgba(0, 0, 0, 0.45);
 }
 
 :root:not(.dark) .pfg-stat-icon-3d {
@@ -262,7 +275,7 @@
   .pfg-stat-card {
     --srx: 0deg;
     --sry: 0deg;
-    --sg-opacity: 0.4;
+    --sg-opacity: 0;
     animation: pfg-stat-float-3d 6.4s ease-in-out infinite;
   }
 

@@ -43,11 +43,11 @@
   transform: translate3d(0, 7px, -16px);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--color-accent) 26%, #0b1120) 0%,
-    #04070d 100%
+    color-mix(in srgb, var(--color-accent) 26%, color-mix(in srgb, var(--bg-secondary, #111827) 84%, #020617)) 0%,
+    color-mix(in srgb, var(--color-accent) 12%, #04070d) 100%
   );
-  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, rgba(255, 255, 255, 0.08));
-  box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.72);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 32%, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.78);
   backface-visibility: hidden;
   pointer-events: none;
 }
@@ -62,24 +62,23 @@
   background:
     radial-gradient(
       290px circle at 82% 48%,
-      color-mix(in srgb, var(--color-accent) 36%, transparent),
+      color-mix(in srgb, var(--color-accent) 24%, transparent),
       transparent 72%
     ),
     radial-gradient(
       260px circle at 14% 100%,
-      color-mix(in srgb, var(--color-accent) 18%, transparent),
+      color-mix(in srgb, var(--color-accent) 12%, transparent),
       transparent 70%
     ),
     linear-gradient(
-      135deg,
-      #090d16 0%,
-      #0d1424 52%,
-      #060912 100%
+      145deg,
+      color-mix(in srgb, var(--bg-secondary, #0f172a) 94%, #020617) 0%,
+      color-mix(in srgb, var(--bg-primary, #090d16) 96%, #020617) 100%
     );
-  border: 1.25px solid color-mix(in srgb, var(--color-accent) 28%, rgba(255, 255, 255, 0.14));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 24%, rgba(255, 255, 255, 0.12));
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45);
   pointer-events: none;
   backface-visibility: hidden;
 }
@@ -121,20 +120,26 @@
   }
 }
 
-/* Capa de brillo especular estática que solo se traslada con GPU */
+/* Capa de brillo especular estática que solo se traslada con GPU y aparece al inclinar */
 .pfg-hub-hero-glare {
   position: absolute;
   inset: 0;
   background: linear-gradient(
     115deg,
     transparent 24%,
-    rgba(255, 255, 255, 0.08) 46%,
-    rgba(255, 255, 255, 0.02) 56%,
+    rgba(255, 255, 255, 0.065) 46%,
+    rgba(255, 255, 255, 0.015) 56%,
     transparent 74%
   );
   transform: translate3d(calc(var(--hpx) * 1.1), 0, 0);
+  opacity: 0;
+  transition: opacity 260ms ease;
   pointer-events: none;
-  will-change: transform;
+  will-change: transform, opacity;
+}
+
+.pfg-hub-hero[data-tilting='true'] .pfg-hub-hero-glare {
+  opacity: 1;
 }
 
 /* Velo sutil a la izquierda para asegurar contraste máximo del texto en cualquier pantalla */
