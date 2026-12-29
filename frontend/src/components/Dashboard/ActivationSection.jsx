@@ -523,7 +523,7 @@ export default function ActivationSection({
           }`}
         >
           {showTargetsCard && (
-            <GlassCard className="glass p-4 sm:p-5 rounded-[26px] border border-glass-border shadow-sm min-w-0">
+            <GlassCard className="glass p-4 sm:p-5 rounded-[26px] border border-glass-border shadow-sm min-w-0 flex flex-col h-full">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-xl bg-accent-transparent border border-accent-border flex items-center justify-center text-accent shrink-0">
@@ -542,7 +542,7 @@ export default function ActivationSection({
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="flex flex-col flex-1 justify-center gap-2">
                 {nextPrTargets.map((item) => (
                   <div
                     key={item.exerciseName}
@@ -571,7 +571,7 @@ export default function ActivationSection({
           )}
 
           {showRecoveryCard && (
-            <GlassCard className="glass p-4 sm:p-5 rounded-[26px] border border-glass-border shadow-sm min-w-0">
+            <GlassCard className="glass p-4 sm:p-5 rounded-[26px] border border-glass-border shadow-sm min-w-0 flex flex-col h-full">
               <div className="flex items-start gap-2.5 mb-3">
                 <div className="w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center text-emerald-500 shrink-0">
                   <HeartPulse size={16} />
@@ -586,7 +586,7 @@ export default function ActivationSection({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 auto-rows-fr gap-2.5 flex-1">
                 {muscleRecovery.groups.map((group) => {
                   const isReady = group.status === 'ready';
                   const isRecovering = group.status === 'recovering';
@@ -609,17 +609,17 @@ export default function ActivationSection({
                   return (
                     <div
                       key={group.key}
-                      className={`p-2.5 rounded-2xl border ${badgeBorder} min-w-0`}
+                      className={`p-3 sm:p-3.5 rounded-2xl border ${badgeBorder} min-w-0 flex flex-col justify-center gap-2.5`}
                     >
-                      <div className="flex items-center justify-between gap-1 mb-1.5">
-                        <span className="text-[11px] font-bold text-text-primary truncate">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-bold text-text-primary truncate">
                           {group.label}
                         </span>
-                        <span className={`text-[11px] font-black tabular-nums ${textColor}`}>
+                        <span className={`text-xs font-black tabular-nums ${textColor}`}>
                           {group.recoveryPct}%
                         </span>
                       </div>
-                      <div className="w-full h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                      <div className="w-full h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-500 ${barColor}`}
                           style={{ width: `${group.recoveryPct}%` }}
