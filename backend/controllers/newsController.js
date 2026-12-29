@@ -323,12 +323,29 @@ export const getNewsBySlug = async (req, res) => {
 // Caché en memoria para geolocalización de IPs (evita saturar ip-api y responde en 0ms)
 const ipGeoCache = new Map();
 
+const BOT_UA_REGEX = /(meta-webindexer|facebookexternalhit|googlebot|bingbot|duckduckbot|yandexbot|baiduspider|slurp|crawler|spider|headlesschrome|lighthouse|ahrefsbot|semrushbot|mj12bot|dotbot|bytespider|gptbot|claudebot|perplexitybot)/i;
+
+const isMigratedDomainHost = (host = '') => {
+  const lower = String(host || '').toLowerCase();
+  return (
+    lower.includes('pro-fitness-glass.zeabur.app') ||
+    lower.includes('pro-fitness-glass.app') ||
+    lower.includes('profitnessglass.com')
+  );
+};
+
 /**
  * Motor de Rastreo y Sniffing de Visitas para Noticias
  * Captura: IP, país, ciudad, referrer (página previa), navegador, SO, resolución, dispositivo y usuario.
  */
 export const recordNewsTelemetry = async (req, customData = {}) => {
   try {
+    // 0. Ignorar crawlers/bots conocidos (salvo pings de prueba del admin)
+    const incomingUA = req.headers['user-agent'] || customData.user_agent || '';
+    if (!customData.is_test && incomingUA && BOT_UA_REGEX.test(incomingUA)) {
+      return { success: true, skippedBot: true };
+    }
+
     // 1. IP del visitante (robusta con Cloudflare / proxies)
     let ip =
       req.headers['cf-connecting-ip'] ||
@@ -370,7 +387,13 @@ export const recordNewsTelemetry = async (req, customData = {}) => {
     }
 
     // 4. Referrer (Página previa / De dónde vienen)
-    const rawReferrer = customData.referrer || req.headers['referer'] || req.headers['referrer'] || '';
+    // Si el cliente envió `referrer` explícitamente (incluso vacío ""), NO hacer fallback
+    // a `req.headers['referer']`, porque en un fetch() esa cabecera es la propia página actual
+    // y convierte todas las visitas directas en falsas visitas internas.
+    const hasClientReferrer = Object.prototype.hasOwnProperty.call(customData, 'referrer');
+    const rawReferrer = hasClientReferrer
+      ? (customData.referrer || '')
+      : (req.headers['referer'] || req.headers['referrer'] || '');
     let referrerHost = 'Directo / Marcadores';
     let referrerType = 'direct';
 
@@ -392,6 +415,9 @@ export const recordNewsTelemetry = async (req, customData = {}) => {
         } else if (hostname.includes('yahoo.')) {
           referrerType = 'search';
           referrerHost = 'Yahoo';
+        } else if (hostname.includes('chatgpt.') || hostname.includes('openai.')) {
+          referrerType = 'external';
+          referrerHost = 'ChatGPT';
         } else if (hostname.includes('instagram.')) {
           referrerType = 'social';
           referrerHost = 'Instagram';
@@ -413,18 +439,19 @@ export const recordNewsTelemetry = async (req, customData = {}) => {
         } else if (hostname.includes('t.me') || hostname.includes('telegram.')) {
           referrerType = 'messaging';
           referrerHost = 'Telegram';
+        } else if (hostname.includes('localhost') && parsedUrl.protocol === 'https:') {
+          referrerType = 'internal';
+          referrerHost = 'App Android';
         } else if (
           hostname.includes('localhost') ||
           hostname.includes('profitnessglass') ||
-          hostname.includes('pro-fitness-glass.zeabur.app') ||
-          hostname.includes('pro-fitness-glass.app') ||
+          isMigratedDomainHost(hostname) ||
           hostname === req.hostname
         ) {
           referrerType = 'internal';
-          referrerHost =
-            hostname.includes('pro-fitness-glass.zeabur.app') || hostname.includes('pro-fitness-glass.app')
-              ? 'Dominio anterior (migrado)'
-              : (customData.previous_route || 'Navegación Interna');
+          referrerHost = isMigratedDomainHost(hostname)
+            ? 'Dominio anterior (migrado)'
+            : (customData.previous_route || 'Navegación Interna');
         } else {
           referrerType = 'external';
         }
@@ -435,6 +462,36 @@ export const recordNewsTelemetry = async (req, customData = {}) => {
     } else if (customData.previous_route && customData.previous_route !== '/') {
       referrerType = 'internal';
       referrerHost = customData.previous_route;
+    }
+
+    // Si hay UTM explícito (ej. utm_source=chatgpt.com) y no hubo referrer externo real, priorizarlo
+    if (customData.utm_source && (referrerType === 'direct' || referrerType === 'internal')) {
+      const utm = String(customData.utm_source).toLowerCase().trim();
+      if (utm.includes('chatgpt') || utm.includes('openai')) {
+        referrerType = 'external';
+        referrerHost = 'ChatGPT';
+      } else if (utm.includes('google')) {
+        referrerType = 'search';
+        referrerHost = 'Google';
+      } else if (utm.includes('instagram')) {
+        referrerType = 'social';
+        referrerHost = 'Instagram';
+      } else if (utm.includes('youtube')) {
+        referrerType = 'social';
+        referrerHost = 'YouTube';
+      } else if (utm.includes('tiktok')) {
+        referrerType = 'social';
+        referrerHost = 'TikTok';
+      } else if (utm.includes('whatsapp')) {
+        referrerType = 'messaging';
+        referrerHost = 'WhatsApp';
+      } else if (utm.includes('telegram')) {
+        referrerType = 'messaging';
+        referrerHost = 'Telegram';
+      } else {
+        referrerType = 'external';
+        referrerHost = String(customData.utm_source).substring(0, 80);
+      }
     }
 
     // 5. Geolocalización (País y Ciudad)
@@ -1334,10 +1391,39 @@ export const getNewsAnalytics = async (req, res) => {
     }
 
     const TOOL_SLUGS = ['calculadora-1rm', 'calculadora-calorias-macros', 'ejercicios'];
+    const BOT_SQL_PATTERNS = [
+      '%meta-webindexer%',
+      '%facebookexternalhit%',
+      '%googlebot%',
+      '%bingbot%',
+      '%duckduckbot%',
+      '%yandexbot%',
+      '%baiduspider%',
+      '%crawler%',
+      '%spider%',
+      '%headlesschrome%',
+      '%lighthouse%'
+    ];
+    const botOrClause = {
+      [Op.or]: BOT_SQL_PATTERNS.map((pattern) => ({ user_agent: { [Op.like]: pattern } }))
+    };
+    const notBotClause = {
+      [Op.or]: [
+        { user_agent: null },
+        {
+          [Op.and]: BOT_SQL_PATTERNS.map((pattern) => ({ user_agent: { [Op.notLike]: pattern } }))
+        }
+      ]
+    };
 
     let modeWhere = {};
     if (mode === 'real') {
       modeWhere.is_test = false;
+    } else if (mode === 'humans') {
+      modeWhere = {
+        is_test: false,
+        ...notBotClause
+      };
     } else if (mode === 'test') {
       modeWhere.is_test = true;
     } else if (mode === 'articles') {
@@ -1406,11 +1492,17 @@ export const getNewsAnalytics = async (req, res) => {
       todayVisits,
       realVisits,
       testVisits,
+      botVisits,
       calc1rmVisits,
       calcMacrosVisits,
       exercisesVisits,
+      registeredVisits,
+      catalogVisits,
+      articlesVisits,
       visitResult,
       deviceCounts,
+      channelCounts,
+      countryCounts,
       referrerCounts,
       articleCounts
     ] = await Promise.all([
@@ -1430,8 +1522,13 @@ export const getNewsAnalytics = async (req, res) => {
       NewsVisitLog.count({ where: { is_test: true, ...timeWhere } }),
       NewsVisitLog.count({
         where: {
+          [Op.and]: [where, botOrClause]
+        }
+      }),
+      NewsVisitLog.count({
+        where: {
           ...timeWhere,
-          ...(mode === 'real' ? { is_test: false } : mode === 'test' ? { is_test: true } : {}),
+          ...(mode === 'real' ? { is_test: false } : mode === 'test' ? { is_test: true } : mode === 'humans' ? { is_test: false, ...notBotClause } : {}),
           [Op.or]: [
             { page_path: { [Op.like]: '%calculadora-1rm%' } },
             { article_slug: 'calculadora-1rm' }
@@ -1441,7 +1538,7 @@ export const getNewsAnalytics = async (req, res) => {
       NewsVisitLog.count({
         where: {
           ...timeWhere,
-          ...(mode === 'real' ? { is_test: false } : mode === 'test' ? { is_test: true } : {}),
+          ...(mode === 'real' ? { is_test: false } : mode === 'test' ? { is_test: true } : mode === 'humans' ? { is_test: false, ...notBotClause } : {}),
           [Op.or]: [
             { page_path: { [Op.like]: '%calculadora-calorias-macros%' } },
             { article_slug: 'calculadora-calorias-macros' }
@@ -1451,10 +1548,36 @@ export const getNewsAnalytics = async (req, res) => {
       NewsVisitLog.count({
         where: {
           ...timeWhere,
-          ...(mode === 'real' ? { is_test: false } : mode === 'test' ? { is_test: true } : {}),
+          ...(mode === 'real' ? { is_test: false } : mode === 'test' ? { is_test: true } : mode === 'humans' ? { is_test: false, ...notBotClause } : {}),
           [Op.or]: [
             { page_path: { [Op.like]: '%ejercicio%' } },
             { article_slug: 'ejercicios' }
+          ]
+        }
+      }),
+      NewsVisitLog.count({
+        where: {
+          ...where,
+          user_id: { [Op.ne]: null }
+        }
+      }),
+      NewsVisitLog.count({
+        where: {
+          ...where,
+          [Op.and]: [
+            { article_slug: null },
+            { page_path: { [Op.like]: '%noticias%' } }
+          ]
+        }
+      }),
+      NewsVisitLog.count({
+        where: {
+          ...where,
+          [Op.and]: [
+            { article_slug: { [Op.ne]: null } },
+            { article_slug: { [Op.notIn]: TOOL_SLUGS } },
+            { page_path: { [Op.notLike]: '%calculadora%' } },
+            { page_path: { [Op.notLike]: '%ejercicio%' } }
           ]
         }
       }),
@@ -1481,6 +1604,26 @@ export const getNewsAnalytics = async (req, res) => {
           [models.sequelize.fn('COUNT', models.sequelize.col('id')), 'count']
         ],
         group: ['device_type']
+      }),
+      NewsVisitLog.findAll({
+        where,
+        attributes: [
+          'referrer_type',
+          'referrer_host',
+          [models.sequelize.fn('COUNT', models.sequelize.col('id')), 'count']
+        ],
+        group: ['referrer_type', 'referrer_host'],
+        order: [[models.sequelize.literal('count'), 'DESC']]
+      }),
+      NewsVisitLog.findAll({
+        where,
+        attributes: [
+          'country',
+          [models.sequelize.fn('COUNT', models.sequelize.col('id')), 'count']
+        ],
+        group: ['country'],
+        order: [[models.sequelize.literal('count'), 'DESC']],
+        limit: 8
       }),
       NewsVisitLog.findAll({
         where,
@@ -1527,6 +1670,46 @@ export const getNewsAnalytics = async (req, res) => {
       }
     });
 
+    // Reclasificar filas históricas del dominio anterior (Zeabur) como 'internal'
+    const channelTotals = new Map();
+    channelCounts.forEach(ch => {
+      const host = ch.getDataValue('referrer_host') || '';
+      const rawType = ch.getDataValue('referrer_type') || 'direct';
+      const effectiveType = isMigratedDomainHost(host) ? 'internal' : rawType;
+      const c = parseInt(ch.getDataValue('count'), 10) || 0;
+      channelTotals.set(effectiveType, (channelTotals.get(effectiveType) || 0) + c);
+    });
+    const channels = Array.from(channelTotals.entries())
+      .map(([type, count]) => ({ type, count }))
+      .sort((a, b) => b.count - a.count);
+
+    const countries = countryCounts.map(ct => ({
+      country: ct.getDataValue('country') || 'XX',
+      count: parseInt(ct.getDataValue('count'), 10) || 0
+    }));
+
+    const safeRegistered = Number(registeredVisits) || 0;
+    const safeAnonymous = Math.max(0, (Number(totalVisits) || 0) - safeRegistered);
+
+    const matchesToolMode = (target) => {
+      if (['all', 'real', 'humans', 'test', 'tools'].includes(mode)) return true;
+      if (mode === 'calculators' || mode === 'calculadora') {
+        return target === 'calculadora-1rm' || target === 'calculadora-macros';
+      }
+      if (mode === 'calculadora-macros' || mode === 'calculadora-calorias-macros') {
+        return target === 'calculadora-macros';
+      }
+      return mode === target;
+    };
+
+    const contentCalc1rm = matchesToolMode('calculadora-1rm') ? (Number(calc1rmVisits) || 0) : 0;
+    const contentCalcMacros = matchesToolMode('calculadora-macros') ? (Number(calcMacrosVisits) || 0) : 0;
+    const contentExercises = matchesToolMode('exercises') ? (Number(exercisesVisits) || 0) : 0;
+    const contentArticles = Number(articlesVisits) || 0;
+    const contentCatalog = Number(catalogVisits) || 0;
+    const contentSum = contentArticles + contentCatalog + contentCalc1rm + contentCalcMacros + contentExercises;
+    const contentOther = Math.max(0, (Number(totalVisits) || 0) - contentSum);
+
     return res.json({
       success: true,
       stats: {
@@ -1535,17 +1718,36 @@ export const getNewsAnalytics = async (req, res) => {
         todayVisits,
         realVisits,
         testVisits,
+        botVisits: Number(botVisits) || 0,
         pageStats: {
           calculadora1rm: calc1rmVisits,
           calculadoraMacros: calcMacrosVisits,
           ejercicios: exercisesVisits
         },
         devices,
-        topReferrers: referrerCounts.map(r => ({
-          host: r.getDataValue('referrer_host'),
-          type: r.getDataValue('referrer_type'),
-          count: parseInt(r.getDataValue('count'), 10) || 0
-        })),
+        channels,
+        countries,
+        audience: {
+          registered: safeRegistered,
+          anonymous: safeAnonymous
+        },
+        contentTypes: [
+          { key: 'articles', count: contentArticles },
+          { key: 'catalog', count: contentCatalog },
+          { key: 'calculadora-1rm', count: contentCalc1rm },
+          { key: 'calculadora-macros', count: contentCalcMacros },
+          { key: 'exercises', count: contentExercises },
+          { key: 'other', count: contentOther }
+        ].filter(item => item.count > 0),
+        topReferrers: referrerCounts.map(r => {
+          const host = r.getDataValue('referrer_host');
+          const rawType = r.getDataValue('referrer_type');
+          return {
+            host,
+            type: isMigratedDomainHost(host) ? 'internal' : rawType,
+            count: parseInt(r.getDataValue('count'), 10) || 0
+          };
+        }),
         topArticles: articleCounts.map(a => ({
           slug: a.getDataValue('article_slug'),
           path: a.getDataValue('page_path'),

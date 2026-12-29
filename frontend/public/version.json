@@ -1,22 +1,22 @@
 {
-  "version": "7.27.1",
-  "releaseNotes": "Actualización v7.27.1: bloqueo rápido en PWA corregido al cerrar y reabrir la app, nuevos indicadores en Hub → Ajustes → Seguridad para localizar Passkeys y el bloqueo biométrico, y limpieza general de rendimiento.",
+  "version": "7.28.0",
+  "releaseNotes": "Actualización v7.28.0: nueva gráfica circular interactiva de macros en Nutrición, gráficas redondas con guía en Analítica de Noticias, foto de perfil visible en móvil y medición más precisa sin bots.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.27.1)",
-    "subtitle": "Bloqueo rápido más fiable en PWA y acceso guiado a los nuevos métodos de seguridad.",
+    "title": "Novedades Pro Fitness Glass (v7.28.0)",
+    "subtitle": "Gráficas circulares renovadas en Nutrición y analítica de visitas mucho más clara y precisa.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
-        "title": "Bloqueo Rápido en PWA Mejorado",
-        "description": "El bloqueo con Passkey (Face ID / huella) ahora también se mantiene tras cerrar y volver a abrir la app en tu móvil, sin bucles ni avisos repetidos justo después de iniciar sesión."
+        "title": "Nueva Gráfica Circular en Nutrición",
+        "description": "Rediseñamos la vista de gráfico de macros con anillos redondeados, centro dinámico con calorías y objetivo, tooltips sólidos sin superposiciones y resaltado sincronizado con cada tarjeta."
       },
       {
-        "title": "Nuevos Métodos de Seguridad Fáciles de Encontrar",
-        "description": "Hemos marcado el recorrido Hub → Ajustes → Seguridad para que encuentres al instante las Passkeys, el bloqueo rápido de pestaña y el desbloqueo biométrico."
+        "title": "Gráficas Redondas y Guía en Analítica",
+        "description": "Ahora puedes ver de un vistazo de dónde vienen tus visitas, qué dispositivo usan, si tienen cuenta, qué secciones abren y desde qué países entran, con resumen automático y guía integrada."
       },
       {
-        "title": "App Más Ligera y Rápida",
-        "description": "Limpieza profunda de código y dependencias sin uso para reducir peso y mejorar el rendimiento general."
+        "title": "Foto de Perfil en Móvil y Datos Reales",
+        "description": "Corregimos la foto del visitante en la vista móvil y el detalle de visitas, arreglamos la detección de visitas directas y añadimos el filtro de solo humanos (ignorando bots conocidos)."
       }
     ]
   }

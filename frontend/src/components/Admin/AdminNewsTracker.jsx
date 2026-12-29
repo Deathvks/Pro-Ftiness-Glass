@@ -1,5 +1,5 @@
 /* frontend/src/components/Admin/AdminNewsTracker.jsx */
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Activity,
   Radio,
@@ -21,8 +21,19 @@ import {
   Zap,
   Terminal,
   FlaskConical,
-  X
+  HelpCircle,
+  MapPin,
+  PieChart as PieChartIcon,
+  UserCheck,
+  Layers
 } from 'lucide-react';
+import {
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  ResponsiveContainer
+} from 'recharts';
 import { Button, SearchField } from 'glisse';
 import { LiquidGlassCloseButton } from '../LiquidGlassBackButton';
 import {
@@ -166,6 +177,223 @@ const getCountryFlagEmoji = (countryCode) => {
   }
 };
 
+const regionDisplayNames = (() => {
+  try {
+    return new Intl.DisplayNames(['es'], { type: 'region' });
+  } catch {
+    return null;
+  }
+})();
+
+const getCountryLabel = (code) => {
+  const upper = String(code || '').toUpperCase().trim();
+  if (!upper || upper === 'XX' || upper === 'DEV') return 'Desconocido';
+  try {
+    return regionDisplayNames?.of(upper) || upper;
+  } catch {
+    return upper;
+  }
+};
+
+const CHANNEL_META = {
+  search: {
+    label: 'Buscadores',
+    color: '#0ea5e9',
+    hint: 'Google, Bing, DuckDuckGo u otros buscadores (tráfico SEO orgánico).',
+  },
+  direct: {
+    label: 'Directo / Sin origen',
+    color: '#8b5cf6',
+    hint: 'Escribieron la URL, entraron desde favoritos o desde una app que oculta la web previa.',
+  },
+  social: {
+    label: 'Redes sociales',
+    color: '#ec4899',
+    hint: 'Instagram, TikTok, X/Twitter, Facebook o Reddit.',
+  },
+  messaging: {
+    label: 'Mensajería',
+    color: '#22c55e',
+    hint: 'Enlaces abiertos desde WhatsApp o Telegram.',
+  },
+  internal: {
+    label: 'Dentro de la app',
+    color: '#f59e0b',
+    hint: 'Ya estaban navegando en profitnessglass.es (o vinieron del dominio anterior migrado).',
+  },
+  external: {
+    label: 'Otras webs',
+    color: '#14b8a6',
+    hint: 'Enlaces desde blogs, foros u otras páginas externas.',
+  },
+};
+
+const CONTENT_META = {
+  articles: { label: 'Artículos', color: '#0ea5e9' },
+  catalog: { label: 'Catálogo /noticias', color: '#8b5cf6' },
+  'calculadora-1rm': { label: 'Calc. 1RM', color: '#22c55e' },
+  'calculadora-macros': { label: 'Calc. Macros', color: '#f59e0b' },
+  exercises: { label: 'Ejercicios', color: '#ec4899' },
+  other: { label: 'Otras páginas', color: '#64748b' },
+};
+
+const COUNTRY_COLORS = ['#0ea5e9', '#22c55e', '#8b5cf6', '#f59e0b', '#ec4899', '#14b8a6', '#f97316', '#64748b'];
+
+const DonutTooltip = ({ active, payload, total }) => {
+  if (!active || !payload || !payload.length) return null;
+  const item = payload[0]?.payload;
+  if (!item) return null;
+  const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
+  return (
+    <div className="w-[210px] whitespace-normal break-words bg-white dark:bg-[#141418] p-3 rounded-2xl border border-black/15 dark:border-white/15 shadow-2xl text-left">
+      <div className="flex items-center gap-1.5 text-xs font-black text-text-primary leading-tight">
+        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+        <span className="min-w-0 break-words">{item.displayLabel || item.name}</span>
+      </div>
+      <p className="text-[11px] font-bold text-text-secondary mt-1 tabular-nums">
+        {item.value.toLocaleString()} {item.value === 1 ? 'visita' : 'visitas'} ({pct}%)
+      </p>
+      {item.hint && (
+        <p className="text-[10px] text-text-tertiary mt-1 leading-snug">{item.hint}</p>
+      )}
+    </div>
+  );
+};
+
+function DonutChartCard({
+  title,
+  subtitle,
+  icon: Icon,
+  data = [],
+  centerLabel = 'visitas',
+  emptyText = 'Aún no hay datos suficientes en este periodo.',
+  onSliceClick = null,
+}) {
+  const [activeIndex, setActiveIndex] = useState(null);
+  const total = data.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
+  const top = data.length > 0 ? data.reduce((best, cur) => (cur.value > best.value ? cur : best), data[0]) : null;
+  const focused = activeIndex !== null && data[activeIndex] ? data[activeIndex] : top;
+  const focusedPct = total > 0 && focused ? Math.round((focused.value / total) * 100) : 0;
+
+  return (
+    <div
+      className={`relative p-4 sm:p-5 rounded-[22px] bg-black/[0.02] dark:bg-white/[0.02] border border-black/10 dark:border-white/10 flex flex-col gap-3 min-w-0 transition-shadow ${
+        activeIndex !== null ? 'z-30 shadow-lg' : 'z-0'
+      }`}
+    >
+      <div className="space-y-0.5 min-w-0">
+        <h3 className="text-xs sm:text-sm font-black text-text-primary flex items-center gap-2">
+          {Icon && <Icon size={15} className="text-accent shrink-0" />}
+          <span className="truncate">{title}</span>
+        </h3>
+        {subtitle && (
+          <p className="text-[11px] text-text-tertiary leading-snug">{subtitle}</p>
+        )}
+      </div>
+
+      {total === 0 ? (
+        <div className="py-10 text-center text-xs text-text-tertiary">
+          {emptyText}
+        </div>
+      ) : (
+        <div className="flex flex-col sm:flex-row items-center gap-4 min-w-0 flex-1">
+          <div
+            className="relative w-[160px] h-[160px] shrink-0 mx-auto sm:mx-0"
+            onMouseLeave={() => setActiveIndex(null)}
+          >
+            {/* Etiqueta central detrás del tooltip (z-0 < z-20) */}
+            <div className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-3">
+              <span
+                className="text-xl font-black leading-none tabular-nums transition-colors"
+                style={{ color: activeIndex !== null && focused ? focused.color : undefined }}
+              >
+                {focusedPct}%
+              </span>
+              <span className="text-[10px] font-bold text-text-tertiary truncate max-w-[84px] mt-1">
+                {focused?.shortLabel || focused?.name || centerLabel}
+              </span>
+            </div>
+
+            <div className="relative z-20 w-full h-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={data}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={48}
+                    outerRadius={70}
+                    paddingAngle={data.length > 1 ? 3 : 0}
+                    cornerRadius={5}
+                    stroke="none"
+                    onMouseEnter={(_, idx) => setActiveIndex(idx)}
+                    onMouseLeave={() => setActiveIndex(null)}
+                    onClick={onSliceClick ? (entry) => onSliceClick(entry?.payload ?? entry) : undefined}
+                    className={onSliceClick ? 'cursor-pointer outline-none' : 'outline-none'}
+                  >
+                    {data.map((entry, idx) => (
+                      <Cell
+                        key={entry.key || entry.name}
+                        fill={entry.color}
+                        fillOpacity={activeIndex === null || activeIndex === idx ? 1 : 0.35}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    content={<DonutTooltip total={total} />}
+                    wrapperStyle={{ zIndex: 60, pointerEvents: 'none', outline: 'none' }}
+                    allowEscapeViewBox={{ x: true, y: true }}
+                    offset={18}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="w-full min-w-0 flex-1 space-y-1.5">
+            {data.map((entry, idx) => {
+              const pct = total > 0 ? Math.round((entry.value / total) * 100) : 0;
+              const interactive = Boolean(onSliceClick && entry.filterMode);
+              const isHighlighted = activeIndex === idx;
+              const RowTag = interactive ? 'button' : 'div';
+              return (
+                <RowTag
+                  key={entry.key || entry.name}
+                  {...(interactive ? { type: 'button', onClick: () => onSliceClick(entry) } : {})}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onMouseLeave={() => setActiveIndex(null)}
+                  className={`w-full flex items-center justify-between gap-2 text-left text-xs rounded-xl px-2 py-1.5 transition-all ${
+                    isHighlighted
+                      ? 'bg-black/10 dark:bg-white/10'
+                      : interactive
+                        ? 'hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer'
+                        : 'hover:bg-black/5 dark:hover:bg-white/5'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: entry.color }}
+                    />
+                    <span className="font-bold text-text-primary truncate">
+                      {entry.displayLabel || entry.name}
+                    </span>
+                  </span>
+                  <span className="text-[11px] font-semibold text-text-secondary tabular-nums shrink-0">
+                    {entry.value.toLocaleString()} <span className="text-text-tertiary">({pct}%)</span>
+                  </span>
+                </RowTag>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AdminNewsTracker() {
   const { addToast } = useToast();
 
@@ -181,8 +409,13 @@ export default function AdminNewsTracker() {
     todayVisits: 0,
     realVisits: 0,
     testVisits: 0,
+    botVisits: 0,
     pageStats: { calculadora1rm: 0, calculadoraMacros: 0, ejercicios: 0 },
     devices: { mobile: 0, desktop: 0, tablet: 0 },
+    channels: [],
+    countries: [],
+    audience: null,
+    contentTypes: [],
     topReferrers: [],
     topArticles: []
   });
@@ -203,7 +436,7 @@ export default function AdminNewsTracker() {
     readPref('admin_news_tracker_period', 'all', ['24h', '3d', '7d', '14d', '30d', 'all'])
   );
   const [modeFilter, setModeFilter] = useState(() =>
-    readPref('admin_news_tracker_mode', 'all', ['all', 'real', 'articles', 'catalog', 'test'])
+    readPref('admin_news_tracker_mode', 'all', ['all', 'humans', 'real', 'articles', 'catalog', 'test'])
   );
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(() => {
@@ -226,11 +459,12 @@ export default function AdminNewsTracker() {
     } catch {}
   }, [periodFilter, modeFilter, pageSize, sort]);
 
-  // Modal de inspección técnica profunda
+  // Modal de inspección técnica profunda y guía de lectura de métricas
   const [inspectedVisit, setInspectedVisit] = useState(null);
+  const [showGuide, setShowGuide] = useState(false);
 
-  // Bloquear el scroll de fondo en móvil mientras el modal de inspección esté abierto
-  useModalLock(Boolean(inspectedVisit));
+  // Bloquear el scroll de fondo en móvil mientras algún modal esté abierto
+  useModalLock(Boolean(inspectedVisit) || showGuide);
 
   const autoRefreshTimerRef = useRef(null);
   const requestSequenceRef = useRef(0);
@@ -335,6 +569,174 @@ export default function AdminNewsTracker() {
 
   const topReferrerItem = stats.topReferrers && stats.topReferrers.length > 0 ? stats.topReferrers[0] : null;
 
+  // Datasets para las gráficas redondas (Donut charts)
+  const channelChartData = useMemo(() => {
+    const rawChannels = Array.isArray(stats.channels) && stats.channels.length > 0
+      ? stats.channels
+      : (() => {
+          const map = new Map();
+          (stats.topReferrers || []).forEach((r) => {
+            const key = r.type || 'direct';
+            map.set(key, (map.get(key) || 0) + (Number(r.count) || 0));
+          });
+          return Array.from(map.entries()).map(([type, count]) => ({ type, count }));
+        })();
+
+    return rawChannels
+      .filter((c) => c.count > 0)
+      .sort((a, b) => b.count - a.count)
+      .map((c) => {
+        const meta = CHANNEL_META[c.type] || { label: c.type || 'Otro', color: '#64748b', hint: '' };
+        return {
+          key: c.type,
+          name: meta.label,
+          shortLabel: meta.label.split(' ')[0],
+          value: Number(c.count) || 0,
+          color: meta.color,
+          hint: meta.hint,
+        };
+      });
+  }, [stats.channels, stats.topReferrers]);
+
+  const deviceChartData = useMemo(() => {
+    return [
+      { key: 'mobile', name: 'Móvil', shortLabel: 'Móvil', value: stats.devices.mobile || 0, color: '#0ea5e9', hint: 'Teléfonos Android o iPhone.' },
+      { key: 'desktop', name: 'Ordenador', shortLabel: 'PC', value: stats.devices.desktop || 0, color: '#8b5cf6', hint: 'PC o portátil de escritorio.' },
+      { key: 'tablet', name: 'Tablet', shortLabel: 'Tablet', value: stats.devices.tablet || 0, color: '#22c55e', hint: 'iPad o tablet Android.' },
+    ].filter((d) => d.value > 0);
+  }, [stats.devices]);
+
+  const audienceChartData = useMemo(() => {
+    if (!stats.audience) return [];
+    return [
+      {
+        key: 'registered',
+        name: 'Con cuenta',
+        shortLabel: 'Con cuenta',
+        value: Number(stats.audience.registered) || 0,
+        color: '#22c55e',
+        hint: 'Usuarios que tenían sesión iniciada (se muestra su foto y nombre).',
+      },
+      {
+        key: 'anonymous',
+        name: 'Anónimos',
+        shortLabel: 'Anónimos',
+        value: Number(stats.audience.anonymous) || 0,
+        color: '#0ea5e9',
+        hint: 'Visitantes sin iniciar sesión (llegan de Google, enlaces o aún no se han registrado).',
+      },
+    ].filter((d) => d.value > 0);
+  }, [stats.audience]);
+
+  const contentChartData = useMemo(() => {
+    const rawContent = Array.isArray(stats.contentTypes) && stats.contentTypes.length > 0
+      ? stats.contentTypes
+      : [
+          { key: 'calculadora-1rm', count: stats.pageStats?.calculadora1rm || 0 },
+          { key: 'calculadora-macros', count: stats.pageStats?.calculadoraMacros || 0 },
+          { key: 'exercises', count: stats.pageStats?.ejercicios || 0 },
+        ].filter((c) => c.count > 0);
+
+    return rawContent
+      .filter((c) => c.count > 0)
+      .sort((a, b) => b.count - a.count)
+      .map((c) => {
+        const meta = CONTENT_META[c.key] || { label: c.key, color: '#64748b' };
+        const filterMap = {
+          articles: 'articles',
+          catalog: 'catalog',
+          'calculadora-1rm': 'calculadora-1rm',
+          'calculadora-macros': 'calculadora-macros',
+          exercises: 'exercises',
+        };
+        return {
+          key: c.key,
+          name: meta.label,
+          shortLabel: meta.label.replace('Calc. ', ''),
+          value: Number(c.count) || 0,
+          color: meta.color,
+          filterMode: filterMap[c.key] || null,
+        };
+      });
+  }, [stats.contentTypes, stats.pageStats]);
+
+  const countryChartData = useMemo(() => {
+    if (!Array.isArray(stats.countries) || stats.countries.length === 0) return [];
+    const sorted = [...stats.countries].filter((c) => c.count > 0).sort((a, b) => b.count - a.count);
+    const topFive = sorted.slice(0, 5);
+    const restCount = sorted.slice(5).reduce((sum, c) => sum + (Number(c.count) || 0), 0);
+    const items = topFive.map((c, idx) => ({
+      key: c.country,
+      name: getCountryLabel(c.country),
+      displayLabel: `${getCountryFlagEmoji(c.country)} ${getCountryLabel(c.country)}`,
+      shortLabel: c.country === 'XX' ? '?' : c.country,
+      value: Number(c.count) || 0,
+      color: COUNTRY_COLORS[idx % COUNTRY_COLORS.length],
+    }));
+    if (restCount > 0) {
+      items.push({
+        key: 'OTHER',
+        name: 'Otros países',
+        displayLabel: '🌐 Otros países',
+        shortLabel: 'Otros',
+        value: restCount,
+        color: '#64748b',
+      });
+    }
+    return items;
+  }, [stats.countries]);
+
+  // Resumen en lenguaje llano para orientar al admin de un vistazo
+  const insightSummary = useMemo(() => {
+    if (!stats.totalVisits) return null;
+    const parts = [];
+    const chTotal = channelChartData.reduce((s, d) => s + d.value, 0);
+    if (channelChartData[0] && chTotal > 0) {
+      const topCh = channelChartData[0];
+      const pct = Math.round((topCh.value / chTotal) * 100);
+      parts.push({
+        key: 'channel',
+        label: 'Origen principal',
+        text: `${pct}% llega desde ${topCh.name}`,
+        color: topCh.color,
+      });
+    }
+    if (deviceTotal > 0) {
+      const isMobileTop = (stats.devices.mobile || 0) >= (stats.devices.desktop || 0);
+      parts.push({
+        key: 'device',
+        label: 'Dispositivo',
+        text: isMobileTop
+          ? `${mobilePercent}% te lee desde móvil`
+          : `${desktopPercent}% entra desde ordenador`,
+        color: isMobileTop ? '#0ea5e9' : '#8b5cf6',
+      });
+    }
+    if (stats.audience && (stats.audience.registered + stats.audience.anonymous) > 0) {
+      const audTotal = stats.audience.registered + stats.audience.anonymous;
+      const regPct = Math.round((stats.audience.registered / audTotal) * 100);
+      parts.push({
+        key: 'audience',
+        label: 'Audiencia',
+        text: regPct > 0
+          ? `${regPct}% son usuarios con cuenta (${100 - regPct}% anónimos)`
+          : '100% son visitantes anónimos',
+        color: '#22c55e',
+      });
+    }
+    if (countryChartData[0]) {
+      const cTotal = countryChartData.reduce((s, d) => s + d.value, 0);
+      const cPct = cTotal > 0 ? Math.round((countryChartData[0].value / cTotal) * 100) : 0;
+      parts.push({
+        key: 'country',
+        label: 'País principal',
+        text: `${countryChartData[0].displayLabel} (${cPct}%)`,
+        color: countryChartData[0].color,
+      });
+    }
+    return parts;
+  }, [stats.totalVisits, stats.devices, stats.audience, channelChartData, deviceTotal, mobilePercent, desktopPercent, countryChartData]);
+
   return (
     <div className="space-y-6 animate-[fade-in_0.3s_ease-out]">
       {/* CABECERA CON ESTADO EN TIEMPO REAL Y ACCIONES */}
@@ -407,6 +809,19 @@ export default function AdminNewsTracker() {
             aria-label="Recargar datos ahora"
           >
             <RefreshCw size={14} className={isLoading ? 'animate-spin text-accent' : ''} />
+          </Button>
+
+          {/* Guía de lectura de analíticas */}
+          <Button
+            type="button"
+            variant="glass"
+            size="sm"
+            onClick={() => setShowGuide(true)}
+            className="gap-1.5 px-3 py-2 rounded-full text-xs font-bold text-text-secondary hover:text-accent"
+            title="Qué significa cada dato y gráfica"
+          >
+            <HelpCircle size={14} className="text-accent shrink-0" />
+            <span>Guía</span>
           </Button>
 
           {/* Limpiar visitas de prueba si existen */}
@@ -615,14 +1030,138 @@ export default function AdminNewsTracker() {
         </button>
       </div>
 
+      {/* RESUMEN RÁPIDO EN LENGUAJE CLARO */}
+      {insightSummary && insightSummary.length > 0 && (
+        <div className="p-4 rounded-[20px] bg-accent/[0.06] border border-accent/20 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-xs font-black text-text-primary flex items-center gap-1.5">
+              <Info size={14} className="text-accent shrink-0" />
+              <span>Qué te dicen estos datos de un vistazo</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowGuide(true)}
+              className="text-[11px] font-bold text-accent hover:underline cursor-pointer"
+            >
+              ¿Qué significa cada origen?
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {insightSummary.map((item) => (
+              <div
+                key={item.key}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-bg-primary/80 border border-black/10 dark:border-white/10 text-[11px] font-semibold text-text-primary"
+              >
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                <span>{item.text}</span>
+              </div>
+            ))}
+          </div>
+          {stats.botVisits > 0 && modeFilter !== 'humans' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-accent/15 text-[11px]">
+              <span className="text-text-secondary">
+                <strong className="text-amber-500">{stats.botVisits.toLocaleString()}</strong> de estas visitas son <strong>bots/crawlers conocidos</strong> (p. ej. el rastreador de Meta/Facebook), no personas reales.
+              </span>
+              <button
+                type="button"
+                onClick={() => { setModeFilter('humans'); setPage(1); }}
+                className="px-3 py-1 rounded-full bg-accent text-accent-contrast font-bold hover:opacity-90 transition-opacity cursor-pointer shrink-0"
+              >
+                Ver solo humanos
+              </button>
+            </div>
+          )}
+          {modeFilter === 'humans' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-accent/15 text-[11px]">
+              <span className="text-text-secondary">
+                Mostrando solo <strong>visitas humanas</strong> (sin bots conocidos ni pruebas).
+              </span>
+              <button
+                type="button"
+                onClick={() => { setModeFilter('all'); setPage(1); }}
+                className="font-bold text-accent hover:underline cursor-pointer shrink-0"
+              >
+                Ver todo
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* GRÁFICAS REDONDAS (DONUTS) PARA ENTENDER DE DÓNDE VIENEN Y CÓMO TE VISITAN */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-black uppercase tracking-wider text-text-secondary flex items-center gap-2">
+            <PieChartIcon size={14} className="text-accent" />
+            <span>Resumen visual (gráficas redondas)</span>
+          </h3>
+          <span className="text-[11px] text-text-tertiary">
+            Toca una sección para ver el detalle
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <DonutChartCard
+            title="¿De dónde vienen?"
+            subtitle="Canal de origen de todas las visitas en este periodo."
+            icon={Compass}
+            data={channelChartData}
+            emptyText="Aún no hay suficientes visitas para mostrar los orígenes."
+          />
+
+          <DonutChartCard
+            title="¿Qué dispositivo usan?"
+            subtitle="Te ayuda a saber si priorizar diseño móvil o escritorio."
+            icon={Smartphone}
+            data={deviceChartData}
+            emptyText="Aún no hay datos de dispositivos."
+          />
+
+          <DonutChartCard
+            title="¿Quién te visita?"
+            subtitle="Usuarios con cuenta frente a visitantes sin sesión iniciada."
+            icon={UserCheck}
+            data={audienceChartData}
+            emptyText="Aún no hay datos de audiencia registrada vs anónima."
+          />
+
+          <DonutChartCard
+            title="¿Qué secciones abren más?"
+            subtitle="Pulsa una fila para filtrar la lista inferior por esa sección."
+            icon={Layers}
+            data={contentChartData}
+            emptyText="Aún no hay lecturas por sección."
+            onSliceClick={(entry) => {
+              if (!entry?.filterMode) return;
+              setModeFilter((prev) => (prev === entry.filterMode ? 'all' : entry.filterMode));
+              setPage(1);
+            }}
+          />
+        </div>
+
+        {countryChartData.length > 0 && (
+          <DonutChartCard
+            title="¿Desde qué países entran?"
+            subtitle="Ubicación aproximada obtenida por IP (puede variar si usan VPN)."
+            icon={MapPin}
+            data={countryChartData}
+          />
+        )}
+      </div>
+
       {/* TOP FUENTES Y TOP ARTÍCULOS (GRID DOS COLUMNAS) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Top Fuentes / Procedencia */}
         <div className="p-4 sm:p-5 rounded-[22px] bg-black/[0.02] dark:bg-white/[0.02] border border-black/10 dark:border-white/10 space-y-3">
-          <h3 className="text-xs font-black uppercase tracking-wider text-text-secondary flex items-center gap-2">
-            <Globe size={14} className="text-accent" />
-            <span>Principales Fuentes de Tráfico (Referrers)</span>
-          </h3>
+          <div className="space-y-0.5">
+            <h3 className="text-xs font-black uppercase tracking-wider text-text-secondary flex items-center gap-2">
+              <Globe size={14} className="text-accent" />
+              <span>Sitios exactos de procedencia</span>
+            </h3>
+            <p className="text-[11px] text-text-tertiary">
+              Las 5 páginas o apps concretas desde las que llegaron.
+            </p>
+          </div>
           {stats.topReferrers.length === 0 ? (
             <div className="py-6 text-center text-xs text-text-tertiary">
               No hay suficientes datos de procedencia aún.
@@ -715,6 +1254,7 @@ export default function AdminNewsTracker() {
               onChange={(value) => { setModeFilter(value); setPage(1); }}
               options={[
                 { value: 'all', label: 'Todas las páginas' },
+                { value: 'humans', label: 'Humanos (sin bots ni pruebas)' },
                 { value: 'real', label: 'Reales (sin pruebas)' },
                 { value: 'calculators', label: 'Calculadoras (1RM y Macros)' },
                 { value: 'calculadora-1rm', label: 'Calculadora 1RM' },
@@ -886,9 +1426,25 @@ export default function AdminNewsTracker() {
 
                     <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-black/5 dark:border-white/5 pt-2.5 text-[11px]">
                       <div className="min-w-0">
-                        <span className="block text-[10px] text-text-tertiary">Visitante</span>
+                        <span className="block text-[10px] text-text-tertiary mb-0.5">Visitante</span>
                         {v.user ? (
-                          <span className="font-semibold text-accent truncate block">{v.user.name || v.user.username || 'Usuario'}</span>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <UserAvatar
+                              user={v.user}
+                              size={7}
+                              showRoleRing={false}
+                              showNetworkStatus={false}
+                              className="border-0 shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <span className="font-bold text-accent truncate block leading-tight">
+                                {v.user.name || v.user.username || 'Usuario'}
+                              </span>
+                              <span className="text-[10px] text-text-tertiary truncate block">
+                                Con cuenta
+                              </span>
+                            </div>
+                          </div>
                         ) : (
                           <span className="flex items-center gap-1 min-w-0" title="ID aleatorio guardado en este navegador para contar visitas repetidas; no es una cuenta ni identifica por sí solo a la persona.">
                             <Info size={12} className="text-text-tertiary shrink-0" />
@@ -1144,6 +1700,32 @@ export default function AdminNewsTracker() {
                 <LiquidGlassCloseButton onClick={() => setInspectedVisit(null)} />
               </div>
 
+              {/* Perfil del visitante si tenía cuenta */}
+              {inspectedVisit.user && (
+                <div className="flex items-center gap-3 p-3 rounded-2xl bg-accent/[0.06] border border-accent/20">
+                  <UserAvatar
+                    user={inspectedVisit.user}
+                    size={10}
+                    showRoleRing={false}
+                    showNetworkStatus={false}
+                    className="border-0 shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[10px] text-accent font-black uppercase tracking-wider block">
+                      Usuario con cuenta
+                    </span>
+                    <span className="text-sm font-black text-text-primary truncate block">
+                      {inspectedVisit.user.name || inspectedVisit.user.username || 'Usuario'}
+                    </span>
+                    {inspectedVisit.user.email && (
+                      <span className="text-[11px] text-text-tertiary truncate block font-mono">
+                        {inspectedVisit.user.email}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Grid de campos técnicos */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
                 <div className="p-3 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5">
@@ -1226,6 +1808,93 @@ export default function AdminNewsTracker() {
                 >
                   Cerrar Inspector
                 </Button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* Guía de interpretación de analíticas */}
+      {showGuide && (
+        <ModalPortal onClose={() => setShowGuide(false)}>
+          <div
+            onClick={() => setShowGuide(false)}
+            className="fixed inset-0 z-[130] bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-[fade-in_0.2s_ease-out]"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-bg-primary rounded-t-[28px] sm:rounded-[28px] p-5 pb-[calc(1.25rem+var(--safe-bottom,env(safe-area-inset-bottom,0px)))] sm:p-6 max-w-xl w-full shadow-2xl border border-glass-border max-h-[85vh] overflow-y-auto custom-scrollbar text-left space-y-4"
+            >
+              <div className="w-12 h-1.5 bg-black/15 dark:bg-white/20 rounded-full mx-auto sm:hidden shrink-0" />
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                  <span className="w-8 h-8 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0 mt-0.5">
+                    <HelpCircle size={17} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base sm:text-lg font-black text-text-primary leading-snug">
+                      Guía rápida: cómo leer estas analíticas
+                    </h3>
+                    <p className="text-[11px] sm:text-xs text-text-secondary leading-snug mt-0.5">
+                      Qué significa cada origen, gráfica y contador
+                    </p>
+                  </div>
+                </div>
+                <LiquidGlassCloseButton
+                  onClick={() => setShowGuide(false)}
+                  ariaLabel="Cerrar guía"
+                  className="shrink-0"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-black uppercase tracking-wider text-text-muted">
+                  Canales de origen (¿De dónde vienen?)
+                </h4>
+                {Object.entries(CHANNEL_META).map(([key, meta]) => (
+                  <div
+                    key={key}
+                    className="flex items-start gap-2.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-inset ring-black/5 dark:ring-white/10"
+                  >
+                    <span
+                      className="w-3 h-3 rounded-full shrink-0 mt-1"
+                      style={{ backgroundColor: meta.color }}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-black text-text-primary">{meta.label}</p>
+                      <p className="text-[11px] text-text-secondary leading-snug">{meta.hint}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-black uppercase tracking-wider text-text-muted">
+                  Conceptos clave
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-text-secondary leading-snug">
+                  <div className="p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-inset ring-black/5 dark:ring-white/10">
+                    <strong className="text-text-primary block mb-0.5">Visitas vs Únicos</strong>
+                    Si una persona abre 3 artículos, son <strong>3 visitas</strong> pero <strong>1 visitante único</strong> (identificado con <code className="font-mono">vis_</code>).
+                  </div>
+                  <div className="p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-inset ring-black/5 dark:ring-white/10">
+                    <strong className="text-text-primary block mb-0.5">Con cuenta vs Anónimo</strong>
+                    Si ves foto y nombre, es alguien que tenía la sesión iniciada. Si pone «Anónimo», es una visita sin login.
+                  </div>
+                  <div className="p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-inset ring-black/5 dark:ring-white/10">
+                    <strong className="text-text-primary block mb-0.5">«Directo» no siempre es escribir la URL</strong>
+                    Apps como WhatsApp, Telegram o Instagram a veces no envían su dirección por privacidad, y el navegador lo cuenta como Directo.
+                  </div>
+                  <div className="p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 ring-1 ring-inset ring-black/5 dark:ring-white/10">
+                    <strong className="text-text-primary block mb-0.5">Países y ciudades</strong>
+                    Se calculan con la IP de forma aproximada; si un visitante usa VPN o datos móviles de otra zona, la ciudad puede variar.
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-accent/[0.08] border border-accent/20 text-[11px] text-text-secondary leading-snug">
+                <strong className="text-text-primary block mb-0.5">Consejo práctico</strong>
+                Filtra por <strong>«Humanos (sin bots ni pruebas)»</strong> en el desplegable «Tipo de visita» para excluir rastreadores antiguos (como Meta/Facebook) y tus pings de diagnóstico. Los nuevos bots conocidos ya se ignoran automáticamente al entrar.
               </div>
             </div>
           </div>

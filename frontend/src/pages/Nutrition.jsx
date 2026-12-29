@@ -7,6 +7,13 @@ import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 import { Button } from 'glisse';
 import GlassSegmentedTabs from '../components/GlassSegmentedTabs';
 import { useNavigate } from 'react-router-dom';
+import {
+    PieChart as RechartsPieChart,
+    Pie,
+    Cell,
+    Tooltip as RechartsTooltip,
+    ResponsiveContainer
+} from 'recharts';
 import GlassCard from '../components/GlassCard';
 import StatCard from '../components/StatCard';
 import Spinner from '../components/Spinner';
@@ -803,60 +810,141 @@ const Nutrition = ({ setView, navParams }) => {
     const fPct = totalMacroCals > 0 ? (fCals / totalMacroCals) * 100 : 0;
     const totalCarbsPct = remainingCPct + sugarPct;
 
-    const getCircleProps = (macroId) => ({
-        onPointerEnter: (e) => {
-            if (e.pointerType === 'mouse') setHoveredMacro(macroId);
-        },
-        onPointerLeave: (e) => {
-            if (e.pointerType === 'mouse') setHoveredMacro(null);
-        },
-        onClick: (e) => {
-            e.stopPropagation();
-            setHoveredMacro(prev => prev === macroId ? null : macroId);
-        },
-        className: `cursor-pointer outline-none transition-none`,
-        style: { touchAction: 'pan-y', WebkitTapHighlightColor: 'transparent' }
-    });
+    const calorieGoalPct = calorieTarget > 0 ? Math.round((totals.calories / calorieTarget) * 100) : 0;
+
+    const macroChartData = useMemo(() => {
+        const items = [
+            {
+                key: 'protein',
+                name: 'Proteínas',
+                value: Math.round(pCals),
+                grams: totals.protein,
+                target: proteinTarget,
+                pct: pPct,
+                color: '#ef4444',
+                hint: '4 kcal por gramo. Clave para mantener y construir masa muscular.'
+            },
+            {
+                key: 'carbs',
+                name: 'Carbos (sin azúcar)',
+                shortName: 'Carbos',
+                value: Math.round(remainingCarbCals),
+                grams: totals.carbs,
+                target: carbsTarget,
+                pct: totalCarbsPct,
+                slicePct: remainingCPct,
+                color: '#3b82f6',
+                hint: '4 kcal por gramo. Porción de carbohidratos descontando el azúcar (ya mostrado aparte).'
+            },
+            {
+                key: 'sugar',
+                name: 'Azúcar',
+                value: Math.round(sugarCals),
+                grams: totals.sugar,
+                target: sugarTarget,
+                pct: sugarPct,
+                color: '#ec4899',
+                hint: '4 kcal por gramo. Pulsa la tarjeta de Azúcar para ajustar tu límite diario.'
+            },
+            {
+                key: 'fats',
+                name: 'Grasas',
+                value: Math.round(fCals),
+                grams: totals.fats,
+                target: fatsTarget,
+                pct: fPct,
+                color: '#22c55e',
+                hint: '9 kcal por gramo. Esenciales para energía y equilibrio hormonal.'
+            }
+        ];
+        return items.filter((item) => item.value > 0);
+    }, [pCals, remainingCarbCals, sugarCals, fCals, totals.protein, totals.carbs, totals.sugar, totals.fats, proteinTarget, carbsTarget, sugarTarget, fatsTarget, pPct, totalCarbsPct, remainingCPct, sugarPct, fPct]);
+
+    const emptyMacroRingData = useMemo(() => ([{ key: 'empty', name: 'Sin registros', value: 1 }]), []);
+
+    const renderMacroTooltip = ({ active, payload }) => {
+        if (!active || !payload || !payload.length) return null;
+        const item = payload[0]?.payload;
+        if (!item || item.key === 'empty') return null;
+        const sliceShare = typeof item.slicePct === 'number' ? Math.round(item.slicePct) : Math.round(item.pct || 0);
+        return (
+            <div className="w-[220px] whitespace-normal break-words bg-white dark:bg-[#141418] p-3 rounded-2xl border border-black/15 dark:border-white/15 shadow-2xl text-left">
+                <div className="flex items-center gap-2 text-xs font-black text-text-primary leading-tight">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                    <span>{item.name}</span>
+                </div>
+                <p className="text-[11px] font-bold text-text-secondary mt-1 tabular-nums">
+                    {item.grams.toFixed(1)} / {item.target} g · {item.value.toLocaleString('es-ES')} kcal ({sliceShare}%)
+                </p>
+                {item.hint && (
+                    <p className="text-[10px] text-text-tertiary mt-1 leading-snug">{item.hint}</p>
+                )}
+            </div>
+        );
+    };
 
     const renderChartCenterText = () => {
         switch (hoveredMacro) {
             case 'protein':
                 return (
                     <>
-                        <span className="text-[10px] sm:text-xs font-bold text-red-500 uppercase tracking-wider mb-[-4px]">Proteínas</span>
-                        <span className="text-3xl sm:text-4xl font-black text-text-primary">{totals.protein.toFixed(0)}<span className="text-xl text-text-muted">/{proteinTarget}g</span></span>
-                        <span className="text-[10px] sm:text-xs font-semibold text-text-muted">{Math.round(pPct)}% ({Math.round(pCals)} kcal)</span>
+                        <span className="text-[10px] sm:text-[11px] font-black text-red-500 uppercase tracking-wider">Proteínas</span>
+                        <span className="text-xl sm:text-2xl font-black text-text-primary tabular-nums leading-tight mt-0.5">
+                            {totals.protein.toFixed(0)}<span className="text-sm font-bold text-text-muted">/{proteinTarget}g</span>
+                        </span>
+                        <span className="text-[10px] sm:text-[11px] font-semibold text-text-muted tabular-nums mt-0.5">
+                            {Math.round(pPct)}% · {Math.round(pCals)} kcal
+                        </span>
                     </>
                 );
             case 'carbs':
                 return (
                     <>
-                        <span className="text-[10px] sm:text-xs font-bold text-blue-500 uppercase tracking-wider mb-[-4px]">Carbos</span>
-                        <span className="text-3xl sm:text-4xl font-black text-text-primary">{totals.carbs.toFixed(0)}<span className="text-xl text-text-muted">/{carbsTarget}g</span></span>
-                        <span className="text-[10px] sm:text-xs font-semibold text-text-muted">{Math.round(totalCarbsPct)}% ({Math.round(remainingCarbCals + sugarCals)} kcal)</span>
+                        <span className="text-[10px] sm:text-[11px] font-black text-blue-500 uppercase tracking-wider">Carbos</span>
+                        <span className="text-xl sm:text-2xl font-black text-text-primary tabular-nums leading-tight mt-0.5">
+                            {totals.carbs.toFixed(0)}<span className="text-sm font-bold text-text-muted">/{carbsTarget}g</span>
+                        </span>
+                        <span className="text-[10px] sm:text-[11px] font-semibold text-text-muted tabular-nums mt-0.5">
+                            {Math.round(totalCarbsPct)}% · {Math.round(remainingCarbCals + sugarCals)} kcal
+                        </span>
                     </>
                 );
             case 'sugar':
                 return (
                     <>
-                        <span className="text-[10px] sm:text-xs font-bold text-pink-500 uppercase tracking-wider mb-[-4px]">Azúcar</span>
-                        <span className="text-3xl sm:text-4xl font-black text-text-primary">{totals.sugar.toFixed(0)}<span className="text-xl text-text-muted">/{sugarTarget}g</span></span>
-                        <span className="text-[10px] sm:text-xs font-semibold text-text-muted">{Math.round(sugarPct)}% ({Math.round(sugarCals)} kcal)</span>
+                        <span className="text-[10px] sm:text-[11px] font-black text-pink-500 uppercase tracking-wider">Azúcar</span>
+                        <span className="text-xl sm:text-2xl font-black text-text-primary tabular-nums leading-tight mt-0.5">
+                            {totals.sugar.toFixed(0)}<span className="text-sm font-bold text-text-muted">/{sugarTarget}g</span>
+                        </span>
+                        <span className="text-[10px] sm:text-[11px] font-semibold text-text-muted tabular-nums mt-0.5">
+                            {Math.round(sugarPct)}% · {Math.round(sugarCals)} kcal
+                        </span>
                     </>
                 );
             case 'fats':
                 return (
                     <>
-                        <span className="text-[10px] sm:text-xs font-bold text-green-500 uppercase tracking-wider mb-[-4px]">Grasas</span>
-                        <span className="text-3xl sm:text-4xl font-black text-text-primary">{totals.fats.toFixed(0)}<span className="text-xl text-text-muted">/{fatsTarget}g</span></span>
-                        <span className="text-[10px] sm:text-xs font-semibold text-text-muted">{Math.round(fPct)}% ({Math.round(fCals)} kcal)</span>
+                        <span className="text-[10px] sm:text-[11px] font-black text-green-500 uppercase tracking-wider">Grasas</span>
+                        <span className="text-xl sm:text-2xl font-black text-text-primary tabular-nums leading-tight mt-0.5">
+                            {totals.fats.toFixed(0)}<span className="text-sm font-bold text-text-muted">/{fatsTarget}g</span>
+                        </span>
+                        <span className="text-[10px] sm:text-[11px] font-semibold text-text-muted tabular-nums mt-0.5">
+                            {Math.round(fPct)}% · {Math.round(fCals)} kcal
+                        </span>
                     </>
                 );
             default:
                 return (
                     <>
-                        <span className="text-3xl sm:text-4xl font-black text-text-primary">{Math.round(totals.calories)}</span>
-                        <span className="text-xs sm:text-sm font-semibold text-text-muted">/ {calorieTarget} kcal</span>
+                        <span className="text-2xl sm:text-3xl font-black text-text-primary tabular-nums leading-none">
+                            {Math.round(totals.calories).toLocaleString('es-ES')}
+                        </span>
+                        <span className="text-[11px] sm:text-xs font-semibold text-text-muted tabular-nums mt-1">
+                            / {calorieTarget.toLocaleString('es-ES')} kcal
+                        </span>
+                        <span className="text-[10px] font-bold text-accent tabular-nums mt-0.5">
+                            {calorieGoalPct}% del objetivo
+                        </span>
                     </>
                 );
         }
@@ -1052,74 +1140,124 @@ const Nutrition = ({ setView, navParams }) => {
                                 </div>
                             ) : (
                                 <div className="flex flex-col items-center justify-center py-2 animate-[fade-in_0.3s_ease-out]" onClick={() => setHoveredMacro(null)}>
-                                    <div className="relative w-48 h-48 sm:w-56 sm:h-56 mb-8">
-                                        <svg viewBox="0 0 42 42" className="w-full h-full transform -rotate-90 drop-shadow-lg" style={{ touchAction: 'pan-y' }}>
-                                            <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="currentColor" className="text-black/10 dark:text-white/10 transition-colors duration-300" strokeWidth="4" />
-
-                                            {totalMacroCals > 0 && (
-                                                <>
-                                                    <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#ef4444" strokeWidth={hoveredMacro === 'protein' ? "6" : "4"} strokeDasharray={`${Math.max(0, pPct)} ${100 - Math.max(0, pPct)}`} strokeDashoffset="0" className={`transition-all duration-300 ease-out pointer-events-none ${hoveredMacro && hoveredMacro !== 'protein' ? 'opacity-30' : 'opacity-100'}`} />
-                                                    <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#3b82f6" strokeWidth={hoveredMacro === 'carbs' ? "6" : "4"} strokeDasharray={`${Math.max(0, remainingCPct)} ${100 - Math.max(0, remainingCPct)}`} strokeDashoffset={`-${pPct}`} className={`transition-all duration-300 ease-out pointer-events-none ${hoveredMacro && hoveredMacro !== 'carbs' ? 'opacity-30' : 'opacity-100'}`} />
-                                                    <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#ec4899" strokeWidth={hoveredMacro === 'sugar' ? "6" : "4"} strokeDasharray={`${Math.max(0, sugarPct)} ${100 - Math.max(0, sugarPct)}`} strokeDashoffset={`-${pPct + remainingCPct}`} className={`transition-all duration-300 ease-out pointer-events-none ${hoveredMacro && hoveredMacro !== 'sugar' ? 'opacity-30' : 'opacity-100'}`} />
-                                                    <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#22c55e" strokeWidth={hoveredMacro === 'fats' ? "6" : "4"} strokeDasharray={`${Math.max(0, fPct)} ${100 - Math.max(0, fPct)}`} strokeDashoffset={`-${pPct + remainingCPct + sugarPct}`} className={`transition-all duration-300 ease-out pointer-events-none ${hoveredMacro && hoveredMacro !== 'fats' ? 'opacity-30' : 'opacity-100'}`} />
-
-                                                    <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="transparent" strokeWidth="12" pointerEvents="stroke" strokeDasharray={`${Math.max(0, pPct)} ${100 - Math.max(0, pPct)}`} strokeDashoffset="0" {...getCircleProps('protein')} />
-                                                    <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="transparent" strokeWidth="12" pointerEvents="stroke" strokeDasharray={`${Math.max(0, remainingCPct)} ${100 - Math.max(0, remainingCPct)}`} strokeDashoffset={`-${pPct}`} {...getCircleProps('carbs')} />
-                                                    <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="transparent" strokeWidth="12" pointerEvents="stroke" strokeDasharray={`${Math.max(0, sugarPct)} ${100 - Math.max(0, sugarPct)}`} strokeDashoffset={`-${pPct + remainingCPct}`} {...getCircleProps('sugar')} />
-                                                    <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="transparent" strokeWidth="12" pointerEvents="stroke" strokeDasharray={`${Math.max(0, fPct)} ${100 - Math.max(0, fPct)}`} strokeDashoffset={`-${pPct + remainingCPct + sugarPct}`} {...getCircleProps('fats')} />
-                                                </>
-                                            )}
-                                        </svg>
-                                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none transition-all duration-300">
+                                    <div
+                                        className="relative w-52 h-52 sm:w-60 sm:h-60 mb-6"
+                                        onMouseLeave={() => setHoveredMacro(null)}
+                                    >
+                                        {/* Etiqueta central estrictamente debajo del tooltip (z-0 < z-20) */}
+                                        <div className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-6">
                                             {renderChartCenterText()}
+                                        </div>
+
+                                        <div className="relative z-20 w-full h-full">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <RechartsPieChart>
+                                                    {totalMacroCals > 0 && macroChartData.length > 0 ? (
+                                                        <Pie
+                                                            data={macroChartData}
+                                                            dataKey="value"
+                                                            nameKey="name"
+                                                            cx="50%"
+                                                            cy="50%"
+                                                            innerRadius="64%"
+                                                            outerRadius="90%"
+                                                            paddingAngle={macroChartData.length > 1 ? 3 : 0}
+                                                            cornerRadius={6}
+                                                            stroke="none"
+                                                            onMouseEnter={(entry) => {
+                                                                const key = entry?.payload?.key || entry?.key;
+                                                                if (key) setHoveredMacro(key);
+                                                            }}
+                                                            onMouseLeave={() => setHoveredMacro(null)}
+                                                            onClick={(entry) => {
+                                                                const key = entry?.payload?.key || entry?.key;
+                                                                if (key) setHoveredMacro((prev) => (prev === key ? null : key));
+                                                            }}
+                                                            className="cursor-pointer outline-none"
+                                                        >
+                                                            {macroChartData.map((entry) => (
+                                                                <Cell
+                                                                    key={entry.key}
+                                                                    fill={entry.color}
+                                                                    fillOpacity={hoveredMacro && hoveredMacro !== entry.key ? 0.32 : 1}
+                                                                />
+                                                            ))}
+                                                        </Pie>
+                                                    ) : (
+                                                        <Pie
+                                                            data={emptyMacroRingData}
+                                                            dataKey="value"
+                                                            cx="50%"
+                                                            cy="50%"
+                                                            innerRadius="64%"
+                                                            outerRadius="90%"
+                                                            stroke="none"
+                                                            isAnimationActive={false}
+                                                        >
+                                                            <Cell fill="rgba(148,163,184,0.22)" />
+                                                        </Pie>
+                                                    )}
+                                                    {totalMacroCals > 0 && macroChartData.length > 0 && (
+                                                        <RechartsTooltip
+                                                            content={renderMacroTooltip}
+                                                            wrapperStyle={{ zIndex: 60, pointerEvents: 'none', outline: 'none' }}
+                                                            allowEscapeViewBox={{ x: true, y: true }}
+                                                            offset={18}
+                                                        />
+                                                    )}
+                                                </RechartsPieChart>
+                                            </ResponsiveContainer>
                                         </div>
                                     </div>
 
                                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 w-full">
                                         <div
-                                            className={`flex flex-col items-center justify-center p-3 rounded-[24px] cursor-pointer transition-all ${hoveredMacro === 'protein' ? 'bg-bg-primary shadow-md scale-105 border border-red-500/50' : 'bg-glass-bg ring-1 ring-black/5 dark:ring-white/10 border-none'}`}
+                                            className={`flex flex-col items-center justify-center p-3 rounded-[24px] cursor-pointer transition-all ${hoveredMacro === 'protein' ? 'bg-bg-primary shadow-md scale-105 border border-red-500/50' : hoveredMacro ? 'opacity-65 bg-glass-bg ring-1 ring-black/5 dark:ring-white/10 border-none' : 'bg-glass-bg ring-1 ring-black/5 dark:ring-white/10 border-none'}`}
                                             onMouseEnter={() => setHoveredMacro('protein')}
                                             onMouseLeave={() => setHoveredMacro(null)}
+                                            onClick={(e) => { e.stopPropagation(); setHoveredMacro((prev) => (prev === 'protein' ? null : 'protein')); }}
                                         >
                                             <div className="flex items-center gap-1.5 mb-1">
                                                 <div className="w-3 h-3 rounded-full" style={{ backgroundColor: '#ef4444', boxShadow: '0 0 8px rgba(239,68,68,0.5)' }}></div>
                                                 <span className="text-[10px] font-bold uppercase tracking-wider text-text-secondary">Proteínas</span>
                                             </div>
-                                            <span className="text-lg font-bold text-text-primary">{totals.protein.toFixed(1)}g</span>
-                                            <span className="text-[10px] text-text-muted font-medium">{Math.round(pPct)}% • / {proteinTarget}g</span>
+                                            <span className="text-lg font-bold text-text-primary tabular-nums">{totals.protein.toFixed(1)}g</span>
+                                            <span className="text-[10px] text-text-muted font-medium tabular-nums">{Math.round(pPct)}% • / {proteinTarget}g</span>
                                         </div>
 
                                         <div
-                                            className={`flex flex-col items-center justify-center p-3 rounded-[24px] cursor-pointer transition-all ${hoveredMacro === 'carbs' ? 'bg-bg-primary shadow-md scale-105 border border-blue-500/50' : 'bg-glass-bg ring-1 ring-black/5 dark:ring-white/10 border-none'}`}
+                                            className={`flex flex-col items-center justify-center p-3 rounded-[24px] cursor-pointer transition-all ${hoveredMacro === 'carbs' ? 'bg-bg-primary shadow-md scale-105 border border-blue-500/50' : hoveredMacro ? 'opacity-65 bg-glass-bg ring-1 ring-black/5 dark:ring-white/10 border-none' : 'bg-glass-bg ring-1 ring-black/5 dark:ring-white/10 border-none'}`}
                                             onMouseEnter={() => setHoveredMacro('carbs')}
                                             onMouseLeave={() => setHoveredMacro(null)}
+                                            onClick={(e) => { e.stopPropagation(); setHoveredMacro((prev) => (prev === 'carbs' ? null : 'carbs')); }}
                                         >
                                             <div className="flex items-center gap-1.5 mb-1">
                                                 <div className="w-3 h-3 rounded-full" style={{ backgroundColor: '#3b82f6', boxShadow: '0 0 8px rgba(59,130,246,0.5)' }}></div>
                                                 <span className="text-[10px] font-bold uppercase tracking-wider text-text-secondary">Carbos</span>
                                             </div>
-                                            <span className="text-lg font-bold text-text-primary">{totals.carbs.toFixed(1)}g</span>
-                                            <span className="text-[10px] text-text-muted font-medium">{Math.round(totalCarbsPct)}% • / {carbsTarget}g</span>
+                                            <span className="text-lg font-bold text-text-primary tabular-nums">{totals.carbs.toFixed(1)}g</span>
+                                            <span className="text-[10px] text-text-muted font-medium tabular-nums">{Math.round(totalCarbsPct)}% • / {carbsTarget}g</span>
                                         </div>
 
                                         <div
-                                            className={`flex flex-col items-center justify-center p-3 rounded-[24px] cursor-pointer transition-all ${hoveredMacro === 'fats' ? 'bg-bg-primary shadow-md scale-105 border border-green-500/50' : 'bg-glass-bg ring-1 ring-black/5 dark:ring-white/10 border-none'}`}
+                                            className={`flex flex-col items-center justify-center p-3 rounded-[24px] cursor-pointer transition-all ${hoveredMacro === 'fats' ? 'bg-bg-primary shadow-md scale-105 border border-green-500/50' : hoveredMacro ? 'opacity-65 bg-glass-bg ring-1 ring-black/5 dark:ring-white/10 border-none' : 'bg-glass-bg ring-1 ring-black/5 dark:ring-white/10 border-none'}`}
                                             onMouseEnter={() => setHoveredMacro('fats')}
                                             onMouseLeave={() => setHoveredMacro(null)}
+                                            onClick={(e) => { e.stopPropagation(); setHoveredMacro((prev) => (prev === 'fats' ? null : 'fats')); }}
                                         >
                                             <div className="flex items-center gap-1.5 mb-1">
                                                 <div className="w-3 h-3 rounded-full" style={{ backgroundColor: '#22c55e', boxShadow: '0 0 8px rgba(34,197,94,0.5)' }}></div>
                                                 <span className="text-[10px] font-bold uppercase tracking-wider text-text-secondary">Grasas</span>
                                             </div>
-                                            <span className="text-lg font-bold text-text-primary">{totals.fats.toFixed(1)}g</span>
-                                            <span className="text-[10px] text-text-muted font-medium">{Math.round(fPct)}% • / {fatsTarget}g</span>
+                                            <span className="text-lg font-bold text-text-primary tabular-nums">{totals.fats.toFixed(1)}g</span>
+                                            <span className="text-[10px] text-text-muted font-medium tabular-nums">{Math.round(fPct)}% • / {fatsTarget}g</span>
                                         </div>
 
                                         <div
                                             onClick={(e) => { e.stopPropagation(); setModal({ type: 'sugar' }); }}
                                             onMouseEnter={() => setHoveredMacro('sugar')}
                                             onMouseLeave={() => setHoveredMacro(null)}
-                                            className={`flex flex-col items-center justify-center p-3 rounded-[24px] cursor-pointer transition-all border ${hoveredMacro === 'sugar' ? 'scale-105 border-pink-500/50 bg-bg-primary' : 'hover:scale-105 border-black/5 dark:border-white/10'} ${isSugarHigh ? 'shadow-[0_0_15px_rgba(239,68,68,0.4)]' : 'bg-glass-bg'}`}
+                                            className={`flex flex-col items-center justify-center p-3 rounded-[24px] cursor-pointer transition-all border ${hoveredMacro === 'sugar' ? 'scale-105 border-pink-500/50 bg-bg-primary shadow-md' : hoveredMacro ? 'opacity-65 hover:scale-105 border-black/5 dark:border-white/10' : 'hover:scale-105 border-black/5 dark:border-white/10'} ${isSugarHigh ? 'shadow-[0_0_15px_rgba(239,68,68,0.4)]' : 'bg-glass-bg'}`}
                                             style={isSugarHigh ? { backgroundColor: '#ef4444', borderColor: '#ef4444' } : {}}
                                         >
                                             <div className="flex items-center gap-1.5 mb-1">
@@ -1128,10 +1266,10 @@ const Nutrition = ({ setView, navParams }) => {
                                                 ) : (
                                                     <div className="w-3 h-3 rounded-full" style={{ backgroundColor: '#ec4899' }}></div>
                                                 )}
-                                                <span className={`text-[10px] font-bold uppercase tracking-wider`} style={{ color: isSugarHigh ? '#ffffff' : 'var(--text-secondary)' }}>Azúcar</span>
+                                                <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: isSugarHigh ? '#ffffff' : 'var(--text-secondary)' }}>Azúcar</span>
                                             </div>
-                                            <span className="text-lg font-bold" style={{ color: isSugarHigh ? '#ffffff' : 'var(--text-primary)' }}>{totals.sugar.toFixed(1)}g</span>
-                                            <span className="text-[10px] font-medium" style={{ color: isSugarHigh ? 'rgba(255,255,255,0.8)' : 'var(--text-muted)' }}>{Math.round(sugarPct)}% • / {sugarTarget}g</span>
+                                            <span className="text-lg font-bold tabular-nums" style={{ color: isSugarHigh ? '#ffffff' : 'var(--text-primary)' }}>{totals.sugar.toFixed(1)}g</span>
+                                            <span className="text-[10px] font-medium tabular-nums" style={{ color: isSugarHigh ? 'rgba(255,255,255,0.8)' : 'var(--text-muted)' }}>{Math.round(sugarPct)}% • / {sugarTarget}g</span>
                                         </div>
                                     </div>
                                 </div>
