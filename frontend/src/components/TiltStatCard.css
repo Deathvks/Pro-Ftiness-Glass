@@ -60,12 +60,10 @@
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--pfg-stat-accent) 22%, #0a0f1a) 0%,
-    rgba(6, 9, 15, 0.92) 100%
+    rgba(6, 9, 15, 0.94) 100%
   );
   border: 1px solid color-mix(in srgb, var(--pfg-stat-accent) 28%, rgba(255, 255, 255, 0.1));
-  box-shadow:
-    0 20px 34px -14px rgba(0, 0, 0, 0.68),
-    0 8px 22px -10px color-mix(in srgb, var(--pfg-stat-accent) 32%, transparent);
+  box-shadow: 0 14px 24px -14px rgba(0, 0, 0, 0.62);
   pointer-events: none;
   backface-visibility: hidden;
   transition: transform 280ms cubic-bezier(0.2, 0.9, 0.25, 1);
@@ -78,16 +76,15 @@
     color-mix(in srgb, var(--pfg-stat-accent) 14%, #cbd5e1) 100%
   );
   border-color: color-mix(in srgb, var(--pfg-stat-accent) 22%, rgba(15, 23, 42, 0.12));
-  box-shadow:
-    0 18px 30px -16px rgba(15, 23, 42, 0.26),
-    0 8px 20px -12px color-mix(in srgb, var(--pfg-stat-accent) 20%, transparent);
+  box-shadow: 0 14px 22px -14px rgba(15, 23, 42, 0.22);
 }
 
 .pfg-stat-card[data-tilting='true'] .pfg-stat-slab {
   transform: translate3d(0, 10px, -16px);
 }
 
-/* Superficie frontal de cristal (el backdrop-filter vive AQUÍ, no en el padre 3D) */
+/* Superficie frontal de cristal esmerilado por gradiente (sin backdrop-filter
+   para evitar 5 pases de blur GPU/frame sobre la nieve animada → 120 fps reales) */
 .pfg-stat-glare-wrap {
   position: absolute;
   inset: 0;
@@ -97,14 +94,12 @@
   background:
     linear-gradient(
       145deg,
-      rgba(255, 255, 255, 0.1) 0%,
-      rgba(255, 255, 255, 0.02) 40%,
-      rgba(0, 0, 0, 0.14) 100%
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(255, 255, 255, 0.03) 38%,
+      rgba(0, 0, 0, 0.16) 100%
     ),
-    var(--glass-bg);
-  border: 1.25px solid color-mix(in srgb, var(--pfg-stat-accent) 22%, var(--glass-border));
-  backdrop-filter: blur(12px) saturate(135%);
-  -webkit-backdrop-filter: blur(12px) saturate(135%);
+    color-mix(in srgb, var(--bg-secondary, #0f172a) 90%, transparent);
+  border: 1.25px solid color-mix(in srgb, var(--pfg-stat-accent) 24%, var(--glass-border));
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.3),
     inset 1px 0 0 rgba(255, 255, 255, 0.08),
@@ -118,15 +113,14 @@
   background:
     linear-gradient(
       145deg,
-      rgba(255, 255, 255, 0.84) 0%,
-      rgba(255, 255, 255, 0.38) 46%,
-      rgba(15, 23, 42, 0.04) 100%
-    ),
-    var(--glass-bg);
-  border-color: color-mix(in srgb, var(--pfg-stat-accent) 18%, rgba(255, 255, 255, 0.85));
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(248, 250, 252, 0.92) 48%,
+      rgba(226, 232, 240, 0.86) 100%
+    );
+  border-color: color-mix(in srgb, var(--pfg-stat-accent) 18%, rgba(255, 255, 255, 0.92));
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.96),
-    inset 1px 0 0 rgba(255, 255, 255, 0.72),
+    inset 0 2px 0 rgba(255, 255, 255, 1),
+    inset 1px 0 0 rgba(255, 255, 255, 0.8),
     inset 0 -2px 0 rgba(15, 23, 42, 0.08);
 }
 
@@ -240,21 +234,19 @@
   transform: translate3d(0, 0, 22px);
 }
 
-/* Pastilla del icono como botón 3D elevado sobre el cristal */
+/* Sombra más ligera y sin doble capa pesada en scroll */
 .pfg-stat-icon-3d {
   border: 1px solid color-mix(in srgb, var(--pfg-stat-accent) 30%, rgba(255, 255, 255, 0.16));
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
-    0 4px 0 color-mix(in srgb, var(--pfg-stat-accent) 30%, rgba(0, 0, 0, 0.48)),
-    0 10px 18px -4px rgba(0, 0, 0, 0.48);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.26),
+    0 3px 0 color-mix(in srgb, var(--pfg-stat-accent) 28%, rgba(0, 0, 0, 0.45));
 }
 
 :root:not(.dark) .pfg-stat-icon-3d {
   border-color: color-mix(in srgb, var(--pfg-stat-accent) 22%, rgba(255, 255, 255, 0.85));
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
-    0 4px 0 color-mix(in srgb, var(--pfg-stat-accent) 22%, rgba(15, 23, 42, 0.12)),
-    0 10px 16px -6px rgba(15, 23, 42, 0.16);
+    0 3px 0 color-mix(in srgb, var(--pfg-stat-accent) 22%, rgba(15, 23, 42, 0.12));
 }
 
 /* Sombra de texto estática (mucho más rápida que filter: drop-shadow animado) */

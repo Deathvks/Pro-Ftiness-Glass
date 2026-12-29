@@ -30,10 +30,8 @@ export default function TiltStatCard({
       rectRef.current = null;
     };
     window.addEventListener('resize', clearRect, { passive: true });
-    window.addEventListener('scroll', clearRect, { passive: true, capture: true });
     return () => {
       window.removeEventListener('resize', clearRect);
-      window.removeEventListener('scroll', clearRect, { capture: true });
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, []);
