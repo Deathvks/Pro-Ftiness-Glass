@@ -32,6 +32,7 @@ import { Share } from '@capacitor/share';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 
 import GlassCard from '../components/GlassCard';
+import TiltStatCard from '../components/TiltStatCard';
 import { Button } from 'glisse';
 import { LiquidGlassCloseButton } from '../components/LiquidGlassBackButton';
 const BodyWeightModal = lazy(() => import('../components/BodyWeightModal'));
@@ -214,35 +215,37 @@ const DashboardSectionHeader = ({ icon: Icon, title }) => (
 );
 
 const BentoStatCard = ({ title, value, unit, icon: Icon, onClick, subtext, iconColor = "text-accent", onInfoClick }) => (
-  <GlassCard
+  <TiltStatCard
     onClick={onClick}
-    className="glass p-5 rounded-[28px] relative overflow-hidden group cursor-pointer hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-between h-full min-h-[160px]"
+    className="p-5 min-h-[160px]"
   >
-    <div className="flex justify-between items-start relative z-10">
-      <div className={`p-3 rounded-[20px] transition-transform duration-300 group-hover:scale-110 ${iconColor} bg-black/5 dark:bg-white/5`}>
-        <Icon size={24} />
+    <div className="flex flex-col justify-between h-full">
+      <div className="flex justify-between items-start pfg-stat-pop-lg">
+        <div className={`pfg-stat-icon-3d p-3 rounded-[20px] transition-transform duration-300 group-hover:scale-110 ${iconColor} bg-black/5 dark:bg-white/5`}>
+          <Icon size={24} />
+        </div>
       </div>
-    </div>
 
-    <div className="relative z-10 mt-4 space-y-1">
-      <div className="flex items-center gap-1.5">
-        <p className="text-[10px] font-bold text-text-secondary uppercase tracking-widest">{title}</p>
-        {onInfoClick && (
-          <button
-            onClick={(e) => { e.stopPropagation(); onInfoClick(); }}
-            className="text-text-muted hover:text-accent transition-colors"
-          >
-            <Info size={12} />
-          </button>
-        )}
+      <div className="mt-4 space-y-1 pfg-stat-pop-md">
+        <div className="flex items-center gap-1.5">
+          <p className="text-[10px] font-bold text-text-secondary uppercase tracking-widest">{title}</p>
+          {onInfoClick && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onInfoClick(); }}
+              className="text-text-muted hover:text-accent transition-colors"
+            >
+              <Info size={12} />
+            </button>
+          )}
+        </div>
+        <div className="flex items-baseline gap-1 pfg-stat-pop-lg">
+          <span className="pfg-stat-value-3d text-3xl font-black text-text-primary tracking-tight">{value}</span>
+          {unit && <span className="text-xs font-semibold text-text-muted">{unit}</span>}
+        </div>
+        {subtext && <p className="text-[10px] font-medium text-text-muted opacity-60">{subtext}</p>}
       </div>
-      <div className="flex items-baseline gap-1">
-        <span className="text-3xl font-black text-text-primary tracking-tight">{value}</span>
-        {unit && <span className="text-xs font-semibold text-text-muted">{unit}</span>}
-      </div>
-      {subtext && <p className="text-[10px] font-medium text-text-muted opacity-60">{subtext}</p>}
     </div>
-  </GlassCard>
+  </TiltStatCard>
 );
 
 const Dashboard = ({ setView }) => {
@@ -1404,46 +1407,49 @@ const Dashboard = ({ setView }) => {
         <DashboardInsights setView={setView} />
       </div>
 
-      <div id="tour-stats" className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-        <GlassCard
+      <div id="tour-stats" className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-10">
+        <TiltStatCard
           onClick={showStreakTimeRemaining}
-          className="glass p-3 sm:p-5 flex min-w-0 flex-col h-full min-h-[160px] rounded-[28px] relative overflow-hidden group hover:-translate-y-1 hover:shadow-xl transition-all duration-300 cursor-pointer"
+          accentColor={weeklyConsistency.shieldActive ? '#10b981' : undefined}
+          className="p-3 sm:p-5 min-h-[160px]"
         >
-          <div className="flex items-center justify-between gap-1.5">
-            <div className={`p-2 sm:p-3 shrink-0 rounded-[16px] sm:rounded-[20px] transition-transform duration-300 group-hover:scale-110 ${weeklyConsistency.shieldActive ? 'text-emerald-500 bg-emerald-500/15' : 'text-accent bg-black/5 dark:bg-white/5'}`}>
-              {weeklyConsistency.shieldActive ? <ShieldCheck className="size-4 sm:size-5" /> : <FaDumbbell className="size-4 sm:size-5" />}
+          <div className="flex min-w-0 flex-col h-full">
+            <div className="flex items-center justify-between gap-1.5 pfg-stat-pop-lg">
+              <div className={`pfg-stat-icon-3d p-2 sm:p-3 shrink-0 rounded-[16px] sm:rounded-[20px] transition-transform duration-300 group-hover:scale-110 ${weeklyConsistency.shieldActive ? 'text-emerald-500 bg-emerald-500/15' : 'text-accent bg-black/5 dark:bg-white/5'}`}>
+                {weeklyConsistency.shieldActive ? <ShieldCheck className="size-4 sm:size-5" /> : <FaDumbbell className="size-4 sm:size-5" />}
+              </div>
+              <div className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-1 text-right">
+                <span className="pfg-stat-value-3d text-xl sm:text-3xl font-black text-text-primary tracking-tight whitespace-nowrap">
+                  {weeklyConsistency.daysThisWeek}/{weeklyConsistency.targetDays}
+                </span>
+                <span className="text-xs font-bold text-text-muted">{t('días', { defaultValue: 'días' })}</span>
+              </div>
             </div>
-            <div className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-1 text-right">
-              <span className="text-xl sm:text-3xl font-black text-text-primary tracking-tight whitespace-nowrap">
-                {weeklyConsistency.daysThisWeek}/{weeklyConsistency.targetDays}
-              </span>
-              <span className="text-xs font-bold text-text-muted">{t('días', { defaultValue: 'días' })}</span>
-            </div>
-          </div>
-          <span className={`self-start max-w-full mt-2 px-2 py-1 rounded-full text-[9px] sm:text-[10px] leading-tight font-black uppercase ${
-            weeklyConsistency.shieldActive ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-accent/15 text-accent'
-          }`}>
-            {weeklyConsistency.shieldActive
-              ? t('Escudo activo', { defaultValue: 'Escudo activo' })
-              : t('Meta semanal', { defaultValue: 'Meta semanal' })}
-          </span>
+            <span className={`pfg-stat-pop-md self-start max-w-full mt-2 px-2 py-1 rounded-full text-[9px] sm:text-[10px] leading-tight font-black uppercase ${
+              weeklyConsistency.shieldActive ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-accent/15 text-accent'
+            }`}>
+              {weeklyConsistency.shieldActive
+                ? t('Escudo activo', { defaultValue: 'Escudo activo' })
+                : t('Meta semanal', { defaultValue: 'Meta semanal' })}
+            </span>
 
-          <div className="mt-auto grid grid-cols-7 gap-0.5 sm:gap-1 pt-3">
-            {weekDays.map((day, i) => {
-              const dayLetters = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-              const isToday = day === todayKey;
-              const hasWorkout = trainedDays.has(day);
-              return (
-                <div key={day} className="flex min-w-0 flex-col items-center gap-1.5">
-                  <span className={`text-[9px] font-bold ${isToday ? 'text-accent' : 'text-text-muted'}`}>{dayLetters[i]}</span>
-                  <div className={`w-full max-w-5 aspect-square rounded-full flex items-center justify-center transition-all ${hasWorkout ? (weeklyConsistency.shieldActive ? 'bg-emerald-500 text-white' : 'bg-accent text-accent-contrast') : 'border border-glass-border'}`}>
-                    {hasWorkout && <Check className="size-2 sm:size-2.5" strokeWidth={4} aria-hidden="true" />}
+            <div className="mt-auto grid grid-cols-7 gap-0.5 sm:gap-1 pt-3 pfg-stat-pop-md">
+              {weekDays.map((day, i) => {
+                const dayLetters = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+                const isToday = day === todayKey;
+                const hasWorkout = trainedDays.has(day);
+                return (
+                  <div key={day} className="flex min-w-0 flex-col items-center gap-1.5">
+                    <span className={`text-[9px] font-bold ${isToday ? 'text-accent' : 'text-text-muted'}`}>{dayLetters[i]}</span>
+                    <div className={`w-full max-w-5 aspect-square rounded-full flex items-center justify-center transition-all ${hasWorkout ? (weeklyConsistency.shieldActive ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/35' : 'bg-accent text-accent-contrast shadow-md shadow-accent/35') : 'border border-glass-border'}`}>
+                      {hasWorkout && <Check className="size-2 sm:size-2.5" strokeWidth={4} aria-hidden="true" />}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        </GlassCard>
+        </TiltStatCard>
 
         <BentoStatCard
           title={t('Meta Calórica', { defaultValue: 'Meta Calórica' })}
