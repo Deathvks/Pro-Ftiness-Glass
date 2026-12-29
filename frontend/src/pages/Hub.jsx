@@ -1,6 +1,7 @@
 /* frontend/src/pages/Hub.jsx */
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { Helmet } from 'react-helmet-async';
+import HubHero3D from '../components/HubHero3D';
 import {
   FaChartLine,
   FaGear,
@@ -209,25 +210,12 @@ export default function Hub({ setView }) {
       
       <div className="px-4 py-6 max-w-4xl mx-auto space-y-6">
         
-        {/* Banner Hero */}
-        <div className="relative w-full h-40 sm:h-48 rounded-3xl overflow-hidden shadow-xl mb-8 group select-none">
-          <img 
-            src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=800&q=80" 
-            alt="Explorar" 
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 pointer-events-none z-0"
-            draggable="false"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent pointer-events-none z-10"></div>
-          
-          <div className="absolute bottom-0 left-0 p-5 w-full pointer-events-none z-20">
-            <h1 className="text-3xl font-extrabold text-white drop-shadow-md">
-              Explorar
-            </h1>
-            <p className="text-sm font-medium text-white/90 mt-1 max-w-sm drop-shadow-sm">
-              Tu centro de control. Descubre retos, ajusta tu perfil y analiza todo tu progreso en un solo lugar.
-            </p>
-          </div>
-        </div>
+        {/* Banner Hero 3D (120 fps GPU puro, sin backdrop-filter ni imágenes externas) */}
+        <HubHero3D
+          eyebrow="Centro de control"
+          title="Explorar"
+          subtitle="Tu centro de control. Descubre retos, ajusta tu perfil y analiza todo tu progreso en un solo lugar."
+        />
 
         {/* Grid de Accesos Directos */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

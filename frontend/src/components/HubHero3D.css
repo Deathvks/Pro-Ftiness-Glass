@@ -1,0 +1,450 @@
+/* frontend/src/components/HubHero3D.css */
+.pfg-hub-hero-perspective {
+  perspective: 960px;
+  perspective-origin: 55% 50%;
+  margin-bottom: 2rem;
+  contain: layout style;
+}
+
+/* Contenedor principal 3D: sin backdrop-filter ni overflow:hidden en el padre
+   para mantener true preserve-3d y compositor GPU a 120 fps */
+.pfg-hub-hero {
+  --hrx: 0deg;
+  --hry: 0deg;
+  --hpx: 0px;
+  --hpy: 0px;
+
+  position: relative;
+  width: 100%;
+  min-height: 176px;
+  border-radius: 28px;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--hrx)) rotateY(var(--hry));
+  transition: transform 420ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  user-select: none;
+  touch-action: pan-y;
+}
+
+@media (min-width: 640px) {
+  .pfg-hub-hero {
+    min-height: 204px;
+  }
+}
+
+.pfg-hub-hero[data-tilting='true'] {
+  transition: none;
+}
+
+/* Base extruida trasera para dar grosor físico de placa */
+.pfg-hub-hero-slab {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform: translate3d(0, 7px, -16px);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-accent) 26%, #0b1120) 0%,
+    #04070d 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, rgba(255, 255, 255, 0.08));
+  box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.72);
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+
+/* Fondo recortado con rejilla 3D en perspectiva y halos suaves (puro gradiente, 0 blur costoso) */
+.pfg-hub-hero-stage {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  transform: translateZ(0);
+  background:
+    radial-gradient(
+      290px circle at 82% 48%,
+      color-mix(in srgb, var(--color-accent) 36%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      260px circle at 14% 100%,
+      color-mix(in srgb, var(--color-accent) 18%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      135deg,
+      #090d16 0%,
+      #0d1424 52%,
+      #060912 100%
+    );
+  border: 1.25px solid color-mix(in srgb, var(--color-accent) 28%, rgba(255, 255, 255, 0.14));
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  backface-visibility: hidden;
+}
+
+/* Suelo 3D en perspectiva hacia el horizonte */
+.pfg-hub-grid-floor {
+  position: absolute;
+  left: -18%;
+  right: -18%;
+  bottom: -48%;
+  height: 155%;
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-accent) 22%, rgba(255, 255, 255, 0.08)) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-accent) 22%, rgba(255, 255, 255, 0.08)) 1px,
+      transparent 1px
+    );
+  background-size: 38px 38px;
+  transform: perspective(360px) rotateX(68deg);
+  transform-origin: center bottom;
+  opacity: 0.42;
+  mask-image: radial-gradient(ellipse 75% 75% at 62% 70%, #000 18%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 75% at 62% 70%, #000 18%, transparent 78%);
+  animation: pfg-hub-grid-scroll 10s linear infinite;
+  will-change: transform;
+}
+
+@keyframes pfg-hub-grid-scroll {
+  from {
+    transform: perspective(360px) rotateX(68deg) translate3d(0, 0, 0);
+  }
+  to {
+    transform: perspective(360px) rotateX(68deg) translate3d(0, 38px, 0);
+  }
+}
+
+/* Capa de brillo especular estática que solo se traslada con GPU */
+.pfg-hub-hero-glare {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.08) 46%,
+    rgba(255, 255, 255, 0.02) 56%,
+    transparent 74%
+  );
+  transform: translate3d(calc(var(--hpx) * 1.1), 0, 0);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Velo sutil a la izquierda para asegurar contraste máximo del texto en cualquier pantalla */
+.pfg-hub-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(4, 7, 13, 0.86) 0%,
+    rgba(4, 7, 13, 0.56) 46%,
+    transparent 82%
+  );
+  pointer-events: none;
+}
+
+/* Contenido de layout en preserve-3d */
+.pfg-hub-hero-content {
+  position: relative;
+  z-index: 10;
+  min-height: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem 1.5rem;
+  transform-style: preserve-3d;
+}
+
+@media (min-width: 640px) {
+  .pfg-hub-hero-content {
+    padding: 1.75rem 2.25rem;
+  }
+}
+
+/* Bloque de texto flotando hacia delante */
+.pfg-hub-hero-copy {
+  position: relative;
+  z-index: 20;
+  max-width: 390px;
+  transform: translate3d(0, 0, 34px);
+  pointer-events: none;
+}
+
+.pfg-hub-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  margin-bottom: 0.65rem;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-accent) 70%, #ffffff);
+  background: color-mix(in srgb, var(--color-accent) 18%, rgba(255, 255, 255, 0.05));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 36%, rgba(255, 255, 255, 0.16));
+}
+
+.pfg-hub-eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  box-shadow: 0 0 8px var(--color-accent);
+}
+
+.pfg-hub-hero-title {
+  font-size: clamp(1.75rem, 3.6vw, 2.35rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  text-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+}
+
+.pfg-hub-hero-sub {
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  font-weight: 500;
+  color: rgba(241, 245, 249, 0.86);
+  text-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+@media (min-width: 640px) {
+  .pfg-hub-hero-sub {
+    font-size: 0.875rem;
+  }
+}
+
+/* Escenario 3D orbital derecho (puro CSS transform → 120 fps) */
+.pfg-hub-orbit-wrap {
+  position: relative;
+  flex-shrink: 0;
+  width: 112px;
+  height: 112px;
+  transform-style: preserve-3d;
+  transform: translate3d(calc(var(--hpx) * 0.45), calc(var(--hpy) * 0.45), 44px);
+  pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  .pfg-hub-orbit-wrap {
+    width: 176px;
+    height: 152px;
+    margin-right: 0.75rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .pfg-hub-orbit-wrap {
+    position: absolute;
+    right: -18px;
+    top: 50%;
+    margin-top: -54px;
+    opacity: 0.42;
+  }
+}
+
+.pfg-hub-orbit-core {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+  animation: pfg-hub-core-bob 5.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes pfg-hub-core-bob {
+  0%, 100% {
+    transform: translate3d(0, -4px, 0) rotateX(10deg) rotateY(-12deg);
+  }
+  50% {
+    transform: translate3d(0, 5px, 0) rotateX(-8deg) rotateY(14deg);
+  }
+}
+
+/* Anillos giroscópicos 3D */
+.pfg-hub-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 2px solid color-mix(in srgb, var(--color-accent) 72%, rgba(255, 255, 255, 0.35));
+  pointer-events: none;
+  will-change: transform;
+}
+
+.pfg-hub-ring--outer {
+  width: 108px;
+  height: 108px;
+  opacity: 0.85;
+  animation: pfg-hub-ring-a 9s linear infinite;
+}
+
+.pfg-hub-ring--inner {
+  width: 82px;
+  height: 82px;
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.48);
+  opacity: 0.75;
+  animation: pfg-hub-ring-b 7s linear infinite reverse;
+}
+
+@media (min-width: 640px) {
+  .pfg-hub-ring--outer {
+    width: 142px;
+    height: 142px;
+  }
+  .pfg-hub-ring--inner {
+    width: 112px;
+    height: 112px;
+  }
+}
+
+@keyframes pfg-hub-ring-a {
+  from {
+    transform: rotateX(68deg) rotateY(-18deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(68deg) rotateY(-18deg) rotateZ(360deg);
+  }
+}
+
+@keyframes pfg-hub-ring-b {
+  from {
+    transform: rotateX(58deg) rotateY(34deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(58deg) rotateY(34deg) rotateZ(360deg);
+  }
+}
+
+/* Núcleo central 3D elevado */
+.pfg-hub-medallion {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--color-accent) 92%, #ffffff) 0%,
+    var(--color-accent) 52%,
+    color-mix(in srgb, var(--color-accent) 52%, #000000) 100%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 6px 0 color-mix(in srgb, var(--color-accent) 42%, #020617),
+    0 16px 28px -8px color-mix(in srgb, var(--color-accent) 68%, transparent);
+  transform: translateZ(20px);
+}
+
+@media (min-width: 640px) {
+  .pfg-hub-medallion {
+    width: 68px;
+    height: 68px;
+    border-radius: 22px;
+  }
+}
+
+/* Chips flotantes 3D (Retos / Progreso / Ajustes) */
+.pfg-hub-chip {
+  display: none;
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(15, 23, 42, 0.88) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 4px 0 rgba(2, 6, 23, 0.72);
+  will-change: transform;
+}
+
+@media (min-width: 640px) {
+  .pfg-hub-chip {
+    display: flex;
+  }
+}
+
+.pfg-hub-chip--a {
+  top: 4px;
+  right: 8px;
+  color: #fbbf24;
+  animation: pfg-hub-chip-a 4.8s ease-in-out infinite;
+}
+
+.pfg-hub-chip--b {
+  bottom: 6px;
+  left: -4px;
+  color: #34d399;
+  animation: pfg-hub-chip-b 5.2s ease-in-out infinite;
+}
+
+.pfg-hub-chip--c {
+  top: 18px;
+  left: -12px;
+  color: #38bdf8;
+  animation: pfg-hub-chip-c 5.8s ease-in-out infinite;
+}
+
+@keyframes pfg-hub-chip-a {
+  0%, 100% {
+    transform: translate3d(0, 0, 36px) rotateZ(-8deg);
+  }
+  50% {
+    transform: translate3d(0, -8px, 46px) rotateZ(4deg);
+  }
+}
+
+@keyframes pfg-hub-chip-b {
+  0%, 100% {
+    transform: translate3d(0, 0, 28px) rotateZ(6deg);
+  }
+  50% {
+    transform: translate3d(0, 7px, 40px) rotateZ(-5deg);
+  }
+}
+
+@keyframes pfg-hub-chip-c {
+  0%, 100% {
+    transform: translate3d(0, 0, 18px) rotateZ(-4deg);
+  }
+  50% {
+    transform: translate3d(-4px, -6px, 32px) rotateZ(6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfg-hub-hero,
+  .pfg-hub-grid-floor,
+  .pfg-hub-orbit-core,
+  .pfg-hub-ring,
+  .pfg-hub-chip {
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
