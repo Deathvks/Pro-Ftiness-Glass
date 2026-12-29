@@ -650,7 +650,7 @@ export default function AdminInbox() {
     setDetail(null);
     setReplyOpen(false);
     setReplyText('');
-    setMetaPriority(msg.priority || 'none');
+    setMetaPriority(msg.priority || 'normal');
     setMetaCategory(msg.category || 'none');
     setMetaNotes(msg.notes || '');
     setSaveAsRule(true);
@@ -670,7 +670,7 @@ export default function AdminInbox() {
       const full = res?.message || null;
       setDetail(full);
       if (full) {
-        setMetaPriority(full.priority || 'none');
+        setMetaPriority(full.priority || 'normal');
         setMetaCategory(full.category || 'none');
         setMetaNotes(full.notes || '');
         setBodyMode(full.html ? 'html' : 'text');
@@ -716,7 +716,13 @@ export default function AdminInbox() {
     }
   };
 
-  const handleSaveMeta = async () => {
+  const persistMetaValues = async ({
+    priorityVal,
+    categoryVal,
+    notesVal,
+    withRule = false,
+    silentToast = false,
+  }) => {
     const target = detail || selectedSummary;
     if (!target) return;
     setSavingMeta(true);
@@ -726,51 +732,104 @@ export default function AdminInbox() {
         folder,
         messageKey: target.messageKey,
         senderEmail: target.fromEmail,
-        priority: metaPriority,
-        category: metaCategory,
-        isSpam: metaCategory === 'spam',
-        notes: metaNotes,
-        saveRule: saveAsRule,
+        priority: priorityVal,
+        category: categoryVal,
+        isSpam: categoryVal === 'spam',
+        notes: notesVal,
+        saveRule: withRule,
         ruleMatchType,
         ruleScopeAll: true,
       });
       const updated = res?.meta;
+      const nextPriority = updated?.priority ?? priorityVal;
+      const nextCategory = updated?.category ?? categoryVal;
+      const nextIsSpam = updated?.isSpam ?? categoryVal === 'spam';
+      const nextNotes = updated?.notes ?? notesVal;
       setMessages((prev) =>
         prev.map((m) =>
           m.uid === target.uid
             ? {
                 ...m,
-                priority: updated?.priority ?? metaPriority,
-                category: updated?.category ?? metaCategory,
-                isSpam: updated?.isSpam ?? metaCategory === 'spam',
-                notes: updated?.notes ?? metaNotes,
+                priority: nextPriority,
+                category: nextCategory,
+                isSpam: nextIsSpam,
+                notes: nextNotes,
                 metaSource: 'message',
               }
-            : saveAsRule && m.fromEmail && target.fromEmail && m.fromEmail === target.fromEmail && m.metaSource !== 'message'
+            : withRule && m.fromEmail && target.fromEmail && m.fromEmail === target.fromEmail && m.metaSource !== 'message'
             ? {
                 ...m,
-                priority: metaPriority,
-                category: metaCategory,
-                isSpam: metaCategory === 'spam',
+                priority: nextPriority,
+                category: nextCategory,
+                isSpam: nextIsSpam,
                 metaSource: 'rule_email',
               }
             : m
         )
       );
+      if (selectedSummary?.uid === target.uid) {
+        setSelectedSummary((s) =>
+          s ? { ...s, priority: nextPriority, category: nextCategory, isSpam: nextIsSpam, notes: nextNotes, metaSource: 'message' } : s
+        );
+      }
       if (detail?.uid === target.uid) {
-        setDetail((d) => (d ? { ...d, priority: metaPriority, category: metaCategory, notes: metaNotes, metaSource: 'message' } : d));
+        setDetail((d) =>
+          d ? { ...d, priority: nextPriority, category: nextCategory, isSpam: nextIsSpam, notes: nextNotes, metaSource: 'message' } : d
+        );
       }
       if (res?.savedRule) {
         loadRules();
         addToast('Categoría y regla automática guardadas.', 'success');
-      } else {
-        addToast('Categorización guardada.', 'success');
+      } else if (!silentToast) {
+        addToast('Guardado.', 'success');
       }
     } catch (err) {
       addToast(err?.message || 'Error al guardar categorización.', 'error');
+      throw err;
     } finally {
       setSavingMeta(false);
     }
+  };
+
+  const handlePriorityChange = async (nextPriority) => {
+    const prev = metaPriority;
+    setMetaPriority(nextPriority);
+    try {
+      await persistMetaValues({
+        priorityVal: nextPriority,
+        categoryVal: metaCategory,
+        notesVal: metaNotes,
+        withRule: false,
+      });
+    } catch {
+      setMetaPriority(prev);
+    }
+  };
+
+  const handleCategoryChange = async (nextCategory) => {
+    const prev = metaCategory;
+    setMetaCategory(nextCategory);
+    try {
+      await persistMetaValues({
+        priorityVal: metaPriority,
+        categoryVal: nextCategory,
+        notesVal: metaNotes,
+        withRule: false,
+      });
+    } catch {
+      setMetaCategory(prev);
+    }
+  };
+
+  const handleSaveMeta = async () => {
+    try {
+      await persistMetaValues({
+        priorityVal: metaPriority,
+        categoryVal: metaCategory,
+        notesVal: metaNotes,
+        withRule: saveAsRule,
+      });
+    } catch {}
   };
 
   const handleConfirmMoveSpam = async () => {
@@ -1028,7 +1087,7 @@ export default function AdminInbox() {
                 <label className="block text-[11px] font-bold text-text-secondary mb-1">Prioridad</label>
                 <CustomSelect
                   value={metaPriority}
-                  onChange={setMetaPriority}
+                  onChange={handlePriorityChange}
                   options={PRIORITY_OPTIONS}
                   placeholder="Prioridad"
                 />
@@ -1037,7 +1096,7 @@ export default function AdminInbox() {
                 <label className="block text-[11px] font-bold text-text-secondary mb-1">Categoría</label>
                 <CustomSelect
                   value={metaCategory}
-                  onChange={setMetaCategory}
+                  onChange={handleCategoryChange}
                   options={CATEGORY_OPTIONS}
                   placeholder="Categoría"
                 />
@@ -1096,7 +1155,7 @@ export default function AdminInbox() {
                 onClick={handleSaveMeta}
                 className="!rounded-full !px-4 !py-1.5 !text-xs !font-black"
               >
-                {savingMeta ? 'Guardando…' : 'Guardar categoría'}
+                {savingMeta ? 'Guardando…' : 'Guardar nota y regla'}
               </Button>
             </div>
           </div>
@@ -1519,9 +1578,9 @@ EMAIL_IMAP_PORT=${activeAccount.imapPort || 993}`}
                     </p>
 
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                      {msg.priority && msg.priority !== 'none' && renderBadge(PRIORITY_OPTIONS, PRIORITY_STYLES, msg.priority)}
-                      {msg.category && msg.category !== 'none' && renderBadge(CATEGORY_OPTIONS, CATEGORY_STYLES, msg.category)}
-                      {isAuto && (
+                      {renderBadge(PRIORITY_OPTIONS, PRIORITY_STYLES, msg.priority || 'normal')}
+                      {renderBadge(CATEGORY_OPTIONS, CATEGORY_STYLES, msg.category || 'none')}
+                      {(isAuto || msg.metaSource === 'auto_form') && (
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-accent/12 text-accent border border-accent/25 inline-flex items-center gap-0.5">
                           <Sparkles size={9} /> Auto
                         </span>

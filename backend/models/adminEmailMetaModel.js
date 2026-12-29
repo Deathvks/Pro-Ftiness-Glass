@@ -36,7 +36,7 @@ const AdminEmailMeta = sequelize.define(
     priority: {
       type: DataTypes.STRING(24),
       allowNull: false,
-      defaultValue: 'none',
+      defaultValue: 'normal',
       comment: "'urgent' | 'high' | 'normal' | 'low' | 'none'",
     },
     category: {

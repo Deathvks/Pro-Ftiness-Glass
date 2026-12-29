@@ -211,7 +211,8 @@ const loadMetaAndRules = async (mailboxKey, messageKeys = [], senderEmails = [])
   return { metaByKey, rulesByEmail, rulesByDomain };
 };
 
-const resolveMessageMeta = (messageKey, senderEmail, { metaByKey, rulesByEmail, rulesByDomain }) => {
+const resolveMessageMeta = (messageKey, senderEmail, { metaByKey, rulesByEmail, rulesByDomain }, context = {}) => {
+  const { mailbox = 'support', subject = '' } = context;
   const direct = metaByKey.get(messageKey);
   if (direct) {
     return {
@@ -228,8 +229,9 @@ const resolveMessageMeta = (messageKey, senderEmail, { metaByKey, rulesByEmail, 
   if (cleanSender) {
     const emailRule = rulesByEmail.get(cleanSender);
     if (emailRule) {
+      const rulePriority = normalizePriority(emailRule.priority);
       return {
-        priority: normalizePriority(emailRule.priority),
+        priority: rulePriority === 'none' ? 'normal' : rulePriority,
         category: normalizeCategory(emailRule.category),
         isSpam: Boolean(emailRule.is_spam || emailRule.category === 'spam'),
         notes: '',
@@ -241,8 +243,9 @@ const resolveMessageMeta = (messageKey, senderEmail, { metaByKey, rulesByEmail, 
     const domain = cleanSender.split('@')[1] || '';
     if (domain && rulesByDomain.has(domain)) {
       const domainRule = rulesByDomain.get(domain);
+      const rulePriority = normalizePriority(domainRule.priority);
       return {
-        priority: normalizePriority(domainRule.priority),
+        priority: rulePriority === 'none' ? 'normal' : rulePriority,
         category: normalizeCategory(domainRule.category),
         isSpam: Boolean(domainRule.is_spam || domainRule.category === 'spam'),
         notes: '',
@@ -252,9 +255,24 @@ const resolveMessageMeta = (messageKey, senderEmail, { metaByKey, rulesByEmail, 
     }
   }
 
+  const subjectText = String(subject || '').trim();
+  if (/^\[colaboraci[oó]n\b/i.test(subjectText)) {
+    return {
+      priority: 'high',
+      category: 'partner',
+      isSpam: false,
+      notes: '',
+      metaSource: 'auto_form',
+      ruleId: null,
+    };
+  }
+
+  const defaultCategory =
+    mailbox === 'privacy' ? 'privacy' : mailbox === 'support' ? 'support' : 'none';
+
   return {
-    priority: 'none',
-    category: 'none',
+    priority: 'normal',
+    category: defaultCategory,
     isSpam: false,
     notes: '',
     metaSource: 'default',
@@ -420,7 +438,10 @@ export const listMessages = async ({
       );
 
       let enriched = rawItems.map((item) => {
-        const meta = resolveMessageMeta(item.messageKey, item.fromEmail, lookups);
+        const meta = resolveMessageMeta(item.messageKey, item.fromEmail, lookups, {
+          mailbox,
+          subject: item.subject,
+        });
         return {
           ...item,
           ...meta,
@@ -609,8 +630,12 @@ export const getMessageDetail = async ({ mailbox, folder = 'INBOX', uid, markRea
       const cc = extractAddressList(parsed.cc);
       const replyTo = extractAddressList(parsed.replyTo);
       const messageKey = normalizeMessageKey(parsed.messageId || fetched.envelope?.messageId, logicalFolder, numericUid);
+      const resolvedSubject = String(parsed.subject || fetched.envelope?.subject || '(Sin asunto)').trim();
       const lookups = await loadMetaAndRules(mailbox, [messageKey], [from.email]);
-      const meta = resolveMessageMeta(messageKey, from.email, lookups);
+      const meta = resolveMessageMeta(messageKey, from.email, lookups, {
+        mailbox,
+        subject: resolvedSubject,
+      });
 
       const safeHtml = parsed.html ? sanitizeEmailHtml(parsed.html) : '';
       const textBody = String(parsed.text || '').trim();
