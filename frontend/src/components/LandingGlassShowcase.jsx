@@ -19,8 +19,8 @@ const SHOWCASE_BACKDROPS = {
     accent: '#38bdf8',
     accentContrast: '#082f49',
     textTone: 'text-white',
-    cardClass: 'bg-white/15 border border-white/25 text-white',
-    subTextClass: 'text-white/80',
+    cardClass: 'bg-slate-950/62 border border-white/22 text-white',
+    subTextClass: 'text-white/90',
   },
   galaxy: {
     id: 'galaxy',
@@ -31,8 +31,8 @@ const SHOWCASE_BACKDROPS = {
     accent: '#c084fc',
     accentContrast: '#1e0b36',
     textTone: 'text-white',
-    cardClass: 'bg-white/10 border border-white/25 text-white',
-    subTextClass: 'text-white/75',
+    cardClass: 'bg-slate-950/58 border border-white/22 text-white',
+    subTextClass: 'text-white/90',
   },
   desert: {
     id: 'desert',
@@ -42,8 +42,8 @@ const SHOWCASE_BACKDROPS = {
     accent: '#fbbf24',
     accentContrast: '#291502',
     textTone: 'text-white',
-    cardClass: 'bg-black/20 border border-white/25 text-white',
-    subTextClass: 'text-white/85',
+    cardClass: 'bg-stone-950/62 border border-white/22 text-white',
+    subTextClass: 'text-white/90',
   },
 };
 
@@ -192,7 +192,7 @@ export default function LandingGlassShowcase() {
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
-              background: 'linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.28) 100%)',
+              background: 'linear-gradient(180deg, rgba(2,6,23,0.34) 0%, rgba(2,6,23,0.28) 50%, rgba(2,6,23,0.56) 100%)',
             }}
           />
         )}
@@ -326,29 +326,34 @@ export default function LandingGlassShowcase() {
             <h3 className="text-xl sm:text-2xl font-black tracking-tight mb-3 relative z-10" style={{ color: '#ffffff' }}>
               {panel.title}
             </h3>
-            <div className="mb-3.5 space-y-1.5 relative z-10">
-              <div className="flex items-center justify-between text-[11px] font-bold">
-                <span className={theme.subTextClass}>{panel.progressLabel}</span>
-                <span className="font-black" style={{ color: theme.accent }}>{panel.progressValue}%</span>
+            <div className="mb-3.5 space-y-2 relative z-10">
+              <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                <span className="text-white/95 drop-shadow-sm">{panel.progressLabel}</span>
+                <span
+                  className="px-2 py-0.5 rounded-full text-[11px] font-black tabular-nums"
+                  style={{ backgroundColor: theme.accent, color: theme.accentContrast }}
+                >
+                  {panel.progressValue}%
+                </span>
               </div>
               <Progress value={panel.progressValue} max={100} aria-label={panel.progressLabel} />
             </div>
             <div className="grid grid-cols-2 gap-3 mb-3.5 relative z-10">
-              <div className="rounded-2xl bg-black/20 border border-white/15 px-3.5 py-2.5">
+              <div className="rounded-2xl bg-black/35 border border-white/18 px-3.5 py-2.5">
                 <span className={`block text-[10px] font-bold uppercase tracking-wider ${theme.subTextClass}`}>
                   {panel.metricA.label}
                 </span>
-                <span className="text-base sm:text-lg font-black">{panel.metricA.value}</span>
+                <span className="text-base sm:text-lg font-black text-white tabular-nums">{panel.metricA.value}</span>
               </div>
-              <div className="rounded-2xl bg-black/20 border border-white/15 px-3.5 py-2.5">
+              <div className="rounded-2xl bg-black/35 border border-white/18 px-3.5 py-2.5">
                 <span className={`block text-[10px] font-bold uppercase tracking-wider ${theme.subTextClass}`}>
                   {panel.metricB.label}
                 </span>
-                <span className="text-base sm:text-lg font-black">{panel.metricB.value}</span>
+                <span className="text-base sm:text-lg font-black text-white tabular-nums">{panel.metricB.value}</span>
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-black/20 border border-white/15 px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-black/35 border border-white/18 px-3.5 py-2.5">
               <div className="text-left min-w-0">
                 <span className="text-xs font-extrabold block text-white truncate leading-[1.35] py-[0.5px]">Avisos en vivo</span>
                 <span className={`text-[10px] font-medium block truncate leading-[1.35] py-[0.5px] ${theme.subTextClass}`}>

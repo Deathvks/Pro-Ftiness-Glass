@@ -1,6 +1,6 @@
 {
-  "version": "7.30.2",
-  "releaseNotes": "Actualización v7.30.2: precarga en segundo plano de la demo interactiva Liquid Glass de la landing para que aparezca al instante al bajar.",
+  "version": "7.30.3",
+  "releaseNotes": "Actualización v7.30.3: mejorado el contraste y la legibilidad de la tarjeta interactiva Liquid Glass (Sobrecarga semanal, porcentaje y métricas) sobre todos los temas.",
   "welcome": {
     "title": "Novedades Pro Fitness Glass (v7.30.0)",
     "subtitle": "Insignias 3D ligeras a 120 fps en las páginas de colaboración.",
