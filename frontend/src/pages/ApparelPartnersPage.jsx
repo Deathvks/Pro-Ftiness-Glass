@@ -17,6 +17,7 @@ import {
 import LiquidGlassBackButton from '../components/LiquidGlassBackButton';
 import PublicPageFooter from '../components/PublicPageFooter';
 import PartnerContactForm from '../components/PartnerContactForm';
+import PartnerBadge3D from '../components/PartnerBadge3D';
 import useAppStore from '../store/useAppStore';
 import ropaHero from '../assets/partners/ropa-hero.jpg';
 import './PartnerGallery.css';
@@ -128,25 +129,25 @@ export default function ApparelPartnersPage() {
   const formats = [
     {
       num: 'Formato 01',
-      icon: <FaTag size={17} className="text-accent" />,
+      badge: { icon: <FaTag size={18} />, tone: 'emerald', motion: 'swing', shape: 'squircle', delay: 0 },
       title: 'Códigos de descuento y referidos',
       text: 'Ofrece un beneficio directo a atletas de Pro Fitness Glass en camisetas, shorts, mallas, sudaderas o colecciones técnicas.',
     },
     {
       num: 'Formato 02',
-      icon: <FaDumbbell size={17} className="text-accent" />,
+      badge: { icon: <FaDumbbell size={18} />, tone: 'sky', motion: 'tilt', shape: 'circle', delay: -1.4 },
       title: 'Accesorios y material de fuerza',
       text: 'Destaca straps, cinturones, muñequeras, rodilleras, bandas elásticas o mochilas justo donde la comunidad busca mejorar su entrenamiento.',
     },
     {
       num: 'Formato 03',
-      icon: <FaShirt size={17} className="text-accent" />,
+      badge: { icon: <FaShirt size={18} />, tone: 'cyan', motion: 'bob', shape: 'squircle', delay: -2.0 },
       title: 'Drops y lanzamientos conjuntos',
       text: 'Acompañamos tus nuevas colecciones, ediciones limitadas o campañas de temporada con menciones limpias en web, app y redes sociales.',
     },
     {
       num: 'Formato 04',
-      icon: <FaUsers size={17} className="text-accent" />,
+      badge: { icon: <FaUsers size={18} />, tone: 'amber', motion: 'orbit', shape: 'circle', delay: -0.8 },
       title: 'Sorteos y retos de comunidad',
       text: 'Impulsa el reconocimiento de tu marca premiando a los atletas más constantes dentro de los retos mensuales de la plataforma.',
     },
@@ -370,10 +371,8 @@ export default function ApparelPartnersPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {formats.map((f) => (
-              <div key={f.title} className="pfg-tile pfg-tile--surface flex items-start gap-4">
-                <div className="w-11 h-11 rounded-2xl bg-black/5 dark:bg-white/[0.06] border border-glass-border flex items-center justify-center shrink-0">
-                  {f.icon}
-                </div>
+              <div key={f.title} className="pfg-tile pfg-tile--surface pfg-mission-card flex items-start gap-5">
+                <PartnerBadge3D {...f.badge} />
                 <div className="space-y-1.5 min-w-0">
                   <span className="pfg-mono text-[10px] text-text-secondary block">{f.num}</span>
                   <h3 className="text-lg font-bold tracking-tight text-text-primary">{f.title}</h3>

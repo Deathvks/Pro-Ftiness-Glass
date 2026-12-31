@@ -16,6 +16,7 @@ import {
 import LiquidGlassBackButton from '../components/LiquidGlassBackButton';
 import PublicPageFooter from '../components/PublicPageFooter';
 import PartnerContactForm from '../components/PartnerContactForm';
+import PartnerBadge3D from '../components/PartnerBadge3D';
 import useAppStore from '../store/useAppStore';
 import nutricionHero from '../assets/partners/nutricion-hero.jpg';
 import './PartnerGallery.css';
@@ -90,25 +91,25 @@ export default function NutritionPartnersPage() {
   const missions = [
     {
       num: 'Formato 01',
-      icon: <FaTag size={17} className="text-accent" />,
+      badge: { icon: <FaTag size={18} />, tone: 'emerald', motion: 'swing', shape: 'squircle', delay: 0 },
       title: 'Códigos de referido exclusivos',
       text: 'Ofrece ventajas claras a los usuarios activos de la app en proteína, creatina, alimentación fitness o packs objetivo.',
     },
     {
       num: 'Formato 02',
-      icon: <FaPercent size={17} className="text-accent" />,
+      badge: { icon: <FaPercent size={17} />, tone: 'amber', motion: 'orbit', shape: 'circle', delay: -1.3 },
       title: 'Presencia ligada al hábito real',
       text: 'Conecta con el atleta justo cuando revisa su registro diario de comidas, agua, creatina o progreso mensual — sin banners invasivos.',
     },
     {
       num: 'Formato 03',
-      icon: <FaUtensils size={17} className="text-accent" />,
+      badge: { icon: <FaUtensils size={18} />, tone: 'sky', motion: 'bob', shape: 'squircle', delay: -2.1 },
       title: 'Nutricionistas y dietistas',
       text: 'Usa una app ágil para tus pacientes (búsqueda, código de barras, hábitos en 1 toque y asistente por texto) y aporta contenido de valor.',
     },
     {
       num: 'Formato 04',
-      icon: <FaBagShopping size={17} className="text-accent" />,
+      badge: { icon: <FaBagShopping size={18} />, tone: 'violet', motion: 'tilt', shape: 'circle', delay: -0.9 },
       title: 'Campañas y lanzamientos conjuntos',
       text: 'Presenta nuevos productos, guías prácticas o packs estacionales a una comunidad comprometida con resultados reales.',
     },
@@ -330,10 +331,8 @@ export default function NutritionPartnersPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {missions.map((m) => (
-              <div key={m.title} className="pfg-tile pfg-tile--surface flex items-start gap-4">
-                <div className="w-11 h-11 rounded-2xl bg-black/5 dark:bg-white/[0.06] border border-glass-border flex items-center justify-center shrink-0">
-                  {m.icon}
-                </div>
+              <div key={m.title} className="pfg-tile pfg-tile--surface pfg-mission-card flex items-start gap-5">
+                <PartnerBadge3D {...m.badge} />
                 <div className="space-y-1.5 min-w-0">
                   <span className="pfg-mono text-[10px] text-text-secondary block">{m.num}</span>
                   <h3 className="text-lg font-bold tracking-tight text-text-primary">{m.title}</h3>

@@ -1,18 +1,18 @@
 {
-  "version": "7.29.2",
-  "releaseNotes": "Actualización v7.29.2: ajustado el espaciado lateral del carrusel de capturas en PC para que empiece y termine junto a los botones de navegación.",
+  "version": "7.30.0",
+  "releaseNotes": "Actualización v7.30.0: nuevas insignias 3D animadas a 120 fps en las páginas de Entrenadores, Tiendas de Nutrición y Ropa Deportiva.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.29.0)",
-    "subtitle": "Nuevo espacio de alianzas para tiendas de ropa deportiva y equipamiento.",
+    "title": "Novedades Pro Fitness Glass (v7.30.0)",
+    "subtitle": "Insignias 3D ligeras a 120 fps en las páginas de colaboración.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
-        "title": "Nueva Sección de Ropa Deportiva y Equipamiento",
-        "description": "Estrenamos /tiendas-ropa para colaborar con tiendas físicas, marcas de gymwear y equipamiento deportivo mediante códigos exclusivos, drops y retos de comunidad."
+        "title": "Insignias 3D Animadas en Colaboraciones",
+        "description": "Sustituimos los iconos planos en /entrenadores, /tiendas-nutricion y /tiendas-ropa por insignias 3D extruidas con órbita y movimiento orgánico a 120 fps."
       },
       {
-        "title": "Formulario de Alianzas Reforzado",
-        "description": "Añadimos validación segura de enlaces, protección temporal anti-bots y control por correo junto a Cloudflare Turnstile."
+        "title": "Landing Más Fluida y Carrusel Ajustado",
+        "description": "Eliminamos recálculos globales de estilos al hacer scroll en la página de inicio y alineamos el carrusel de capturas junto a los botones en PC."
       }
     ]
   }

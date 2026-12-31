@@ -16,6 +16,7 @@ import {
 import LiquidGlassBackButton from '../components/LiquidGlassBackButton';
 import PublicPageFooter from '../components/PublicPageFooter';
 import PartnerContactForm from '../components/PartnerContactForm';
+import PartnerBadge3D from '../components/PartnerBadge3D';
 import useAppStore from '../store/useAppStore';
 import entrenadoresHero from '../assets/partners/entrenadores-hero.jpg';
 import './PartnerGallery.css';
@@ -90,25 +91,25 @@ export default function TrainersPartnerPage() {
   const missions = [
     {
       num: 'Misión 01',
-      icon: <FaDumbbell size={17} className="text-accent" />,
+      badge: { icon: <FaDumbbell size={18} />, tone: 'emerald', motion: 'tilt', shape: 'squircle', delay: 0 },
       title: 'Diseña y asigna rutinas con vídeo',
       text: 'Crea plantillas propias y envíalas en un toque con ejercicios reales, demostraciones en vídeo, descansos ajustados y notas técnicas.',
     },
     {
       num: 'Misión 02',
-      icon: <FaChartLine size={17} className="text-accent" />,
+      badge: { icon: <FaChartLine size={18} />, tone: 'sky', motion: 'bob', shape: 'circle', delay: -1.1 },
       title: 'Supervisa su evolución real',
       text: 'Consulta pesos, repeticiones, nuevos récords (PRs), constancia semanal y adherencia nutricional desde tu panel de entrenador.',
     },
     {
       num: 'Misión 03',
-      icon: <FaComments size={17} className="text-accent" />,
+      badge: { icon: <FaComments size={18} />, tone: 'violet', motion: 'swing', shape: 'squircle', delay: -2.2 },
       title: 'Cercanía real en Asesoría',
       text: 'Resuelve dudas, ajusta cargas y motiva a cada alumno desde el chat integrado en la propia plataforma, sin mezclar tu WhatsApp personal.',
     },
     {
       num: 'Misión 04',
-      icon: <FaHeartPulse size={17} className="text-accent" />,
+      badge: { icon: <FaHeartPulse size={18} />, tone: 'amber', motion: 'orbit', shape: 'circle', delay: -0.7 },
       title: 'Entrenamiento, nutrición y hábitos',
       text: 'Integra fuerza, cardio, agua, creatina y objetivos de macros en un solo espacio para resultados medibles y duraderos.',
     },
@@ -329,10 +330,8 @@ export default function TrainersPartnerPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {missions.map((m) => (
-              <div key={m.title} className="pfg-tile pfg-tile--surface flex items-start gap-4">
-                <div className="w-11 h-11 rounded-2xl bg-black/5 dark:bg-white/[0.06] border border-glass-border flex items-center justify-center shrink-0">
-                  {m.icon}
-                </div>
+              <div key={m.title} className="pfg-tile pfg-tile--surface pfg-mission-card flex items-start gap-5">
+                <PartnerBadge3D {...m.badge} />
                 <div className="space-y-1.5 min-w-0">
                   <span className="pfg-mono text-[10px] text-text-secondary block">{m.num}</span>
                   <h3 className="text-lg font-bold tracking-tight text-text-primary">{m.title}</h3>
