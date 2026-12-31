@@ -139,7 +139,6 @@ html:not(.dark) .pfg-land-grid-plane {
     rgba(168, 85, 247, 0.14) 45%,
     transparent 76%
   );
-  filter: blur(18px);
 }
 
 /* --- 4. TILT 3D POR RATÓN (SOLO DESKTOP) --- */
@@ -236,6 +235,8 @@ html:not(.dark) .pfg-land-grid-plane {
   mask-composite: exclude;
   opacity: 0.85;
   pointer-events: none;
+  will-change: transform;
+  backface-visibility: hidden;
 }
 
 .pfg-land-trainer-badge-3d {
@@ -283,6 +284,8 @@ html:not(.dark) .pfg-land-grid-plane {
     transparent 100%
   );
   opacity: 0.95;
+  will-change: transform;
+  backface-visibility: hidden;
 }
 
 /* Clases de entrada 3D por scroll */
@@ -386,5 +389,6 @@ html:not(.dark) .pfg-land-grid-plane {
 @media (hover: none), (pointer: coarse) {
   .pfg-land-tilt {
     transform: none !important;
+    transform-style: flat !important;
   }
 }

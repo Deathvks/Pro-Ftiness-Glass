@@ -1,6 +1,6 @@
 {
-  "version": "7.29.0",
-  "releaseNotes": "Actualización v7.29.0: nueva página oficial para tiendas de ropa deportiva y equipamiento (/tiendas-ropa) con SEO completo, preguntas frecuentes y formulario de colaboración reforzado.",
+  "version": "7.29.1",
+  "releaseNotes": "Actualización v7.29.1: optimización de fluidez a 120 fps en la página de inicio (eliminados recálculos globales de estilos, lecturas forzadas de layout y blurs innecesarios al hacer scroll).",
   "welcome": {
     "title": "Novedades Pro Fitness Glass (v7.29.0)",
     "subtitle": "Nuevo espacio de alianzas para tiendas de ropa deportiva y equipamiento.",

@@ -70,8 +70,8 @@ const observeRevealNode = (el) => {
 };
 
 // --- ELEMENTOS FLOTANTES 3D LIQUID GLASS EN HERO ---
-const FloatingHeroElements = () => (
-    <div className="landing-floating-elements absolute inset-0 pointer-events-none overflow-hidden z-10 hidden lg:block" aria-hidden="true">
+const FloatingHeroElements = ({ heroRef }) => (
+    <div ref={heroRef} className="landing-floating-elements absolute inset-0 pointer-events-none overflow-hidden z-10 hidden lg:block" aria-hidden="true">
         {/* Halo orbital sutil estático para profundidad Liquid Glass */}
         <div
             className="absolute top-[210px] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[760px] h-[760px] rounded-full border border-white/10 opacity-40"
@@ -201,22 +201,46 @@ const GymBot = ({ isDocked }) => (
 
 const LandingTiltCard3D = ({ children, className = '', maxTilt = 7 }) => {
     const ref = useRef(null);
+    const rectRef = useRef(null);
+    const rafRef = useRef(null);
+    const lastPointerRef = useRef({ x: 0, y: 0 });
+
+    const handleEnter = (e) => {
+        if (e.pointerType === 'touch' || !ref.current) return;
+        rectRef.current = ref.current.getBoundingClientRect();
+    };
 
     const handleMove = (e) => {
         const el = ref.current;
         if (!el || e.pointerType === 'touch') return;
-        const rect = el.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const px = (e.clientX - rect.left) / rect.width;
-        const py = (e.clientY - rect.top) / rect.height;
-        const ry = (px - 0.5) * 2 * maxTilt;
-        const rx = (0.5 - py) * 2 * maxTilt;
-        el.setAttribute('data-tilting', 'true');
-        el.style.setProperty('--lrx', `${rx.toFixed(2)}deg`);
-        el.style.setProperty('--lry', `${ry.toFixed(2)}deg`);
+        lastPointerRef.current.x = e.clientX;
+        lastPointerRef.current.y = e.clientY;
+        if (rafRef.current !== null) return;
+        rafRef.current = requestAnimationFrame(() => {
+            rafRef.current = null;
+            const node = ref.current;
+            if (!node) return;
+            const rect = rectRef.current || node.getBoundingClientRect();
+            rectRef.current = rect;
+            if (!rect.width || !rect.height) return;
+            const px = (lastPointerRef.current.x - rect.left) / rect.width;
+            const py = (lastPointerRef.current.y - rect.top) / rect.height;
+            const ry = (px - 0.5) * 2 * maxTilt;
+            const rx = (0.5 - py) * 2 * maxTilt;
+            if (node.getAttribute('data-tilting') !== 'true') {
+                node.setAttribute('data-tilting', 'true');
+            }
+            node.style.setProperty('--lrx', `${rx.toFixed(2)}deg`);
+            node.style.setProperty('--lry', `${ry.toFixed(2)}deg`);
+        });
     };
 
     const handleLeave = () => {
+        if (rafRef.current !== null) {
+            cancelAnimationFrame(rafRef.current);
+            rafRef.current = null;
+        }
+        rectRef.current = null;
         const el = ref.current;
         if (!el) return;
         el.removeAttribute('data-tilting');
@@ -227,6 +251,7 @@ const LandingTiltCard3D = ({ children, className = '', maxTilt = 7 }) => {
     return (
         <div
             ref={ref}
+            onPointerEnter={handleEnter}
             onPointerMove={handleMove}
             onPointerLeave={handleLeave}
             onPointerCancel={handleLeave}
@@ -331,7 +356,10 @@ const MockupGallery = () => {
         { src: '/mockups/09_apariencia.webp', alt: 'Personalización de temas visuales Liquid Glass, Galaxia, OLED y acentos dinámicos' }
     ];
 
-    const applyCoverflow = () => {
+    const slideCentersRef = useRef([]);
+    const slideMetricsRef = useRef({ width: 0, isMobile: false, reduced: false });
+
+    const measureCoverflow = () => {
         const scroller = scrollRef.current;
         if (!scroller) return;
         const reduced =
@@ -339,15 +367,24 @@ const MockupGallery = () => {
             window.matchMedia &&
             window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
-        const maxAngle = reduced ? 0 : isMobile ? 22 : 30;
-        const scrollerRect = scroller.getBoundingClientRect();
-        const center = scrollerRect.left + scrollerRect.width / 2;
-        const span = Math.max(220, scrollerRect.width * (isMobile ? 0.68 : 0.42));
+        slideMetricsRef.current = { width: scroller.clientWidth, isMobile, reduced };
+        slideCentersRef.current = slideRefs.current.map((slide) =>
+            slide ? slide.offsetLeft + slide.offsetWidth / 2 : null
+        );
+    };
 
-        slideRefs.current.forEach((slide) => {
+    const applyCoverflow = () => {
+        const scroller = scrollRef.current;
+        if (!scroller) return;
+        const { width, isMobile, reduced } = slideMetricsRef.current;
+        const scrollerWidth = width || scroller.clientWidth;
+        const maxAngle = reduced ? 0 : isMobile ? 22 : 30;
+        const center = scroller.scrollLeft + scrollerWidth / 2;
+        const span = Math.max(220, scrollerWidth * (isMobile ? 0.68 : 0.42));
+
+        slideRefs.current.forEach((slide, idx) => {
             if (!slide) return;
-            const rect = slide.getBoundingClientRect();
-            const slideCenter = rect.left + rect.width / 2;
+            const slideCenter = slideCentersRef.current[idx] ?? (slide.offsetLeft + slide.offsetWidth / 2);
             const norm = Math.max(-1.45, Math.min(1.45, (slideCenter - center) / span));
             const absNorm = Math.abs(norm);
             const rotateY = reduced ? 0 : -norm * maxAngle;
@@ -358,9 +395,10 @@ const MockupGallery = () => {
             slide.style.transform = `translate3d(0, 0, ${translateZ.toFixed(1)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
             slide.style.opacity = opacity.toFixed(3);
             slide.style.zIndex = String(Math.round(30 - absNorm * 10));
-            if (absNorm < 0.24) {
+            const isActive = absNorm < 0.24;
+            if (isActive && slide.getAttribute('data-active') !== 'true') {
                 slide.setAttribute('data-active', 'true');
-            } else {
+            } else if (!isActive && slide.hasAttribute('data-active')) {
                 slide.removeAttribute('data-active');
             }
         });
@@ -389,14 +427,19 @@ const MockupGallery = () => {
         if (!initializedRef.current) {
             initializedRef.current = true;
             requestAnimationFrame(() => {
+                measureCoverflow();
                 centerSlide(1, 'instant');
                 applyCoverflow();
             });
         } else {
+            measureCoverflow();
             applyCoverflow();
         }
 
-        const onResize = () => scheduleCoverflow();
+        const onResize = () => {
+            measureCoverflow();
+            scheduleCoverflow();
+        };
         window.addEventListener('resize', onResize, { passive: true });
         return () => {
             window.removeEventListener('resize', onResize);
@@ -497,6 +540,31 @@ const LandingPage = ({ onLogin, onRegister }) => {
     const [apkDownloadUrl, setApkDownloadUrl] = useState(null);
     const pageRef = useRef(null);
     const containerRef = useRef(null);
+    const contentRef = useRef(null);
+    const progressBarRef = useRef(null);
+    const heroGridRef = useRef(null);
+    const heroDepthRef = useRef(null);
+    const heroPrismsRef = useRef(null);
+    const maxScrollRef = useRef(1);
+    const lastHeroPRef = useRef(-1);
+
+    useEffect(() => {
+        const scroller = containerRef.current;
+        const content = contentRef.current;
+        if (!scroller || !content) return undefined;
+        const updateMaxScroll = () => {
+            maxScrollRef.current = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+        };
+        updateMaxScroll();
+        if (typeof ResizeObserver === 'undefined') {
+            window.addEventListener('resize', updateMaxScroll, { passive: true });
+            return () => window.removeEventListener('resize', updateMaxScroll);
+        }
+        const ro = new ResizeObserver(updateMaxScroll);
+        ro.observe(content);
+        ro.observe(scroller);
+        return () => ro.disconnect();
+    }, []);
 
     useEffect(() => {
         setIsVisible(true);
@@ -560,10 +628,19 @@ const LandingPage = ({ onLogin, onRegister }) => {
         scrollRafRef.current = requestAnimationFrame(() => {
             scrollRafRef.current = null;
             const scrollTop = Math.max(0, target.scrollTop);
-            const maxScroll = Math.max(1, target.scrollHeight - target.clientHeight);
-            if (pageRef.current) {
-                pageRef.current.style.setProperty('--pfg-scroll-p', Math.min(1, scrollTop / maxScroll).toFixed(4));
-                pageRef.current.style.setProperty('--pfg-hero-p', Math.min(1, scrollTop / 560).toFixed(4));
+            // Actualizar únicamente la barra hoja (0 recálculo de estilos en el subárbol)
+            if (progressBarRef.current) {
+                const progress = Math.min(1, scrollTop / maxScrollRef.current);
+                progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
+            }
+            // Actualizar --pfg-hero-p SOLO en los 3 nodos del hero y dejar de tocarlos tras 560 px
+            const heroP = Math.min(1, scrollTop / 560);
+            if (Math.abs(heroP - lastHeroPRef.current) > 0.001) {
+                lastHeroPRef.current = heroP;
+                const heroPVal = heroP.toFixed(4);
+                heroGridRef.current?.style.setProperty('--pfg-hero-p', heroPVal);
+                heroDepthRef.current?.style.setProperty('--pfg-hero-p', heroPVal);
+                heroPrismsRef.current?.style.setProperty('--pfg-hero-p', heroPVal);
             }
             const shouldBeDocked = scrollTop > 50;
 
@@ -603,7 +680,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
         <div ref={pageRef} className="landing-page absolute inset-0 z-[100] bg-bg-primary overflow-hidden">
             {/* Barra superior de progreso Liquid Glass al desplazarse */}
             <div className="pfg-scroll-progress-track" aria-hidden="true">
-                <div className="pfg-scroll-progress-bar" />
+                <div ref={progressBarRef} className="pfg-scroll-progress-bar" />
             </div>
             <Helmet>
                 <title>Pro Fitness Glass | App de Gym, Rutinas y Macros IA</title>
@@ -622,7 +699,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                 id="landing-scroll-container"
                 ref={containerRef}
                 onScroll={handleScroll}
-                className="absolute inset-0 z-10 text-text-primary overflow-y-auto overflow-x-hidden font-sans custom-scrollbar scroll-smooth"
+                className="absolute inset-0 z-10 text-text-primary overflow-y-auto overflow-x-hidden font-sans custom-scrollbar"
                 style={{ WebkitOverflowScrolling: 'touch' }}
             >
                 <svg width="0" height="0" className="absolute pointer-events-none">
@@ -636,10 +713,10 @@ const LandingPage = ({ onLogin, onRegister }) => {
                     </defs>
                 </svg>
 
-                <FloatingHeroElements />
+                <FloatingHeroElements heroRef={heroPrismsRef} />
                 <GymBot isDocked={isDocked} />
 
-                <div className="relative z-10 flex flex-col min-h-full">
+                <div ref={contentRef} className="relative z-10 flex flex-col min-h-full">
 
                     {/* Fondo atmosférico estático: gradientes nativos, sin seis capas con blur */}
                     <div
@@ -763,7 +840,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                         style={{ paddingTop: 'calc(var(--safe-top, 0px) + 5.75rem)' }}
                     >
                         {/* Rejilla 3D en perspectiva del Hero (se desvanece al bajar) */}
-                        <div className="pfg-land-grid-wrap" aria-hidden="true">
+                        <div ref={heroGridRef} className="pfg-land-grid-wrap" aria-hidden="true">
                             <div className="pfg-land-grid-plane" />
                         </div>
 
@@ -782,7 +859,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                         {/* Espaciador reservado para la mascota GymBot entre el Header y la Versión */}
                         <div className="h-24 sm:h-24 md:h-12 lg:h-8 w-full mb-4 sm:mb-6 pointer-events-none" aria-hidden="true"></div>
 
-                        <div className="pfg-land-hero-depth flex flex-col items-center w-full">
+                        <div ref={heroDepthRef} className="pfg-land-hero-depth flex flex-col items-center w-full">
                         <div className="pfg-motion-rise inline-flex items-center gap-2 mb-8 flex-wrap justify-center" style={{ '--pfg-delay': '40ms' }}>
                             <div className="landing-liquid-glass app-lg-specular-card inline-flex items-center gap-3 px-5 py-2 rounded-full">
                                 <span className="inline-flex rounded-full h-2.5 w-2.5 bg-accent shadow-[0_0_8px_var(--color-accent)]"></span>

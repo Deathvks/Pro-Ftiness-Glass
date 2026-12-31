@@ -459,6 +459,8 @@ html.galaxy-theme #root::after {
 /* Landing surfaces use multi-layered Liquid Glass styling without costly full-page backdrop readbacks on scroll. */
 .landing-page {
   --pfg-scroll-p: 0;
+  isolation: isolate;
+  contain: layout style;
 }
 
 @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
@@ -3452,10 +3454,11 @@ html.dark .app-lg-auth-input.lg-input {
   }
 }
 
-/* Landing Navbar Glass Pill — borde limpio y blur ligero 60 FPS */
+/* Landing Navbar Glass Pill — borde limpio y blur ligero 120 FPS */
 .app-lg-landing-nav-shell {
-  backdrop-filter: blur(14px) saturate(165%);
-  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  backdrop-filter: blur(10px) saturate(145%);
+  -webkit-backdrop-filter: blur(10px) saturate(145%);
+  transform: translateZ(0);
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.66));
   border: 1px solid rgba(15, 23, 42, 0.09);
   box-shadow:
@@ -3487,7 +3490,8 @@ html.dark .app-lg-landing-nav-shell {
   width: 100%;
   height: 100%;
   transform-origin: 0 50%;
-  transform: scaleX(var(--pfg-scroll-p, 0));
+  transform: scaleX(0);
+  will-change: transform;
   background: linear-gradient(90deg, var(--color-accent), #38bdf8, #a855f7, var(--color-accent));
 }
 
