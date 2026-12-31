@@ -156,7 +156,8 @@ export default function LandingGlassShowcase() {
           <img
             src={theme.image}
             alt={`Fondo ${theme.label}`}
-            loading="lazy"
+            loading="eager"
+            decoding="async"
             data-glisse-backdrop={isSafariWebKit() ? '' : undefined}
             className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
           />

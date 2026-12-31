@@ -1,6 +1,6 @@
 {
-  "version": "7.30.1",
-  "releaseNotes": "Actualización v7.30.1: insignias 3D animadas también en la sección de Colaboraciones de la landing y mejora de orden/caché de imágenes en el Service Worker.",
+  "version": "7.30.2",
+  "releaseNotes": "Actualización v7.30.2: precarga en segundo plano de la demo interactiva Liquid Glass de la landing para que aparezca al instante al bajar.",
   "welcome": {
     "title": "Novedades Pro Fitness Glass (v7.30.0)",
     "subtitle": "Insignias 3D ligeras a 120 fps en las páginas de colaboración.",

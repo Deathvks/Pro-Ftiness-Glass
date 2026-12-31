@@ -16,7 +16,8 @@ import socialService from '../services/socialService';
 import PublicPageFooter from '../components/PublicPageFooter';
 import PartnerBadge3D from '../components/PartnerBadge3D';
 import './Landing3D.css';
-const LandingGlassShowcase = React.lazy(() => import('../components/LandingGlassShowcase'));
+const loadLandingGlassShowcase = () => import('../components/LandingGlassShowcase');
+const LandingGlassShowcase = React.lazy(loadLandingGlassShowcase);
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const BACKEND_BASE_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL.slice(0, -4) : API_BASE_URL;
@@ -309,7 +310,7 @@ const BentoCard = ({ children, className = "", delay = 0, bgIcon: BgIcon, bgIcon
     </ScrollRevealCard>
 );
 
-const DeferredLandingSection = ({ children, minHeight = 420 }) => {
+const DeferredLandingSection = ({ children, minHeight = 420, rootMargin = '900px 0px' }) => {
     const [shouldMount, setShouldMount] = useState(false);
     const holderRef = useRef(null);
 
@@ -327,11 +328,11 @@ const DeferredLandingSection = ({ children, minHeight = 420 }) => {
                     observer.disconnect();
                 }
             },
-            { rootMargin: '250px 0px' }
+            { rootMargin }
         );
         observer.observe(node);
         return () => observer.disconnect();
-    }, [shouldMount]);
+    }, [shouldMount, rootMargin]);
 
     return (
         <div ref={holderRef} className="w-full" style={shouldMount ? undefined : { minHeight }}>
@@ -612,6 +613,28 @@ const LandingPage = ({ onLogin, onRegister }) => {
 
         fetchCommunityPreview();
         fetchVersionInfo();
+
+        // Precargar el chunk e imagen de "Prueba cómo se siente nuestro cristal" en idle
+        // para que esté listo al instante antes de que el usuario llegue haciendo scroll.
+        const preloadShowcase = () => {
+            loadLandingGlassShowcase().catch(() => {});
+            const img = new Image();
+            img.decoding = 'async';
+            img.src = '/assets/themes/ocean.webp';
+        };
+        let idleId = null;
+        let timeoutId = null;
+        if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+            idleId = window.requestIdleCallback(preloadShowcase, { timeout: 1800 });
+        } else {
+            timeoutId = window.setTimeout(preloadShowcase, 1000);
+        }
+        return () => {
+            if (idleId !== null && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+                window.cancelIdleCallback(idleId);
+            }
+            if (timeoutId !== null) window.clearTimeout(timeoutId);
+        };
     }, []);
 
     const syncLandingNavDOM = () => {
@@ -972,8 +995,16 @@ const LandingPage = ({ onLogin, onRegister }) => {
                         </DeferredLandingSection>
 
                         {/* --- EJEMPLO INTERACTIVO DE LIQUID GLASS --- */}
-                        <DeferredLandingSection minHeight={520}>
-                            <React.Suspense fallback={null}>
+                        <DeferredLandingSection minHeight={520} rootMargin="1100px 0px">
+                            <React.Suspense
+                                fallback={
+                                    <div
+                                        className="w-full mt-20 mb-8 max-w-5xl mx-auto rounded-[32px] sm:rounded-[40px] border border-white/15 min-h-[500px] opacity-60"
+                                        style={{ backgroundImage: 'linear-gradient(135deg, #0ea5e9 0%, #0369a1 50%, #0f172a 100%)' }}
+                                        aria-hidden="true"
+                                    />
+                                }
+                            >
                                 <LandingGlassShowcase />
                             </React.Suspense>
                         </DeferredLandingSection>
