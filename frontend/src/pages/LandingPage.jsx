@@ -378,9 +378,10 @@ const MockupGallery = () => {
         if (!scroller) return;
         const { width, isMobile, reduced } = slideMetricsRef.current;
         const scrollerWidth = width || scroller.clientWidth;
-        const maxAngle = reduced ? 0 : isMobile ? 22 : 30;
+        const isDesktop = !isMobile && scrollerWidth >= 700;
+        const maxAngle = reduced ? 0 : isDesktop ? 14 : 22;
         const center = scroller.scrollLeft + scrollerWidth / 2;
-        const span = Math.max(220, scrollerWidth * (isMobile ? 0.68 : 0.42));
+        const span = Math.max(220, scrollerWidth * (isDesktop ? 0.62 : 0.68));
 
         slideRefs.current.forEach((slide, idx) => {
             if (!slide) return;
@@ -388,14 +389,14 @@ const MockupGallery = () => {
             const norm = Math.max(-1.45, Math.min(1.45, (slideCenter - center) / span));
             const absNorm = Math.abs(norm);
             const rotateY = reduced ? 0 : -norm * maxAngle;
-            const scale = reduced ? 1 : Math.max(0.76, 1.04 - absNorm * 0.18);
-            const translateZ = reduced ? 0 : Math.max(-110, 26 - absNorm * 82);
-            const opacity = Math.max(0.42, 1 - absNorm * 0.34);
+            const scale = reduced ? 1 : Math.max(isDesktop ? 0.88 : 0.76, (isDesktop ? 1.02 : 1.04) - absNorm * (isDesktop ? 0.12 : 0.18));
+            const translateZ = reduced ? 0 : Math.max(isDesktop ? -55 : -110, (isDesktop ? 16 : 26) - absNorm * (isDesktop ? 50 : 82));
+            const opacity = Math.max(isDesktop ? 0.78 : 0.42, 1 - absNorm * (isDesktop ? 0.18 : 0.34));
 
             slide.style.transform = `translate3d(0, 0, ${translateZ.toFixed(1)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
             slide.style.opacity = opacity.toFixed(3);
             slide.style.zIndex = String(Math.round(30 - absNorm * 10));
-            const isActive = absNorm < 0.24;
+            const isActive = absNorm < (isDesktop ? 0.32 : 0.24);
             if (isActive && slide.getAttribute('data-active') !== 'true') {
                 slide.setAttribute('data-active', 'true');
             } else if (!isActive && slide.hasAttribute('data-active')) {
@@ -428,7 +429,11 @@ const MockupGallery = () => {
             initializedRef.current = true;
             requestAnimationFrame(() => {
                 measureCoverflow();
-                centerSlide(1, 'instant');
+                if (typeof window !== 'undefined' && window.innerWidth >= 768) {
+                    scroller.scrollTo({ left: 0, behavior: 'instant' });
+                } else {
+                    centerSlide(1, 'instant');
+                }
                 applyCoverflow();
             });
         } else {
@@ -501,7 +506,7 @@ const MockupGallery = () => {
                                 type="button"
                                 onClick={() => centerSlide(i)}
                                 aria-label={`Centrar captura: ${img.alt}`}
-                                className="pfg-land-coverflow-slide landing-liquid-glass app-lg-specular-card snap-center shrink-0 w-[216px] sm:w-[264px] p-1.5 relative rounded-[2rem] sm:rounded-[2.3rem] cursor-pointer focus:outline-none"
+                                className="pfg-land-coverflow-slide landing-liquid-glass app-lg-specular-card snap-center md:snap-start shrink-0 w-[216px] sm:w-[264px] p-1.5 relative rounded-[2rem] sm:rounded-[2.3rem] cursor-pointer focus:outline-none"
                             >
                                 <img
                                     src={img.src}

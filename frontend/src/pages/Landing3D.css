@@ -96,9 +96,10 @@ html:not(.dark) .pfg-land-grid-plane {
   -webkit-overflow-scrolling: touch;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .pfg-land-coverflow-scroller {
-    padding-inline: max(24px, calc(50% - 132px));
+    padding-inline: 76px;
+    scroll-padding-inline: 76px;
   }
 }
 

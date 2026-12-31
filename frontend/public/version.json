@@ -1,6 +1,6 @@
 {
-  "version": "7.29.1",
-  "releaseNotes": "Actualización v7.29.1: optimización de fluidez a 120 fps en la página de inicio (eliminados recálculos globales de estilos, lecturas forzadas de layout y blurs innecesarios al hacer scroll).",
+  "version": "7.29.2",
+  "releaseNotes": "Actualización v7.29.2: ajustado el espaciado lateral del carrusel de capturas en PC para que empiece y termine junto a los botones de navegación.",
   "welcome": {
     "title": "Novedades Pro Fitness Glass (v7.29.0)",
     "subtitle": "Nuevo espacio de alianzas para tiendas de ropa deportiva y equipamiento.",
