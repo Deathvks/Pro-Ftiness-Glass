@@ -1,5 +1,5 @@
 /* frontend/src/components/PartnerContactForm.jsx */
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from 'glisse';
 import { FaCheck, FaCircleCheck, FaPaperPlane, FaTriangleExclamation } from 'react-icons/fa6';
@@ -8,6 +8,22 @@ import TurnstileWidget, { isTurnstileEnabled } from './TurnstileWidget';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const BLOCKED_DOMAINS = new Set(['example.com', 'example.org', 'example.net', 'test.com']);
+const UNSAFE_SCHEME_RE = /^(javascript|data|vbscript|file):/i;
+
+const isSafeSocialOrWeb = (value) => {
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  if (UNSAFE_SCHEME_RE.test(trimmed)) return false;
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+  return !trimmed.includes('://');
+};
 
 const validateForm = (form) => {
   const errs = {};
@@ -33,6 +49,8 @@ const validateForm = (form) => {
   }
   if (form.socialOrWeb.trim().length > 200) {
     errs.socialOrWeb = 'Máximo 200 caracteres.';
+  } else if (!isSafeSocialOrWeb(form.socialOrWeb)) {
+    errs.socialOrWeb = 'Introduce una web válida (https://...) o un usuario como @tumarca.';
   }
   if (cleanMsg.length < 10) {
     errs.message = 'Cuéntanos un poco más tu propuesta (mínimo 10 caracteres).';
@@ -71,6 +89,7 @@ export default function PartnerContactForm({
   const turnstileEnabled = isTurnstileEnabled();
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const startedAtRef = useRef(Date.now());
 
   const update = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -113,6 +132,7 @@ export default function PartnerContactForm({
           interest: form.interest,
           message: form.message.trim(),
           website: form.website,
+          formStartedAt: startedAtRef.current,
           consent: form.consent,
           ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {}),
         },
@@ -133,6 +153,7 @@ export default function PartnerContactForm({
       });
       setTurnstileToken('');
       setTurnstileResetKey((k) => k + 1);
+      startedAtRef.current = Date.now();
     } catch (err) {
       setServerError(
         err?.response?.data?.error ||
@@ -207,6 +228,8 @@ export default function PartnerContactForm({
               <input
                 id={`partner-name-${partnerType}`}
                 type="text"
+                autoComplete="name"
+                maxLength={120}
                 value={form.name}
                 onChange={(e) => update('name', e.target.value)}
                 placeholder="Tu nombre y apellidos"
@@ -225,7 +248,9 @@ export default function PartnerContactForm({
               <input
                 id={`partner-email-${partnerType}`}
                 type="email"
+                autoComplete="email"
                 inputMode="email"
+                maxLength={180}
                 value={form.email}
                 onChange={(e) => update('email', e.target.value)}
                 placeholder="nombre@tuproyecto.es"
@@ -244,6 +269,8 @@ export default function PartnerContactForm({
               <input
                 id={`partner-org-${partnerType}`}
                 type="text"
+                autoComplete="organization"
+                maxLength={140}
                 value={form.organization}
                 onChange={(e) => update('organization', e.target.value)}
                 placeholder={organizationPlaceholder}
@@ -262,6 +289,8 @@ export default function PartnerContactForm({
               <input
                 id={`partner-social-${partnerType}`}
                 type="text"
+                autoComplete="url"
+                maxLength={200}
                 value={form.socialOrWeb}
                 onChange={(e) => update('socialOrWeb', e.target.value)}
                 placeholder="@tuusuario o https://..."

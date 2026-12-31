@@ -354,17 +354,28 @@ export default function TrainersPartnerPage() {
               Descubre nuestro programa de códigos de referido, visibilidad por objetivo y colaboraciones honestas.
             </p>
           </div>
-          <Button
-            type="button"
-            variant="filled"
-            tint="var(--color-accent)"
-            data-glisse-refraction="off"
-            onClick={() => navigate('/tiendas-nutricion')}
-            className="!rounded-full !px-6 !py-3 !text-xs !font-extrabold !text-[var(--btn-accent-text,#09090b)] shrink-0 inline-flex items-center gap-2 self-start sm:self-auto"
-          >
-            <span>Ver tiendas y nutrición</span>
-            <FaArrowRight size={11} />
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start sm:self-auto">
+            <Button
+              type="button"
+              variant="glass"
+              data-glisse-refraction="off"
+              onClick={() => navigate('/tiendas-ropa')}
+              className="!rounded-full !px-5 !py-3 !text-xs !font-bold !text-text-primary shrink-0"
+            >
+              Ropa deportiva
+            </Button>
+            <Button
+              type="button"
+              variant="filled"
+              tint="var(--color-accent)"
+              data-glisse-refraction="off"
+              onClick={() => navigate('/tiendas-nutricion')}
+              className="!rounded-full !px-6 !py-3 !text-xs !font-extrabold !text-[var(--btn-accent-text,#09090b)] shrink-0 inline-flex items-center gap-2"
+            >
+              <span>Ver tiendas y nutrición</span>
+              <FaArrowRight size={11} />
+            </Button>
+          </div>
         </section>
 
         {/* Formulario */}

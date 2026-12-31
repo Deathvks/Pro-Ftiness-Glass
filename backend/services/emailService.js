@@ -1195,6 +1195,8 @@ export const sendPartnerInquiryEmail = async ({
 }) => {
   const typeLabel = partnerType === 'nutrition'
     ? 'Tienda / Nutricionista'
+    : partnerType === 'apparel'
+    ? 'Tienda de Ropa / Equipamiento'
     : 'Entrenador Personal / Gym';
   const safeName = cleanHeaderText(name, 120);
   const safeEmail = cleanHeaderText(email, 180);

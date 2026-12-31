@@ -1,18 +1,18 @@
 {
-  "version": "7.28.3",
-  "releaseNotes": "Actualización v7.28.3: acabado visual de las tarjetas 3D y del hero del Hub pulido en modo oscuro (sin velos blanquecinos y con canto extruido más definido).",
+  "version": "7.29.0",
+  "releaseNotes": "Actualización v7.29.0: nueva página oficial para tiendas de ropa deportiva y equipamiento (/tiendas-ropa) con SEO completo, preguntas frecuentes y formulario de colaboración reforzado.",
   "welcome": {
-    "title": "Novedades Pro Fitness Glass (v7.28.3)",
-    "subtitle": "Cristal ahumado y relieve 3D más limpios en todos los temas oscuros.",
+    "title": "Novedades Pro Fitness Glass (v7.29.0)",
+    "subtitle": "Nuevo espacio de alianzas para tiendas de ropa deportiva y equipamiento.",
     "showcaseGif": "/welcome-liquid-glass.gif",
     "features": [
       {
-        "title": "Tarjetas 3D Más Limpias en Modo Oscuro",
-        "description": "Eliminamos el brillo fijo en la esquina y suavizamos los halos para que el cristal ahumado se vea nítido en Dark, OLED, Galaxy y Navidad, manteniendo los 120 fps."
+        "title": "Nueva Sección de Ropa Deportiva y Equipamiento",
+        "description": "Estrenamos /tiendas-ropa para colaborar con tiendas físicas, marcas de gymwear y equipamiento deportivo mediante códigos exclusivos, drops y retos de comunidad."
       },
       {
-        "title": "Hero del Hub Integrado con tu Tema",
-        "description": "La base extruida y el fondo del banner 3D del Hub ahora siguen los tonos reales de tu tema y reservan el reflejo especular para cuando lo inclinas."
+        "title": "Formulario de Alianzas Reforzado",
+        "description": "Añadimos validación segura de enlaces, protección temporal anti-bots y control por correo junto a Cloudflare Turnstile."
       }
     ]
   }

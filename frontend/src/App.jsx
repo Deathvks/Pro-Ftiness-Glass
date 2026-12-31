@@ -60,6 +60,7 @@ const PublicRoutineDetailPage = lazyWithRetry(() => import('./pages/PublicRoutin
 const AboutUsPage = lazyWithRetry(() => import('./pages/AboutUsPage'), 'aboutUsPage');
 const TrainersPartnerPage = lazyWithRetry(() => import('./pages/TrainersPartnerPage'), 'trainersPartnerPage');
 const NutritionPartnersPage = lazyWithRetry(() => import('./pages/NutritionPartnersPage'), 'nutritionPartnersPage');
+const ApparelPartnersPage = lazyWithRetry(() => import('./pages/ApparelPartnersPage'), 'apparelPartnersPage');
 const FAQPage = lazyWithRetry(() => import('./pages/FAQPage'), 'faqPage');
 const MaintenanceInfoPage = lazyWithRetry(() => import('./pages/MaintenanceInfoPage'), 'maintenanceInfoPage');
 const MainAppLayout = lazyWithRetry(() => import('./components/MainAppLayout'), 'mainAppLayout');
@@ -116,6 +117,7 @@ const VIEW_CHUNK_LOADERS = {
   sobreNosotros: () => import('./pages/AboutUsPage'),
   entrenadores: () => import('./pages/TrainersPartnerPage'),
   tiendasNutricion: () => import('./pages/NutritionPartnersPage'),
+  tiendasRopa: () => import('./pages/ApparelPartnersPage'),
   faq: () => import('./pages/FAQPage'),
   guias: () => import('./pages/GuidesPage'),
 };
@@ -155,6 +157,7 @@ if (typeof window !== 'undefined' && window.location) {
   else if (initialPath === '/sobre-nosotros') preloadViewChunk('sobreNosotros');
   else if (initialPath === '/entrenadores') preloadViewChunk('entrenadores');
   else if (initialPath === '/tiendas-nutricion') preloadViewChunk('tiendasNutricion');
+  else if (initialPath === '/tiendas-ropa') preloadViewChunk('tiendasRopa');
   else if (initialPath === '/faq') preloadViewChunk('faq');
   else if (initialPath === '/guias') preloadViewChunk('guias');
   else if (initialPath === '/noticias') preloadViewChunk('noticias');
@@ -1094,6 +1097,7 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
     location.pathname === '/sobre-nosotros' ||
     location.pathname === '/entrenadores' ||
     location.pathname === '/tiendas-nutricion' ||
+    location.pathname === '/tiendas-ropa' ||
     location.pathname === '/faq' ||
     location.pathname === '/mantenimiento' ||
     location.pathname === '/migracion' ||
@@ -1327,6 +1331,11 @@ const extractCapacitorDeepLinkPath = (rawUrl) => {
         <Route path="/tiendas-nutricion" element={
             <Suspense fallback={<NewsLoadingSkeleton />}>
                 <NutritionPartnersPage />
+            </Suspense>
+        } />
+        <Route path="/tiendas-ropa" element={
+            <Suspense fallback={<NewsLoadingSkeleton />}>
+                <ApparelPartnersPage />
             </Suspense>
         } />
         <Route path="/faq" element={

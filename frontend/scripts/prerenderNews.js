@@ -1331,7 +1331,7 @@ async function main() {
       <li>Visibilidad honesta alineada con el hábito diario y objetivos reales del usuario.</li>
       <li>Alianzas escalables para tiendas físicas, online, marcas y nutricionistas.</li>
     </ul>
-    <p><a href="/entrenadores" style="color: #34d399; font-weight: 700;">Ver también: Entrenadores Personales y Gimnasios</a></p>
+    <p><a href="/entrenadores" style="color: #34d399; font-weight: 700;">Ver también: Entrenadores Personales y Gimnasios</a> · <a href="/tiendas-ropa" style="color: #34d399; font-weight: 700;">Tiendas de Ropa Deportiva y Equipamiento</a></p>
   </main>`;
   let tiendasHtml = injectMeta(baseHtml, {
     title: 'Tiendas de Nutrición y Nutricionistas | Pro Fitness Glass',
@@ -1343,6 +1343,35 @@ async function main() {
   tiendasHtml = injectPrerenderBody(tiendasHtml, tiendasBody, 'NutritionPartnersPage');
   fs.writeFileSync(path.join(tiendasDir, 'index.html'), tiendasHtml, 'utf8');
   console.log('[Prerender] Generada página /tiendas-nutricion en dist/tiendas-nutricion/index.html.');
+
+  // PRERENDER: /tiendas-ropa (Tiendas de Ropa Deportiva y Equipamiento)
+  const ropaDir = path.join(distDir, 'tiendas-ropa');
+  fs.mkdirSync(ropaDir, { recursive: true });
+  const ropaBody = `
+  <main style="max-width: 960px; margin: 0 auto; padding: 3rem 1.25rem; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #f8fafc;">
+    <h1 style="font-size: 2.25rem; font-weight: 900; margin-bottom: 1rem;">Tiendas de Ropa Deportiva y Equipamiento — Pro Fitness Glass</h1>
+    <p style="font-size: 1.1rem; color: #cbd5e1; line-height: 1.7; margin-bottom: 2rem;">
+      Colabora con Pro Fitness Glass si diriges una tienda de ropa deportiva, marca de gymwear o tienda de equipamiento fitness. Conecta con atletas activos mediante códigos de descuento, lanzamientos conjuntos y visibilidad honesta sin banners invasivos.
+    </p>
+    <h2 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 0.75rem;">Formatos de colaboración</h2>
+    <ul style="color: #cbd5e1; line-height: 1.8; margin-bottom: 2rem;">
+      <li>Códigos de descuento y referidos exclusivos para medir ventas reales.</li>
+      <li>Equipamiento y accesorios de fuerza: straps, cinturones, muñequeras, bandas y calzado.</li>
+      <li>Lanzamientos, drops de temporada y campañas en comunidad, web y redes sociales.</li>
+      <li>Acuerdos flexibles tanto para tiendas físicas locales como para ecommerce en toda España.</li>
+    </ul>
+    <p><a href="/entrenadores" style="color: #34d399; font-weight: 700;">Ver también: Entrenadores Personales y Gimnasios</a> · <a href="/tiendas-nutricion" style="color: #34d399; font-weight: 700;">Tiendas de Nutrición y Nutricionistas</a></p>
+  </main>`;
+  let ropaHtml = injectMeta(baseHtml, {
+    title: 'Tiendas de Ropa Deportiva y Equipamiento | Pro Fitness Glass',
+    description: 'Colabora con Pro Fitness Glass como tienda de ropa deportiva, marca de gymwear o equipamiento fitness. Códigos de referido, drops y alcance real ante atletas activos.',
+    image: `${BASE_URL}/og-tiendas-ropa.jpg`,
+    url: `${BASE_URL}/tiendas-ropa`,
+    type: 'website'
+  });
+  ropaHtml = injectPrerenderBody(ropaHtml, ropaBody, 'ApparelPartnersPage');
+  fs.writeFileSync(path.join(ropaDir, 'index.html'), ropaHtml, 'utf8');
+  console.log('[Prerender] Generada página /tiendas-ropa en dist/tiendas-ropa/index.html.');
 
   // PRERENDER: /guias (Protocolo de Cafeína, Creatina y Descansos)
   const guiasDir = path.join(distDir, 'guias');
@@ -1723,6 +1752,7 @@ async function main() {
     { loc: `${BASE_URL}/sobre-nosotros`, lastmod: todayIso, changefreq: 'monthly', priority: '0.8' },
     { loc: `${BASE_URL}/entrenadores`, lastmod: todayIso, changefreq: 'monthly', priority: '0.88' },
     { loc: `${BASE_URL}/tiendas-nutricion`, lastmod: todayIso, changefreq: 'monthly', priority: '0.88' },
+    { loc: `${BASE_URL}/tiendas-ropa`, lastmod: todayIso, changefreq: 'monthly', priority: '0.88' },
     { loc: `${BASE_URL}/faq`, lastmod: todayIso, changefreq: 'monthly', priority: '0.8' },
     { loc: `${BASE_URL}/login`, lastmod: todayIso, changefreq: 'monthly', priority: '0.75' },
     { loc: `${BASE_URL}/register`, lastmod: todayIso, changefreq: 'monthly', priority: '0.75' },

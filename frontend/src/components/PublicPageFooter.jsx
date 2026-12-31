@@ -19,7 +19,8 @@ import {
   FaShieldHalved,
   FaScaleBalanced,
   FaRightToBracket,
-  FaUserPlus
+  FaUserPlus,
+  FaShirt
 } from 'react-icons/fa6';
 
 export default function PublicPageFooter({ className = '' }) {
@@ -188,6 +189,15 @@ export default function PublicPageFooter({ className = '' }) {
                 >
                   <FaFire size={13} className="text-amber-400 shrink-0" />
                   <span className="font-semibold">Tiendas y Nutricionistas</span>
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  to="/tiendas-ropa" 
+                  className="flex items-center gap-2 py-2 px-2.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 hover:text-accent transition-colors"
+                >
+                  <FaShirt size={13} className="text-cyan-400 shrink-0" />
+                  <span className="font-semibold">Ropa Deportiva y Equipamiento</span>
                 </Link>
               </li>
               <li>

@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { Button } from 'glisse';
 import { FaGooglePlay } from 'react-icons/fa';
-import { FaCalculator, FaDumbbell, FaFireFlameCurved, FaHeartPulse, FaListCheck, FaUtensils, FaNewspaper, FaCircleQuestion, FaTrophy } from 'react-icons/fa6';
+import { FaCalculator, FaDumbbell, FaFireFlameCurved, FaHeartPulse, FaListCheck, FaUtensils, FaNewspaper, FaCircleQuestion, FaTrophy, FaShirt } from 'react-icons/fa6';
 import { Helmet } from 'react-helmet-async';
 
 import packageJson from '../../package.json';
@@ -1540,7 +1540,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                     </p>
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <Link
                                         to="/entrenadores"
                                         className="landing-liquid-glass app-lg-specular-card rounded-[28px] p-6 text-left flex flex-col justify-between gap-5 border border-glass-border hover:-translate-y-1 transition-transform duration-200 group"
@@ -1557,7 +1557,7 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                             </p>
                                         </div>
                                         <span className="inline-flex items-center gap-2 text-xs font-black text-accent group-hover:gap-3 transition-all">
-                                            <span>Ver programa para entrenadores</span>
+                                            <span>Ver entrenadores</span>
                                             <ArrowRight size={14} />
                                         </span>
                                     </Link>
@@ -1578,7 +1578,28 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                             </p>
                                         </div>
                                         <span className="inline-flex items-center gap-2 text-xs font-black text-accent group-hover:gap-3 transition-all">
-                                            <span>Ver alianzas de nutrición</span>
+                                            <span>Ver nutrición</span>
+                                            <ArrowRight size={14} />
+                                        </span>
+                                    </Link>
+
+                                    <Link
+                                        to="/tiendas-ropa"
+                                        className="landing-liquid-glass app-lg-specular-card rounded-[28px] p-6 text-left flex flex-col justify-between gap-5 border border-glass-border hover:-translate-y-1 transition-transform duration-200 group"
+                                    >
+                                        <div className="space-y-2.5">
+                                            <div className="w-11 h-11 rounded-2xl bg-accent/15 border border-accent/25 text-accent flex items-center justify-center">
+                                                <FaShirt size={18} />
+                                            </div>
+                                            <h3 className="text-lg font-black text-text-primary tracking-tight">
+                                                Ropa y equipamiento
+                                            </h3>
+                                            <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
+                                                Drops, códigos de descuento y presencia honesta para tiendas de ropa deportiva y material.
+                                            </p>
+                                        </div>
+                                        <span className="inline-flex items-center gap-2 text-xs font-black text-accent group-hover:gap-3 transition-all">
+                                            <span>Ver ropa deportiva</span>
                                             <ArrowRight size={14} />
                                         </span>
                                     </Link>
