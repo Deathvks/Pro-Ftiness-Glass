@@ -156,7 +156,23 @@ registerRoute(
   })
 );
 
-// B. Imágenes estáticas LOCALES (logo, iconos, etc.)
+// B1. Avatares e imágenes de usuarios (/uploads/) ANTES de la regla general de imágenes
+// -> StaleWhileRevalidate con statuses: [200] para no guardar 404/502 de reinicios
+registerRoute(
+  ({ url }) => url.origin === self.location.origin && url.pathname.startsWith('/uploads/'),
+  new StaleWhileRevalidate({
+    cacheName: 'user-uploads-cache',
+    plugins: [
+      new CacheableResponsePlugin({ statuses: [200] }),
+      new ExpirationPlugin({
+        maxEntries: 200,
+        maxAgeSeconds: 14 * 24 * 60 * 60, // 14 días
+      }),
+    ],
+  })
+);
+
+// B. Imágenes estáticas LOCALES (logo, iconos, mockups, noticias, etc.)
 // IMPORTANTE: Excluimos VÍDEOS y ORÍGENES EXTERNOS para evitar errores de CORS/Opaque.
 registerRoute(
   ({ request, url }) => {
@@ -177,23 +193,10 @@ registerRoute(
   new StaleWhileRevalidate({
     cacheName: 'local-images-cache',
     plugins: [
+      new CacheableResponsePlugin({ statuses: [200] }),
       new ExpirationPlugin({
-        maxEntries: 100,
+        maxEntries: 250,
         maxAgeSeconds: 30 * 24 * 60 * 60, // 30 días
-      }),
-    ],
-  })
-);
-
-// B2. Avatares e imágenes de usuarios (/uploads/) -> StaleWhileRevalidate para que carguen siempre instantáneamente
-registerRoute(
-  ({ url }) => url.origin === self.location.origin && url.pathname.startsWith('/uploads/'),
-  new StaleWhileRevalidate({
-    cacheName: 'user-uploads-cache',
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 100,
-        maxAgeSeconds: 14 * 24 * 60 * 60, // 14 días
       }),
     ],
   })

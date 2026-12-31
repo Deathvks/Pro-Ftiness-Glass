@@ -1,5 +1,6 @@
 /* frontend/src/components/PartnerBadge3D.jsx */
 import React from 'react';
+import './PartnerBadge3D.css';
 
 const PALETTES = {
   emerald: {

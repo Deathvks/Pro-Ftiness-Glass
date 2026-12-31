@@ -14,6 +14,7 @@ import { Helmet } from 'react-helmet-async';
 import packageJson from '../../package.json';
 import socialService from '../services/socialService';
 import PublicPageFooter from '../components/PublicPageFooter';
+import PartnerBadge3D from '../components/PartnerBadge3D';
 import './Landing3D.css';
 const LandingGlassShowcase = React.lazy(() => import('../components/LandingGlassShowcase'));
 
@@ -1625,12 +1626,16 @@ const LandingPage = ({ onLogin, onRegister }) => {
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <Link
                                         to="/entrenadores"
-                                        className="landing-liquid-glass app-lg-specular-card rounded-[28px] p-6 text-left flex flex-col justify-between gap-5 border border-glass-border hover:-translate-y-1 transition-transform duration-200 group"
+                                        className="landing-liquid-glass app-lg-specular-card pfg-mission-card rounded-[28px] p-6 text-left flex flex-col justify-between gap-5 border border-glass-border hover:-translate-y-1 transition-transform duration-200 group"
                                     >
-                                        <div className="space-y-2.5">
-                                            <div className="w-11 h-11 rounded-2xl bg-accent/15 border border-accent/25 text-accent flex items-center justify-center">
-                                                <FaDumbbell size={18} />
-                                            </div>
+                                        <div className="space-y-3">
+                                            <PartnerBadge3D
+                                                icon={<FaDumbbell size={18} />}
+                                                tone="emerald"
+                                                motion="tilt"
+                                                shape="squircle"
+                                                delay={0}
+                                            />
                                             <h3 className="text-lg font-black text-text-primary tracking-tight">
                                                 Entrenadores y gimnasios
                                             </h3>
@@ -1646,12 +1651,16 @@ const LandingPage = ({ onLogin, onRegister }) => {
 
                                     <Link
                                         to="/tiendas-nutricion"
-                                        className="landing-liquid-glass app-lg-specular-card rounded-[28px] p-6 text-left flex flex-col justify-between gap-5 border border-glass-border hover:-translate-y-1 transition-transform duration-200 group"
+                                        className="landing-liquid-glass app-lg-specular-card pfg-mission-card rounded-[28px] p-6 text-left flex flex-col justify-between gap-5 border border-glass-border hover:-translate-y-1 transition-transform duration-200 group"
                                     >
-                                        <div className="space-y-2.5">
-                                            <div className="w-11 h-11 rounded-2xl bg-accent/15 border border-accent/25 text-accent flex items-center justify-center">
-                                                <FaUtensils size={18} />
-                                            </div>
+                                        <div className="space-y-3">
+                                            <PartnerBadge3D
+                                                icon={<FaUtensils size={18} />}
+                                                tone="amber"
+                                                motion="bob"
+                                                shape="circle"
+                                                delay={-1.1}
+                                            />
                                             <h3 className="text-lg font-black text-text-primary tracking-tight">
                                                 Tiendas y nutricionistas
                                             </h3>
@@ -1667,12 +1676,16 @@ const LandingPage = ({ onLogin, onRegister }) => {
 
                                     <Link
                                         to="/tiendas-ropa"
-                                        className="landing-liquid-glass app-lg-specular-card rounded-[28px] p-6 text-left flex flex-col justify-between gap-5 border border-glass-border hover:-translate-y-1 transition-transform duration-200 group"
+                                        className="landing-liquid-glass app-lg-specular-card pfg-mission-card rounded-[28px] p-6 text-left flex flex-col justify-between gap-5 border border-glass-border hover:-translate-y-1 transition-transform duration-200 group"
                                     >
-                                        <div className="space-y-2.5">
-                                            <div className="w-11 h-11 rounded-2xl bg-accent/15 border border-accent/25 text-accent flex items-center justify-center">
-                                                <FaShirt size={18} />
-                                            </div>
+                                        <div className="space-y-3">
+                                            <PartnerBadge3D
+                                                icon={<FaShirt size={18} />}
+                                                tone="sky"
+                                                motion="swing"
+                                                shape="squircle"
+                                                delay={-2.0}
+                                            />
                                             <h3 className="text-lg font-black text-text-primary tracking-tight">
                                                 Ropa y equipamiento
                                             </h3>
