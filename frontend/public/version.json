@@ -1,6 +1,6 @@
 {
-  "version": "7.30.3",
-  "releaseNotes": "Actualización v7.30.3: mejorado el contraste y la legibilidad de la tarjeta interactiva Liquid Glass (Sobrecarga semanal, porcentaje y métricas) sobre todos los temas.",
+  "version": "7.30.4",
+  "releaseNotes": "Actualización v7.30.4: el botón de cambio de modo ahora aparece junto al avatar en la vista principal de todos los modos (Cardio/Ciclismo, Entrenador y Admin) con el icono de la disciplina activa.",
   "welcome": {
     "title": "Novedades Pro Fitness Glass (v7.30.0)",
     "subtitle": "Insignias 3D ligeras a 120 fps en las páginas de colaboración.",

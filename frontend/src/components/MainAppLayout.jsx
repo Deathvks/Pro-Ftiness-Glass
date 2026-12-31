@@ -1637,7 +1637,7 @@ export default function MainAppLayout({
                       />
                     )}
                   </div>
-                  {view === 'dashboard' && (
+                  {(view === 'dashboard' || view === modeHomeView) && (
                     <AppModePill
                       userProfile={userProfile}
                       iconOnly={true}

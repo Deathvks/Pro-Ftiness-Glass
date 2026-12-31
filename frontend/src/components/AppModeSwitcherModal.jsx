@@ -45,15 +45,26 @@ function DisciplineIcon({ id, className = 'w-3.5 h-3.5' }) {
 }
 
 export function AppModePill({ userProfile, onClick, compact = false, iconOnly = false, className = '' }) {
-  const { appMode, allowedModes } = useAppMode(userProfile);
+  const { appMode, allowedModes, cardioDiscipline } = useAppMode(userProfile);
   if (allowedModes.length <= 1) return null;
 
   const meta = APP_MODES[appMode] || APP_MODES.normal;
+  const activeDiscipline =
+    appMode === 'cardio' && cardioDiscipline && cardioDiscipline !== 'all'
+      ? CARDIO_DISCIPLINES.find((d) => d.id === cardioDiscipline)
+      : null;
   const iconNode = (
     <span className="text-accent shrink-0 flex items-center justify-center">
-      <ModeIcon modeId={appMode} className="w-4 h-4" />
+      {activeDiscipline ? (
+        <DisciplineIcon id={activeDiscipline.id} className="w-4 h-4" />
+      ) : (
+        <ModeIcon modeId={appMode} className="w-4 h-4" />
+      )}
     </span>
   );
+  const modeTooltip = activeDiscipline
+    ? `${meta.label} · ${activeDiscipline.label}`
+    : meta.label;
 
   if (iconOnly) {
     return (
@@ -64,8 +75,8 @@ export function AppModePill({ userProfile, onClick, compact = false, iconOnly = 
         onClick={onClick}
         icon={iconNode}
         className={`app-lg-back-btn app-lg-mode-btn shrink-0 ${className}`.trim()}
-        title={`Modo actual: ${meta.label} (pulsar para cambiar)`}
-        aria-label={`Modo actual: ${meta.label}. Cambiar modo`}
+        title={`Modo actual: ${modeTooltip} (pulsar para cambiar)`}
+        aria-label={`Modo actual: ${modeTooltip}. Cambiar modo`}
       />
     );
   }

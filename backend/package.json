@@ -1,6 +1,6 @@
 {
   "name": "pro-ftiness-glass-backend",
-  "version": "7.30.3",
+  "version": "7.30.4",
   "description": "Backend for Pro Ftiness Glass",
   "main": "server.js",
   "type": "module",
